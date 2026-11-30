@@ -770,10 +770,10 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.ok(previewDates.every(({day,date})=>date===String(Number(day.slice(-2)))),'Recent activity circles show day-of-month numbers');
     const weightedPreview=await page.locator('.ah-preview-cell[data-day^="2026-11-"]').evaluateAll(els=>els.map(el=>({day:el.dataset.day,source:el.dataset.heatSource,level:[...el.querySelector('.ah-dot').classList].find(x=>x.startsWith('ah-level-')),score:el.dataset.heatScore,minutes:el.dataset.heatMinutes})));
     assert.deepEqual(weightedPreview.filter(x=>['2026-11-07','2026-11-08','2026-11-09'].includes(x.day)),[
-      {day:'2026-11-07',source:'combined',level:'ah-level-2',score:'0.3833',minutes:'60'},
-      {day:'2026-11-08',source:'combined',level:'ah-level-4',score:'1.0000',minutes:'180'},
-      {day:'2026-11-09',source:'combined',level:'ah-level-1',score:'0.1167',minutes:'30'}
-    ],'Overview colors combine normalized daily playtime 70% and unlock count 30%, including playtime-only days');
+      {day:'2026-11-07',source:'playtime-only',level:'ah-level-2',score:'0.3333',minutes:'60'},
+      {day:'2026-11-08',source:'playtime-only',level:'ah-level-4',score:'1.0000',minutes:'180'},
+      {day:'2026-11-09',source:'playtime-only',level:'ah-level-1',score:'0.1667',minutes:'30'}
+    ],'Overview heatmap uses daily measured playtime for dates after November 7');
     const legacyPreview=await page.locator('.ah-preview-cell[data-day="2026-11-01"]').evaluate(el=>({source:el.dataset.heatSource,level:[...el.querySelector('.ah-dot').classList].find(x=>x.startsWith('ah-level-'))}));
     assert.deepEqual(legacyPreview,{source:'legacy',level:'ah-level-1'},'Dates before November 7 keep their original achievement-only color');
     const previewSquare=await page.locator('.ah-preview-cell').first().evaluate(el=>{
@@ -1110,7 +1110,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(monthDot.radius,'50%','Month heatmap points are circular');
     assert.ok(monthDot.relative<.69&&monthDot.relative>.6,'Monthly circles are slightly inset');
     const fullWeighted=await page.locator('.ah-month-card[data-year="2026"][data-month="11"] .ah-cell[data-day="2026-11-08"]').evaluate(el=>({source:el.dataset.heatSource,level:[...el.querySelector('.ah-dot').classList].find(x=>x.startsWith('ah-level-')),score:el.dataset.heatScore}));
-    assert.deepEqual(fullWeighted,{source:'combined',level:'ah-level-4',score:'1.0000'},'Full monthly history uses the same weighted intensity scale as the overview');
+    assert.deepEqual(fullWeighted,{source:'playtime-only',level:'ah-level-4',score:'1.0000'},'Full monthly history uses the same daily intensity scale as the overview');
     assert.equal(await page.locator('.ah-legend').count(),0,'Full heatmap no longer contains a color legend');
     assert.equal(await page.locator('.ah-full-history .ah-intro-block .ah-intro').count(),0,
       'Full heatmap has no introductory explanatory subtitle');
