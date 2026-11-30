@@ -17,7 +17,7 @@ import {AchievementPreview,AchievementJourney,AchievementShowcases} from './comp
 import {completion} from './completion';
 import {achievementTimeSpan,compareAchievementTimeSpans} from './achievement-time-span';
 import {compareGameCompletionDates} from './game-completion-date';
-import {api,playtimeLedgerForBackup,pcMetascoresForDisplay,refreshCloudRecords,needsFullCloudCheckOnOpen} from './vault';
+import {api,playtimeLedgerForBackup,pcMetascoresForDisplay,refreshCloudRecords,needsFullCloudCheckOnOpen,checkPublishedSnapshotFreshness} from './vault';
 import {ManualSyncDialog} from './components/manual-sync';
 import {GameLibrarySortControl,GameLibrarySearchControl} from './components/achievement-sort-control';
 import {normalizeGameLibrarySort,type GameLibraryFilter,type GameLibrarySort} from './game-library-sort';
@@ -124,20 +124,14 @@ export default function Dashboard({onLock,locking=false,refreshFromCache=false}:
   lastAutoRefreshAt.current=Date.now();
   if(force){lastForcedCloudCheckAt.current=Date.now();setCloudChecking(true);}
   const task=(async()=>{
-   try{
-    const response=await fetch(import.meta.env.BASE_URL+'status.json?check='+Date.now(),{cache:'no-store'});
-    if(!response.ok)throw Error('status unavailable');
-    const status=await response.json() as {latestAt?:unknown};
-    const remoteAt=typeof status.latestAt==='string'?Date.parse(status.latestAt):NaN;
-    const localAt=Date.parse(current?.at||'');
-    if(Number.isFinite(remoteAt)&&Number.isFinite(localAt))setCloudFreshness(remoteAt>localAt?'stale':'latest');
-    else setCloudFreshness('unknown');
-   }catch{setCloudFreshness('unknown');}
+   let checkedFreshness:'latest'|'stale'|'unknown'='unknown';
+   try{checkedFreshness=await checkPublishedSnapshotFreshness();}catch{}
+   setCloudFreshness(checkedFreshness);
    try{
     const latest=await refreshCloudRecords({force});
     if(activeRef.current&&latest){setRecords(latest);setCloudFreshness('latest');}
    }catch{
-    if(activeRef.current&&(warnForCachedStartup||force))setCloudFreshness('unknown');
+    if(activeRef.current&&checkedFreshness!=='stale'&&(warnForCachedStartup||force))setCloudFreshness('unknown');
     if(activeRef.current&&(warnForCachedStartup||force))setNotice('最新云端档案暂时无法读取，当前仍显示此前同步的数据，请稍后重试。');
    }
   })().finally(()=>{autoRefreshPromise.current=null;if(activeRef.current)setCloudChecking(false);});
