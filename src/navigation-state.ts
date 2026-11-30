@@ -6,6 +6,8 @@ export type PageRoute={
  dayId?:string|null;
  showcase?:boolean;
  gapShowcase?:boolean;
+ mythicShowcase?:boolean;
+ mythicPosterId?:string|null;
 };
 export type TabNavigationPlan=
  | {action:'none'}
@@ -26,7 +28,7 @@ export function navigationScrollY(value:unknown,fallback=0):number{
  return typeof scrollY==='number'&&Number.isFinite(scrollY)&&scrollY>=0?scrollY:fallback;
 }
 export function isNestedRoute(route:PageRoute):boolean{
- return !!(route.gameId||route.dayId||route.showcase||route.gapShowcase);
+ return !!(route.gameId||route.dayId||route.showcase||route.gapShowcase||route.mythicShowcase||route.mythicPosterId);
 }
 export function planTabNavigation(current:PageRoute,next:PageTab,state:unknown):TabNavigationPlan{
  const nested=isNestedRoute(current);

@@ -6,14 +6,17 @@ import {
 export type {PageTab} from './navigation-state';
 function createEpoch(){return Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);}
 function route(){
- const [page,section,id]=location.hash.slice(1).split('/');
+ const [page,section,id,subsection]=location.hash.slice(1).split('/');
  // Older #history and #settings bookmarks now open the combined fourth tab.
  const normalized=page==='history'||page==='settings'?'manage':page;
  return {tab:(['overview','library','achievements','manage','dusty'].includes(normalized)?normalized:'overview') as PageTab,
   gameId:section==='game'?id||null:null,
   dayId:page==='achievements'&&section==='day'&&/^\d{4}-\d{2}-\d{2}$/.test(id||'')?id:null,
   showcase:page==='achievements'&&section==='showcase',
-  gapShowcase:page==='achievements'&&section==='gaps'};
+  gapShowcase:page==='achievements'&&section==='gaps',
+  mythicShowcase:page==='library'&&section==='mythic',
+  mythicPosterId:page==='library'&&section==='mythic'?id||null:
+   page==='library'&&section==='game'&&subsection==='mythic'?id||null:null};
 }
 export function usePageNavigation(){
  const [current,setCurrent]=useState(route);
@@ -105,6 +108,11 @@ export function usePageNavigation(){
  function openAchievementDay(day:string){push('#achievements/day/'+day);}
  function openAchievementShowcase(){push('#achievements/showcase');}
  function openAchievementGapShowcase(){push('#achievements/gaps');}
+ function openMythicShowcase(){push('#library/mythic');}
+ function openMythicPoster(id:string){
+  const active=currentRef.current;
+  push(active.gameId?'#'+active.tab+'/game/'+active.gameId+'/mythic':'#library/mythic/'+id);
+ }
  // Adjacent-day browsing replaces the current day entry so Back returns to the heatmap,
  // not a trail of dates visited with the arrow controls.
  function changeAchievementDay(day:string){
@@ -121,5 +129,5 @@ export function usePageNavigation(){
   history.replaceState(withNavigationState(history.state,activeEpoch.current,0,scroll),'',target);
   commitRoute();
  }
- return {...current,navigate,back,openGame,openAchievementGame,openAchievementDay,openAchievementShowcase,openAchievementGapShowcase,changeAchievementDay};
+ return {...current,navigate,back,openGame,openAchievementGame,openAchievementDay,openAchievementShowcase,openAchievementGapShowcase,openMythicShowcase,openMythicPoster,changeAchievementDay};
 }
