@@ -430,6 +430,8 @@ export async function runAuxiliaryChecks({browser,games,envelope,password,FIXTUR
     pollEnvelope=await encryptVault(newer,password);
     pollStatusAt='2026-11-05T00:00:00.000Z';
     await pollPage.clock.fastForward(61_000);
+    await pollPage.getByText('Background-Poll Updated Game',{exact:false}).waitFor({timeout:15000});
+
     await pollPage.locator('.overview-refresh[title="云端记录已是最新"]').waitFor({timeout:15000});
     assert.ok((await pollPage.locator('.recent-game-card').first().innerText()).includes('Background-Poll Updated Game'),
       'Foreground Overview updates without visiting Manage or regaining focus');
@@ -464,6 +466,8 @@ export async function runAuxiliaryChecks({browser,games,envelope,password,FIXTUR
     await cachePage.getByRole('checkbox',{name:'在此设备记住我（30天）',exact:true}).uncheck();
     await cachePage.locator('input[type="password"]').fill(password);
     await cachePage.getByRole('button',{name:'解锁我的游戏档案'}).click();
+    await cachePage.getByText('Auto-updated at open without pull',{exact:false}).waitFor({timeout:18000});
+
     await cachePage.locator('.overview-refresh[title="云端记录已是最新"]').waitFor({timeout:18000});
     assert.ok((await cachePage.locator('.recent-game-card').first().innerText()).includes('Auto-updated at open without pull'),
       'Cold cached launch detects new cloud vault without manually pulling or opening Manage');
