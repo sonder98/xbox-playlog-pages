@@ -19,12 +19,30 @@ test('switching tabs from a nested game or achievement view unwinds the full det
   route('library',{gameId:'123'}),
   route('achievements',{dayId:'2026-11-26'}),
   route('achievements',{showcase:true}),
-  route('achievements',{gapShowcase:true})
+  route('achievements',{gapShowcase:true}),
+  route('library',{mythicShowcase:true}),
+  route('library',{mythicShowcase:true,mythicPosterId:'123'}),
+  route('library',{gameId:'123',mythicPosterId:'123'})
  ]){
   assert.equal(isNestedRoute(nested),true);
   assert.deepEqual(planTabNavigation(nested,'manage',{playlog:true,epoch:'one',depth:2}),
    {action:'unwind',steps:2,target:'manage'});
  }
+});
+
+test('Mythic gallery and poster routes are nested so tab switches unwind them safely',()=>{
+ const gallery=route('library',{mythicShowcase:true});
+ const poster=route('library',{mythicShowcase:true,mythicPosterId:'123'});
+ const detailPoster=route('library',{gameId:'123',mythicPosterId:'123'});
+ assert.equal(isNestedRoute(gallery),true);
+ assert.equal(isNestedRoute(poster),true);
+ assert.equal(isNestedRoute(detailPoster),true);
+ assert.deepEqual(planTabNavigation(gallery,'overview',{playlog:true,epoch:'one',depth:1}),
+  {action:'unwind',steps:1,target:'overview'});
+ assert.deepEqual(planTabNavigation(poster,'manage',{playlog:true,epoch:'one',depth:2}),
+  {action:'unwind',steps:2,target:'manage'});
+ assert.deepEqual(planTabNavigation(detailPoster,'overview',{playlog:true,epoch:'one',depth:2}),
+  {action:'unwind',steps:2,target:'overview'});
 });
 
 test('a directly opened detail with no in-app history replaces to its tab instead of navigating outside',()=>{

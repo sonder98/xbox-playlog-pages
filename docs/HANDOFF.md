@@ -204,3 +204,12 @@ npm run build
 - 每日时长是 `playtimeLedger.days[day]` 中所有游戏正向采样增量之和；没有正向记录时视为未知，不当作 0。未知时长或全局没有可用时长数据时保留原成就数量热度；只有时长维度可用时按时长单独归一化。
 - `src/components/achievement-heatmap.tsx` 的首页 30 天预览和完整逐月日历共用同一强度计算；日期 2026-11-06 及以前保持旧颜色。颜色分档不影响每日详情、成就统计、游玩时长账本或同步逻辑。
 - 回归覆盖 70/30 权重、仅游玩日、缺失时长回退、11 月 7 日生效边界及首页／完整日历一致性。
+
+
+### 2026-11-30 Mythic 纪念墙系统返回手势
+
+- Mythic 纪念墙原先仅由 `Dashboard` 本地 React state 打开，没有浏览器历史条目，因此 iOS Safari 系统边缘左滑无法返回；按钮关闭看似正常。
+- 现改为 `src/navigation.ts` 中的正式嵌套路由：`#library/mythic` 为纪念墙展柜，`#library/mythic/<gameId>` 为展柜内大卡；从游戏详情进入单卡使用 `#library/game/<gameId>/mythic`。均通过统一 `push/back`，保留现有 epoch、depth、滚动恢复和 tab unwind 机制。
+- 展柜在大卡打开时继续挂载，浏览器返回到展柜时保留其内部滚动位置；再返回才退出至游戏库。大卡从游戏详情打开时，返回恢复原游戏详情。
+- `isNestedRoute` 将 Mythic 页面纳入 Tab 切换回退栈；从纪念墙或大卡切换底部 Tab 时先完整 unwind，不残留覆盖层。
+- `tests/navigation.test.ts` 与 `scripts/check-navigation-ui.mjs` 覆盖嵌套层级、浏览器 back（对应 iOS 边缘返回）、展柜滚动上下文保留及 tab unwind。无额外全局触摸监听，不影响大卡左右切换。

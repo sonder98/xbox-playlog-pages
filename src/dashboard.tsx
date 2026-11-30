@@ -36,17 +36,14 @@ export default function Dashboard({onLock,locking=false,refreshFromCache=false}:
  const mythicRotationDay=useMythicRotationDay();
  useEffect(()=>{applyTheme(theme);},[theme]);
  const toggleTheme=()=>{const next=theme==='dark'?'light':'dark';saveThemePreference(next);applyTheme(next);setTheme(next);};
- const [mythicWallStart,setMythicWallStart]=useState<{gameId:string|null}|null>(null);
- const [showcaseOpen,setShowcaseOpen]=useState(false);
  // Private preview URL: uses only the current unlocked Xbox data, never mock cards.
  const [fontDemoOpen,setFontDemoOpen]=useState(()=>new URLSearchParams(window.location.search).get('mythic-font-demo')==='1');
  const [goldDemoOpen,setGoldDemoOpen]=useState(()=>new URLSearchParams(window.location.search).get('mythic-gold-demo')==='1');
  const [particleLabOpen,setParticleLabOpen]=useState(()=>new URLSearchParams(window.location.search).get('mythic-particle-lab')==='1');
  const [momentDemoOpen,setMomentDemoOpen]=useState(()=>new URLSearchParams(window.location.search).get('mythic-moment-demo')==='1');
   const [hiddenIds,setHiddenIds]=useState<string[]>([]),[manageDisplay,setManageDisplay]=useState(false),[draftHidden,setDraftHidden]=useState<string[]>([]),[displayQuery,setDisplayQuery]=useState(''),[onlyHidden,setOnlyHidden]=useState(false),[savingDisplay,setSavingDisplay]=useState(false),[displayError,setDisplayError]=useState('');
- const {tab,navigate:setTab,back,gameId,dayId,showcase,gapShowcase,openGame,openAchievementDay,openAchievementShowcase,openAchievementGapShowcase,openAchievementGame,changeAchievementDay}=usePageNavigation();
+ const {tab,navigate:setTab,back,gameId,dayId,showcase,gapShowcase,mythicShowcase,mythicPosterId,openGame,openAchievementDay,openAchievementShowcase,openAchievementGapShowcase,openAchievementGame,openMythicShowcase,openMythicPoster,changeAchievementDay}=usePageNavigation();
  const [mobileNavVisible,setMobileNavVisible]=useState(false);
- useEffect(()=>{if(tab!=='library')setShowcaseOpen(false);},[tab]);
  const mobileNavHideTimer=useRef<number|undefined>(undefined);
  const ignoreMobileScrollUntil=useRef(0);
  const mobileNavKeepUntil=useRef(0);
@@ -213,7 +210,7 @@ export default function Dashboard({onLock,locking=false,refreshFromCache=false}:
  const recent=[...displayGames].filter(g=>g.lastPlayed).sort((a,b)=>Date.parse(b.lastPlayed!)-Date.parse(a.lastPlayed!)||a.name.localeCompare(b.name)).slice(0,10);
  return <div className="shell"><PullToRefresh onUpdated={setRecords}/><aside className="sidebar"><a className="brand" href={import.meta.env.BASE_URL}><span className="brand-icon"><Gamepad2 size={24}/></span><span>XBOX Playlog</span></a><nav>{nav.map(([id,label,Icon])=><button key={id} onClick={()=>setTab(id)} className={tab===id?'active':''}><Icon size={19}/>{label}{tab===id&&<span className="nav-dot"/>}</button>)}</nav></aside><main><header><span className="breadcrumb">我的空间 <ChevronRight size={14}/> {tab==='achievements'?'成就热力图':tab==='dusty'?'吃灰游戏':nav.find(n=>n[0]===tab)?.[1]}</span><div className="account"><button className="account-lock secondary" onClick={onLock} disabled={locking}>锁定档案</button><span className={'dot '+(current?'green':'')}/><span className="gamertag">{current?.profile.gamertag||'Xbox 尚未连接'}</span><span className="avatar">{current?.profile.avatar&&<img src={current.profile.avatar} alt="玩家头像" onError={e=>{e.currentTarget.style.display='none';}}/>}<Gamepad2 size={18} aria-hidden="true"/></span></div></header><div className="content">{tab==='library'&&<button className="text-button" style={{marginBottom:16}} onClick={back}><ArrowLeft size={17}/>返回上一页</button>}{tab!=='achievements'&&tab!=='dusty'&&<div className="title-row"><div>{tab==='library'?<div className="library-heading-actions">
  <h1>我的游戏库</h1>
- <button type="button" className="mythic-wall-entry" onClick={()=>setShowcaseOpen(true)}
+ <button type="button" className="mythic-wall-entry" onClick={openMythicShowcase}
   disabled={!mythicPosters.length} aria-label="打开Mythic纪念墙">
   <Medal size={17}/><span>Mythic纪念墙</span>
  </button>
@@ -260,16 +257,16 @@ export default function Dashboard({onLock,locking=false,refreshFromCache=false}:
    {displayError&&<p className="inline-error" role="alert">{displayError}</p>}
    <div className="display-manager-footer"><button className="secondary" disabled={savingDisplay} onClick={()=>setManageDisplay(false)}>取消</button><button className="primary" disabled={savingDisplay} onClick={saveDisplay}>{savingDisplay?'保存中…':'保存展示设置'}</button></div>
  </Modal>}
- {showcaseOpen&&tab==='library'&&current&&<MythicShowcase posters={mythicPosters} profile={current.profile}
-   onClose={()=>setShowcaseOpen(false)} onOpen={id=>setMythicWallStart({gameId:id})}/>}
- {selected&&!mythicWallStart&&!showcaseOpen&&!fontDemoOpen&&!goldDemoOpen&&!momentDemoOpen&&!particleLabOpen&&<GameDetail game={selected} onClose={back}
+ {mythicShowcase&&tab==='library'&&current&&<MythicShowcase posters={mythicPosters} profile={current.profile}
+   onClose={back} onOpen={openMythicPoster}/>}
+ {selected&&!mythicPosterId&&!mythicShowcase&&!fontDemoOpen&&!goldDemoOpen&&!momentDemoOpen&&!particleLabOpen&&<GameDetail game={selected} onClose={back}
    titleFoil={mythicTitleFoil(mythicRotationDay)}
    onOpenMythic={mythicPosters.some(p=>p.game.id===selected.id)?
-    ()=>setMythicWallStart({gameId:selected.id}):undefined}/>}
-  {mythicWallStart&&current&&mythicPosters.length>0&&
+    ()=>openMythicPoster(selected.id):undefined}/>}
+  {mythicPosterId&&current&&mythicPosters.length>0&&
    <MythicPosterWall posters={mythicPosters} profile={current.profile}
-    initialGameId={mythicWallStart.gameId} allowNavigation={showcaseOpen}
-    onClose={()=>setMythicWallStart(null)}/>} 
+    initialGameId={mythicPosterId} allowNavigation={mythicShowcase}
+    onClose={back}/>} 
  {fontDemoOpen&&current&&mythicPosters.length>0&&
   <MythicFontDemo posters={mythicPosters} profile={current.profile} onClose={()=>{
    const url=new URL(window.location.href);

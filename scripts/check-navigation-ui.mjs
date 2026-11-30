@@ -1284,6 +1284,14 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await wallEntry.click();
     const showcase=page.getByRole('region',{name:'Mythic纪念墙展示柜'});
     await showcase.waitFor();
+    assert.ok(page.url().endsWith('#library/mythic'),'Opening the Mythic cabinet creates a dedicated nested navigation entry');
+    assert.equal(await page.evaluate(()=>history.state.depth),1,'Mythic cabinet participates in the app navigation stack');
+    await page.evaluate(()=>history.back());
+    await page.waitForFunction(()=>location.hash==='#library');
+    await showcase.waitFor({state:'hidden'});
+    assert.equal(await page.evaluate(()=>history.state.depth),0,'A browser back gesture returns from the cabinet to the game library');
+    await wallEntry.click();
+    await showcase.waitFor();
     assert.equal(await page.getByRole('dialog',{name:'Mythic纪念墙'}).count(),0,
       'Library entry opens the cabinet, not the old full-size single-card carousel');
     const shelfGeometry=await showcase.locator('.mythic-showcase-grid').evaluate(grid=>{
@@ -1366,6 +1374,15 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       'Showcase signature uses the true inline Xbox sphere without a network-backed image');
     await showcase.getByRole('button',{name:'放大 Test Game 0 纪念卡'}).click();
     const posterWall=page.getByRole('dialog',{name:'Mythic纪念墙'});
+    await posterWall.waitFor();
+    assert.ok(page.url().endsWith('#library/mythic/100'),'Opening a collectible creates a second nested history entry');
+    assert.equal(await page.evaluate(()=>history.state.depth),2,'The poster carousel sits above the Mythic cabinet in navigation history');
+    await page.evaluate(()=>history.back());
+    await page.waitForFunction(()=>location.hash==='#library/mythic');
+    await posterWall.waitFor({state:'hidden'});
+    await showcase.waitFor();
+    assert.equal(await page.evaluate(()=>history.state.depth),1,'Back from a poster returns to the cabinet without losing its scroll position');
+    await showcase.getByRole('button',{name:'放大 Test Game 0 纪念卡'}).click();
     await posterWall.waitFor();
     assert.ok((await posterWall.locator('.mythic-poster.is-active .mythic-poster-avatar').getAttribute('src')).endsWith('avatar-cached.svg'),
       'Full-size Mythic card uses the cached gamerpic already warmed in the wall');
