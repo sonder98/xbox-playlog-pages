@@ -72,3 +72,10 @@ test('navigation epochs identify abandoned tab and detail entries without blocki
  const preserved=withNavigationState({other:'keep'},'new',0,90);
  assert.deepEqual(preserved,{other:'keep',playlog:true,epoch:'new',depth:0,scrollY:90});
 });
+
+test('a linked Library root has a return entry; any explicit tab selection unwinds it',()=>{
+ const linked={playlog:true,epoch:'one',depth:1,scrollY:0};
+ assert.deepEqual(planTabNavigation(route('library'),'library',linked),{action:'unwind',steps:1,target:'library'});
+ assert.deepEqual(planTabNavigation(route('library'),'manage',linked),{action:'unwind',steps:1,target:'manage'});
+ assert.deepEqual(planTabNavigation(route('library'),'overview',linked),{action:'unwind',steps:1,target:'overview'});
+});

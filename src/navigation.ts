@@ -92,6 +92,7 @@ export function usePageNavigation(){
   const plan=planTabNavigation(currentRef.current,next,history.state);
   if(plan.action==='none')return;
   if(plan.action==='unwind'){
+   if(!isNestedRoute(currentRef.current))scrollPositions.current[currentRef.current.tab]=window.scrollY;
    pendingTab.current=next;
    history.go(-plan.steps);
    return;
@@ -103,6 +104,7 @@ export function usePageNavigation(){
   history.replaceState(withNavigationState(history.state,epoch,0,targetScroll),'','#'+next);
   commitRoute();
  }
+ function openLibrary(){push('#library');}
  function openGame(id:string){push('#'+currentRef.current.tab+'/game/'+id);}
  function openAchievementGame(id:string){push('#achievements/game/'+id);}
  function openAchievementDay(day:string){push('#achievements/day/'+day);}
@@ -129,5 +131,5 @@ export function usePageNavigation(){
   history.replaceState(withNavigationState(history.state,activeEpoch.current,0,scroll),'',target);
   commitRoute();
  }
- return {...current,navigate,back,openGame,openAchievementGame,openAchievementDay,openAchievementShowcase,openAchievementGapShowcase,openMythicShowcase,openMythicPoster,changeAchievementDay};
+ return {...current,navigate,back,openLibrary,openGame,openAchievementGame,openAchievementDay,openAchievementShowcase,openAchievementGapShowcase,openMythicShowcase,openMythicPoster,changeAchievementDay};
 }
