@@ -212,6 +212,13 @@ export default function Dashboard({onLock,locking=false,refreshFromCache=false}:
   setSort(current=>normalizeGameLibrarySort(next,current));
  }
  function sync(){setModal('sync');}
+ const onSyncUpdated=useCallback((next:RecordData[])=>{setRecords(next);setCloudFreshness('latest');},[]);
+ const onSyncPhase=useCallback((phase:'idle'|'queued'|'running'|'deploying'|'ready'|'error')=>{
+  setManualPhase(phase);
+  if(phase==='queued'||phase==='running'||phase==='deploying')setCloudFreshness('checking');
+  else if(phase==='error')setCloudFreshness('unknown');
+  else if(phase==='ready')setCloudFreshness('latest');
+ },[]);
  function loadAchievements(g:Game){openGame(g.id);}
  const nav=[['overview','概览',LayoutDashboard],['library','游戏库',Library],['achievements','成就',CalendarDays],['manage','管理',Settings]] as const;
  const recent=[...displayGames].filter(g=>g.lastPlayed).sort((a,b)=>Date.parse(b.lastPlayed!)-Date.parse(a.lastPlayed!)||a.name.localeCompare(b.name)).slice(0,10);
@@ -254,7 +261,7 @@ export default function Dashboard({onLock,locking=false,refreshFromCache=false}:
   </section>
  </div>}
  <footer><span><span className="dot green"/>XBOX Playlog</span><span>{current?'最后记录 '+dt(current.at):'连接账号后开始记录'} · 时间显示为北京时间</span></footer></div></main>
- {modal&&<ManualSyncDialog onClose={()=>setModal(null)} mode={modal} lastArtworkRefresh={current?.artworkRefresh} lastAt={current?.at||null} onUpdated={next=>{setRecords(next);setCloudFreshness('latest');}} onPhase={phase=>{setManualPhase(phase);if(phase==='queued'||phase==='running'||phase==='deploying')setCloudFreshness('checking');else if(phase==='error')setCloudFreshness('unknown');else if(phase==='ready')setCloudFreshness('latest');}}/>}
+ {modal&&<ManualSyncDialog onClose={()=>setModal(null)} mode={modal} lastArtworkRefresh={current?.artworkRefresh} lastAt={current?.at||null} onUpdated={onSyncUpdated} onPhase={onSyncPhase}/>}
  {manageDisplay&&<Modal title="游戏库显示管理" onClose={()=>{if(!savingDisplay)setManageDisplay(false);}} className="display-manager">
    <h2>管理游戏展示</h2>
    <label className="search"><Search size={17}/><input aria-label="搜索展示管理中的游戏" placeholder="搜索游戏名称…" value={displayQuery} onChange={e=>setDisplayQuery(e.target.value)}/></label>
