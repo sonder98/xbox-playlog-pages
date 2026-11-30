@@ -32,8 +32,8 @@ export function isNestedRoute(route:PageRoute):boolean{
 }
 export function planTabNavigation(current:PageRoute,next:PageTab,state:unknown):TabNavigationPlan{
  const nested=isNestedRoute(current);
- if(!nested&&next===current.tab)return {action:'none'};
  const depth=navigationDepth(state);
+ if(!nested&&next===current.tab)return depth>0?{action:'replace',target:next,resetScroll:false}:{action:'none'};
  if(nested&&depth>0)return {action:'unwind',steps:depth,target:next};
  return {action:'replace',target:next,resetScroll:nested&&next===current.tab};
 }
