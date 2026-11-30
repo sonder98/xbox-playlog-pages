@@ -1,6 +1,6 @@
 'use client';
 import {lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import {Gamepad2,LayoutDashboard,Library,History,Settings,CalendarDays,ArrowUpRight,ArrowLeft,RefreshCw,Search,Clock3,Trophy,X,ArrowRight,ChevronRight,SlidersHorizontal,EyeOff,Medal,Sun,Moon,Image as ImageIcon} from 'lucide-react';
+import {Gamepad2,LayoutDashboard,Library,History,Settings,CalendarDays,ArrowUpRight,RefreshCw,Check,CircleHelp,Search,Clock3,Trophy,X,ArrowRight,ChevronRight,SlidersHorizontal,EyeOff,Medal,Sun,Moon,Image as ImageIcon} from 'lucide-react';
 import {compareRecords,officialGameVisible,syncMechanismLabel,type Game,type RecordData} from './data';
 import {GameCard,GameCover,GameDetail,Modal} from './components/game';
 import {MythicPosterWall} from './components/mythic-wall';
@@ -32,6 +32,7 @@ const MOBILE_NAV_TAP_MS=2500;
 export default function Dashboard({onLock,locking=false,refreshFromCache=false}:{onLock:()=>void;locking?:boolean;refreshFromCache?:boolean}){
  const [records,setRecords]=useState<RecordData[]>([]),[modal,setModal]=useState<'sync'|'artwork'|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[loading,setLoading]=useState(true),[query,setQuery]=useState(''),[sort,setSort]=useState<GameLibrarySort>('recent'),[filter,setFilter]=useState<GameLibraryFilter>('all');
  const [manualPhase,setManualPhase]=useState<'idle'|'queued'|'running'|'deploying'|'ready'|'error'>('idle');
+ const [cloudFreshness,setCloudFreshness]=useState<'checking'|'latest'|'stale'|'unknown'>('checking');
  const [theme,setTheme]=useState<PlaylogTheme>(()=>readThemePreference());
  const mythicRotationDay=useMythicRotationDay();
  useEffect(()=>{applyTheme(theme);},[theme]);
@@ -42,7 +43,7 @@ export default function Dashboard({onLock,locking=false,refreshFromCache=false}:
  const [particleLabOpen,setParticleLabOpen]=useState(()=>new URLSearchParams(window.location.search).get('mythic-particle-lab')==='1');
  const [momentDemoOpen,setMomentDemoOpen]=useState(()=>new URLSearchParams(window.location.search).get('mythic-moment-demo')==='1');
   const [hiddenIds,setHiddenIds]=useState<string[]>([]),[manageDisplay,setManageDisplay]=useState(false),[draftHidden,setDraftHidden]=useState<string[]>([]),[displayQuery,setDisplayQuery]=useState(''),[onlyHidden,setOnlyHidden]=useState(false),[savingDisplay,setSavingDisplay]=useState(false),[displayError,setDisplayError]=useState('');
- const {tab,navigate:setTab,back,gameId,dayId,showcase,gapShowcase,mythicShowcase,mythicPosterId,openGame,openAchievementDay,openAchievementShowcase,openAchievementGapShowcase,openAchievementGame,openMythicShowcase,openMythicPoster,changeAchievementDay}=usePageNavigation();
+ const {tab,navigate:setTab,back,openLibrary,gameId,dayId,showcase,gapShowcase,mythicShowcase,mythicPosterId,openGame,openAchievementDay,openAchievementShowcase,openAchievementGapShowcase,openAchievementGame,openMythicShowcase,openMythicPoster,changeAchievementDay}=usePageNavigation();
  const [mobileNavVisible,setMobileNavVisible]=useState(false);
  const mobileNavHideTimer=useRef<number|undefined>(undefined);
  const ignoreMobileScrollUntil=useRef(0);
@@ -122,19 +123,31 @@ export default function Dashboard({onLock,locking=false,refreshFromCache=false}:
   if(!force&&Date.now()-lastAutoRefreshAt.current<minIntervalMs)return Promise.resolve();
   lastAutoRefreshAt.current=Date.now();
   if(force){lastForcedCloudCheckAt.current=Date.now();setCloudChecking(true);}
-  const task=refreshCloudRecords({force}).then(latest=>{
-   if(activeRef.current&&latest){setRecords(latest);setNotice('已自动加载最新同步记录。');}
-  }).catch(()=>{
-   if(activeRef.current&&(warnForCachedStartup||force))
-    setNotice('最新云端档案暂时无法读取，当前仍显示此前同步的数据，请稍后重试。');
-  }).finally(()=>{autoRefreshPromise.current=null;if(activeRef.current)setCloudChecking(false);});
+  const task=(async()=>{
+   try{
+    const response=await fetch(import.meta.env.BASE_URL+'status.json?check='+Date.now(),{cache:'no-store'});
+    if(!response.ok)throw Error('status unavailable');
+    const status=await response.json() as {latestAt?:unknown};
+    const remoteAt=typeof status.latestAt==='string'?Date.parse(status.latestAt):NaN;
+    const localAt=Date.parse(current?.at||'');
+    if(Number.isFinite(remoteAt)&&Number.isFinite(localAt))setCloudFreshness(remoteAt>localAt?'stale':'latest');
+    else setCloudFreshness('unknown');
+   }catch{setCloudFreshness('unknown');}
+   try{
+    const latest=await refreshCloudRecords({force});
+    if(activeRef.current&&latest){setRecords(latest);setCloudFreshness('latest');}
+   }catch{
+    if(activeRef.current&&(warnForCachedStartup||force))setCloudFreshness('unknown');
+    if(activeRef.current&&(warnForCachedStartup||force))setNotice('最新云端档案暂时无法读取，当前仍显示此前同步的数据，请稍后重试。');
+   }
+  })().finally(()=>{autoRefreshPromise.current=null;if(activeRef.current)setCloudChecking(false);});
   autoRefreshPromise.current=task;
   return task;
  },[]);
  useEffect(()=>{
   // Start from encrypted IndexedDB immediately. A stale cache is checked
   // against the actual cloud vault even when Pages' tiny status is lagging.
-  if(refreshFromCache)void refreshLatest(true,0,needsFullCloudCheckOnOpen());
+  void refreshLatest(refreshFromCache,0,refreshFromCache&&needsFullCloudCheckOnOpen());
  },[refreshFromCache,refreshLatest]);
  useEffect(()=>{
   if(tab!=='manage')return;
@@ -208,16 +221,16 @@ export default function Dashboard({onLock,locking=false,refreshFromCache=false}:
  function loadAchievements(g:Game){openGame(g.id);}
  const nav=[['overview','概览',LayoutDashboard],['library','游戏库',Library],['achievements','成就',CalendarDays],['manage','管理',Settings]] as const;
  const recent=[...displayGames].filter(g=>g.lastPlayed).sort((a,b)=>Date.parse(b.lastPlayed!)-Date.parse(a.lastPlayed!)||a.name.localeCompare(b.name)).slice(0,10);
- return <div className="shell"><PullToRefresh onUpdated={setRecords}/><aside className="sidebar"><a className="brand" href={import.meta.env.BASE_URL}><span className="brand-icon"><Gamepad2 size={24}/></span><span>XBOX Playlog</span></a><nav>{nav.map(([id,label,Icon])=><button key={id} onClick={()=>setTab(id)} className={tab===id?'active':''}><Icon size={19}/>{label}{tab===id&&<span className="nav-dot"/>}</button>)}</nav></aside><main><header><span className="breadcrumb">我的空间 <ChevronRight size={14}/> {tab==='achievements'?'成就热力图':tab==='dusty'?'吃灰游戏':nav.find(n=>n[0]===tab)?.[1]}</span><div className="account"><button className="account-lock secondary" onClick={onLock} disabled={locking}>锁定档案</button><span className={'dot '+(current?'green':'')}/><span className="gamertag">{current?.profile.gamertag||'Xbox 尚未连接'}</span><span className="avatar">{current?.profile.avatar&&<img src={current.profile.avatar} alt="玩家头像" onError={e=>{e.currentTarget.style.display='none';}}/>}<Gamepad2 size={18} aria-hidden="true"/></span></div></header><div className="content">{tab==='library'&&<button className="text-button" style={{marginBottom:16}} onClick={back}><ArrowLeft size={17}/>返回上一页</button>}{tab!=='achievements'&&tab!=='dusty'&&<div className="title-row"><div>{tab==='library'?<div className="library-heading-actions">
+ return <div className="shell"><PullToRefresh onUpdated={setRecords}/><aside className="sidebar"><a className="brand" href={import.meta.env.BASE_URL}><span className="brand-icon"><Gamepad2 size={24}/></span><span>XBOX Playlog</span></a><nav>{nav.map(([id,label,Icon])=><button key={id} onClick={()=>setTab(id)} className={tab===id?'active':''}><Icon size={19}/>{label}{tab===id&&<span className="nav-dot"/>}</button>)}</nav></aside><main><header><span className="breadcrumb">我的空间 <ChevronRight size={14}/> {tab==='achievements'?'成就热力图':tab==='dusty'?'吃灰游戏':nav.find(n=>n[0]===tab)?.[1]}</span><div className="account"><button className="account-lock secondary" onClick={onLock} disabled={locking}>锁定档案</button><span className={'dot '+(current?'green':'')}/><span className="gamertag">{current?.profile.gamertag||'Xbox 尚未连接'}</span><span className="avatar">{current?.profile.avatar&&<img src={current.profile.avatar} alt="玩家头像" onError={e=>{e.currentTarget.style.display='none';}}/>}<Gamepad2 size={18} aria-hidden="true"/></span></div></header><div className="content">{tab!=='achievements'&&tab!=='dusty'&&<div className="title-row"><div>{tab==='library'?<div className="library-heading-actions">
  <h1>我的游戏库</h1>
  <button type="button" className="mythic-wall-entry" onClick={openMythicShowcase}
   disabled={!mythicPosters.length} aria-label="打开Mythic纪念墙">
   <Medal size={17}/><span>Mythic纪念墙</span>
  </button>
- </div>:tab==='overview'?<div className="overview-heading-actions"><h1>我的游戏档案</h1><button className="theme-toggle" type="button" aria-label={theme==='dark'?'切换至浅色模式':'切换至深色模式'} title={theme==='dark'?'切换至浅色模式':'切换至深色模式'} onClick={toggleTheme}>{theme==='dark'?<Sun size={19} aria-hidden="true"/>:<Moon size={19} aria-hidden="true"/>}</button></div>:<h1>管理中心</h1>}</div><button className="primary overview-refresh" aria-label={['queued','running','deploying'].includes(manualPhase)?'查看同步进度':'立即同步'} disabled={loading} onClick={sync}><RefreshCw size={18} aria-hidden="true" className={['queued','running','deploying'].includes(manualPhase)?'spin':''}/><span className="refresh-label">{['queued','running','deploying'].includes(manualPhase)?'同步中…':'立即同步'}</span></button></div>}
+ </div>:tab==='overview'?<div className="overview-heading-actions"><h1>我的游戏档案</h1><button className="theme-toggle" type="button" aria-label={theme==='dark'?'切换至浅色模式':'切换至深色模式'} title={theme==='dark'?'切换至浅色模式':'切换至深色模式'} onClick={toggleTheme}>{theme==='dark'?<Sun size={19} aria-hidden="true"/>:<Moon size={19} aria-hidden="true"/>}</button></div>:<h1>管理中心</h1>}</div><button className="primary overview-refresh" aria-label={['queued','running','deploying'].includes(manualPhase)?'同步进行中，点击查看同步任务':cloudFreshness==='checking'?'正在检查云端最新记录，点击可手动同步':cloudFreshness==='latest'?'云端记录已是最新，点击可手动同步':cloudFreshness==='stale'?'发现云端有更新，点击可手动同步':'暂时无法确认云端记录状态，点击可手动同步'} title={cloudFreshness==='latest'?'云端记录已是最新':cloudFreshness==='stale'?'发现云端有更新':cloudFreshness==='checking'?'正在检查云端记录':'立即同步'} disabled={loading} onClick={sync}>{['queued','running','deploying'].includes(manualPhase)||cloudFreshness==='checking'?<RefreshCw size={18} aria-hidden="true" className="spin"/>:cloudFreshness==='latest'?<Check size={20} aria-hidden="true"/>:<CircleHelp size={20} aria-hidden="true"/>}<span className="refresh-label">{['queued','running','deploying'].includes(manualPhase)?'同步中…':'立即同步'}</span></button></div>}
  {error&&<div className="alert error" role="alert">{error}{error.includes('登录')&&<a href={import.meta.env.BASE_URL} target="_top">前往登录</a>}<button aria-label="关闭错误" onClick={()=>setError('')}><X size={16}/></button></div>}{notice&&<div className="alert success" role="status">{notice}<button aria-label="关闭提示" onClick={()=>setNotice('')}><X size={16}/></button></div>}
  {tab==='overview'&&<>
- <section className="panel games-panel" data-overview-section="recent"><div className="section-title"><h2>最近游玩 <span className="count">{recent.length}</span></h2><button className="text-button" onClick={()=>setTab('library')}>全部游戏 <ArrowUpRight size={16}/></button></div><RecentGamesRail games={recent} onGame={openGame}/></section>
+ <section className="panel games-panel" data-overview-section="recent"><div className="section-title"><h2>最近游玩 <span className="count">{recent.length}</span></h2><button className="text-button" onClick={openLibrary}>全部游戏 <ArrowUpRight size={16}/></button></div><RecentGamesRail games={recent} onGame={openGame}/></section>
  <AchievementPreview games={games} records={records} playtimeLedger={playtimeLedger} onOpen={()=>setTab('achievements')} onOpenDay={openAchievementDay} onOpenGame={openAchievementGame}/>
  <AchievementShowcases games={games} onOpenRare={openAchievementShowcase} onOpenGap={openAchievementGapShowcase}/>
  <DustyPreview items={dusty} onOpen={()=>setTab('dusty')} onGame={openGame}/>
@@ -247,7 +260,7 @@ export default function Dashboard({onLock,locking=false,refreshFromCache=false}:
   </section>
  </div>}
  <footer><span><span className="dot green"/>XBOX Playlog</span><span>{current?'最后记录 '+dt(current.at):'连接账号后开始记录'} · 时间显示为北京时间</span></footer></div></main>
- {modal&&<ManualSyncDialog onClose={()=>setModal(null)} mode={modal} lastArtworkRefresh={current?.artworkRefresh} lastAt={current?.at||null} onUpdated={setRecords} onPhase={setManualPhase}/>}
+ {modal&&<ManualSyncDialog onClose={()=>setModal(null)} mode={modal} lastArtworkRefresh={current?.artworkRefresh} lastAt={current?.at||null} onUpdated={next=>{setRecords(next);setCloudFreshness('latest');}} onPhase={phase=>{setManualPhase(phase);if(phase==='queued'||phase==='running'||phase==='deploying')setCloudFreshness('checking');else if(phase==='error')setCloudFreshness('unknown');else if(phase==='ready')setCloudFreshness('latest');}}/>}
  {manageDisplay&&<Modal title="游戏库显示管理" onClose={()=>{if(!savingDisplay)setManageDisplay(false);}} className="display-manager">
    <h2>管理游戏展示</h2>
    <label className="search"><Search size={17}/><input aria-label="搜索展示管理中的游戏" placeholder="搜索游戏名称…" value={displayQuery} onChange={e=>setDisplayQuery(e.target.value)}/></label>
