@@ -23,16 +23,6 @@ export async function unlock(secret:string,envelope:unknown,{fromCache=false}:{f
 /** A cached archive can open immediately, but an hour-old copy must verify
  * the real encrypted vault rather than trusting a potentially stale marker. */
 export function needsFullCloudCheckOnOpen(){return cachedSnapshotNeedsFullCheck(cloudLatestAt);}
-/** Compare the unlocked local archive with the published marker without downloading the full vault. */
-export async function checkPublishedSnapshotFreshness():Promise<'latest'|'stale'|'unknown'>{
- if(cloudVaultUrl()!==import.meta.env.BASE_URL+'vault.json')return 'unknown';
- try{
-  const response=await fetch(import.meta.env.BASE_URL+'status.json?check='+Date.now(),{cache:'no-store'});
-  if(!response.ok)return 'unknown';
-  const newer=publishedSnapshotNewer(await response.json(),cloudLatestAt);
-  return newer===null?'unknown':newer?'stale':'latest';
- }catch{return 'unknown';}
-}
 export function lock(){records=[];password='';cloudLatestAt='';dailyPlaytime=null;pcMetascores={};}
 export function pcMetascoresForDisplay(){return pcMetascores;}
 export function playtimeLedgerForBackup(){return dailyPlaytime;}

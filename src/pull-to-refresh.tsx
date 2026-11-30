@@ -1,8 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {ArrowDown,Check,RefreshCw,RotateCw} from 'lucide-react';
 import {recalledPassword} from './device';
-import {refreshCloudRecords} from './vault';
-import type {RecordData} from './data';
 
 declare const __PLAYLOG_BUILD_ID__:string;
 const DISTANCE=82;
@@ -15,13 +13,14 @@ export async function detectSiteUpdate(request:typeof fetch=fetch):Promise<Updat
  if(typeof data.version!=='string'||!data.version)throw Error('网站版本信息无效');
  return data.version===__PLAYLOG_BUILD_ID__?'latest':'updated';
 }
-export function PullToRefresh({onUpdated}:{onUpdated:(records:RecordData[])=>void}){
+export function PullToRefresh({checkRecords}:{checkRecords:(startup:boolean)=>Promise<boolean>}){
  const [distance,setDistance]=useState(0);
  const [feedback,setFeedback]=useState<Feedback>('idle');
  const [message,setMessage]=useState('');
  const running=useRef(false);
  const state=useRef({tracking:false,startX:0,startY:0,pull:0,decided:false});
- const onUpdatedRef=useRef(onUpdated);onUpdatedRef.current=onUpdated;
+ const checkRecordsRef=useRef(checkRecords);checkRecordsRef.current=checkRecords;
+ const autoReloadKey='playlog-version-auto-reload';
  const feedbackTimer=useRef<number|undefined>(undefined);
  const dismiss=()=>{
   window.clearTimeout(feedbackTimer.current);
@@ -70,7 +69,11 @@ export function PullToRefresh({onUpdated}:{onUpdated:(records:RecordData[])=>voi
    window.clearTimeout(feedbackTimer.current);
   };
  },[]);
- async function runRefresh(){
+ useEffect(()=>{
+  if(import.meta.env.DEV&&new URLSearchParams(location.search).get('demo')==='1')return;
+  void runRefresh(true);
+ },[]);
+ async function runRefresh(startup=false){
   if(running.current)return;
   running.current=true;
   window.clearTimeout(feedbackTimer.current);
@@ -78,19 +81,23 @@ export function PullToRefresh({onUpdated}:{onUpdated:(records:RecordData[])=>voi
   try{
    // Reloads lose in-memory passwords, so only automatically reload app code if
    // the user already opted into the existing remembered-device mechanism.
-   const [version,nextRecords]=await Promise.all([detectSiteUpdate(),refreshCloudRecords()]);
-   if(nextRecords)onUpdatedRef.current(nextRecords);
+   const [version,updatedRecords]=await Promise.all([detectSiteUpdate(),checkRecordsRef.current(startup)]);
    if(version==='updated'){
     const saved=await recalledPassword();
-    if(saved){
+    // A stale cached shell must not enter a startup reload loop.
+    let alreadyReloaded=false;
+    try{alreadyReloaded=sessionStorage.getItem(autoReloadKey)===__PLAYLOG_BUILD_ID__;}catch{}
+    if(saved&&(!startup||!alreadyReloaded)){
+     try{sessionStorage.setItem(autoReloadKey,__PLAYLOG_BUILD_ID__);}catch{}
      await navigator.serviceWorker?.getRegistration(import.meta.env.BASE_URL).then(reg=>reg?.update()).catch(()=>{});
      window.location.reload();return;
     }
-    setFeedback('update');setMessage('新版本已上线，点击更新（需重新解锁）');return;
+    setFeedback('update');setMessage(saved?'新版本已上线，点击更新':'新版本已上线，点击更新（需重新解锁）');return;
    }
-   setFeedback('done');setMessage(nextRecords?'已加载最新游戏记录':'当前已是最新版本和数据');
+   try{sessionStorage.removeItem(autoReloadKey);}catch{}
+   setFeedback('done');setMessage(updatedRecords?'已加载最新游戏记录':'当前已是最新版本和数据');
    dismiss();
-  }catch(e){setFeedback('error');setMessage('刷新失败：'+(e as Error).message);dismiss();}
+  }catch(e){setFeedback('error');setMessage(startup?'检查更新失败，暂时显示已有记录':'刷新失败：'+(e as Error).message);dismiss();}
   finally{running.current=false;}
  }
  return <>

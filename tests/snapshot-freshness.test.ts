@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {publishedSnapshotNewer,publishedSnapshotFreshness,cachedSnapshotNeedsFullCheck} from '../src/snapshot-freshness.ts';
+import {publishedSnapshotNewer,cachedSnapshotNeedsFullCheck} from '../src/snapshot-freshness.ts';
 
 test('a tiny public marker avoids an expensive vault download until the record time advances',()=>{
  const known='2026-11-07T07:18:00.000Z';
@@ -24,12 +24,4 @@ test('a cached archive older than one hourly tick verifies the encrypted vault e
  assert.equal(cachedSnapshotNeedsFullCheck('invalid',now),true,'unknown age requires verification');
  assert.equal(publishedSnapshotNewer({latestAt:'2026-11-08T05:18:00.000Z'},'2026-11-08T05:18:00.000Z'),false,
   'a lagging marker would otherwise incorrectly skip an authoritative check');
-});
-
-test('freshness indicator distinguishes current, newer cloud data and an unavailable marker',()=>{
- const known='2026-11-07T07:18:00.000Z';
- assert.equal(publishedSnapshotFreshness({initialized:true,latestAt:known},known),'latest');
- assert.equal(publishedSnapshotFreshness({initialized:true,latestAt:'2026-11-07T08:18:00.000Z'},known),'stale');
- assert.equal(publishedSnapshotFreshness({initialized:true},known),'unknown');
- assert.equal(publishedSnapshotFreshness({initialized:true,latestAt:'invalid'},known),'unknown');
 });

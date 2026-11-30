@@ -1,11 +1,5 @@
 /** A tiny public marker lets open pages avoid repeatedly downloading a 28MB vault.
  * Unknown/legacy status formats fall back to the full encrypted archive. */
-export type SnapshotFreshness='latest'|'stale'|'unknown';
-export function publishedSnapshotFreshness(status:unknown,currentAt:string):SnapshotFreshness{
- const newer=publishedSnapshotNewer(status,currentAt);
- return newer===null?'unknown':newer?'stale':'latest';
-}
-
 export function publishedSnapshotNewer(status:unknown,currentAt:string):boolean|null{
  if(!status||typeof status!=='object'||!('latestAt' in status))return null;
  const latestAt=(status as {latestAt?:unknown}).latestAt;

@@ -92,6 +92,7 @@ export function usePageNavigation(){
   const plan=planTabNavigation(currentRef.current,next,history.state);
   if(plan.action==='none')return;
   if(plan.action==='unwind'){
+   if(!isNestedRoute(currentRef.current))scrollPositions.current[currentRef.current.tab]=window.scrollY;
    pendingTab.current=next;
    history.go(-plan.steps);
    return;

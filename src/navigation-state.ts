@@ -33,8 +33,8 @@ export function isNestedRoute(route:PageRoute):boolean{
 export function planTabNavigation(current:PageRoute,next:PageTab,state:unknown):TabNavigationPlan{
  const nested=isNestedRoute(current);
  const depth=navigationDepth(state);
- if(!nested&&next===current.tab)return depth>0?{action:'replace',target:next,resetScroll:false}:{action:'none'};
- if(nested&&depth>0)return {action:'unwind',steps:depth,target:next};
+ if(depth>0)return {action:'unwind',steps:depth,target:next};
+ if(!nested&&next===current.tab)return {action:'none'};
  return {action:'replace',target:next,resetScroll:nested&&next===current.tab};
 }
 export function isStaleNavigationEntry(value:unknown,activeEpoch:string):boolean{

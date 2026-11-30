@@ -72,6 +72,11 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await page.getByRole('heading',{name:'欢迎回到 XBOX Playlog'}).waitFor();
     await unlock();
     await page.locator('.recent-game-card').first().waitFor();
+    await page.locator('[data-pull-refresh="done"]').waitFor();
+    assert.equal(await page.locator('.overview-refresh').getAttribute('aria-label'),'立即同步');
+    assert.equal(await page.locator('.overview-refresh svg.spin').count(),0,'Automatic checks do not animate the manual sync button');
+    await page.locator('.pull-refresh-indicator').waitFor({state:'hidden'});
+    assert.equal(await page.locator('.alert.success').count(),0,'Startup feedback automatically disappears');
     assert.equal(await page.locator('.particle-lab').count(),0,'Particle lab is not mounted on ordinary pages');
     await unlock('?mythic-particle-lab=1');
     const lab=page.getByRole('dialog',{name:'Mythic 粒子实验室'});
@@ -132,7 +137,8 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await page.locator('input[type="password"]').fill(password);
     await page.getByRole('button',{name:'解锁我的游戏档案'}).click();
     await page.locator('.recent-game-card').first().waitFor();
-    await page.getByText('最新云端档案暂时无法读取',{exact:false}).waitFor();
+    await page.locator('[data-pull-refresh="error"]').waitFor();
+    assert.equal(await page.locator('.alert.success').count(),0,'Startup errors never create a persistent success banner');
     assert.equal(await page.locator('.stats').count(),1,
       'Historical game records remain readable while cloud refresh fails in the background');
     await page.unroute('**/vault.json*',simulatedOutage);
@@ -155,7 +161,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     // vault-reload behavior, including while the mobile tab bar is hidden.
     await page.locator(mobile?'.mobile-nav':'.sidebar').getByRole('button',{name:'管理',exact:true}).evaluate(el=>el.click());
     await page.locator('.history-row').filter({hasText:'11/2'}).waitFor();
-    await page.locator('.overview-refresh[title="云端记录已是最新"]').waitFor();
+    assert.equal(await page.locator('.alert.success').count(),0,'Automatic updates no longer show a dismissible banner');
     assert.equal(await page.locator('.history-row').count(),1,'The newest encrypted record appears in Manage history');
     assert.ok((await page.locator('.history-row').first().innerText()).includes('11/2'),'The newest published timestamp appears in sync history');
     await page.locator(mobile?'.mobile-nav':'.sidebar').getByRole('button',{name:'概览',exact:true}).evaluate(el=>el.click());
@@ -1268,16 +1274,21 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await all.click();
     await page.waitForURL('**/#library');
     await page.getByRole('heading',{name:'我的游戏库',exact:true}).waitFor();
-    assert.equal(await page.evaluate(()=>history.length),tabHistoryLength,
-      'Opening the game library from overview replaces the tab entry instead of adding browser history');
+    assert.equal(await page.evaluate(()=>history.state.depth),1,'Overview link creates a genuine return entry');
+    assert.equal(await page.getByRole('button',{name:'返回上一页',exact:true}).count(),0);
+    await page.goBack();
+    await page.getByRole('heading',{name:'我的游戏档案',exact:true}).waitFor();
+    await page.waitForFunction(y=>Math.abs(window.scrollY-y)<5,originalScroll);
+    await all.click();
+    await page.getByRole('heading',{name:'我的游戏库',exact:true}).waitFor();
     await switchMainTab('管理');
     await page.locator('[data-page="manage"]').waitFor();
     await switchMainTab('游戏库');
     await page.getByRole('heading',{name:'我的游戏库',exact:true}).waitFor();
     await switchMainTab('概览');
     await page.getByRole('heading',{name:'我的游戏档案',exact:true}).waitFor();
-    assert.equal(await page.evaluate(()=>history.length),tabHistoryLength,
-      'Repeated Manage → Library → Overview tab switches never accumulate Back entries');
+    assert.equal(await page.evaluate(()=>history.length),tabHistoryLength+1,
+      'Tab switches do not add history beyond the explicit Overview link');
     await page.waitForFunction(y=>Math.abs(window.scrollY-y)<5,originalScroll);
     await switchMainTab('游戏库');
     await page.getByRole('heading',{name:'我的游戏库',exact:true}).waitFor();
@@ -1784,12 +1795,14 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       'Closing a full-size poster restores the exact cabinet scroll position');
     await showcase.getByRole('button',{name:'返回游戏库'}).click();
     await showcase.waitFor({state:'hidden'});
-    await page.getByRole('button',{name:'返回上一页',exact:true}).click();
+    assert.equal(await page.getByRole('button',{name:'返回上一页',exact:true}).count(),0);
+    await switchMainTab('概览');
     await page.getByRole('heading',{name:'我的游戏档案',exact:true}).waitFor();
-    await page.waitForFunction(y=>Math.abs(window.scrollY-y)<5,originalScroll);
     await unlock('#library');
     await page.getByRole('heading',{name:'我的游戏库',exact:true}).waitFor();
-    await page.getByRole('button',{name:'返回上一页',exact:true}).click();
+    assert.equal(await page.getByRole('button',{name:'返回上一页',exact:true}).count(),0);
+    assert.equal(await page.evaluate(()=>history.state.depth),0,'Direct Library entry has no Overview return target');
+    await switchMainTab('概览');
     await page.getByRole('heading',{name:'我的游戏档案',exact:true}).waitFor();
     await page.getByRole('button',{name:'全部游戏',exact:true}).click();
     const libraryCard=page.locator('.library-games-panel .game-card').first();
@@ -2776,21 +2789,8 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       // auto-hidden nav. Trigger its real React click handler directly.
       await page.locator('nav.mobile-nav button').first().evaluate(button=>button.click());
       await page.locator('.recent-game-card').first().waitFor();
-     // Overview → All games is a real in-app history entry, but the Library
-     // root never renders a redundant “返回上一页” button.
-     await page.getByRole('button',{name:'全部游戏'}).click();
-     await page.locator('.library-games-panel').waitFor();
-     assert.equal(await page.getByText('返回上一页',{exact:true}).count(),0,
-       'Library root has no previous-page button');
-     await page.goBack();
-     await page.locator('[data-overview-section="recent"]').waitFor();
-     // Explicitly choosing the active Library tab clears the Overview back target.
-     await page.getByRole('button',{name:'全部游戏'}).click();
-     await page.locator(mobile?'.mobile-nav':'.sidebar').getByRole('button',{name:'游戏库',exact:true}).evaluate(el=>el.click());
-     assert.equal(await page.evaluate(()=>history.state?.depth),0,
-       'Selecting the Library tab clears the linked Overview history');
-     await page.locator(mobile?'.mobile-nav':'.sidebar').getByRole('button',{name:'概览',exact:true}).evaluate(el=>el.click());
       await page.evaluate(()=>window.scrollTo(0,0));
+      await page.locator('[data-pull-refresh="refreshing"]').waitFor({state:'hidden'});
       await firePull({endX:340,endY:104});
       assert.equal(await page.locator('[data-pull-refresh="refreshing"]').count(),0,
         'Horizontal swipes at top must not start refresh');
@@ -2838,6 +2838,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       // Simulate a release published while the PWA is open. The version
       // mismatch reloads the shell, and explicit remembered-device consent
       // restores the unlock automatically after navigation.
+      await page.locator('[data-pull-refresh="refreshing"]').waitFor({state:'hidden'});
       await page.route('**/version.json?check=*',route=>route.fulfill({json:{version:'new-release-test'}}));
       await page.evaluate(()=>{
         window.scrollTo(0,0);
@@ -2878,7 +2879,8 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await page.locator('.game-card, .recent-game-card').first().waitFor();
     assert.ok(await page.locator('.game-card, .recent-game-card').count()>0,
       'A password rotation in the cloud cannot lock the user out of previously decrypted encrypted history');
-    await page.getByText('最新云端档案暂时无法读取',{exact:false}).waitFor();
+    await page.locator('[data-pull-refresh="error"]').waitFor();
+    assert.equal(await page.locator('.alert.success').count(),0,'Startup errors never create a persistent success banner');
     // When no valid cached archive remains, a remembered old password must not unlock new cloud ciphertext.
     await clearCachedEnvelope();
     await page.reload();

@@ -1,6 +1,6 @@
 'use client';
 import {lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import {Gamepad2,LayoutDashboard,Library,History,Settings,CalendarDays,ArrowUpRight,RefreshCw,Check,CircleHelp,Search,Clock3,Trophy,X,ArrowRight,ChevronRight,SlidersHorizontal,EyeOff,Medal,Sun,Moon,Image as ImageIcon} from 'lucide-react';
+import {Gamepad2,LayoutDashboard,Library,History,Settings,CalendarDays,ArrowUpRight,RefreshCw,Search,Clock3,Trophy,X,ArrowRight,ChevronRight,SlidersHorizontal,EyeOff,Medal,Sun,Moon,Image as ImageIcon} from 'lucide-react';
 import {compareRecords,officialGameVisible,syncMechanismLabel,type Game,type RecordData} from './data';
 import {GameCard,GameCover,GameDetail,Modal} from './components/game';
 import {MythicPosterWall} from './components/mythic-wall';
@@ -17,7 +17,7 @@ import {AchievementPreview,AchievementJourney,AchievementShowcases} from './comp
 import {completion} from './completion';
 import {achievementTimeSpan,compareAchievementTimeSpans} from './achievement-time-span';
 import {compareGameCompletionDates} from './game-completion-date';
-import {api,playtimeLedgerForBackup,pcMetascoresForDisplay,refreshCloudRecords,needsFullCloudCheckOnOpen,checkPublishedSnapshotFreshness} from './vault';
+import {api,playtimeLedgerForBackup,pcMetascoresForDisplay,refreshCloudRecords,needsFullCloudCheckOnOpen} from './vault';
 import {ManualSyncDialog} from './components/manual-sync';
 import {GameLibrarySortControl,GameLibrarySearchControl} from './components/achievement-sort-control';
 import {normalizeGameLibrarySort,type GameLibraryFilter,type GameLibrarySort} from './game-library-sort';
@@ -32,7 +32,6 @@ const MOBILE_NAV_TAP_MS=2500;
 export default function Dashboard({onLock,locking=false,refreshFromCache=false}:{onLock:()=>void;locking?:boolean;refreshFromCache?:boolean}){
  const [records,setRecords]=useState<RecordData[]>([]),[modal,setModal]=useState<'sync'|'artwork'|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[loading,setLoading]=useState(true),[query,setQuery]=useState(''),[sort,setSort]=useState<GameLibrarySort>('recent'),[filter,setFilter]=useState<GameLibraryFilter>('all');
  const [manualPhase,setManualPhase]=useState<'idle'|'queued'|'running'|'deploying'|'ready'|'error'>('idle');
- const [cloudFreshness,setCloudFreshness]=useState<'checking'|'latest'|'stale'|'unknown'>('checking');
  const [theme,setTheme]=useState<PlaylogTheme>(()=>readThemePreference());
  const mythicRotationDay=useMythicRotationDay();
  useEffect(()=>{applyTheme(theme);},[theme]);
@@ -114,54 +113,42 @@ export default function Dashboard({onLock,locking=false,refreshFromCache=false}:
  // A shared promise prevents duplicate downloads from tab, focus and initial unlock.
  const [cloudChecking,setCloudChecking]=useState(false);
  const lastForcedCloudCheckAt=useRef(0);
- const autoRefreshPromise=useRef<Promise<void>|null>(null);
+ const autoRefreshPromise=useRef<Promise<boolean>|null>(null);
+ const autoRefreshForced=useRef(false);
  const lastAutoRefreshAt=useRef(refreshFromCache?0:Date.now());
  const activeRef=useRef(true);
- useEffect(()=>()=>{activeRef.current=false;},[]);
- const refreshLatest=useCallback((warnForCachedStartup=false,minIntervalMs=15_000,force=false):Promise<void>=>{
-  if(autoRefreshPromise.current)return force?autoRefreshPromise.current.then(()=>refreshLatest(warnForCachedStartup,0,true)):autoRefreshPromise.current;
-  if(!force&&Date.now()-lastAutoRefreshAt.current<minIntervalMs)return Promise.resolve();
+ useEffect(()=>{activeRef.current=true;return()=>{activeRef.current=false;};},[]);
+ const refreshLatest=useCallback((minIntervalMs=15_000,force=false):Promise<boolean>=>{
+  if(autoRefreshPromise.current){
+   if(force&&!autoRefreshForced.current)return autoRefreshPromise.current.catch(()=>false).then(()=>refreshLatest(0,true));
+   return autoRefreshPromise.current;
+  }
+  if(!force&&Date.now()-lastAutoRefreshAt.current<minIntervalMs)return Promise.resolve(false);
   lastAutoRefreshAt.current=Date.now();
+  autoRefreshForced.current=force;
   if(force){lastForcedCloudCheckAt.current=Date.now();setCloudChecking(true);}
-  const task=(async()=>{
-   let checkedFreshness:'latest'|'stale'|'unknown'='unknown';
-   try{checkedFreshness=await checkPublishedSnapshotFreshness();}catch{}
-   setCloudFreshness(force?'checking':checkedFreshness);
-   try{
-    const latest=await refreshCloudRecords({force:force||checkedFreshness==='unknown'});
-    if(activeRef.current&&latest){setRecords(latest);setCloudFreshness('latest');}
-    else if(activeRef.current&&(force||checkedFreshness==='unknown'))setCloudFreshness('latest');
-   }catch{
-    if(activeRef.current&&checkedFreshness!=='stale'&&(warnForCachedStartup||force))setCloudFreshness('unknown');
-    if(activeRef.current&&(warnForCachedStartup||force))setNotice('最新云端档案暂时无法读取，当前仍显示此前同步的数据，请稍后重试。');
-   }
-  })().finally(()=>{autoRefreshPromise.current=null;if(activeRef.current)setCloudChecking(false);});
+  const task=refreshCloudRecords({force}).then(latest=>{
+   if(activeRef.current&&latest)setRecords(latest);
+   return !!latest;
+  }).finally(()=>{autoRefreshPromise.current=null;autoRefreshForced.current=false;if(activeRef.current)setCloudChecking(false);});
   autoRefreshPromise.current=task;
   return task;
  },[]);
- useEffect(()=>{
-  // Start from encrypted IndexedDB immediately. A stale cache is checked
-  // against the actual cloud vault even when Pages' tiny status is lagging.
-  void refreshLatest(refreshFromCache,0,refreshFromCache&&needsFullCloudCheckOnOpen());
- },[refreshFromCache,refreshLatest]);
+ // Startup and manual pull share the same in-flight data check and visual feedback.
+ const checkRefreshRecords=useCallback((startup:boolean)=>refreshLatest(0,startup&&refreshFromCache&&needsFullCloudCheckOnOpen()),[refreshFromCache,refreshLatest]);
  useEffect(()=>{
   if(tab!=='manage')return;
-  // The published status marker can lag behind an already-uploaded encrypted
-  // Release. Verify the full vault on Manage entry, at most once per 5 min.
-  void refreshLatest(false,0,Date.now()-lastForcedCloudCheckAt.current>=5*60_000);
+  void refreshLatest(0,Date.now()-lastForcedCloudCheckAt.current>=5*60_000).catch(()=>{});
  },[tab,refreshLatest]);
  useEffect(()=>{
-  // Check the tiny published timestamp on EVERY unlocked page, not only Manage.
-  // An open Overview/Library/Achievements tab must not sit on old Xbox data
-  // indefinitely. The ~25 MB encrypted vault is fetched only if latestAt advanced.
   const interval=window.setInterval(()=>{
-   if(document.visibilityState==='visible')void refreshLatest();
+   if(document.visibilityState==='visible')void refreshLatest().catch(()=>{});
   },60_000);
   return()=>window.clearInterval(interval);
  },[refreshLatest]);
  useEffect(()=>{
   const onResume=()=>{
-   if(document.visibilityState==='visible')void refreshLatest(false,0,Date.now()-lastForcedCloudCheckAt.current>=5*60_000);
+   if(document.visibilityState==='visible')void refreshLatest(0,Date.now()-lastForcedCloudCheckAt.current>=5*60_000).catch(()=>{});
   };
   document.addEventListener('visibilitychange',onResume);
   window.addEventListener('focus',onResume);
@@ -213,23 +200,16 @@ export default function Dashboard({onLock,locking=false,refreshFromCache=false}:
   setSort(current=>normalizeGameLibrarySort(next,current));
  }
  function sync(){setModal('sync');}
- const onSyncUpdated=useCallback((next:RecordData[])=>{setRecords(next);setCloudFreshness('latest');},[]);
- const onSyncPhase=useCallback((phase:'idle'|'queued'|'running'|'deploying'|'ready'|'error')=>{
-  setManualPhase(phase);
-  if(phase==='queued'||phase==='running'||phase==='deploying')setCloudFreshness('checking');
-  else if(phase==='error')setCloudFreshness('unknown');
-  else if(phase==='ready')setCloudFreshness('latest');
- },[]);
  function loadAchievements(g:Game){openGame(g.id);}
  const nav=[['overview','概览',LayoutDashboard],['library','游戏库',Library],['achievements','成就',CalendarDays],['manage','管理',Settings]] as const;
  const recent=[...displayGames].filter(g=>g.lastPlayed).sort((a,b)=>Date.parse(b.lastPlayed!)-Date.parse(a.lastPlayed!)||a.name.localeCompare(b.name)).slice(0,10);
- return <div className="shell"><PullToRefresh onUpdated={setRecords}/><aside className="sidebar"><a className="brand" href={import.meta.env.BASE_URL}><span className="brand-icon"><Gamepad2 size={24}/></span><span>XBOX Playlog</span></a><nav>{nav.map(([id,label,Icon])=><button key={id} onClick={()=>setTab(id)} className={tab===id?'active':''}><Icon size={19}/>{label}{tab===id&&<span className="nav-dot"/>}</button>)}</nav></aside><main><header><span className="breadcrumb">我的空间 <ChevronRight size={14}/> {tab==='achievements'?'成就热力图':tab==='dusty'?'吃灰游戏':nav.find(n=>n[0]===tab)?.[1]}</span><div className="account"><button className="account-lock secondary" onClick={onLock} disabled={locking}>锁定档案</button><span className={'dot '+(current?'green':'')}/><span className="gamertag">{current?.profile.gamertag||'Xbox 尚未连接'}</span><span className="avatar">{current?.profile.avatar&&<img src={current.profile.avatar} alt="玩家头像" onError={e=>{e.currentTarget.style.display='none';}}/>}<Gamepad2 size={18} aria-hidden="true"/></span></div></header><div className="content">{tab!=='achievements'&&tab!=='dusty'&&<div className="title-row"><div>{tab==='library'?<div className="library-heading-actions">
+ return <div className="shell"><PullToRefresh checkRecords={checkRefreshRecords}/><aside className="sidebar"><a className="brand" href={import.meta.env.BASE_URL}><span className="brand-icon"><Gamepad2 size={24}/></span><span>XBOX Playlog</span></a><nav>{nav.map(([id,label,Icon])=><button key={id} onClick={()=>setTab(id)} className={tab===id?'active':''}><Icon size={19}/>{label}{tab===id&&<span className="nav-dot"/>}</button>)}</nav></aside><main><header><span className="breadcrumb">我的空间 <ChevronRight size={14}/> {tab==='achievements'?'成就热力图':tab==='dusty'?'吃灰游戏':nav.find(n=>n[0]===tab)?.[1]}</span><div className="account"><button className="account-lock secondary" onClick={onLock} disabled={locking}>锁定档案</button><span className={'dot '+(current?'green':'')}/><span className="gamertag">{current?.profile.gamertag||'Xbox 尚未连接'}</span><span className="avatar">{current?.profile.avatar&&<img src={current.profile.avatar} alt="玩家头像" onError={e=>{e.currentTarget.style.display='none';}}/>}<Gamepad2 size={18} aria-hidden="true"/></span></div></header><div className="content">{tab!=='achievements'&&tab!=='dusty'&&<div className="title-row"><div>{tab==='library'?<div className="library-heading-actions">
  <h1>我的游戏库</h1>
  <button type="button" className="mythic-wall-entry" onClick={openMythicShowcase}
   disabled={!mythicPosters.length} aria-label="打开Mythic纪念墙">
   <Medal size={17}/><span>Mythic纪念墙</span>
  </button>
- </div>:tab==='overview'?<div className="overview-heading-actions"><h1>我的游戏档案</h1><button className="theme-toggle" type="button" aria-label={theme==='dark'?'切换至浅色模式':'切换至深色模式'} title={theme==='dark'?'切换至浅色模式':'切换至深色模式'} onClick={toggleTheme}>{theme==='dark'?<Sun size={19} aria-hidden="true"/>:<Moon size={19} aria-hidden="true"/>}</button></div>:<h1>管理中心</h1>}</div><button className="primary overview-refresh" aria-label={['queued','running','deploying'].includes(manualPhase)?'同步进行中，点击查看同步任务':cloudFreshness==='checking'?'正在检查云端最新记录，点击可手动同步':cloudFreshness==='latest'?'云端记录已是最新，点击可手动同步':cloudFreshness==='stale'?'发现云端有更新，点击可手动同步':'暂时无法确认云端记录状态，点击可手动同步'} title={cloudFreshness==='latest'?'云端记录已是最新':cloudFreshness==='stale'?'发现云端有更新':cloudFreshness==='checking'?'正在检查云端记录':'立即同步'} disabled={loading} onClick={sync}>{['queued','running','deploying'].includes(manualPhase)||cloudFreshness==='checking'?<RefreshCw size={18} aria-hidden="true" className="spin"/>:cloudFreshness==='latest'?<Check size={20} aria-hidden="true"/>:<CircleHelp size={20} aria-hidden="true"/>}<span className="refresh-label">{['queued','running','deploying'].includes(manualPhase)?'同步中…':'立即同步'}</span></button></div>}
+ </div>:tab==='overview'?<div className="overview-heading-actions"><h1>我的游戏档案</h1><button className="theme-toggle" type="button" aria-label={theme==='dark'?'切换至浅色模式':'切换至深色模式'} title={theme==='dark'?'切换至浅色模式':'切换至深色模式'} onClick={toggleTheme}>{theme==='dark'?<Sun size={19} aria-hidden="true"/>:<Moon size={19} aria-hidden="true"/>}</button></div>:<h1>管理中心</h1>}</div><button className="primary overview-refresh" aria-label={['queued','running','deploying'].includes(manualPhase)?'查看同步进度':'立即同步'} disabled={loading} onClick={sync}><RefreshCw size={18} aria-hidden="true" className={['queued','running','deploying'].includes(manualPhase)?'spin':''}/><span className="refresh-label">{['queued','running','deploying'].includes(manualPhase)?'同步中…':'立即同步'}</span></button></div>}
  {error&&<div className="alert error" role="alert">{error}{error.includes('登录')&&<a href={import.meta.env.BASE_URL} target="_top">前往登录</a>}<button aria-label="关闭错误" onClick={()=>setError('')}><X size={16}/></button></div>}{notice&&<div className="alert success" role="status">{notice}<button aria-label="关闭提示" onClick={()=>setNotice('')}><X size={16}/></button></div>}
  {tab==='overview'&&<>
  <section className="panel games-panel" data-overview-section="recent"><div className="section-title"><h2>最近游玩 <span className="count">{recent.length}</span></h2><button className="text-button" onClick={openLibrary}>全部游戏 <ArrowUpRight size={16}/></button></div><RecentGamesRail games={recent} onGame={openGame}/></section>
@@ -258,11 +238,11 @@ export default function Dashboard({onLock,locking=false,refreshFromCache=false}:
    </section>
    <section className="manage-section" id="sync-history" aria-labelledby="manage-history-title">
    <div className="manage-section-heading"><div><span className="eyebrow">SYNC HISTORY</span><h2 id="manage-history-title">同步历史</h2></div></div>
-   <section className="panel"><div className="section-title"><h2>同步快照</h2><span>共 {records.length} 次</span><button type="button" className="text-button" disabled={cloudChecking} onClick={()=>void refreshLatest(true,0,true)}>{cloudChecking?'检查中…':'检查云端更新'}</button></div>{records.length?records.map((r,i)=>{const d=compareRecords(r,records[i+1]);return <div className="history-row" key={r.id}><span className="history-icon"><History size={18}/></span><div><b>{new Date(r.at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})}</b><span className="history-sync-mechanism">{syncMechanismLabel(r.syncMechanism)}{r.syncReusedFromAt?' · 复用先前手动同步数据（未重新扫描）':''}</span><small>{r.source} · {r.games.length} 个游戏{r.warnings.length?` · ${r.warnings.join('；')}`:''}</small></div><div className="history-delta"><b>{d.minutes===null?'基线记录':'+'+fmt(d.minutes)}</b><small>{d.achievements===null?'从此刻开始':'+'+d.achievements+' 个成就'}{d.corrections>0?' · 存在时长修正':''}</small></div></div>}):<Empty title="第一份记录，等你开始" text="微软 首次同步会建立统计基线。"/>}</section>
+   <section className="panel"><div className="section-title"><h2>同步快照</h2><span>共 {records.length} 次</span><button type="button" className="text-button" disabled={cloudChecking} onClick={()=>void refreshLatest(0,true).catch(()=>setError('最新云端档案暂时无法读取，请稍后重试。'))}>{cloudChecking?'检查中…':'检查云端更新'}</button></div>{records.length?records.map((r,i)=>{const d=compareRecords(r,records[i+1]);return <div className="history-row" key={r.id}><span className="history-icon"><History size={18}/></span><div><b>{new Date(r.at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})}</b><span className="history-sync-mechanism">{syncMechanismLabel(r.syncMechanism)}{r.syncReusedFromAt?' · 复用先前手动同步数据（未重新扫描）':''}</span><small>{r.source} · {r.games.length} 个游戏{r.warnings.length?` · ${r.warnings.join('；')}`:''}</small></div><div className="history-delta"><b>{d.minutes===null?'基线记录':'+'+fmt(d.minutes)}</b><small>{d.achievements===null?'从此刻开始':'+'+d.achievements+' 个成就'}{d.corrections>0?' · 存在时长修正':''}</small></div></div>}):<Empty title="第一份记录，等你开始" text="微软 首次同步会建立统计基线。"/>}</section>
   </section>
  </div>}
  <footer><span><span className="dot green"/>XBOX Playlog</span><span>{current?'最后记录 '+dt(current.at):'连接账号后开始记录'} · 时间显示为北京时间</span></footer></div></main>
- {modal&&<ManualSyncDialog onClose={()=>setModal(null)} mode={modal} lastArtworkRefresh={current?.artworkRefresh} lastAt={current?.at||null} onUpdated={onSyncUpdated} onPhase={onSyncPhase}/>}
+ {modal&&<ManualSyncDialog onClose={()=>setModal(null)} mode={modal} lastArtworkRefresh={current?.artworkRefresh} lastAt={current?.at||null} onUpdated={setRecords} onPhase={setManualPhase}/>}
  {manageDisplay&&<Modal title="游戏库显示管理" onClose={()=>{if(!savingDisplay)setManageDisplay(false);}} className="display-manager">
    <h2>管理游戏展示</h2>
    <label className="search"><Search size={17}/><input aria-label="搜索展示管理中的游戏" placeholder="搜索游戏名称…" value={displayQuery} onChange={e=>setDisplayQuery(e.target.value)}/></label>
