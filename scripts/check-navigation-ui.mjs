@@ -73,8 +73,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await unlock();
     await page.locator('.recent-game-card').first().waitFor();
     await page.locator('[data-pull-refresh="done"]').waitFor();
-    assert.equal(await page.locator('.overview-refresh').getAttribute('aria-label'),'立即同步');
-    assert.equal(await page.locator('.overview-refresh svg.spin').count(),0,'Automatic checks do not animate the manual sync button');
+    assert.equal(await page.locator('.overview-refresh').count(),0,'Overview does not expose manual sync');
     await page.locator('.pull-refresh-indicator').waitFor({state:'hidden'});
     assert.equal(await page.locator('.alert.success').count(),0,'Startup feedback automatically disappears');
     assert.equal(await page.locator('.particle-lab').count(),0,'Particle lab is not mounted on ordinary pages');
@@ -269,7 +268,21 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
         'Manual sync status polling uses the existing Actions token instead of anonymous requests');
       return route.fulfill({json:{workflow_runs:requestedId?[{id:123,display_title:'Xbox sync (workflow_dispatch · '+requestedId+')',name:'Sync Xbox records',event:'workflow_dispatch',status:manualComplete?'completed':'queued',conclusion:manualComplete?'success':null,html_url:'https://github.com/sonder98/xbox-playlog-pages/actions/runs/123',created_at:FIXTURE_TIME,updated_at:FIXTURE_TIME}]:[]}});
     });
-    await page.locator('.title-row .overview-refresh').click();
+    await switchMainTab('管理');
+    const manualSyncButton=page.locator('.title-row .overview-refresh');
+    await manualSyncButton.waitFor();
+    await page.waitForFunction(()=>!document.querySelector('.title-row .overview-refresh')?.disabled);
+    assert.equal(await manualSyncButton.getAttribute('aria-label'),'立即同步');
+    assert.equal(await manualSyncButton.locator('svg.spin').count(),0,'Automatic checks do not animate the manual sync button');
+    if(mobile){
+      const refresh=await manualSyncButton.evaluate(button=>{
+        const a=button.getBoundingClientRect(),b=button.querySelector('svg').getBoundingClientRect();
+        return {dx:Math.abs((a.left+a.width/2)-(b.left+b.width/2)),dy:Math.abs((a.top+a.height/2)-(b.top+b.height/2)),size:a.width};
+      });
+      assert.equal(refresh.size,44,'Mobile Manage sync is a 44px square tap target');
+      assert.ok(refresh.dx<1&&refresh.dy<1,'Mobile Manage sync icon is centered both ways');
+    }
+    await manualSyncButton.click();
     const syncDialog=page.getByRole('dialog',{name:'手动同步 Xbox 游戏记录'});
     await syncDialog.waitFor();
     await syncDialog.locator('input[aria-label="GitHub fine-grained token"]').fill('github_pat_fixture_only');
@@ -283,7 +296,6 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await syncDialog.waitFor();
     assert.equal(manualDispatches,1,'Reopening an unfinished sync never dispatches a duplicate run');
     await syncDialog.getByRole('button',{name:'关闭详情'}).click();
-    await switchMainTab('管理');
     const artworkButton=page.getByRole('button',{name:'刷新游戏封面',exact:true});
     await artworkButton.click();
     await syncDialog.getByText('已提交，等待 GitHub 排队').waitFor();
@@ -666,13 +678,12 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     const toggleBounds=await page.locator('.title-row').evaluate(row=>{
       const head=row.querySelector('.overview-heading-actions h1').getBoundingClientRect();
       const icon=row.querySelector('.theme-toggle').getBoundingClientRect();
-      const sync=row.querySelector('.overview-refresh').getBoundingClientRect();
-      return {headingRight:head.right,iconLeft:icon.left,iconRight:icon.right,syncLeft:sync.left};
+      return {headingRight:head.right,iconLeft:icon.left,iconRight:icon.right,rowRight:row.getBoundingClientRect().right};
     });
     assert.ok(toggleBounds.iconLeft>=toggleBounds.headingRight,
       'Theme icon is immediately after the Overview title');
-    assert.ok(toggleBounds.iconRight+5<=toggleBounds.syncLeft,
-      'Theme icon and Sync action never overlap');
+    assert.ok(toggleBounds.iconRight<=toggleBounds.rowRight,'Theme icon remains inside the title row');
+    assert.equal(await page.locator('.overview-refresh').count(),0,'Light Overview has no manual sync button');
     // The first browser paint also respects localStorage before React starts.
     await page.reload();
     assert.equal(await page.locator('html').getAttribute('data-theme'),'light',
@@ -729,14 +740,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       'Completion percentage and progress track share a row');
     assert.equal(await recent.locator('.recent-games-rail').evaluate(el=>getComputedStyle(el).overflowX),'auto',
       'Recent games scroll as one cover-first horizontal row');
-    if(mobile){
-      const refresh=await page.locator('.title-row .overview-refresh').evaluate(button=>{
-        const a=button.getBoundingClientRect(),b=button.querySelector('svg').getBoundingClientRect();
-        return {dx:Math.abs((a.left+a.width/2)-(b.left+b.width/2)),dy:Math.abs((a.top+a.height/2)-(b.top+b.height/2)),size:a.width};
-      });
-      assert.equal(refresh.size,44,'Mobile refresh is a 44px square tap target');
-      assert.ok(refresh.dx<1&&refresh.dy<1,'Mobile refresh icon is centered both ways');
-    }
+    assert.equal(await page.locator('.overview-refresh').count(),0,'Dark Overview has no manual sync button');
     const statsBeforeHiding=await page.locator('.stats').innerText();
     assert.equal(await page.locator('.stats .stat').count(),4,
       'Overview keeps all four summary figures');
@@ -1275,6 +1279,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await page.waitForURL('**/#library');
     await page.getByRole('heading',{name:'我的游戏库',exact:true}).waitFor();
     assert.equal(await page.evaluate(()=>history.state.depth),1,'Overview link creates a genuine return entry');
+    assert.equal(await page.locator('.overview-refresh').count(),0,'Linked Library does not expose manual sync');
     assert.equal(await page.getByRole('button',{name:'返回上一页',exact:true}).count(),0);
     await page.goBack();
     await page.getByRole('heading',{name:'我的游戏档案',exact:true}).waitFor();
@@ -1802,6 +1807,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await page.getByRole('heading',{name:'我的游戏库',exact:true}).waitFor();
     assert.equal(await page.getByRole('button',{name:'返回上一页',exact:true}).count(),0);
     assert.equal(await page.evaluate(()=>history.state.depth),0,'Direct Library entry has no Overview return target');
+    assert.equal(await page.locator('.overview-refresh').count(),0,'Direct Library does not expose manual sync');
     await switchMainTab('概览');
     await page.getByRole('heading',{name:'我的游戏档案',exact:true}).waitFor();
     await page.getByRole('button',{name:'全部游戏',exact:true}).click();
