@@ -128,8 +128,9 @@ export default function Dashboard({onLock,locking=false,refreshFromCache=false}:
    try{checkedFreshness=await checkPublishedSnapshotFreshness();}catch{}
    setCloudFreshness(checkedFreshness);
    try{
-    const latest=await refreshCloudRecords({force});
+    const latest=await refreshCloudRecords({force:force||checkedFreshness==='unknown'});
     if(activeRef.current&&latest){setRecords(latest);setCloudFreshness('latest');}
+    else if(activeRef.current&&checkedFreshness==='unknown')setCloudFreshness('latest');
    }catch{
     if(activeRef.current&&checkedFreshness!=='stale'&&(warnForCachedStartup||force))setCloudFreshness('unknown');
     if(activeRef.current&&(warnForCachedStartup||force))setNotice('最新云端档案暂时无法读取，当前仍显示此前同步的数据，请稍后重试。');
