@@ -7,7 +7,8 @@ import {monthlyPlayedGames,type MonthlyPlayed} from '../monthly-played';
 import {GamerscoreIcon} from './gamerscore-icon';
 import {AchievementSortControl} from './achievement-sort-control';
 import {sortAchievements,type AchievementSort} from '../achievement-sort';
-import {adjacentDay,buildActivity,calendarMonth,dayLabel,heatLevel,recentCalendar,recentDays,type Activity,type UnlockEvent} from '../achievement-activity';
+import {adjacentDay,buildActivity,calendarMonth,dayLabel,recentCalendar,recentDays,type Activity,type UnlockEvent} from '../achievement-activity';
+import {buildHeatmapIntensities,heatmapDayIntensity,type HeatmapDayIntensity} from '../achievement-heat-intensity';
 import {rareAchievementTop,achievementRarityTier,type RareAchievement} from '../rare-achievements';
 import {longestAchievementGaps} from '../achievement-gaps';
 import {dailyAchievementRecap,dayRecapBackdropCandidates} from '../daily-achievement-recap';
@@ -51,7 +52,13 @@ function MonthPlayedList({month,played,onOpenGame}:{month:string;played:MonthlyP
    </button>)}</div>:<p className="ah-month-played-empty">暂无可确认的游玩记录</p>}
  </div>;
 }
-function Calendar({activity,year,month,selected,played,onSelect,onOpenGame}:{activity:Activity;year:number;month:number;selected:string|null;played:MonthlyPlayed;onSelect:(day:string,button:HTMLButtonElement)=>void;onOpenGame:(id:string)=>void}){
+function heatCellLabel(day:string,count:number,intensity:HeatmapDayIntensity):string{
+ const date=dayLabel(day);
+ if(intensity.source==='combined'||intensity.source==='playtime-only')return date+'，记录时长 '+fmtDailyHours(intensity.minutes)+'，解锁 '+count+' 个成就';
+ if(intensity.source==='achievement-only'&&day>='2026-11-07')return date+'，每日时长未记录，解锁 '+count+' 个成就';
+ return date+'，解锁 '+count+' 个成就';
+}
+function Calendar({activity,year,month,selected,played,intensities,onSelect,onOpenGame}:{activity:Activity;year:number;month:number;selected:string|null;played:MonthlyPlayed;intensities:ReadonlyMap<string,HeatmapDayIntensity>;onSelect:(day:string,button:HTMLButtonElement)=>void;onOpenGame:(id:string)=>void}){
  const calendar=useMemo(()=>calendarMonth(year,month,activity.today),[year,month,activity.today]);
  const monthEvents=calendar.days.reduce((sum,d)=>sum+(d.day?activity.byDay.get(d.day)?.events.length||0:0),0);
  return <section className="ah-month-card" data-year={year} data-month={month} aria-label={year+' 年 '+month+' 月'}>
@@ -61,12 +68,16 @@ function Calendar({activity,year,month,selected,played,onSelect,onOpenGame}:{act
    {calendar.days.map((d,i)=>{
     if(!d.day)return <span key={'pad-'+i} className="ah-calendar-placeholder" aria-hidden="true"/>;
     const count=activity.byDay.get(d.day)?.events.length||0;
+    const intensity=heatmapDayIntensity(d.day,count,intensities),label=heatCellLabel(d.day,count,intensity);
     return <button key={d.day} type="button"
       className={'ah-cell'+(selected===d.day?' is-selected':'')}
-      data-day={d.day} aria-label={dayLabel(d.day)+'，解锁 '+count+' 个成就'}
+      data-day={d.day} data-heat-source={intensity.source}
+      data-heat-score={intensity.score===null?undefined:intensity.score.toFixed(4)}
+      data-heat-minutes={intensity.minutes===null?undefined:String(intensity.minutes)}
+      aria-label={label}
       aria-pressed={selected===d.day} disabled={d.future}
-      title={dayLabel(d.day)+' · '+count+' 个成就'}
-      onClick={e=>onSelect(d.day!,e.currentTarget)}><span className={'ah-dot ah-level-'+heatLevel(count)} aria-hidden="true">{Number(d.day.slice(-2))}</span></button>;
+      title={label}
+      onClick={e=>onSelect(d.day!,e.currentTarget)}><span className={'ah-dot ah-level-'+intensity.level} aria-hidden="true">{Number(d.day.slice(-2))}</span></button>;
    })}
   </div>
   <MonthPlayedList month={year+'-'+String(month).padStart(2,'0')} played={played} onOpenGame={onOpenGame}/>
@@ -74,6 +85,7 @@ function Calendar({activity,year,month,selected,played,onSelect,onOpenGame}:{act
 }
 export function AchievementPreview({games,records=[],playtimeLedger,onOpen,onOpenDay,onOpenGame}:{games:Game[];records?:RecordData[];playtimeLedger?:DailyPlaytimeLedger|null;onOpen:()=>void;onOpenDay:(day:string)=>void;onOpenGame:(id:string)=>void}){
  const activity=useMemo(()=>buildActivity(games),[games]);
+ const intensities=useMemo(()=>buildHeatmapIntensities(activity,playtimeLedger),[activity,playtimeLedger]);
  const played=useMemo(()=>monthlyPlayedGames(games,records,activity),[games,records,activity]);
  const days=recentDays(activity),calendar=recentCalendar(activity);
  const [sheetDay,setSheetDay]=useState<string|null>(null);
@@ -86,11 +98,15 @@ export function AchievementPreview({games,records=[],playtimeLedger,onOpen,onOpe
   </div>
   <div className="ah-preview-weekdays" aria-hidden="true">{weekdays.map(w=><span key={w}>{w}</span>)}</div>
   <div className="ah-preview-grid">
-   {calendar.map((d,i)=>d.day?
-    <button type="button" key={d.day} data-day={d.day}
-     className="ah-preview-cell"
-     aria-label={dayLabel(d.day)+'，解锁 '+d.count+' 个成就'}
-     onClick={()=>setSheetDay(d.day!)}><span aria-hidden="true" className={'ah-dot ah-level-'+heatLevel(d.count)}>{Number(d.day.slice(-2))}</span></button>:<span className="ah-preview-placeholder" key={'pad-'+i} aria-hidden="true"/>)}
+   {calendar.map((d,i)=>{
+    if(!d.day)return <span className="ah-preview-placeholder" key={'pad-'+i} aria-hidden="true"/>;
+    const intensity=heatmapDayIntensity(d.day,d.count,intensities),label=heatCellLabel(d.day,d.count,intensity);
+    return <button type="button" key={d.day} data-day={d.day}
+     data-heat-source={intensity.source} data-heat-score={intensity.score===null?undefined:intensity.score.toFixed(4)}
+     data-heat-minutes={intensity.minutes===null?undefined:String(intensity.minutes)}
+     className="ah-preview-cell" aria-label={label} title={label}
+     onClick={()=>setSheetDay(d.day!)}><span aria-hidden="true" className={'ah-dot ah-level-'+intensity.level}>{Number(d.day.slice(-2))}</span></button>;
+   })}
   </div>
   <MonthPlayedList month={activity.today.slice(0,7)} played={played} onOpenGame={onOpenGame}/>
   <button className="ah-preview-footer" type="button" onClick={onOpen}><span>解锁 {fmt(count)} 个 · 活跃 {active} 天</span><ArrowRight size={17}/></button>
@@ -241,6 +257,7 @@ function DayCard({event,onGame,rank,showFullDate=false}:{event:Pick<UnlockEvent,
 }
 export function AchievementJourney({games,records=[],playtimeLedger,dayId,showcase,gapShowcase,onBack,onOpenDay,onChangeDay,onOpenGame}:{games:Game[];records?:RecordData[];playtimeLedger?:DailyPlaytimeLedger|null;dayId:string|null;showcase:boolean;gapShowcase:boolean;onBack:()=>void;onOpenDay:(day:string)=>void;onChangeDay:(day:string)=>void;onOpenGame:(id:string)=>void}){
  const activity=useMemo(()=>buildActivity(games),[games]);
+ const intensities=useMemo(()=>buildHeatmapIntensities(activity,playtimeLedger),[activity,playtimeLedger]);
  const played=useMemo(()=>monthlyPlayedGames(games,records,activity),[games,records,activity]);
  const rare=useMemo(()=>rareAchievementTop(games),[games]);
  const gaps=useMemo(()=>longestAchievementGaps(games),[games]);
@@ -301,7 +318,7 @@ export function AchievementJourney({games,records=[],playtimeLedger,dayId,showca
    className={activeYear===y?'is-active':''} aria-current={activeYear===y?'location':undefined} aria-controls={'ah-year-'+y}
    onClick={()=>{setActiveYear(y);document.getElementById('ah-year-'+y)?.scrollIntoView({behavior:'smooth',block:'start'});}}>{y}</button>)}</nav>
   <div className="ah-month-list">{months.map(({year,month},index)=><div key={year+'-'+month} id={index===0||months[index-1].year!==year?'ah-year-'+year:undefined}>
-   <Calendar activity={activity} year={year} month={month} selected={selected} played={played} onSelect={selectDay} onOpenGame={onOpenGame}/>
+   <Calendar activity={activity} year={year} month={month} selected={selected} played={played} intensities={intensities} onSelect={selectDay} onOpenGame={onOpenGame}/>
   </div>)}</div>
   {!activity.total&&<p className="ah-empty-day">尚无带有效解锁时间的成就。完成 Xbox 同步后会自动显示。</p>}
   
