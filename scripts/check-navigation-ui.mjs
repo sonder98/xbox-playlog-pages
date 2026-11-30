@@ -2776,6 +2776,20 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       // auto-hidden nav. Trigger its real React click handler directly.
       await page.locator('nav.mobile-nav button').first().evaluate(button=>button.click());
       await page.locator('.recent-game-card').first().waitFor();
+     // Overview → All games is a real in-app history entry, but the Library
+     // root never renders a redundant “返回上一页” button.
+     await page.getByRole('button',{name:'全部游戏'}).click();
+     await page.locator('.library-games-panel').waitFor();
+     assert.equal(await page.getByText('返回上一页',{exact:true}).count(),0,
+       'Library root has no previous-page button');
+     await page.goBack();
+     await page.locator('[data-overview-section="recent"]').waitFor();
+     // Explicitly choosing the active Library tab clears the Overview back target.
+     await page.getByRole('button',{name:'全部游戏'}).click();
+     await page.locator(mobile?'.mobile-nav':'.sidebar').getByRole('button',{name:'游戏库',exact:true}).evaluate(el=>el.click());
+     assert.equal(await page.evaluate(()=>history.state?.depth),0,
+       'Selecting the Library tab clears the linked Overview history');
+     await page.locator(mobile?'.mobile-nav':'.sidebar').getByRole('button',{name:'概览',exact:true}).evaluate(el=>el.click());
       await page.evaluate(()=>window.scrollTo(0,0));
       await firePull({endX:340,endY:104});
       assert.equal(await page.locator('[data-pull-refresh="refreshing"]').count(),0,
