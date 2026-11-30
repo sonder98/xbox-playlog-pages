@@ -154,7 +154,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     // Other tests cover scroll-triggered mobile nav. Here focus on the
     // vault-reload behavior, including while the mobile tab bar is hidden.
     await page.locator(mobile?'.mobile-nav':'.sidebar').getByRole('button',{name:'管理',exact:true}).evaluate(el=>el.click());
-    await page.getByText('11/2',{exact:false}).waitFor();
+    await page.locator('.history-row').filter({hasText:'11/2'}).waitFor();
     await page.locator('.overview-refresh[title="云端记录已是最新"]').waitFor();
     assert.equal(await page.locator('.history-row').count(),1,'The newest encrypted record appears in Manage history');
     assert.ok((await page.locator('.history-row').first().innerText()).includes('11/2'),'The newest published timestamp appears in sync history');
