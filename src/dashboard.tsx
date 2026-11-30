@@ -182,7 +182,7 @@ export default function Dashboard({onLock,locking=false,refreshFromCache=false}:
 
  const known=games.filter(g=>g.minutes!==null);const totalMinutes=known.reduce((a,g)=>a+(g.minutes||0),0),totalEarned=games.reduce((a,g)=>a+g.earned,0),completed=games.filter(g=>completion(g).mythic).length;
  const achievementSpans=useMemo(()=>new Map((current?.games||[]).map(g=>[g.id,achievementTimeSpan(g,playtimeLedger)])),[current,playtimeLedger]);
- const visible=displayGames.filter(g=>g.name.toLowerCase().includes(query.toLowerCase())&&(filter==='all'||filter==='mythic'&&completion(g).mythic||filter==='full'&&completion(g).full||filter==='playing'&&!completion(g).full)).sort((a,b)=>{
+ const visible=displayGames.filter(g=>g.name.toLowerCase().includes(query.toLowerCase())&&(filter==='all'||filter==='mythic'&&completion(g).mythic||filter==='full'&&completion(g).full||filter==='playing'&&!completion(g).mythic)).sort((a,b)=>{
   if(sort==='span-desc'||sort==='span-asc'){
    const difference=compareAchievementTimeSpans(achievementSpans.get(a.id)??null,achievementSpans.get(b.id)??null,sort==='span-desc'?'longest':'shortest');
    if(difference!==0)return difference;

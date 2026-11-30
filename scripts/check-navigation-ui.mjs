@@ -2163,6 +2163,10 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     gameSortMenu=page.getByRole('menu',{name:'游戏排序方式'});
     await gameSortMenu.getByRole('menuitemradio',{name:'游玩时长'}).click();
 
+    await page.locator('.filter-pills').getByRole('button',{name:'未完成',exact:true}).click();
+    assert.equal((await liveLibraryCount.innerText()).trim(),'游戏数：0',
+      'A Mythic game with unfinished DLC is excluded from unfinished games');
+    assert.equal(await page.locator('.library-games-panel .game-card').count(),0);
     await page.locator('.filter-pills').getByRole('button',{name:'Mythic',exact:true}).click();
     assert.equal((await liveLibraryCount.innerText()).trim(),'游戏数：1',
       'Mythic count reflects current group and search');
