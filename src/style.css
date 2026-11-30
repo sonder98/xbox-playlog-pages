@@ -2866,8 +2866,6 @@ footer .dot {
 }
 .pull-refresh-error {border-color:rgba(255,120,120,.45);}
 .pull-refresh-error svg {color:#ff8585;}
-.pull-refresh-indicator {pointer-events:none;}
-.pull-refresh-update {pointer-events:auto;}
 
 
 /* Game library sorting reuses the exact detail-page dropdown treatment. */
