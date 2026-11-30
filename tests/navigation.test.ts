@@ -7,11 +7,13 @@ import {
 
 const route=(tab:PageTab,extra:Partial<Omit<PageRoute,'tab'>>={})=>({tab,...extra});
 
-test('switching between root tabs replaces the current entry and the active tab is a no-op',()=>{
+test('switching between root tabs replaces the current entry and a same-tab tap clears an in-app link history',()=>{
  const root={playlog:true,epoch:'one',depth:0,scrollY:240};
  assert.deepEqual(planTabNavigation(route('manage'),'library',root),
   {action:'replace',target:'library',resetScroll:false});
  assert.deepEqual(planTabNavigation(route('manage'),'manage',root),{action:'none'});
+ assert.deepEqual(planTabNavigation(route('library'),'library',{...root,depth:1}),
+  {action:'replace',target:'library',resetScroll:false});
 });
 
 test('switching tabs from a nested game or achievement view unwinds the full detail stack',()=>{
@@ -71,4 +73,11 @@ test('navigation epochs identify abandoned tab and detail entries without blocki
  assert.equal(isStaleNavigationEntry({playlog:false,epoch:'old'},'new'),false);
  const preserved=withNavigationState({other:'keep'},'new',0,90);
  assert.deepEqual(preserved,{other:'keep',playlog:true,epoch:'new',depth:0,scrollY:90});
+});
+
+test('overview all-games link is a nested browser-history entry, while choosing the active Library tab clears that return target',()=>{
+ assert.deepEqual(planTabNavigation(route('overview'),'library',{playlog:true,epoch:'one',depth:0}),
+  {action:'replace',target:'library',resetScroll:false});
+ assert.deepEqual(planTabNavigation(route('library'),'library',{playlog:true,epoch:'one',depth:1}),
+  {action:'replace',target:'library',resetScroll:false});
 });
