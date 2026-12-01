@@ -104,7 +104,10 @@ export function usePageNavigation(){
   history.replaceState(withNavigationState(history.state,epoch,0,targetScroll),'','#'+next);
   commitRoute();
  }
+ // Content links create a single history entry, unlike explicit Tab selection.
  function openLibrary(){push('#library');}
+ function openAchievementHistory(){push('#achievements');}
+ function openDusty(){push('#dusty');}
  function openGame(id:string){push('#'+currentRef.current.tab+'/game/'+id);}
  function openAchievementGame(id:string){push('#achievements/game/'+id);}
  function openAchievementDay(day:string){push('#achievements/day/'+day);}
@@ -131,5 +134,5 @@ export function usePageNavigation(){
   history.replaceState(withNavigationState(history.state,activeEpoch.current,0,scroll),'',target);
   commitRoute();
  }
- return {...current,navigate,back,openLibrary,openGame,openAchievementGame,openAchievementDay,openAchievementShowcase,openAchievementGapShowcase,openMythicShowcase,openMythicPoster,changeAchievementDay};
+ return {...current,navigate,back,openLibrary,openAchievementHistory,openDusty,openGame,openAchievementGame,openAchievementDay,openAchievementShowcase,openAchievementGapShowcase,openMythicShowcase,openMythicPoster,changeAchievementDay};
 }
