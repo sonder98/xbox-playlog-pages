@@ -205,6 +205,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.ok((await hiddenDaySheet.innerText()).includes('Xbox Unknown Archive'));
     await hiddenDaySheet.getByRole('button',{name:'查看当天全部成就'}).click();
     await page.locator('.ah-day-detail').waitFor();
+    assert.equal(await page.evaluate(()=>history.state.depth),1,'Overview content link adds exactly one entry');
     assert.equal(await page.locator('.ah-day-detail .ah-achievement-card').count(),2,
       'The daily achievement detail includes both private and unknown-visibility records');
     assert.ok((await page.locator('.ah-day-detail').innerText()).includes('Private Hidden Unlock'));
@@ -213,6 +214,10 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await page.getByRole('dialog',{name:'Xbox Hidden Archive · 游戏详情'}).waitFor();
     await page.getByRole('button',{name:'关闭详情'}).click();
     await page.locator('.ah-day-detail').waitFor();
+    assert.equal(await page.evaluate(()=>history.state.depth),1,'Closing the game returns to its day detail');
+    await page.goBack();
+    await page.waitForFunction(()=>history.state?.depth===0&&['','#overview'].includes(location.hash));
+    await page.locator('.recent-game-card').first().waitFor();
     await switchMainTab('游戏库');
     await page.locator('.game-card').first().waitFor();
     assert.deepEqual(await page.locator('.game-card').evaluateAll(els=>els.map(el=>el.dataset.gameId)),[xboxVisible.id],
@@ -222,14 +227,24 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(await page.locator('.dusty-preview .dust-card').count(),1,
       'Xbox titles without an explicit visibility flag appear in the dusty preview');
     const dustyPreviewCard=page.locator('.dusty-preview .dust-card[data-game-id="901"]');
+    await dustyPreviewCard.scrollIntoViewIfNeeded();
+    const dustyCardScroll=await page.evaluate(()=>window.scrollY);
     await dustyPreviewCard.click();
     await page.getByRole('dialog',{name:'Xbox Unknown Archive · 游戏详情'}).waitFor();
     assert.ok(page.url().endsWith('#overview/game/901'),'Dusty preview opens the selected game detail route');
-    await page.getByRole('button',{name:'关闭详情'}).click();
+    assert.equal(await page.evaluate(()=>history.state.depth),1,'Overview content link adds exactly one entry');
+    await page.goBack();
+    await page.waitForFunction(()=>history.state?.depth===0&&['','#overview'].includes(location.hash));
+    await page.getByRole('dialog',{name:'Xbox Unknown Archive · 游戏详情'}).waitFor({state:'hidden'});
+    await page.waitForFunction(y=>Math.abs(window.scrollY-y)<5,dustyCardScroll);
     await page.locator('.dusty-preview').waitFor();
-    await page.locator('.dusty-preview .ah-showcase-open').click();
+    const dustyLink=page.locator('.dusty-preview .ah-showcase-open');
+    await dustyLink.scrollIntoViewIfNeeded();
+    const dustyScroll=await page.evaluate(()=>window.scrollY);
+    await dustyLink.click();
     await page.locator('[data-dusty="detail"]').waitFor();
     assert.ok(page.url().endsWith('#dusty'),'The preview heading action still opens the full dusty list');
+    assert.equal(await page.evaluate(()=>history.state.depth),1,'Overview content link adds exactly one entry');
     const dustyDetailRow=page.locator('.dust-detail-row[data-game-id="901"]');
     assert.equal(await dustyDetailRow.evaluate(el=>el.tagName),'BUTTON','Every full-list game row is a semantic button');
     const dustyRing=dustyDetailRow.locator('.dust-achievement-ring');
@@ -245,7 +260,10 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await page.getByRole('button',{name:'关闭详情'}).click();
     await page.locator('[data-dusty="detail"]').waitFor();
     assert.ok(page.url().endsWith('#dusty'),'Closing a game detail returns to the full dusty list');
-    await page.getByRole('button',{name:'返回概览'}).click();
+    assert.equal(await page.evaluate(()=>history.state.depth),1,'Internal game detail navigation keeps the linked parent');
+    await page.goBack();
+    await page.waitForFunction(()=>history.state?.depth===0&&['','#overview'].includes(location.hash));
+    await page.waitForFunction(y=>Math.abs(window.scrollY-y)<5,dustyScroll);
     await page.locator('.dusty-preview').waitFor();
     assert.ok(page.url().endsWith('#overview'),'Full dusty list returns to the overview');
     activeEnvelope=envelope;
@@ -450,6 +468,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await switchMainTab('成就');
     await page.locator('.ah-month-card').first().waitFor();
     assert.ok(page.url().endsWith('#achievements'),'Third tab opens the full heatmap directly');
+    assert.equal(await page.evaluate(()=>history.state.depth),0,'Direct Achievements tab selection adds no return entry');
     assert.equal(await page.locator('.ah-full-history').count(),1,'Third tab has full monthly heatmap rather than overview preview');
     assert.equal(await navSurface.locator('button').nth(2).getAttribute(mobile?'aria-current':'class'),mobile?'page':'active');
     await page.getByRole('button',{name:'返回概览',exact:true}).click();
@@ -941,9 +960,13 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(await page.locator('.ah-showcase-tile[data-rarity-tier="ultra"]').count(),12,'Below 1 percent is ultra rare');
     assert.equal(await page.locator('.ah-showcase-tile[data-rarity-tier="rare"]').count(),12,'Under 10 percent gets the rare gold frame');
 
-    await page.getByRole('button',{name:'查看稀有成就展柜详情'}).click();
+    const rareLink=page.getByRole('button',{name:'查看稀有成就展柜详情'});
+    await rareLink.scrollIntoViewIfNeeded();
+    const rareScroll=await page.evaluate(()=>window.scrollY);
+    await rareLink.click();
     await page.locator('[data-achievement-showcase="detail"]').waitFor();
     assert.ok(page.url().endsWith('#achievements/showcase'),'Rarity detail supports a deep link');
+    assert.equal(await page.evaluate(()=>history.state.depth),1,'Overview content link adds exactly one entry');
     assert.equal(await page.locator('.ah-showcase-detail .ah-achievement-card').count(),24,'Rarity detail shows the same ranked items');
     assert.equal(await page.locator('.ah-showcase-rank').first().innerText(),'#01','Showcase cards are rank numbered');
     assert.equal(await page.locator('.ah-showcase-detail .ah-achievement-card[data-rarity-tier="ultra"]').count(),12,'Detail cards retain the ultra rarity finish');
@@ -957,8 +980,10 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await page.locator('.ah-showcase-detail .ah-game-source').first().click();
     await page.getByRole('dialog',{name:/游戏详情/}).waitFor();
     await page.getByRole('button',{name:'关闭详情'}).click();
-    await page.getByRole('button',{name:'返回概览'}).click();
+    await page.goBack();
+    await page.waitForFunction(()=>history.state?.depth===0&&['','#overview'].includes(location.hash));
     await page.locator('[data-achievement-showcase="preview"]').waitFor();
+    await page.waitForFunction(y=>Math.abs(window.scrollY-y)<5,rareScroll);
     assert.ok(['','#overview'].includes(await page.evaluate(()=>location.hash)),'Rare gallery detail returns to overview');
     assert.equal(await page.locator('[data-achievement-gap="preview"] .ah-gap-tile').count(),12,
       'Each of the 12 games contributes a single chronological adjacent unlock pair');
@@ -1057,9 +1082,13 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       'Reducing overlap does not change the previously accepted right-side spacing');
     await page.getByRole('button',{name:'向右滚动间隔成就展柜'}).click();
     await page.waitForFunction(()=>document.querySelector('.ah-gap-rail')?.scrollLeft>60);
-    await page.getByRole('button',{name:'查看间隔最久成就详情'}).click();
+    const gapLink=page.getByRole('button',{name:'查看间隔最久成就详情'});
+    await gapLink.scrollIntoViewIfNeeded();
+    const gapScroll=await page.evaluate(()=>window.scrollY);
+    await gapLink.click();
     await page.locator('[data-achievement-gap="detail"]').waitFor();
     assert.ok(page.url().endsWith('#achievements/gaps'),'Interval detail is deep-linkable');
+    assert.equal(await page.evaluate(()=>history.state.depth),1,'Overview content link adds exactly one entry');
     assert.equal(await page.locator('.ah-gap-detail-card').count(),12,'Detail shows all chronological gap pairs');
     assert.equal(await page.locator('.ah-gap-achievement-condition').count(),24,
       'Both achievements of every time-gap pair display their unlock conditions');
@@ -1095,11 +1124,29 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await page.locator('.ah-gap-game-link').first().click();
     await page.getByRole('dialog',{name:/游戏详情/}).waitFor();
     await page.getByRole('button',{name:'关闭详情'}).click();
-    await page.getByRole('button',{name:'返回概览'}).click();
+    await page.goBack();
+    await page.waitForFunction(()=>history.state?.depth===0&&['','#overview'].includes(location.hash));
     await page.locator('[data-achievement-gap="preview"]').waitFor();
+    await page.waitForFunction(y=>Math.abs(window.scrollY-y)<5,gapScroll);
     assert.ok(['','#overview'].includes(await page.evaluate(()=>location.hash)),'Gap gallery detail returns to overview');
-    await page.getByRole('button',{name:'查看全部成就热力图'}).click();
+    const heatmapLink=page.getByRole('button',{name:'查看全部成就热力图'});
+    await heatmapLink.scrollIntoViewIfNeeded();
+    const heatmapScroll=await page.evaluate(()=>window.scrollY);
+    await heatmapLink.click();
     await page.locator('.ah-month-card').first().waitFor();
+    assert.equal(await page.evaluate(()=>history.state.depth),1,'Overview content link adds exactly one entry');
+    await page.goBack();
+    await page.waitForFunction(()=>history.state?.depth===0&&['','#overview'].includes(location.hash));
+    await page.waitForFunction(y=>Math.abs(window.scrollY-y)<5,heatmapScroll);
+    await page.locator('.ah-preview-footer').click();
+    await page.locator('.ah-month-card').first().waitFor();
+    assert.equal(await page.evaluate(()=>history.state.depth),1,'Overview content link adds exactly one entry');
+    await page.locator(mobile?'.mobile-nav':'.sidebar').getByRole('button',{name:'成就',exact:true}).evaluate(el=>el.click());
+    await page.waitForFunction(()=>location.hash==='#achievements'&&history.state?.depth===0);
+    await switchMainTab('概览');
+    await heatmapLink.click();
+    await page.locator('.ah-month-card').first().waitFor();
+    assert.equal(await page.evaluate(()=>history.state.depth),1,'Overview content link adds exactly one entry');
     assert.equal(await page.locator('.ah-month-card').count(),59,'Month-by-month calendars cover 2022 through Nov 2026');
     assert.equal(await page.locator('.ah-month-card').first().getByRole('heading').innerText(),'2026 年 11 月');
     assert.equal(await page.locator('.ah-month-card .ah-month-played').count(),59,
@@ -1196,7 +1243,8 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await page.getByRole('button',{name:/返回热力图/}).click();
     await page.locator('.ah-month-calendar').first().waitFor();
     assert.equal(await page.locator('.ah-cell.is-selected').count(),1,'Selected calendar date persists after returning');
-    await page.getByRole('button',{name:/返回概览/}).click();
+    await page.goBack();
+    await page.waitForFunction(()=>history.state?.depth===0&&['','#overview'].includes(location.hash));
     await page.locator('.recent-game-card').first().waitFor();
     console.log((mobile?'Mobile':'Desktop')+': PASS circular dots, sticky year anchors, sheet date stepping, chronological/rarity sort and artwork fit');
     assert.equal(await page.locator('[data-overview-section="top"]').count(),0,'Most-played world section is removed entirely');
@@ -1204,6 +1252,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(await page.locator('.top-card').count(),0,'No legacy most-played tiles remain');
     await page.locator('.recent-game-card').first().click();
     await page.getByRole('dialog').waitFor();
+    assert.equal(await page.evaluate(()=>history.state.depth),1,'Overview content link adds exactly one entry');
     const compactHeader=await page.locator('.dialog.game-detail').evaluate(dialog=>{
       const toolbar=dialog.querySelector('.dialog-toolbar').getBoundingClientRect();
       const panel=dialog.getBoundingClientRect();
@@ -1219,7 +1268,8 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.ok(closeRect&&Math.abs(closeRect.y-compactHeader.closeTop)<2,
       'Close remains fixed without an empty bar when the detail body scrolls');
     assert.ok(closeRect&&closeRect.y>=0&&closeRect.y+closeRect.height<(mobile?844:1000),'Close remains visible at the bottom of long details');
-    await page.getByRole('button',{name:'关闭详情',exact:true}).click();
+    await page.goBack();
+    await page.waitForFunction(()=>history.state?.depth===0&&['','#overview'].includes(location.hash));
     await page.getByRole('dialog').waitFor({state:'hidden'});
     console.log((mobile?'Mobile':'Desktop')+': PASS overview order without most-played carousel, recent game detail navigation and persistent close after long scroll');
 

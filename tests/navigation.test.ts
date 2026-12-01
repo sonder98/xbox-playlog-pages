@@ -73,9 +73,11 @@ test('navigation epochs identify abandoned tab and detail entries without blocki
  assert.deepEqual(preserved,{other:'keep',playlog:true,epoch:'new',depth:0,scrollY:90});
 });
 
-test('a linked Library root has a return entry; any explicit tab selection unwinds it',()=>{
+test('a linked Overview destination has one return entry; any explicit tab selection unwinds it',()=>{
  const linked={playlog:true,epoch:'one',depth:1,scrollY:0};
- assert.deepEqual(planTabNavigation(route('library'),'library',linked),{action:'unwind',steps:1,target:'library'});
- assert.deepEqual(planTabNavigation(route('library'),'manage',linked),{action:'unwind',steps:1,target:'manage'});
- assert.deepEqual(planTabNavigation(route('library'),'overview',linked),{action:'unwind',steps:1,target:'overview'});
+ for(const from of [route('library'),route('achievements'),route('dusty'),route('achievements',{showcase:true}),route('achievements',{gapShowcase:true}),route('achievements',{dayId:'2026-11-26'}),route('overview',{gameId:'123'})]){
+  for(const target of ['overview','library','achievements','manage'] as const){
+   assert.deepEqual(planTabNavigation(from,target,linked),{action:'unwind',steps:1,target});
+  }
+ }
 });
