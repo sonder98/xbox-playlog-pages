@@ -11,3 +11,17 @@ test('Full is also Mythic; unavailable grouping cannot infer base or 1000G',()=>
 test('reject mismatched counts, duplicate or absent IDs and ambiguous base',()=>{assert.equal(validateGroups(groups,achievements,4,2),undefined);assert.equal(validateGroups(groups,achievements,3,1),undefined);assert.equal(validateGroups([{...groups[0],achievementIds:['1','1']},groups[1]],achievements,3,2),undefined);assert.equal(validateGroups([{...groups[0],achievementIds:['1','9']},groups[1]],achievements,3,2),undefined);assert.equal(validateGroups(groups.map(g=>({...g,kind:'dlc' as const})),achievements,3,2),undefined);});
 test('earned feed joins master IDs and preserves formal names, rarity and unlock times',()=>{const merged=mergeAchievementPage(game,{groups,achievements},[{masterAwardId:'1',timestamp:1700000000},{masterAwardId:'2',timestamp:1700000001}]);assert.equal(merged.groupStatus,'verified');assert.equal(merged.achievements?.[0].name,'Formal name 1');assert.equal(merged.achievements?.[0].rarity,3.2);assert.equal(merged.achievements?.[0].unlockedAt,'2023-11-14T22:13:20.000Z');assert.equal(merged.achievements?.[2].unlocked,false);assert.equal(merged.groups?.[0].earned,2);});
 test('stale or unrecognized earned metadata is unavailable rather than a false Mythic',()=>{const merged=mergeAchievementPage(game,{groups,achievements},[{masterAwardId:'1',timestamp:1},{masterAwardId:'99',timestamp:1}]);assert.equal(merged.groupStatus,'unavailable');assert.equal(completion(merged).mythic,false);});
+
+test('Apex requires every achievement, including DLC and title updates; base-only completion qualifies',()=>{
+ const base={...groups[0],earned:2};
+ const extra={...groups[1],earned:0};
+ const baseOnly=completion({...game,total:2,earned:2,groups:[base],groupStatus:'verified'});
+ assert.equal(baseOnly.full,true);assert.equal(baseOnly.mythic,true);
+ const partial=completion({...game,groups:[base,extra],groupStatus:'verified'});
+ assert.equal(partial.full,false);assert.equal(partial.mythic,true);
+ for(const kind of ['dlc','update'] as const){
+  const done=completion({...game,earned:3,groups:[base,{...extra,kind,earned:1}],groupStatus:'verified'});
+  assert.equal(done.full,true);assert.equal(done.mythic,true);
+ }
+ assert.equal(completion({...game,total:0,earned:0}).full,false);
+});

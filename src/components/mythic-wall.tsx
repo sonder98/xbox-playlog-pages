@@ -1,6 +1,7 @@
 import {useEffect,useMemo,useRef,useState,type CSSProperties,type ReactNode} from 'react';
 import {ChevronLeft,ChevronRight,CircleUserRound,Sparkles,X} from 'lucide-react';
 import type {Profile,Achievement} from '../data';
+import {completion} from '../completion';
 import type {MythicPoster} from '../mythic-posters';
 import {posterLocalDate} from '../mythic-posters';
 import {MythicBadgeArt} from './mythic-badge';
@@ -74,7 +75,7 @@ export function MythicPosterCard({entry,profile,index,total,active,opening,fontR
  const [coverReady,onCoverLoaded]=useDecodedArt(cover);
  const avatar=mythicAvatar(profile);
   const [avatarReady,onAvatarLoaded]=useDecodedArt(avatar);
- return <article className={'mythic-poster'+(active?' is-active':'')+(opening?' is-opening':'')+(!fontReady?' is-type-loading':'')} data-poster-game={game.id}
+ return <article className={'mythic-poster'+(active?' is-active':'')+(opening?' is-opening':'')+(!fontReady?' is-type-loading':'')} data-poster-game={game.id} data-apex={completion(game).full?'true':undefined}
   aria-label={game.name+' Mythic 纪念卡'}>
   {previewBackground&&previewBackground!==background&&
    <div className={'mythic-poster-backdrop-preview'+(previewReady?' is-loaded':'')+(backdropReady?' is-replaced':'')}

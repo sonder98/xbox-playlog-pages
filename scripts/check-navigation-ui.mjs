@@ -77,6 +77,55 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await page.locator('.pull-refresh-indicator').waitFor({state:'hidden'});
     assert.equal(await page.locator('.alert.success').count(),0,'Startup feedback automatically disappears');
     assert.equal(await page.locator('.particle-lab').count(),0,'Particle lab is not mounted on ordinary pages');
+    // Separate mixed-tier fixture: only base, complete DLC, unfinished DLC.
+    const tierArchive=await decryptVault(envelope,password);
+    const [baseOnly,allContent,mythicOnly]=tierArchive.records[0].games;
+    baseOnly.achievements=baseOnly.achievements.slice(0,2);
+    baseOnly.groups=baseOnly.groups.slice(0,1);baseOnly.total=2;baseOnly.earned=2;
+    allContent.achievements=allContent.achievements.map(a=>({...a,unlocked:true,unlockedAt:a.unlockedAt||'2026-10-30T12:24:00Z'}));
+    allContent.groups=allContent.groups.map(g=>({...g,earned:g.total}));allContent.earned=allContent.total;
+    activeEnvelope=await encryptVault(tierArchive,password);
+    await unlock('#library');
+    const tierCards=page.locator('.library-games-panel .game-card');
+    await tierCards.first().waitFor();
+    const baseCard=page.locator('.library-games-panel .game-card[data-game-id="'+baseOnly.id+'"]');
+    const allCard=page.locator('.library-games-panel .game-card[data-game-id="'+allContent.id+'"]');
+    const mythicCard=page.locator('.library-games-panel .game-card[data-game-id="'+mythicOnly.id+'"]');
+    for(const card of [baseCard,allCard]){
+      assert.equal(await card.getAttribute('data-apex'),'true');
+      assert.equal(await card.locator('.apex-corner').count(),4);
+      assert.equal(await card.locator('.game-title').evaluate(el=>getComputedStyle(el).animationName.startsWith('mythic-title-continuous-')),true);
+    }
+    assert.equal(await mythicCard.getAttribute('data-apex'),null);
+    assert.equal(await mythicCard.locator('.apex-corner').count(),0);
+    for(const theme of ['light','dark']){
+      await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
+      assert.equal(await mythicCard.locator('.game-title').evaluate(el=>getComputedStyle(el).animationName),'none');
+      assert.ok((await mythicCard.locator('.game-title').evaluate(el=>getComputedStyle(el).backgroundImage)).includes('linear-gradient'));
+      assert.equal(await baseCard.locator('.game-title').evaluate(el=>getComputedStyle(el).animationName.startsWith('mythic-title-continuous-')),true);
+    }
+    await page.locator('.filter-pills').getByRole('button',{name:'Apex',exact:true}).click();
+    assert.equal(await tierCards.count(),2);
+    await page.locator('.filter-pills').getByRole('button',{name:'Mythic',exact:true}).click();
+    assert.equal(await tierCards.count(),12,'Apex remains included in the Mythic collection');
+    for(const [card,isApex] of [[baseCard,true],[mythicCard,false]]){
+      await card.click();
+      const detail=page.locator('.game-detail .detail-heading h2');
+      await detail.waitFor();
+      assert.equal(await page.locator('.game-detail .detail-cover .apex-corner').count(),isApex?4:0);
+      assert.equal(await detail.evaluate(el=>getComputedStyle(el).animationName.startsWith('mythic-title-continuous-')),isApex);
+      await page.getByRole('button',{name:/打开.*的Mythic纪念卡/}).click();
+      const poster=page.locator('.mythic-poster.is-active .mythic-poster-title');
+      await poster.waitFor();
+      assert.equal(await poster.evaluate(el=>getComputedStyle(el).animationName.startsWith('mythic-title-continuous-')),isApex);
+      await page.getByRole('button',{name:'关闭Mythic纪念卡',exact:true}).click();
+      await page.getByRole('button',{name:'关闭详情',exact:true}).click();
+    }
+    activeEnvelope=envelope;
+    await unlock();
+    await page.locator('.recent-game-card').first().waitFor();
+    console.log((mobile?'Mobile':'Desktop')+': PASS Apex criteria, four gold corners and title motion exclusive to Apex');
+
     await unlock('?mythic-particle-lab=1');
     const lab=page.getByRole('dialog',{name:'Mythic 粒子实验室'});
     await lab.waitFor();
@@ -2011,10 +2060,11 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.ok(progressPalette.original.titleGradient.includes('linear-gradient'),
       'Mythic library names use metallic gradient clipped into real text');
     const dayFoil=await page.locator('.library-games-panel').getAttribute('data-title-foil');
-    assert.equal(progressPalette.original.titleAnimation,
-      dayFoil==='satin'?'mythic-title-continuous-satin':'mythic-title-continuous-ember');
-    assert.equal(progressPalette.original.titleDuration,dayFoil==='satin'?'2.6s':'4.5s',
-      'Mythic library titles use the large poster’s standard A/D speed');
+    assert.equal(progressPalette.original.titleAnimation,'none','Mythic-only names have static metallic gold');
+    assert.ok(dayFoil==='satin'||dayFoil==='ember');
+    // Existing gradient and animation checks below exercise Apex, while
+    // the actual mixed-tier fixture above verifies the production data flags.
+    await libraryCard.evaluate(card=>{card.dataset.apex='true';});
     // Exercise both daily variants under both themes, regardless of today's date.
     const foilStyles=await libraryCard.evaluate(card=>{
       const root=document.documentElement,panel=card.closest('.library-games-panel'),title=card.querySelector('.game-title');
@@ -2067,6 +2117,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
         assert.ok(sample.gradient.includes(sample.foil==='satin'?'rgb(255, 252, 238)':'rgb(255, 248, 215)'),'Original dark highlight remains');
       }
     }
+    await libraryCard.evaluate(card=>{card.removeAttribute('data-apex');});
     const plainName=await libraryCard.evaluate(card=>{
       const title=card.querySelector('.game-title');
       card.removeAttribute('data-mythic');
@@ -2187,7 +2238,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     let gameSortMenu=page.getByRole('menu',{name:'游戏排序方式'});
     await gameSortMenu.waitFor();
     const sharedGameSorts=['最近游玩','游玩时长','时间跨度：长 → 短','时间跨度：短 → 长'];
-    const fullGameSorts=[...sharedGameSorts,'全成就日期：早 → 晚','全成就日期：晚 → 早'];
+    const fullGameSorts=[...sharedGameSorts,'Apex 日期：早 → 晚','Apex 日期：晚 → 早'];
     const mythicGameSorts=[...sharedGameSorts,'Mythic 日期：早 → 晚','Mythic 日期：晚 → 早'];
     assert.deepEqual(await gameSortMenu.getByRole('menuitemradio').allTextContents(),sharedGameSorts,
       'All games exposes only recent play, playtime and time-span sorting');
@@ -2228,7 +2279,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       'Shared sort selections survive a group change');
     await gameSortMenu.getByRole('menuitemradio',{name:'Mythic 日期：晚 → 早'}).click();
 
-    await page.locator('.filter-pills').getByRole('button',{name:'Full',exact:true}).click();
+    await page.locator('.filter-pills').getByRole('button',{name:'Apex',exact:true}).click();
     assert.equal((await liveLibraryCount.innerText()).trim(),'游戏数：0',
       'Full count is zero when no games qualify');
     await gameSort.click();
@@ -2237,7 +2288,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       'Full adds only Full completion date sorting');
     assert.equal(await gameSortMenu.getByRole('menuitemradio',{checked:true}).innerText(),'最近游玩',
       'Switching from Mythic to Full resets the unavailable Mythic date sort');
-    await gameSortMenu.getByRole('menuitemradio',{name:'全成就日期：早 → 晚'}).click();
+    await gameSortMenu.getByRole('menuitemradio',{name:'Apex 日期：早 → 晚'}).click();
 
     await page.locator('.filter-pills').getByRole('button',{name:'全部',exact:true}).click();
     assert.equal((await liveLibraryCount.innerText()).trim(),'游戏数：1',

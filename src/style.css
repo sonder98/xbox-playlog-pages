@@ -4628,3 +4628,36 @@ footer .dot {
   margin-left: auto;
   text-align: right;
 }
+
+/* Apex is the existing Mythic frame with four small gilded corner caps.
+   Each cap stays inside the original artwork box; no change to cover geometry. */
+.game-cover.full-completion .apex-corner{
+ position:absolute;z-index:5;display:block;width:clamp(15px,18%,30px);
+ height:auto;aspect-ratio:1;pointer-events:none;
+ filter:drop-shadow(0 1px 1px rgba(35,25,9,.38));
+}
+.apex-corner-tl{top:0;left:0}
+.apex-corner-tr{top:0;right:0;transform:rotate(90deg)}
+.apex-corner-br{bottom:0;right:0;transform:rotate(180deg)}
+.apex-corner-bl{bottom:0;left:0;transform:rotate(270deg)}
+.game-cover.full-completion .completion-ornament{
+ filter:drop-shadow(0 1px 1px rgba(56,40,10,.5)) drop-shadow(0 0 3px rgba(222,177,80,.4));
+}
+.display-game-cover .game-cover.full-completion .apex-corner{display:none}
+
+/* Keep the previously approved A/D animation unchanged for Apex.
+   Mythic-only names retain a static metallic gold gradient, with no bright
+   traveling highlight. The existing reduced-motion rules still apply to Apex. */
+:root :is(.mythic-wall-overlay[data-title-foil] .mythic-poster:not([data-apex="true"]) .mythic-poster-title,
+ .library-games-panel[data-title-foil] .game-card[data-mythic="true"]:not([data-apex="true"]) .game-title,
+ .game-detail .detail-heading[data-title-foil]:not([data-apex="true"]) h2){
+ background-image:linear-gradient(115deg,#f0d7a4 0%,#d3a45e 42%,#eacb8e 70%,#c89c55 100%);
+ background-size:100% 100%;background-position:50% 50%;
+ animation:none;filter:none;will-change:auto;
+}
+:root[data-theme="light"] :is(.mythic-wall-overlay[data-title-foil] .mythic-poster:not([data-apex="true"]) .mythic-poster-title,
+ .library-games-panel[data-title-foil] .game-card[data-mythic="true"]:not([data-apex="true"]) .game-title,
+ .game-detail .detail-heading[data-title-foil]:not([data-apex="true"]) h2){
+ background-image:linear-gradient(115deg,#805224 0%,#98652b 42%,#895b28 70%,#805224 100%);
+ animation:none;filter:none;
+}

@@ -9,8 +9,8 @@ const commonChoices:GameLibrarySortOption[]=[
  ['span-asc','时间跨度：短 → 长'],
 ];
 const fullDateChoices:GameLibrarySortOption[]=[
- ['full-date-asc','全成就日期：早 → 晚'],
- ['full-date-desc','全成就日期：晚 → 早'],
+ ['full-date-asc','Apex 日期：早 → 晚'],
+ ['full-date-desc','Apex 日期：晚 → 早'],
 ];
 const mythicDateChoices:GameLibrarySortOption[]=[
  ['mythic-date-asc','Mythic 日期：早 → 晚'],
