@@ -88,9 +88,9 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await unlock('#library');
     const tierCards=page.locator('.library-games-panel .game-card');
     await tierCards.first().waitFor();
-    const baseCard=tierCards.filter({has:page.locator('.game-title',{hasText:baseOnly.name})});
-    const allCard=tierCards.filter({has:page.locator('.game-title',{hasText:allContent.name})});
-    const mythicCard=tierCards.filter({has:page.locator('.game-title',{hasText:mythicOnly.name})});
+    const baseCard=page.locator('.library-games-panel .game-card[data-game-id="'+baseOnly.id+'"]');
+    const allCard=page.locator('.library-games-panel .game-card[data-game-id="'+allContent.id+'"]');
+    const mythicCard=page.locator('.library-games-panel .game-card[data-game-id="'+mythicOnly.id+'"]');
     for(const card of [baseCard,allCard]){
       assert.equal(await card.getAttribute('data-apex'),'true');
       assert.equal(await card.locator('.apex-corner').count(),4);
