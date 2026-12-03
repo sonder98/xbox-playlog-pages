@@ -47,10 +47,10 @@ export function GameCover({game,wide=false,priority=false}:{game:Game;wide?:bool
   const [attempt,setAttempt]=useState(0);
   useEffect(()=>setAttempt(0),[game.id,game.cachedImage,game.cachedImageLarge,game.cachedDetailImage,game.detailImage,game.image3x,game.image]);
   const source=candidates[attempt],landscape=wide&&landscapes.includes(source),state=completion(game),completed=state.mythic;
-  return <span className={'game-cover'+(wide?' detail-cover':'')+(landscape?' has-landscape':'')+(completed?' completion-frame':'')+(state.full?' full-completion':'')}>
+  return <span className={'game-cover'+(wide?' detail-cover':'')+(landscape?' has-landscape':'')+(completed?' completion-frame':'')+(state.apexVisual?' full-completion':'')}>
     {wide&&source&&!landscape&&<img className="detail-backdrop" src={source} alt="" aria-hidden="true" decoding="async"/>}
     {source?<img className="cover-artwork" src={source} alt="" loading={wide||priority?'eager':'lazy'} fetchPriority={wide||priority?'high':'auto'} decoding="async" width={landscape?1600:1080} height={landscape?900:1080} onError={()=>setAttempt(a=>a+1)}/>:<span className="cover-fallback" role="img" aria-label="游戏封面暂不可用"><Gamepad2 size={28}/></span>}
-    {completed&&<CompletionOrnament apex={state.full}/>}
+    {completed&&<CompletionOrnament apex={state.apexVisual}/>}
   </span>;
 }
 // One observer for the entire library: only on-screen Mythic cards run the
@@ -90,7 +90,7 @@ export function GameCard({game,onOpen,priority=false,playtimeLedger}:{game:Game;
   useEffect(()=>{if(state.mythic&&cardRef.current)return observeMythicProgress(cardRef.current);},[state.mythic]);
   const span=achievementTimeSpan(game,playtimeLedger);
   const extra=state.base?{earned:game.earned-state.base.earned,total:game.total-state.base.total}:null;
-  return <button ref={cardRef} className="game-card" data-game-id={game.id} data-mythic={state.mythic?"true":undefined} data-apex={state.full?"true":undefined} onClick={onOpen} aria-label={`查看 ${game.name} 的游戏详情${state.mythic?'，本体全成就':''}`}>
+  return <button ref={cardRef} className="game-card" data-game-id={game.id} data-mythic={state.mythic?"true":undefined} data-apex={state.apexVisual?"true":undefined} onClick={onOpen} aria-label={`查看 ${game.name} 的游戏详情${state.mythic?'，本体全成就':''}`}>
     <span className="game-art"><GameCover game={game} priority={priority}/></span>
     <span className="game-copy"><span className="game-title">{game.name}</span><span className="game-last"><span className="game-last-played">最近游玩 {date(game.lastPlayed)}</span><span className="game-time-span" title={span?(span.basis==='first-play'?'首次记录游玩：'+span.firstPlayedDate+'；按上海自然日计算':'首次解锁成就：'+new Date(span.firstUnlockedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})+'；按成就解锁时间间隔计算')+'；最后解锁成就：'+new Date(span.lastUnlockedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'}):'没有可用的已解锁成就时间'}>时间跨度：{formatAchievementTimeSpan(span)}</span></span></span>
     <span className="game-progress"><span className="game-achievement"><span className="achievement-metric" aria-label={`${state.base?'本体':'已同步'}成就 ${state.earned}/${state.total}`} title={state.base?'本体成就':'成就总数 · 本体分组待确认'}><Trophy size={14}/><span>{state.earned}/{state.total}</span></span>{extra&&extra.total>0&&<span className="achievement-metric" aria-label={`追加内容成就 ${extra.earned}/${extra.total}`} title="DLC 与更新成就"><span className="dlc-mark">DLC</span><span>{extra.earned}/{extra.total}</span></span>}<span className="achievement-metric game-playtime" aria-label={'游玩时长 '+hours(game.minutes)}><Clock3 size={13}/>{hours(game.minutes)}</span></span><Progress earned={state.earned} total={state.total} complete={state.mythic} label={game.name+' 成就完成度'}/></span>
@@ -185,7 +185,7 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil}:{game:Game;onCl
     </div>:undefined}>
     <section className="game-detail-content" id={viewId+'-detail'} hidden={view!=='detail'}>
     <GameCover game={game} wide/>
-    <div className="detail-heading" data-title-foil={completion(game).mythic?titleFoil:undefined} data-apex={completion(game).full?"true":undefined}><h2>{game.name}</h2></div>
+    <div className="detail-heading" data-title-foil={completion(game).mythic?titleFoil:undefined} data-apex={completion(game).apexVisual?"true":undefined}><h2>{game.name}</h2></div>
     <div className="detail-summary">
       <div className="detail-metrics" aria-label="游戏统计">
         <span className="detail-stat detail-playtime"><Clock3 size={16} aria-hidden="true"/><span>{hours(game.minutes)}</span></span>

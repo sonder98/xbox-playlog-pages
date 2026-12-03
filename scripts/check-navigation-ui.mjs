@@ -91,26 +91,29 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     const baseCard=page.locator('.library-games-panel .game-card[data-game-id="'+baseOnly.id+'"]');
     const allCard=page.locator('.library-games-panel .game-card[data-game-id="'+allContent.id+'"]');
     const mythicCard=page.locator('.library-games-panel .game-card[data-game-id="'+mythicOnly.id+'"]');
-    for(const card of [baseCard,allCard]){
+    for(const card of [allCard]){
       assert.equal(await card.getAttribute('data-apex'),'true');
       assert.equal(await card.locator('.apex-corner').count(),0);
       assert.equal(await card.locator('.completion-ornament').count(),1);
       assert.equal(await card.locator('.completion-ornament path[fill="#fff3bf"]').count(),1,'Apex retains its gold-white star core');
       assert.equal(await card.locator('.game-title').evaluate(el=>getComputedStyle(el).animationName.startsWith('mythic-title-continuous-')),true);
     }
+    assert.equal(await baseCard.getAttribute('data-apex'),null,'Base-only Apex retains original art');
+    assert.equal(await baseCard.locator('.completion-ornament path[fill="#fff3bf"]').count(),0);
     assert.equal(await mythicCard.getAttribute('data-apex'),null);
     assert.equal(await mythicCard.locator('.apex-corner').count(),0);
     for(const theme of ['light','dark']){
       await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);
       assert.equal(await mythicCard.locator('.game-title').evaluate(el=>getComputedStyle(el).animationName),'none');
       assert.ok((await mythicCard.locator('.game-title').evaluate(el=>getComputedStyle(el).backgroundImage)).includes('linear-gradient'));
-      assert.equal(await baseCard.locator('.game-title').evaluate(el=>getComputedStyle(el).animationName.startsWith('mythic-title-continuous-')),true);
+      assert.equal(await baseCard.locator('.game-title').evaluate(el=>getComputedStyle(el).animationName),'none');
+      assert.equal(await allCard.locator('.game-title').evaluate(el=>getComputedStyle(el).animationName.startsWith('mythic-title-continuous-')),true);
     }
     await page.locator('.filter-pills').getByRole('button',{name:'Apex',exact:true}).click();
     assert.equal(await tierCards.count(),2);
     await page.locator('.filter-pills').getByRole('button',{name:'Mythic',exact:true}).click();
     assert.equal(await tierCards.count(),12,'Apex remains included in the Mythic collection');
-    for(const [card,isApex] of [[baseCard,true],[mythicCard,false]]){
+    for(const [card,isApex] of [[baseCard,false],[allCard,true],[mythicCard,false]]){
       await card.click();
       const detail=page.locator('.game-detail .detail-heading h2');
       await detail.waitFor();
@@ -121,13 +124,36 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       const poster=page.locator('.mythic-poster.is-active .mythic-poster-title');
       await poster.waitFor();
       assert.equal(await poster.evaluate(el=>getComputedStyle(el).animationName.startsWith('mythic-title-continuous-')),isApex);
+      const activePoster=page.locator('.mythic-poster.is-active');
+      assert.equal(await activePoster.locator('.mythic-poster-achievement').count(),isApex?3:2);
+      assert.equal(await activePoster.getByText('全成就达成',{exact:true}).count(),isApex?1:0);
+      assert.equal(await activePoster.getByText('Mythic 达成',{exact:true}).count(),1);
+      assert.equal((await activePoster.locator('.mythic-poster-congratulations strong').innerText()).trim(),'恭喜 MYTHIC');
+      assert.equal(await activePoster.locator('.apex-medal-laurel').count(),isApex?1:0);
+      assert.equal(await activePoster.locator('.apex-medal-center').count(),isApex?1:0);
+      const ring=await activePoster.locator('.mythic-poster-emblem').evaluate(el=>({
+        background:getComputedStyle(el).backgroundColor,
+        inner:getComputedStyle(el.querySelector('.mythic-badge-art')).backgroundColor,
+        cutout:getComputedStyle(el.parentElement.querySelector('.mythic-poster-portrait')).maskImage
+      }));
+      assert.equal(ring.background,'rgba(0, 0, 0, 0)');
+      assert.equal(ring.inner,'rgba(0, 0, 0, 0)');
+      assert.ok(ring.cutout.includes('radial-gradient'));
+      if(isApex){
+        assert.ok((await activePoster.locator('.apex-medal-center').evaluate(el=>getComputedStyle(el).maskImage)).includes('radial-gradient'));
+        const fits=await activePoster.evaluate(el=>{
+          const pair=el.querySelector('.mythic-poster-achievement-pair').getBoundingClientRect();
+          return [...el.querySelectorAll('.mythic-poster-achievement-datetime')].every(n=>n.getBoundingClientRect().bottom<=pair.bottom+1);
+        });
+        assert.ok(fits,'All three milestone dates fit within the original panel');
+      }
       await page.getByRole('button',{name:'关闭Mythic纪念卡',exact:true}).click();
       await page.getByRole('button',{name:'关闭详情',exact:true}).click();
     }
     activeEnvelope=envelope;
     await unlock();
     await page.locator('.recent-game-card').first().waitFor();
-    console.log((mobile?'Mobile':'Desktop')+': PASS Apex criteria, gold ornament without corner caps and title motion exclusive to Apex');
+    console.log((mobile?'Mobile':'Desktop')+': PASS Apex criteria, gold ornament without corner caps and title motion exclusive to DLC-complete Apex');
 
     await unlock('?mythic-particle-lab=1');
     const lab=page.getByRole('dialog',{name:'Mythic 粒子实验室'});

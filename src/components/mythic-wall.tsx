@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useRef,useState,type CSSProperties,type ReactNode} from 'react';
+import {useEffect,useMemo,useRef,useState,useId,type CSSProperties,type ReactNode} from 'react';
 import {ChevronLeft,ChevronRight,CircleUserRound,Sparkles,X} from 'lucide-react';
 import type {Profile,Achievement} from '../data';
 import {completion} from '../completion';
@@ -22,9 +22,28 @@ function useDecodedArt(url:string|undefined){
  },[url]);
  return [ready,()=>setReady(true)] as const;
 }
-function MythicEmblem({className=''}:{className?:string}){
- return <span className={'mythic-poster-emblem '+className} aria-label="Mythic 徽章">
+function MythicEmblem({className='',apex=false}:{className?:string;apex?:boolean}){
+ const gold=useId(),green=useId(),sprig=useId();
+ return <span className={'mythic-poster-emblem '+className} aria-label={apex?'Mythic 徽章 · 全成就金色版':'Mythic 徽章'}>
   <MythicBadgeArt/>
+  {apex&&<>
+   <span className="apex-medal-center" aria-hidden="true"><MythicBadgeArt/></span>
+   <svg className="apex-medal-laurel" viewBox="0 0 100 100" aria-hidden="true">
+    <defs>
+     <linearGradient id={gold} x1="0" y1="0" x2=".25" y2="1"><stop stopColor="#fff3c4"/><stop offset=".43" stopColor="#e5bb68"/><stop offset=".56" stopColor="#986629"/><stop offset="1" stopColor="#f5d99a"/></linearGradient>
+     <linearGradient id={green} x1="0" y1="0" x2=".25" y2="1"><stop stopColor="#e8fae7"/><stop offset=".48" stopColor="#abd3bb"/><stop offset=".55" stopColor="#578d72"/><stop offset="1" stopColor="#d6efdf"/></linearGradient>
+    </defs>
+    <g stroke="#dcba78" strokeWidth=".45">
+     <g id={sprig}>
+      <path d="M47 91Q18 88 10 60Q9 54 10 48" stroke={`url(#${gold})`} strokeWidth="1.5" fill="none"/>
+      <path d="M14 66Q4 61 5 50Q14 55 14 66Z M25 80Q11 81 7 72Q18 71 25 80Z M39 89Q26 95 20 87Q31 83 39 89Z" fill={`url(#${gold})`}/>
+      <path d="M20 76Q18 64 24 60Q30 71 20 76Z M32 85Q31 73 37 70Q43 81 32 85Z" fill={`url(#${green})`}/>
+      <path d="M13 61Q14 49 20 45Q25 56 13 61Z M28 83Q17 88 12 82Q22 77 28 83Z" fill={`url(#${gold})`}/>
+     </g>
+     <use href={`#${sprig}`} transform="translate(100 0) scale(-1 1)"/>
+    </g>
+   </svg>
+  </>}
  </span>;
 }
 function MomentArt({achievement,active}:{achievement:Achievement|null;active:boolean}){
@@ -62,7 +81,8 @@ export function MythicPosterCard({entry,profile,index,total,active,opening,fontR
  momentLayout?:'original'|'one'|'two';backgroundEffect?:ReactNode;
 }){
  const {game,firstAt,mythicAt,firstAchievement,lastBaseAchievement,daysToMythic,baseTotal}=entry;
- const first=posterLocalDate(firstAt),finish=posterLocalDate(mythicAt);
+ const first=posterLocalDate(firstAt),finish=posterLocalDate(mythicAt),apexDate=posterLocalDate(entry.apexAt);
+ const apex=completion(game).apexVisual;
  // Rotate AU Store Screenshots daily, preserving their original catalog order.
  // Older snapshots and titles without screenshots may fall back to wide Store art.
  // Never stretch a square library cover into this area.
@@ -75,7 +95,7 @@ export function MythicPosterCard({entry,profile,index,total,active,opening,fontR
  const [coverReady,onCoverLoaded]=useDecodedArt(cover);
  const avatar=mythicAvatar(profile);
   const [avatarReady,onAvatarLoaded]=useDecodedArt(avatar);
- return <article className={'mythic-poster'+(active?' is-active':'')+(opening?' is-opening':'')+(!fontReady?' is-type-loading':'')} data-poster-game={game.id} data-apex={completion(game).full?'true':undefined}
+ return <article className={'mythic-poster'+(active?' is-active':'')+(opening?' is-opening':'')+(!fontReady?' is-type-loading':'')} data-poster-game={game.id} data-apex={apex?'true':undefined}
   aria-label={game.name+' Mythic 纪念卡'}>
   {previewBackground&&previewBackground!==background&&
    <div className={'mythic-poster-backdrop-preview'+(previewReady?' is-loaded':'')+(backdropReady?' is-replaced':'')}
@@ -97,7 +117,7 @@ export function MythicPosterCard({entry,profile,index,total,active,opening,fontR
     fetchPriority={active?'high':'auto'} decoding="async" className={coverReady?'is-loaded':''}
     onLoad={onCoverLoaded}/>}
   </div>
-  <MythicEmblem/>
+  <MythicEmblem apex={apex}/>
   <div className="mythic-poster-congratulations">
    <span className="mythic-poster-gold-line">✧</span>
    <strong>恭喜 <span>MYTHIC</span></strong>
@@ -113,7 +133,7 @@ export function MythicPosterCard({entry,profile,index,total,active,opening,fontR
    </span>:<CircleUserRound size={33} color={GOLD} aria-hidden="true"/>}
    <strong>{profile.gamertag||'Xbox 玩家'}</strong>
   </div>
-  <div className="mythic-poster-achievement-pair">
+  <div className="mythic-poster-achievement-pair" data-moments={apex?3:2}>
    <div className="mythic-poster-achievement">
     <MomentArt achievement={firstAchievement} active={active}/>
     <small>首项成就</small>
@@ -131,6 +151,17 @@ export function MythicPosterCard({entry,profile,index,total,active,opening,fontR
      <span className="mythic-poster-achievement-datetime"><span className="mythic-poster-achievement-date">{finish.date}</span><span className="mythic-poster-achievement-separator">·</span><span className="mythic-poster-achievement-time">{finish.time}</span></span>
     </>}
    </div>
+   {apex&&<>
+    <span className="mythic-poster-bridge" aria-hidden="true">✦</span>
+    <div className="mythic-poster-achievement apex-moment">
+     <MomentArt achievement={entry.lastFullAchievement} active={active}/>
+     <small>全成就达成</small>
+     {momentLayout==='original'?<><b>{apexDate.date}</b><span>{apexDate.time}</span></>:<>
+      <strong className="mythic-poster-achievement-name" title={entry.lastFullAchievement?.name||'名称暂缺'}>{entry.lastFullAchievement?.name||'名称暂缺'}</strong>
+      <span className="mythic-poster-achievement-datetime"><span className="mythic-poster-achievement-date">{apexDate.date}</span><span className="mythic-poster-achievement-separator">·</span><span className="mythic-poster-achievement-time">{apexDate.time}</span></span>
+     </>}
+    </div>
+   </>}
   </div>
   <div className="mythic-poster-stats">
    <div><strong>{game.minutes===null?'—':(game.minutes/60).toLocaleString('zh-CN',{maximumFractionDigits:1})}</strong><small>小时</small><span>累计游玩</span></div>

@@ -25,3 +25,13 @@ test('Apex requires every achievement, including DLC and title updates; base-onl
  }
  assert.equal(completion({...game,total:0,earned:0}).full,false);
 });
+
+test('Premium Apex artwork requires verified DLC and all achievements; base-only, update-only and unknown grouping remain original',()=>{
+ const base={...groups[0],earned:2},dlc={...groups[1],kind:'dlc' as const,earned:1};
+ assert.equal(completion({...game,total:2,earned:2,groupStatus:'verified',groups:[base]}).apexVisual,false);
+ assert.equal(completion({...game,earned:3,groupStatus:'verified',groups:[base,dlc]}).apexVisual,true);
+ assert.equal(completion({...game,earned:2,groupStatus:'verified',groups:[base,{...dlc,earned:0}]}).apexVisual,false);
+ assert.equal(completion({...game,earned:3,groupStatus:'verified',groups:[base,{...dlc,kind:'update'}]}).apexVisual,false);
+ assert.equal(completion({...game,earned:3,groupStatus:'unavailable',groups:[base,dlc]}).apexVisual,false);
+ assert.equal(completion({...game,earned:3}).full,true);
+});

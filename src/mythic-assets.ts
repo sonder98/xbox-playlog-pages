@@ -82,7 +82,8 @@ export function warmMythicPoster(entry:MythicPoster,profile:Profile){
   void warmMythicImage(url,'high');
  for(const url of [mythicBackdropPreview(entry.game),
   entry.firstAchievement?.cachedImage||entry.firstAchievement?.image,
-  entry.lastBaseAchievement?.cachedImage||entry.lastBaseAchievement?.image])
+  entry.lastBaseAchievement?.cachedImage||entry.lastBaseAchievement?.image,
+  entry.lastFullAchievement?.cachedImage||entry.lastFullAchievement?.image])
   void warmMythicImage(url);
  // The full-resolution background is fetched only for the open card or on
  // deliberate hover, not for every item on a 70-card wall.
@@ -96,6 +97,7 @@ export function prepareMythicPoster(entry:MythicPoster,profile:Profile,fullBackd
   mythicBackdropPreview(entry.game),
   entry.firstAchievement?.cachedImage||entry.firstAchievement?.image,
   entry.lastBaseAchievement?.cachedImage||entry.lastBaseAchievement?.image,
+  entry.lastFullAchievement?.cachedImage||entry.lastFullAchievement?.image,
   ...(fullBackdrop?[mythicBackdrop(entry.game)]:[])
  ];
  return Promise.all([
