@@ -93,7 +93,9 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     const mythicCard=page.locator('.library-games-panel .game-card[data-game-id="'+mythicOnly.id+'"]');
     for(const card of [baseCard,allCard]){
       assert.equal(await card.getAttribute('data-apex'),'true');
-      assert.equal(await card.locator('.apex-corner').count(),4);
+      assert.equal(await card.locator('.apex-corner').count(),0);
+      assert.equal(await card.locator('.completion-ornament').count(),1);
+      assert.equal(await card.locator('.completion-ornament path[fill="#fff3bf"]').count(),1,'Apex retains its gold-white star core');
       assert.equal(await card.locator('.game-title').evaluate(el=>getComputedStyle(el).animationName.startsWith('mythic-title-continuous-')),true);
     }
     assert.equal(await mythicCard.getAttribute('data-apex'),null);
@@ -112,7 +114,8 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       await card.click();
       const detail=page.locator('.game-detail .detail-heading h2');
       await detail.waitFor();
-      assert.equal(await page.locator('.game-detail .detail-cover .apex-corner').count(),isApex?4:0);
+      assert.equal(await page.locator('.game-detail .detail-cover .apex-corner').count(),0);
+      assert.equal(await page.locator('.game-detail .detail-cover .completion-ornament path[fill="#fff3bf"]').count(),isApex?1:0);
       assert.equal(await detail.evaluate(el=>getComputedStyle(el).animationName.startsWith('mythic-title-continuous-')),isApex);
       await page.getByRole('button',{name:/打开.*的Mythic纪念卡/}).click();
       const poster=page.locator('.mythic-poster.is-active .mythic-poster-title');
@@ -124,7 +127,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     activeEnvelope=envelope;
     await unlock();
     await page.locator('.recent-game-card').first().waitFor();
-    console.log((mobile?'Mobile':'Desktop')+': PASS Apex criteria, four gold corners and title motion exclusive to Apex');
+    console.log((mobile?'Mobile':'Desktop')+': PASS Apex criteria, gold ornament without corner caps and title motion exclusive to Apex');
 
     await unlock('?mythic-particle-lab=1');
     const lab=page.getByRole('dialog',{name:'Mythic 粒子实验室'});
