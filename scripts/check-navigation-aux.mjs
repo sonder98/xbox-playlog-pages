@@ -288,15 +288,22 @@ export async function runAuxiliaryChecks({browser,games,envelope,password,FIXTUR
 
 
   // The production full-size Mythic card shares Beijing midnight with the
-  // official screenshot rotation; its A/D title effect never idles.
+  // official screenshot rotation; Apex retains its uninterrupted A/D title effect.
   {
     const context=await browser.newContext({
       viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'no-preference'
     });
     const page=await context.newPage();
     await page.clock.install({time:new Date('2026-11-14T15:59:45.000Z')});
+    const apexArchive=await decryptVault(envelope,password);
+    for(const game of apexArchive.records[0].games){
+      game.earned=game.total;
+      game.groups=game.groups.map(g=>({...g,earned:g.total}));
+      game.achievements=game.achievements.map(a=>({...a,unlocked:true,unlockedAt:a.unlockedAt||'2026-10-30T12:24:00Z'}));
+    }
+    const apexEnvelope=await encryptVault(apexArchive,password);
     await page.route('**/status.json*',route=>route.fulfill({json:{initialized:true,latestAt:'2026-10-30T00:00:00Z'}}));
-    await page.route('**/vault.json*',route=>route.fulfill({json:envelope}));
+    await page.route('**/vault.json*',route=>route.fulfill({json:apexEnvelope}));
     await page.route('https://covers.example.test/**',route=>route.fulfill({
       contentType:'image/svg+xml',
       body:'<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"></svg>'
