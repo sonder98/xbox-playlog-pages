@@ -83,3 +83,21 @@ test('Mythic circle uses a 480px cached WebP while the screenshot stays the orig
 test('Mythic badge is bundled with the Pages site, not fetched from XCT',()=>{
  assert.equal(MYTHIC_BADGE_URL,'/xbox-playlog-pages/mythic-unlocked.png');
 });
+
+test('Only DLC-complete posters expose the full-completion milestone without changing the Mythic date',()=>{
+ const dates=['2026-08-01T15:00:00Z','2026-08-02T15:00:00Z'];
+ const [base]=mythicPosterWall([game('base','Base',dates)]);
+ assert.equal(base.apexAt,null);assert.equal(base.lastFullAchievement,null);
+ const [partial]=mythicPosterWall([game('partial','Partial',dates,[award('d',null,false)])]);
+ assert.equal(partial.apexAt,null);
+ const [full]=mythicPosterWall([game('full','Full',dates,[award('d','2026-10-01T01:00:00Z')])]);
+ assert.equal(full.apexAt,Date.parse('2026-10-01T01:00:00Z'));
+ assert.equal(full.lastFullAchievement?.id,'d');
+ assert.equal(full.mythicAt,base.mythicAt);
+ const [earlierDlc]=mythicPosterWall([game('early','Early',dates,[award('d','2026-07-01T01:00:00Z')])]);
+ assert.equal(earlierDlc.apexAt,earlierDlc.mythicAt);
+ assert.equal(earlierDlc.lastFullAchievement?.id,'b1');
+ const [missing]=mythicPosterWall([game('missing','Missing',dates,[award('d',null)])]);
+ assert.equal(missing.apexAt,null);
+ assert.equal(missing.lastFullAchievement,null);
+});

@@ -4650,3 +4650,36 @@ footer .dot {
  background-image:linear-gradient(115deg,#805224 0%,#98652b 42%,#895b28 70%,#805224 100%);
  animation:none;filter:none;
 }
+
+/* DLC-complete commemorative cards: preserve the original transparent circular
+   ring and portrait cutout. Only the inner jewel is recolored; leaves are
+   independent vector accents, with no opaque disk or new outer frame. */
+.mythic-poster-emblem .apex-medal-center{
+ position:absolute;inset:0;display:block;z-index:1;overflow:hidden;border-radius:50%;pointer-events:none;
+ -webkit-mask-image:radial-gradient(ellipse 40% 44% at 50% 50%,#000 0%,#000 82%,#000d 91%,transparent 100%);
+ mask-image:radial-gradient(ellipse 40% 44% at 50% 50%,#000 0%,#000 82%,#000d 91%,transparent 100%);
+ filter:grayscale(1) sepia(1) saturate(2.5) hue-rotate(350deg) brightness(1.12);
+}
+.mythic-poster-emblem .apex-medal-laurel{
+ position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:3;pointer-events:none;
+ filter:drop-shadow(0 1px .65px #271908);
+}
+.mythic-poster .mythic-poster-achievement-pair[data-moments="3"]{
+ grid-template-columns:minmax(0,1fr) 6px minmax(0,1fr) 6px minmax(0,1fr);gap:2px;padding:5px 4px;
+}
+.mythic-poster [data-moments="3"] .mythic-poster-achievement-art{width:44%;min-width:0;max-width:36px}
+.mythic-poster [data-moments="3"] .mythic-poster-achievement-name{font-size:3.25cqw;line-height:1.12}
+.mythic-poster [data-moments="3"] .mythic-poster-achievement-date{font-size:2.75cqw}
+.mythic-poster [data-moments="3"] .mythic-poster-achievement-time,
+.mythic-poster [data-moments="3"] .mythic-poster-achievement-separator{font-size:2.2cqw}
+.mythic-poster [data-moments="3"] .mythic-poster-achievement small{font-size:2.5cqw;letter-spacing:0}
+.mythic-poster [data-moments="3"] .mythic-poster-bridge{font-size:2.6cqw}
+.mythic-poster [data-moments="3"] .apex-moment small,
+.mythic-poster [data-moments="3"] .apex-moment .mythic-poster-achievement-name{color:#f7d58c}
+.mythic-poster .apex-moment .mythic-poster-achievement-art{border-color:#f1ce81;box-shadow:0 0 7px #dfb45e4d}
+:root[data-theme="light"] .mythic-poster [data-moments="3"] .apex-moment small,
+:root[data-theme="light"] .mythic-poster [data-moments="3"] .apex-moment .mythic-poster-achievement-name{color:#805321}
+@media(max-width:375px),(max-height:700px){
+ .mythic-poster [data-moments="3"] .mythic-poster-achievement-art{max-width:29px;margin-bottom:0}
+ .mythic-poster .mythic-poster-achievement-pair[data-moments="3"]{padding:3px 3px}
+}

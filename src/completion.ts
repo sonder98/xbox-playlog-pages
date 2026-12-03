@@ -5,7 +5,9 @@ export function completion(game:Game){
   const full=game.total>0&&game.earned>=game.total;
   const base=game.groupStatus==='verified'?game.groups?.find(g=>g.kind==='base'):undefined;
   const mythic=base?base.total>0&&base.earned===base.total:full;
-  return {full,mythic,known:!!base||full,base,earned:base?.earned??game.earned,total:base?.total??game.total};
+  // Apex membership is independent of premium artwork. Only a verified DLC-bearing game with every achievement unlocked earns the extra treatment.
+  const apexVisual=full&&mythic&&!!base&&!!game.groups?.some(g=>g.kind==='dlc'&&g.total>0);
+  return {full,mythic,apexVisual,known:!!base||full,base,earned:base?.earned??game.earned,total:base?.total??game.total};
 }
 
 export function validateGroups(input:unknown,achievements:Game['achievements'],total:number,earned:number):AchievementGroup[]|undefined{
