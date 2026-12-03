@@ -36,22 +36,6 @@ function CompletionOrnament({apex=false}:{apex?:boolean}){
     <path d="M70 8L73 14L80 16L73 19L70 25L67 19L60 16L67 14Z" fill={apex?"#fff3bf":"#f0fff5"}/>
   </svg>;
 }
-/** Four small gilded corner caps are additive; the original green frame stays intact. */
-function ApexCorner({corner}:{corner:'tl'|'tr'|'br'|'bl'}){
- const gold=useId();
- return <svg className={`apex-corner apex-corner-${corner}`} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-  <defs><linearGradient id={gold} x1="0" y1="0" x2="1" y2="1">
-   <stop offset="0" stopColor="#fff0bb"/><stop offset=".35" stopColor="#e6ba67"/>
-   <stop offset=".62" stopColor="#96662c"/><stop offset="1" stopColor="#f7d88b"/>
-  </linearGradient></defs>
-  <path d="M1 31V14Q1 1 14 1H31Q20 3 16 10Q13 15 10 17Q3 21 1 31Z"
-   fill={`url(#${gold})`} stroke="#f6dc9d" strokeWidth=".6"/>
-  <path d="M3 25V14Q3 3 14 3H25M4 21Q7 12 12 10Q17 5 22 4" fill="none" stroke="#fff0bd" strokeWidth=".8"/>
-  <path d="M10 4L16 10L10 16L4 10Z" fill="#bce9c9" stroke="#ffe6a6" strokeWidth="1"/>
-  <path d="M10 4V10H4ZM10 10H16L10 16Z" fill="#428b65"/>
-  <path d="M10 6L12 10L10 13L8 10Z" fill="#f2fff1"/>
- </svg>;
-}
 export function Progress({earned,total,label,complete=false}:{earned:number;total:number;label:string;complete?:boolean}){
   const percent=total?Math.min(100,Math.round(earned/total*100)):0;
   return <span className={'progress'+(complete?' complete':'')} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><span style={{width:percent+'%'}}/></span>;
@@ -67,7 +51,6 @@ export function GameCover({game,wide=false,priority=false}:{game:Game;wide?:bool
     {wide&&source&&!landscape&&<img className="detail-backdrop" src={source} alt="" aria-hidden="true" decoding="async"/>}
     {source?<img className="cover-artwork" src={source} alt="" loading={wide||priority?'eager':'lazy'} fetchPriority={wide||priority?'high':'auto'} decoding="async" width={landscape?1600:1080} height={landscape?900:1080} onError={()=>setAttempt(a=>a+1)}/>:<span className="cover-fallback" role="img" aria-label="游戏封面暂不可用"><Gamepad2 size={28}/></span>}
     {completed&&<CompletionOrnament apex={state.full}/>}
-    {state.full&&(['tl','tr','br','bl'] as const).map(corner=><ApexCorner key={corner} corner={corner}/>)}
   </span>;
 }
 // One observer for the entire library: only on-screen Mythic cards run the
