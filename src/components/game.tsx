@@ -17,20 +17,40 @@ import {achievementRarityTier} from '../rare-achievements';
 
 export const hours=(minutes:number|null)=>minutes===null?'暂无时长':`${(minutes/60).toLocaleString('zh-CN',{maximumFractionDigits:1})} 小时`;
 export const date=(value:string|null)=>value?new Date(value).toLocaleDateString('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}):'暂无记录';
-function CompletionOrnament(){
-  const metal=useId();
+function CompletionOrnament({apex=false}:{apex?:boolean}){
+  const metal=useId(),gold=useId();
   return <svg className="completion-ornament" viewBox="0 0 140 34" aria-hidden="true" focusable="false">
-    <defs><linearGradient id={metal} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f1fff7"/><stop offset=".48" stopColor="#abd3bb"/><stop offset=".55" stopColor="#578d72"/><stop offset="1" stopColor="#d6efdf"/></linearGradient></defs>
+    <defs><linearGradient id={metal} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#f1fff7"/><stop offset=".48" stopColor="#abd3bb"/><stop offset=".55" stopColor="#578d72"/><stop offset="1" stopColor="#d6efdf"/></linearGradient>{apex&&<linearGradient id={gold} x1="0" y1="0" x2=".2" y2="1"><stop offset="0" stopColor="#fff3c4"/><stop offset=".43" stopColor="#e5bb68"/><stop offset=".56" stopColor="#986629"/><stop offset="1" stopColor="#f5d99a"/></linearGradient>}</defs>
     <path d="M6 26H30M110 26H134M16 29H39M101 29H124" fill="none" stroke="currentColor" strokeWidth=".7" opacity=".65"/>
     <g fill={`url(#${metal})`}>
       <path d="M61 28C43 30 30 23 20 11C34 18 41 25 61 28ZM79 28C97 30 110 23 120 11C106 18 99 25 79 28Z"/>
       <path d="M34 23Q22 25 17 19Q27 17 34 23ZM42 27Q29 31 25 26Q34 22 42 27ZM51 29Q41 34 35 30Q43 25 51 29ZM32 20Q25 16 28 8Q35 12 32 20ZM41 25Q34 20 37 13Q44 17 41 25ZM50 28Q44 24 46 18Q53 21 50 28Z"/>
       <path d="M106 23Q118 25 123 19Q113 17 106 23ZM98 27Q111 31 115 26Q106 22 98 27ZM89 29Q99 34 105 30Q97 25 89 29ZM108 20Q115 16 112 8Q105 12 108 20ZM99 25Q106 20 103 13Q96 17 99 25ZM90 28Q96 24 94 18Q87 21 90 28Z"/>
     </g>
+    {apex&&<g fill={`url(#${gold})`} stroke="#d9b86d" strokeWidth=".25">
+      <path d="M42 27Q29 31 25 26Q34 22 42 27ZM32 20Q25 16 28 8Q35 12 32 20ZM50 28Q44 24 46 18Q53 21 50 28Z"/>
+      <path d="M98 27Q111 31 115 26Q106 22 98 27ZM108 20Q115 16 112 8Q105 12 108 20ZM90 28Q96 24 94 18Q87 21 90 28Z"/>
+    </g>}
     <path d="M70 1L75 12L88 16L77 21L70 33L63 21L52 16L65 12Z" fill={`url(#${metal})`} stroke="#b0dcc2" strokeWidth="1"/>
-    <path d="M70 5L70 16L58 16L66 19L70 29L70 16L82 16L74 13Z" fill="#45b880"/>
-    <path d="M70 8L73 14L80 16L73 19L70 25L67 19L60 16L67 14Z" fill="#f0fff5"/>
+    <path d="M70 5L70 16L58 16L66 19L70 29L70 16L82 16L74 13Z" fill={apex?`url(#${gold})`:"#45b880"}/>
+    <path d="M70 8L73 14L80 16L73 19L70 25L67 19L60 16L67 14Z" fill={apex?"#fff3bf":"#f0fff5"}/>
   </svg>;
+}
+/** Four small gilded corner caps are additive; the original green frame stays intact. */
+function ApexCorner({corner}:{corner:'tl'|'tr'|'br'|'bl'}){
+ const gold=useId();
+ return <svg className={`apex-corner apex-corner-${corner}`} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+  <defs><linearGradient id={gold} x1="0" y1="0" x2="1" y2="1">
+   <stop offset="0" stopColor="#fff0bb"/><stop offset=".35" stopColor="#e6ba67"/>
+   <stop offset=".62" stopColor="#96662c"/><stop offset="1" stopColor="#f7d88b"/>
+  </linearGradient></defs>
+  <path d="M1 31V14Q1 1 14 1H31Q20 3 16 10Q13 15 10 17Q3 21 1 31Z"
+   fill={`url(#${gold})`} stroke="#f6dc9d" strokeWidth=".6"/>
+  <path d="M3 25V14Q3 3 14 3H25M4 21Q7 12 12 10Q17 5 22 4" fill="none" stroke="#fff0bd" strokeWidth=".8"/>
+  <path d="M10 4L16 10L10 16L4 10Z" fill="#bce9c9" stroke="#ffe6a6" strokeWidth="1"/>
+  <path d="M10 4V10H4ZM10 10H16L10 16Z" fill="#428b65"/>
+  <path d="M10 6L12 10L10 13L8 10Z" fill="#f2fff1"/>
+ </svg>;
 }
 export function Progress({earned,total,label,complete=false}:{earned:number;total:number;label:string;complete?:boolean}){
   const percent=total?Math.min(100,Math.round(earned/total*100)):0;
@@ -46,7 +66,8 @@ export function GameCover({game,wide=false,priority=false}:{game:Game;wide?:bool
   return <span className={'game-cover'+(wide?' detail-cover':'')+(landscape?' has-landscape':'')+(completed?' completion-frame':'')+(state.full?' full-completion':'')}>
     {wide&&source&&!landscape&&<img className="detail-backdrop" src={source} alt="" aria-hidden="true" decoding="async"/>}
     {source?<img className="cover-artwork" src={source} alt="" loading={wide||priority?'eager':'lazy'} fetchPriority={wide||priority?'high':'auto'} decoding="async" width={landscape?1600:1080} height={landscape?900:1080} onError={()=>setAttempt(a=>a+1)}/>:<span className="cover-fallback" role="img" aria-label="游戏封面暂不可用"><Gamepad2 size={28}/></span>}
-    {completed&&<CompletionOrnament/>}
+    {completed&&<CompletionOrnament apex={state.full}/>}
+    {state.full&&(['tl','tr','br','bl'] as const).map(corner=><ApexCorner key={corner} corner={corner}/>)}
   </span>;
 }
 // One observer for the entire library: only on-screen Mythic cards run the
@@ -86,7 +107,7 @@ export function GameCard({game,onOpen,priority=false,playtimeLedger}:{game:Game;
   useEffect(()=>{if(state.mythic&&cardRef.current)return observeMythicProgress(cardRef.current);},[state.mythic]);
   const span=achievementTimeSpan(game,playtimeLedger);
   const extra=state.base?{earned:game.earned-state.base.earned,total:game.total-state.base.total}:null;
-  return <button ref={cardRef} className="game-card" data-game-id={game.id} data-mythic={state.mythic?"true":undefined} onClick={onOpen} aria-label={`查看 ${game.name} 的游戏详情${state.mythic?'，本体全成就':''}`}>
+  return <button ref={cardRef} className="game-card" data-game-id={game.id} data-mythic={state.mythic?"true":undefined} data-apex={state.full?"true":undefined} onClick={onOpen} aria-label={`查看 ${game.name} 的游戏详情${state.mythic?'，本体全成就':''}`}>
     <span className="game-art"><GameCover game={game} priority={priority}/></span>
     <span className="game-copy"><span className="game-title">{game.name}</span><span className="game-last"><span className="game-last-played">最近游玩 {date(game.lastPlayed)}</span><span className="game-time-span" title={span?(span.basis==='first-play'?'首次记录游玩：'+span.firstPlayedDate+'；按上海自然日计算':'首次解锁成就：'+new Date(span.firstUnlockedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})+'；按成就解锁时间间隔计算')+'；最后解锁成就：'+new Date(span.lastUnlockedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'}):'没有可用的已解锁成就时间'}>时间跨度：{formatAchievementTimeSpan(span)}</span></span></span>
     <span className="game-progress"><span className="game-achievement"><span className="achievement-metric" aria-label={`${state.base?'本体':'已同步'}成就 ${state.earned}/${state.total}`} title={state.base?'本体成就':'成就总数 · 本体分组待确认'}><Trophy size={14}/><span>{state.earned}/{state.total}</span></span>{extra&&extra.total>0&&<span className="achievement-metric" aria-label={`追加内容成就 ${extra.earned}/${extra.total}`} title="DLC 与更新成就"><span className="dlc-mark">DLC</span><span>{extra.earned}/{extra.total}</span></span>}<span className="achievement-metric game-playtime" aria-label={'游玩时长 '+hours(game.minutes)}><Clock3 size={13}/>{hours(game.minutes)}</span></span><Progress earned={state.earned} total={state.total} complete={state.mythic} label={game.name+' 成就完成度'}/></span>
@@ -181,7 +202,7 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil}:{game:Game;onCl
     </div>:undefined}>
     <section className="game-detail-content" id={viewId+'-detail'} hidden={view!=='detail'}>
     <GameCover game={game} wide/>
-    <div className="detail-heading" data-title-foil={completion(game).mythic?titleFoil:undefined}><h2>{game.name}</h2></div>
+    <div className="detail-heading" data-title-foil={completion(game).mythic?titleFoil:undefined} data-apex={completion(game).full?"true":undefined}><h2>{game.name}</h2></div>
     <div className="detail-summary">
       <div className="detail-metrics" aria-label="游戏统计">
         <span className="detail-stat detail-playtime"><Clock3 size={16} aria-hidden="true"/><span>{hours(game.minutes)}</span></span>
