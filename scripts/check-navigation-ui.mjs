@@ -168,7 +168,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       }
       const duration=activePoster.locator('.mythic-poster-stats>div').nth(1);
       const isFull=card===baseCard||card===allCard;
-      assert.equal(await duration.locator('span').innerText(),isFull?'累计跨越':'首项成就至 Mythic');
+      assert.equal(await duration.locator('span').innerText(),'累计跨越');
       assert.equal(await duration.locator('strong').innerText(),card===allCard?'3':'1','Duration ends at the last full unlock for Apex and the last base unlock otherwise');
       assert.ok(await duration.evaluate(el=>{
         const panel=el.parentElement.getBoundingClientRect(),label=el.querySelector('span').getBoundingClientRect();
