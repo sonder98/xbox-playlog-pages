@@ -117,3 +117,14 @@ test('Poster duration uses the last full unlock for Apex while Mythic-only keeps
  const [midnight]=mythicPosterWall([game('midnight','Midnight',['2026-10-31T15:58:00Z','2026-10-31T15:59:00Z'],[award('d','2026-10-31T16:01:00Z')])]);
  assert.equal(midnight.daysToMythic,0);assert.equal(midnight.daysToFull,1);
 });
+
+test('Full duration does not depend on premium DLC artwork or known grouping',()=>{
+ const dates=['2026-10-27T12:24:00Z','2026-10-28T12:24:00Z'];
+ const updateOnly=game('update','Update only',dates,[award('u','2026-10-30T12:24:00Z')]);
+ updateOnly.groups![1].kind='update';
+ const unknown={...updateOnly,id:'unknown',groupStatus:'unavailable' as const,groups:undefined};
+ for(const poster of mythicPosterWall([updateOnly,unknown])){
+  assert.equal(poster.apexAt,null);
+  assert.equal(poster.daysToFull,3);
+ }
+});
