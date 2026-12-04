@@ -4687,3 +4687,14 @@ footer .dot {
 /* Rare showcase uses the existing library filter pills, without changing other screens. */
 .ah-rare-filters {margin:0 0 16px;}
 @media(max-width:700px){.ah-rare-filters{width:100%;max-width:360px;}}
+
+/* Only fully completed titles with verified additional achievements need a fourth counter.
+   Keep the existing three-column layout, card geometry, and bottom inscription intact. */
+.mythic-poster-stats[data-stats="4"]{
+ grid-template-columns:minmax(0,1.2fr) minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);
+}
+.mythic-poster-stats[data-stats="4"]>div{column-gap:1px;padding-inline:2px}
+.mythic-poster-stats[data-stats="4"] strong{font-size:5.85cqw}
+.mythic-poster-stats[data-stats="4"]>div:first-child strong{font-size:5.4cqw}
+.mythic-poster-stats[data-stats="4"] small{font-size:2.4cqw}
+.mythic-poster-stats[data-stats="4"] span{font-size:2.45cqw;overflow-wrap:anywhere}

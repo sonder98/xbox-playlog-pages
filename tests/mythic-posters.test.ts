@@ -128,3 +128,24 @@ test('Full duration does not depend on premium DLC artwork or known grouping',()
   assert.equal(poster.daysToFull,3);
  }
 });
+
+test('DLC count is shown only for verified full completion with additional achievements',()=>{
+ const dates=['2026-10-27T12:24:00Z','2026-10-28T12:24:00Z'];
+ const extraDate='2026-10-30T12:24:00Z';
+ const base=game('base','Base',dates);
+ const partial=game('partial','Partial',dates,[award('d1',extraDate),award('d2',null,false)]);
+ const full=game('full','Full',dates,[award('d1',extraDate),award('d2',extraDate),award('u1',extraDate),award('d3',extraDate)]);
+ full.groups![1]={...full.groups![1],achievementIds:['d1','d2'],total:2,earned:2};
+ full.groups!.push({id:'update',name:'Update',kind:'update',achievementIds:['u1'],total:1,earned:1},
+  {id:'dlc2',name:'DLC 2',kind:'dlc',achievementIds:['d3'],total:1,earned:1});
+ const updateOnly=game('update','Update only',dates,[award('u',extraDate)]);
+ updateOnly.groups![1].kind='update';
+ const unknown={...full,id:'unknown',groupStatus:'unavailable' as const,groups:undefined};
+ const items=new Map(mythicPosterWall([base,partial,full,updateOnly,unknown]).map(p=>[p.game.id,p]));
+ assert.equal(items.get('base')?.dlcTotal,null);
+ assert.equal(items.get('partial')?.dlcTotal,null);
+ assert.equal(items.get('unknown')?.dlcTotal,null);
+ assert.equal(items.get('full')?.baseTotal,2);
+ assert.equal(items.get('full')?.dlcTotal,4);
+ assert.equal(items.get('update')?.dlcTotal,1);
+});

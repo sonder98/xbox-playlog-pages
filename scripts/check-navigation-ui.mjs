@@ -141,6 +141,31 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       await poster.waitFor();
       assert.equal(await poster.evaluate(el=>getComputedStyle(el).animationName.startsWith('mythic-title-continuous-')),isApex);
       const activePoster=page.locator('.mythic-poster.is-active');
+      const stats=activePoster.locator('.mythic-poster-stats');
+      assert.equal(await stats.locator(':scope > div').count(),isApex?4:3,'Only fully completed games with additional content get a fourth counter');
+      assert.equal(await stats.getAttribute('data-stats'),isApex?'4':'3');
+      assert.equal(await stats.locator(':scope > div').nth(2).locator('strong').innerText(),'2','Base count is unchanged');
+      assert.equal(await stats.getByText('DLC成就数',{exact:true}).count(),isApex?1:0);
+      if(isApex){
+        assert.equal(await stats.locator(':scope > div').nth(3).locator('strong').innerText(),'2');
+        const originalSize=page.viewportSize();
+        for(const width of mobile?[320,390]:[originalSize.width]){
+          await page.setViewportSize({width,height:originalSize.height});
+          await page.waitForFunction(()=>document.querySelector('.mythic-poster.is-active:not(.is-type-loading) .mythic-poster-stats'));
+          const bounds=await stats.evaluate(el=>{
+            const p=el.getBoundingClientRect();
+            const footer=el.parentElement.querySelector('.mythic-poster-footer').getBoundingClientRect();
+            const children=[...el.children];
+            return {columns:getComputedStyle(el).gridTemplateColumns.split(' ').length,
+              fits:children.every(cell=>{
+                const r=cell.getBoundingClientRect();
+                return [...cell.children].every(n=>{const b=n.getBoundingClientRect();return b.left>=r.left-1&&b.right<=r.right+1&&b.top>=p.top-1&&b.bottom<=p.bottom+1;});
+              }),footerClear:p.bottom<=footer.top+1};
+          });
+          assert.deepEqual(bounds,{columns:4,fits:true,footerClear:true},'Four counters fit the original stats zone at '+width+'px');
+        }
+        await page.setViewportSize(originalSize);
+      }
       const duration=activePoster.locator('.mythic-poster-stats>div').nth(1);
       const isFull=card===baseCard||card===allCard;
       assert.equal(await duration.locator('span').innerText(),isFull?'首项成就至全成就时间':'首项成就至 Mythic');
