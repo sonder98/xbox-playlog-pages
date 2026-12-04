@@ -4683,3 +4683,7 @@ footer .dot {
  .mythic-poster [data-moments="3"] .mythic-poster-achievement-art{max-width:29px;margin-bottom:0}
  .mythic-poster .mythic-poster-achievement-pair[data-moments="3"]{padding:3px 3px}
 }
+
+/* Rare showcase uses the existing library filter pills, without changing other screens. */
+.ah-rare-filters {margin:0 0 16px;}
+@media(max-width:700px){.ah-rare-filters{width:100%;max-width:360px;}}

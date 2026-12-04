@@ -84,6 +84,22 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     baseOnly.groups=baseOnly.groups.slice(0,1);baseOnly.total=2;baseOnly.earned=2;
     allContent.achievements=allContent.achievements.map(a=>({...a,unlocked:true,unlockedAt:a.unlockedAt||'2026-10-30T12:24:00Z'}));
     allContent.groups=allContent.groups.map(g=>({...g,earned:g.total}));allContent.earned=allContent.total;
+    // Exercise actual DLC and update awards in the rare gallery, without altering the shared fixture.
+    const rareArchive=structuredClone(tierArchive);
+    const expanded=rareArchive.records[0].games.find(g=>g.id===allContent.id);
+    expanded.groups[1]={...expanded.groups[1],achievementIds:['3'],total:1,earned:1};
+    expanded.groups.push({id:'update',name:'更新',kind:'update',achievementIds:['4'],total:1,earned:1});
+    expanded.achievements[3].rarity=0.2;
+    activeEnvelope=await encryptVault(rareArchive,password);
+    await unlock('#achievements/showcase');
+    const contentFilters=page.getByRole('group',{name:'稀有成就筛选'});
+    await contentFilters.getByRole('button',{name:'DLC',exact:true}).waitFor();
+    await contentFilters.getByRole('button',{name:'DLC',exact:true}).click();
+    const extraCards=page.locator('.ah-showcase-detail .ah-achievement-card');
+    assert.equal(await extraCards.count(),2);
+    assert.deepEqual(await extraCards.evaluateAll(cards=>cards.map(card=>card.dataset.achievementId)),['4','3']);
+    assert.deepEqual(await extraCards.locator('.ah-game-group').allTextContents(),['DLC','DLC']);
+    assert.equal(await page.locator('.ah-showcase-detail-count strong').innerText(),'TOP 2');
     activeEnvelope=await encryptVault(tierArchive,password);
     await unlock('#library');
     const tierCards=page.locator('.library-games-panel .game-card');
@@ -330,6 +346,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await dustyLink.click();
     await page.locator('[data-dusty="detail"]').waitFor();
     assert.ok(page.url().endsWith('#dusty'),'The preview heading action still opens the full dusty list');
+    assert.equal(await page.locator('.dusty-detail .eyebrow').count(),0);
     assert.equal(await page.evaluate(()=>history.state.depth),1,'Overview content link adds exactly one entry');
     const dustyDetailRow=page.locator('.dust-detail-row[data-game-id="901"]');
     assert.equal(await dustyDetailRow.evaluate(el=>el.tagName),'BUTTON','Every full-list game row is a semantic button');
@@ -1054,6 +1071,16 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.ok(page.url().endsWith('#achievements/showcase'),'Rarity detail supports a deep link');
     assert.equal(await page.evaluate(()=>history.state.depth),1,'Overview content link adds exactly one entry');
     assert.equal(await page.locator('.ah-showcase-detail .ah-achievement-card').count(),24,'Rarity detail shows the same ranked items');
+    assert.equal(await page.locator('.ah-showcase-detail .eyebrow,.ah-showcase-detail .ah-intro').count(),0);
+    const rareFilters=page.getByRole('group',{name:'稀有成就筛选'});
+    await rareFilters.getByRole('button',{name:'本体',exact:true}).click();
+    assert.equal(await page.locator('.ah-showcase-detail .ah-achievement-card').count(),24);
+    assert.equal(await rareFilters.getByRole('button',{name:'本体',exact:true}).getAttribute('aria-pressed'),'true');
+    await rareFilters.getByRole('button',{name:'DLC',exact:true}).click();
+    assert.equal(await page.locator('.ah-showcase-detail .ah-achievement-card').count(),0);
+    assert.equal(await page.locator('.ah-showcase-detail-count strong').innerText(),'TOP 0');
+    await rareFilters.getByRole('button',{name:'全部',exact:true}).click();
+    assert.equal(await page.locator('.ah-showcase-detail .ah-achievement-card').count(),24);
     assert.equal(await page.locator('.ah-showcase-rank').first().innerText(),'#01','Showcase cards are rank numbered');
     assert.equal(await page.locator('.ah-showcase-detail .ah-achievement-card[data-rarity-tier="ultra"]').count(),12,'Detail cards retain the ultra rarity finish');
     assert.equal(await page.locator('.ah-showcase-detail .ah-achievement-card[data-rarity-tier="rare"]').count(),12,'Detail cards retain their gold rarity frames');
@@ -1174,6 +1201,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await gapLink.click();
     await page.locator('[data-achievement-gap="detail"]').waitFor();
     assert.ok(page.url().endsWith('#achievements/gaps'),'Interval detail is deep-linkable');
+    assert.equal(await page.locator('.ah-gap-detail .eyebrow,.ah-gap-detail .ah-intro').count(),0);
     assert.equal(await page.evaluate(()=>history.state.depth),1,'Overview content link adds exactly one entry');
     assert.equal(await page.locator('.ah-gap-detail-card').count(),12,'Detail shows all chronological gap pairs');
     assert.equal(await page.locator('.ah-gap-achievement-condition').count(),24,

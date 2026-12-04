@@ -78,9 +78,7 @@ function GapSide({achievement,when,position}:{achievement:Achievement;when:numbe
 export function AchievementGapDetails({items,onBack,onGame}:{items:AchievementGap[];onBack:()=>void;onGame:(id:string)=>void}){
  return <section className="ah-page ah-gap-detail" data-achievement-gap="detail">
   <button type="button" className="ah-back" onClick={onBack}><ArrowLeft size={20}/> 返回概览</button>
-  <div className="ah-intro-block"><span className="eyebrow">ACHIEVEMENT INTERVALS</span>
-   <h1>间隔最久成就</h1><p className="ah-intro">按相邻解锁间隔排序</p>
-  </div>
+  <div className="ah-intro-block"><h1>间隔最久成就</h1></div>
   <div className="ah-showcase-detail-count"><span>跨游戏相邻解锁记录</span><strong>TOP {items.length}</strong></div>
   {items.length?<div className="ah-gap-detail-list">
    {items.map((item,index)=><article key={item.key} className="ah-gap-detail-card" data-gap-rank={index+1}>

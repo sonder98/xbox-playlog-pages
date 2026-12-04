@@ -17,10 +17,16 @@ export function achievementRarityTier(rarity:number|null):'common'|'rare'|'ultra
  return rarity<1?'ultra':rarity<10?'rare':'common';
 }
 
-export function rareAchievementTop(games:Game[],limit=100):RareAchievement[]{
+export type RareAchievementFilter='all'|'base'|'dlc';
+
+export function rareAchievementTop(games:Game[],limit=100,filter:RareAchievementFilter='all'):RareAchievement[]{
  const ranked:RareAchievement[]=[];
  for(const game of games){
+  // Do not infer base/DLC from overall completion or missing group metadata.
+  const eligibleIds=filter==='all'?null:new Set(game.groupStatus==='verified'?
+   (game.groups||[]).filter(g=>filter==='base'?g.kind==='base':g.kind==='dlc'||g.kind==='update').flatMap(g=>g.achievementIds):[]);
   for(const achievement of game.achievements||[]){
+   if(eligibleIds&&!eligibleIds.has(achievement.id))continue;
    if(!achievement.unlocked||achievement.rarity===null||!Number.isFinite(achievement.rarity)||
       achievement.rarity<0||achievement.rarity>100)continue;
    const parsed=achievement.unlockedAt?Date.parse(achievement.unlockedAt):NaN;
