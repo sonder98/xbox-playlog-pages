@@ -82,7 +82,8 @@ export function MythicPosterCard({entry,profile,index,total,active,opening,fontR
 }){
  const {game,firstAt,mythicAt,firstAchievement,lastBaseAchievement,daysToMythic,baseTotal}=entry;
  const first=posterLocalDate(firstAt),finish=posterLocalDate(mythicAt),apexDate=posterLocalDate(entry.apexAt);
- const apex=completion(game).apexVisual;
+ const state=completion(game),apex=state.apexVisual;
+ const completionDays=state.full?entry.daysToFull:daysToMythic;
  // Rotate AU Store Screenshots daily, preserving their original catalog order.
  // Older snapshots and titles without screenshots may fall back to wide Store art.
  // Never stretch a square library cover into this area.
@@ -165,7 +166,7 @@ export function MythicPosterCard({entry,profile,index,total,active,opening,fontR
   </div>
   <div className="mythic-poster-stats">
    <div><strong>{game.minutes===null?'—':(game.minutes/60).toLocaleString('zh-CN',{maximumFractionDigits:1})}</strong><small>小时</small><span>累计游玩</span></div>
-   <div><strong>{daysToMythic===null?'—':daysToMythic}</strong><small>天</small><span>首项成就至 Mythic</span></div>
+   <div><strong>{completionDays===null?'—':completionDays}</strong><small>天</small><span>{state.full?'首项成就至全成就时间':'首项成就至 Mythic'}</span></div>
    <div><strong>{baseTotal}</strong><small>个</small><span>本体成就数</span></div>
   </div>
   <div className="mythic-poster-footer" role="note">
