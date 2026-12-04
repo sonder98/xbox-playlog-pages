@@ -50,9 +50,7 @@ function AchievementRing({game}:{game:DustyGame['game']}) {
 export function DustyDetails({items,onBack,onGame}:{items:DustyGame[];onBack:()=>void;onGame:(id:string)=>void}){
  return <section className="ah-page dusty-detail" data-dusty="detail">
   <button className="ah-back" onClick={onBack} type="button"><ArrowLeft size={20}/> 返回概览</button>
-  <div className="ah-intro-block"><span className="eyebrow">LEFT ON THE SHELF</span>
-   <h1>吃灰游戏</h1>
-  </div>
+  <div className="ah-intro-block"><h1>吃灰游戏</h1></div>
   <div className="ah-showcase-detail-count"><span>可计算最后活跃日期</span><strong>{items.length} 款</strong></div>
   {items.length?<div className="dust-detail-list">
    {items.map((item,i)=><button type="button" className="dust-detail-row" key={item.game.id} data-game-id={item.game.id} onClick={()=>onGame(item.game.id)} aria-label={`查看 ${item.game.name} 的游戏详情`}>

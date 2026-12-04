@@ -9,7 +9,7 @@ import {AchievementSortControl} from './achievement-sort-control';
 import {sortAchievements,type AchievementSort} from '../achievement-sort';
 import {adjacentDay,buildActivity,calendarMonth,dayLabel,recentCalendar,recentDays,type Activity,type UnlockEvent} from '../achievement-activity';
 import {buildHeatmapIntensities,heatmapDayIntensity,type HeatmapDayIntensity} from '../achievement-heat-intensity';
-import {rareAchievementTop,achievementRarityTier,type RareAchievement} from '../rare-achievements';
+import {rareAchievementTop,achievementRarityTier,type RareAchievement,type RareAchievementFilter} from '../rare-achievements';
 import {longestAchievementGaps} from '../achievement-gaps';
 import {dailyAchievementRecap,dayRecapBackdropCandidates} from '../daily-achievement-recap';
 import {AchievementGapRail,AchievementGapDetails} from './achievement-gap-showcase';
@@ -251,7 +251,7 @@ function DayCard({event,onGame,rank,showFullDate=false}:{event:Pick<UnlockEvent,
    </div>
   </div>
   <button type="button" className="ah-game-source" onClick={()=>onGame(g.id)} aria-label={'打开 '+g.name+' 的游戏详情'}>
-   <Art src={g.cachedImage||g.image} className="ah-mini-art"/><span>{g.name}</span><span className="ah-game-group">{group?.kind==='base'?'本体':group?.kind==='dlc'?'DLC':group?.kind==='update'?'更新':''}</span><ChevronRight size={15}/>
+   <Art src={g.cachedImage||g.image} className="ah-mini-art"/><span>{g.name}</span><span className="ah-game-group">{group?.kind==='base'?'本体':group?.kind==='dlc'?'DLC':group?.kind==='update'?(rank!==undefined?'DLC':'更新'):''}</span><ChevronRight size={15}/>
   </button>
  </article>;
 }
@@ -259,7 +259,8 @@ export function AchievementJourney({games,records=[],playtimeLedger,dayId,showca
  const activity=useMemo(()=>buildActivity(games),[games]);
  const intensities=useMemo(()=>buildHeatmapIntensities(activity,playtimeLedger),[activity,playtimeLedger]);
  const played=useMemo(()=>monthlyPlayedGames(games,records,activity),[games,records,activity]);
- const rare=useMemo(()=>rareAchievementTop(games),[games]);
+ const [rareFilter,setRareFilter]=useState<RareAchievementFilter>('all');
+ const rare=useMemo(()=>rareAchievementTop(games,100,rareFilter),[games,rareFilter]);
  const gaps=useMemo(()=>longestAchievementGaps(games),[games]);
  const [selected,setSelected]=useState<string|null>(null);
  const [sheetDay,setSheetDay]=useState<string|null>(null);
@@ -287,11 +288,13 @@ export function AchievementJourney({games,records=[],playtimeLedger,dayId,showca
  if(showcase){
   return <section className="ah-page ah-showcase-detail" data-achievement-showcase="detail">
    <button type="button" className="ah-back" onClick={onBack}><ArrowLeft size={20}/> 返回概览</button>
-   <div className="ah-intro-block"><span className="eyebrow">RARE ACHIEVEMENTS</span><h1>稀有成就展柜</h1>
-    <p className="ah-intro">按稀有度排序</p></div>
+   <div className="ah-intro-block"><h1>稀有成就展柜</h1></div>
+   <div className="filter-pills ah-rare-filters" role="group" aria-label="稀有成就筛选">
+    {([['all','全部'],['base','本体'],['dlc','DLC']] as const).map(([value,label])=><button type="button" key={value} className={rareFilter===value?'active':''} aria-pressed={rareFilter===value} onClick={()=>setRareFilter(value)}>{label}</button>)}
+   </div>
    <div className="ah-showcase-detail-count"><span>已解锁成就</span><strong>TOP {rare.length}</strong></div>
    {rare.length?<div className="ah-achievement-list">{rare.map((item,i)=><DayCard key={item.key} event={item} rank={i+1} showFullDate onGame={onOpenGame}/>)}</div>:
-    <p className="ah-empty-day">尚无可用的稀有成就数据。Xbox 同步稀有度后自动展示。</p>}
+    <p className="ah-empty-day">{rareFilter==='all'?'尚无可用的稀有成就数据。':'暂无符合条件的已解锁成就。'}</p>}
   </section>;
  }
  if(gapShowcase)return <AchievementGapDetails items={gaps} onBack={onBack} onGame={onOpenGame}/>;
