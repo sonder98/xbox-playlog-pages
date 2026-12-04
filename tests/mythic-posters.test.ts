@@ -101,3 +101,19 @@ test('Only DLC-complete posters expose the full-completion milestone without cha
  assert.equal(missing.apexAt,null);
  assert.equal(missing.lastFullAchievement,null);
 });
+
+test('Poster duration uses the last full unlock for Apex while Mythic-only keeps its original duration',()=>{
+ const dates=['2026-10-27T12:24:00Z','2026-10-28T12:24:00Z'];
+ const [base]=mythicPosterWall([game('base','Base',dates)]);
+ assert.equal(base.daysToMythic,1);assert.equal(base.daysToFull,1);
+ const [partial]=mythicPosterWall([game('partial','Partial',dates,[award('d1','2026-10-30T12:24:00Z'),award('d2',null,false)])]);
+ assert.equal(partial.daysToMythic,1);assert.equal(partial.daysToFull,null);
+ const [full]=mythicPosterWall([game('full','Full',dates,[award('d','2026-10-30T12:24:00Z')])]);
+ assert.equal(full.daysToMythic,1);assert.equal(full.daysToFull,3);
+ const [early]=mythicPosterWall([game('early','Early',dates,[award('d','2026-10-26T12:24:00Z')])]);
+ assert.equal(early.daysToMythic,2);assert.equal(early.daysToFull,2);
+ const [missing]=mythicPosterWall([game('missing','Missing',dates,[award('d',null)])]);
+ assert.equal(missing.daysToMythic,1);assert.equal(missing.daysToFull,null);
+ const [midnight]=mythicPosterWall([game('midnight','Midnight',['2026-10-31T15:58:00Z','2026-10-31T15:59:00Z'],[award('d','2026-10-31T16:01:00Z')])]);
+ assert.equal(midnight.daysToMythic,0);assert.equal(midnight.daysToFull,1);
+});

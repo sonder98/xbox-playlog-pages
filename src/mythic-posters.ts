@@ -13,6 +13,7 @@ export type MythicPoster={
  apexAt:number|null;
  lastFullAchievement:Achievement|null;
  daysToMythic:number|null;
+ daysToFull:number|null;
  baseTotal:number;
 };
 
@@ -29,14 +30,15 @@ export function mythicPosterWall(games:Game[]):MythicPoster[]{
   const lastBaseAchievement=mythicAt===null?null:unlocked.filter(a=>
    (!baseIds||baseIds.has(a.id))&&Date.parse(a.unlockedAt!)===mythicAt
   ).at(-1)||null;
-  const apexAt=state.apexVisual?gameCompletionTimestamp(game,'full'):null;
+  const fullAt=state.full?gameCompletionTimestamp(game,'full'):null;
+  const apexAt=state.apexVisual?fullAt:null;
   const lastFullAchievement=apexAt===null?null:unlocked.filter(a=>Date.parse(a.unlockedAt!)===apexAt).at(-1)||null;
   // Display elapsed Beijing calendar days, not an invented total session duration.
   const day=(timestamp:number)=>new Date(timestamp+8*3600_000).toISOString().slice(0,10);
-  const daysToMythic=firstAt===null||mythicAt===null?null:
-   Math.round((Date.parse(day(mythicAt)+'T00:00:00Z')-Date.parse(day(firstAt)+'T00:00:00Z'))/86400000);
+  const daysSinceFirst=(finishAt:number|null)=>firstAt===null||finishAt===null?null:
+   Math.round((Date.parse(day(finishAt)+'T00:00:00Z')-Date.parse(day(firstAt)+'T00:00:00Z'))/86400000);
   return {game,mythicAt,firstAt,firstAchievement,lastBaseAchievement,apexAt,lastFullAchievement,
-   daysToMythic,baseTotal:state.base?.total??game.total};
+   daysToMythic:daysSinceFirst(mythicAt),daysToFull:daysSinceFirst(fullAt),baseTotal:state.base?.total??game.total};
  }).sort((a,b)=>{
   if(a.mythicAt===null)return b.mythicAt===null?a.game.name.localeCompare(b.game.name):1;
   if(b.mythicAt===null)return -1;

@@ -125,6 +125,14 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       await poster.waitFor();
       assert.equal(await poster.evaluate(el=>getComputedStyle(el).animationName.startsWith('mythic-title-continuous-')),isApex);
       const activePoster=page.locator('.mythic-poster.is-active');
+      const duration=activePoster.locator('.mythic-poster-stats>div').nth(1);
+      const isFull=card===baseCard||card===allCard;
+      assert.equal(await duration.locator('span').innerText(),isFull?'首项成就至全成就时间':'首项成就至 Mythic');
+      assert.equal(await duration.locator('strong').innerText(),card===allCard?'3':'1','Duration ends at the last full unlock for Apex and the last base unlock otherwise');
+      assert.ok(await duration.evaluate(el=>{
+        const panel=el.parentElement.getBoundingClientRect(),label=el.querySelector('span').getBoundingClientRect();
+        return label.bottom<=panel.bottom+1&&el.scrollWidth<=el.clientWidth+1;
+      }),'Duration label fits in its original stats panel');
       assert.equal(await activePoster.locator('.mythic-poster-achievement').count(),isApex?3:2);
       assert.equal(await activePoster.getByText('全成就达成',{exact:true}).count(),isApex?1:0);
       assert.equal(await activePoster.getByText('Mythic 达成',{exact:true}).count(),1);
