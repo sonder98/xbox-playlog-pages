@@ -15,6 +15,8 @@ export type MythicPoster={
  daysToMythic:number|null;
  daysToFull:number|null;
  baseTotal:number;
+ /** Additional achievement count, shown only for verified, fully completed games with extra content. */
+ dlcTotal:number|null;
 };
 
 /** The wall follows the same verified Mythic eligibility and completion date as the library. */
@@ -32,13 +34,14 @@ export function mythicPosterWall(games:Game[]):MythicPoster[]{
   ).at(-1)||null;
   const fullAt=state.full?gameCompletionTimestamp(game,'full'):null;
   const apexAt=state.apexVisual?fullAt:null;
+  const dlcTotal=state.full&&state.base?(game.groups||[]).filter(g=>g.kind==='dlc'||g.kind==='update').reduce((sum,g)=>sum+g.total,0):0;
   const lastFullAchievement=apexAt===null?null:unlocked.filter(a=>Date.parse(a.unlockedAt!)===apexAt).at(-1)||null;
   // Display elapsed Beijing calendar days, not an invented total session duration.
   const day=(timestamp:number)=>new Date(timestamp+8*3600_000).toISOString().slice(0,10);
   const daysSinceFirst=(finishAt:number|null)=>firstAt===null||finishAt===null?null:
    Math.round((Date.parse(day(finishAt)+'T00:00:00Z')-Date.parse(day(firstAt)+'T00:00:00Z'))/86400000);
   return {game,mythicAt,firstAt,firstAchievement,lastBaseAchievement,apexAt,lastFullAchievement,
-   daysToMythic:daysSinceFirst(mythicAt),daysToFull:daysSinceFirst(fullAt),baseTotal:state.base?.total??game.total};
+   daysToMythic:daysSinceFirst(mythicAt),daysToFull:daysSinceFirst(fullAt),baseTotal:state.base?.total??game.total,dlcTotal:dlcTotal>0?dlcTotal:null};
  }).sort((a,b)=>{
   if(a.mythicAt===null)return b.mythicAt===null?a.game.name.localeCompare(b.game.name):1;
   if(b.mythicAt===null)return -1;
