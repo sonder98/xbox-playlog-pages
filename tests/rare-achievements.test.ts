@@ -62,7 +62,7 @@ test('base and DLC filters rank the entire eligible library before taking TOP 10
  assert.equal(all.some(x=>x.achievement.id==='unknown'),true);
  assert.equal(baseTop[0].key,'b:b');assert.equal(baseTop[99].key,'a:b98');
  assert.equal(dlcTop[0].key,'a:d0');assert.equal(dlcTop[1].key,'a:u');
- assert.ok(dlcTop.every(x=>x.achievement.id==='u'||/^d\\d+$/.test(x.achievement.id)));
+ assert.deepEqual(dlcTop.map(x=>x.achievement.id),['d0','u',...dlc.slice(1,99).map(x=>x.id)]);
  assert.equal(rareAchievementTop([unknown],100,'base').length,0);
  assert.equal(rareAchievementTop([unknown],100,'dlc').length,0);
  assert.equal(rareAchievementTop([b],100,'base').length,1);
