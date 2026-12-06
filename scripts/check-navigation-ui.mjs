@@ -360,6 +360,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await page.getByRole('dialog',{name:'Xbox Unknown Archive · 游戏详情'}).waitFor();
     assert.ok(page.url().endsWith('#overview/game/901'),'Dusty preview opens the selected game detail route');
     assert.equal(await page.evaluate(()=>history.state.depth),1,'Overview content link adds exactly one entry');
+    assert.equal(await page.locator('.ah-full-history .ah-back').count(),0,'Overview heatmap entry relies on native browser back, not a visible button');
     await page.goBack();
     await page.waitForFunction(()=>history.state?.depth===0&&['','#overview'].includes(location.hash));
     await page.getByRole('dialog',{name:'Xbox Unknown Archive · 游戏详情'}).waitFor({state:'hidden'});
@@ -415,9 +416,9 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       return route.fulfill({json:{workflow_runs:requestedId?[{id:123,display_title:'Xbox sync (workflow_dispatch · '+requestedId+')',name:'Sync Xbox records',event:'workflow_dispatch',status:manualComplete?'completed':'queued',conclusion:manualComplete?'success':null,html_url:'https://github.com/sonder98/xbox-playlog-pages/actions/runs/123',created_at:FIXTURE_TIME,updated_at:FIXTURE_TIME}]:[]}});
     });
     await switchMainTab('管理');
-    const manualSyncButton=page.locator('.title-row .overview-refresh');
+    const manualSyncButton=page.locator('.manage-toolbar .overview-refresh');
     await manualSyncButton.waitFor();
-    await page.waitForFunction(()=>!document.querySelector('.title-row .overview-refresh')?.disabled);
+    await page.waitForFunction(()=>!document.querySelector('.manage-toolbar .overview-refresh')?.disabled);
     assert.equal(await manualSyncButton.getAttribute('aria-label'),'立即同步');
     assert.equal(await manualSyncButton.locator('svg.spin').count(),0,'Automatic checks do not animate the manual sync button');
     if(mobile){
@@ -438,7 +439,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     const encryptedToken=await page.evaluate(()=>localStorage.getItem('xbox-playlog-manual-sync-token-v1'));
     assert.ok(encryptedToken&&!encryptedToken.includes('github_pat_fixture_only'),'Scoped Actions token is encrypted in browser storage');
     await syncDialog.getByRole('button',{name:'关闭详情'}).click();
-    await page.locator('.title-row .overview-refresh').click();
+    await page.locator('.manage-toolbar .overview-refresh').click();
     await syncDialog.waitFor();
     assert.equal(manualDispatches,1,'Reopening an unfinished sync never dispatches a duplicate run');
     await syncDialog.getByRole('button',{name:'关闭详情'}).click();
@@ -588,6 +589,22 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
         'Tab switching back to overview also preserves navigation for 2.5 seconds');
       console.log('Mobile: PASS four tabs, scroll auto-hide and resettable 2.5-second post-tap navigation visibility');
     }
+    // All four root tabs share a title and stationary profile position.
+    let profilePosition;
+    for(const name of ['概览','游戏库','成就','管理']){
+      await page.locator(mobile?'nav.mobile-nav':'aside.sidebar nav').getByRole('button',{name,exact:true}).evaluate(button=>button.click());
+      await page.locator('.app-page-heading .page-account .avatar').waitFor();
+      await page.evaluate(()=>window.scrollTo(0,0));
+      const geometry=await page.locator('.app-page-heading').evaluate(row=>{
+        const a=row.querySelector('.avatar').getBoundingClientRect(),h=row.querySelector('h1').getBoundingClientRect(),p=row.querySelector('.page-account').getBoundingClientRect();
+        return {x:a.right,y:a.top,headingRight:h.right,profileLeft:p.left};
+      });
+      if(profilePosition){assert.ok(Math.abs(geometry.x-profilePosition.x)<2&&Math.abs(geometry.y-profilePosition.y)<2,'Profile avatar stays fixed across root tab headings');}
+      else profilePosition=geometry;
+      assert.ok(geometry.headingRight<=geometry.profileLeft+1,'Page title never overlaps profile');
+      assert.equal(await page.locator('main > header,.breadcrumb').count(),0,'Legacy top strip is removed');
+      assert.equal(await page.getByRole('button',{name:'锁定档案',exact:true}).count(),name==='管理'?1:0,'Lock is only in Manage');
+    }
     // Bottom/sidebar navigation: heatmap is a first-class third tab; the fourth
     // combines previously separate connection/data and snapshot history screens.
     const navSurface=page.locator(mobile?'nav.mobile-nav':'aside.sidebar nav');
@@ -599,7 +616,8 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(await page.evaluate(()=>history.state.depth),0,'Direct Achievements tab selection adds no return entry');
     assert.equal(await page.locator('.ah-full-history').count(),1,'Third tab has full monthly heatmap rather than overview preview');
     assert.equal(await navSurface.locator('button').nth(2).getAttribute(mobile?'aria-current':'class'),mobile?'page':'active');
-    await page.getByRole('button',{name:'返回概览',exact:true}).click();
+    assert.equal(await page.locator('.ah-full-history .ah-back').count(),0,'Root heatmap has no return-to-overview button');
+    await switchMainTab('概览');
     await page.locator('[data-overview-section="recent"]').waitFor();
     await switchMainTab('管理');
     await page.locator('[data-page="manage"]').waitFor();
@@ -1466,7 +1484,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     const tabHistoryLength=await page.evaluate(()=>history.length);
     await all.click();
     await page.waitForURL('**/#library');
-    await page.getByRole('heading',{name:'我的游戏库',exact:true}).waitFor();
+    await page.getByRole('heading',{name:'全部游戏',exact:true}).waitFor();
     assert.equal(await page.evaluate(()=>history.state.depth),1,'Overview link creates a genuine return entry');
     assert.equal(await page.locator('.overview-refresh').count(),0,'Linked Library does not expose manual sync');
     assert.equal(await page.getByRole('button',{name:'返回上一页',exact:true}).count(),0);
@@ -1474,18 +1492,18 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await page.getByRole('heading',{name:'我的游戏档案',exact:true}).waitFor();
     await page.waitForFunction(y=>Math.abs(window.scrollY-y)<5,originalScroll);
     await all.click();
-    await page.getByRole('heading',{name:'我的游戏库',exact:true}).waitFor();
+    await page.getByRole('heading',{name:'全部游戏',exact:true}).waitFor();
     await switchMainTab('管理');
     await page.locator('[data-page="manage"]').waitFor();
     await switchMainTab('游戏库');
-    await page.getByRole('heading',{name:'我的游戏库',exact:true}).waitFor();
+    await page.getByRole('heading',{name:'全部游戏',exact:true}).waitFor();
     await switchMainTab('概览');
     await page.getByRole('heading',{name:'我的游戏档案',exact:true}).waitFor();
     assert.equal(await page.evaluate(()=>history.length),tabHistoryLength+1,
       'Tab switches do not add history beyond the explicit Overview link');
     await page.waitForFunction(y=>Math.abs(window.scrollY-y)<5,originalScroll);
     await switchMainTab('游戏库');
-    await page.getByRole('heading',{name:'我的游戏库',exact:true}).waitFor();
+    await page.getByRole('heading',{name:'全部游戏',exact:true}).waitFor();
     const wallEntry=page.getByRole('button',{name:'打开Mythic纪念墙'});
     await wallEntry.click();
     const showcase=page.getByRole('region',{name:'Mythic纪念墙展示柜'});
@@ -1993,7 +2011,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await switchMainTab('概览');
     await page.getByRole('heading',{name:'我的游戏档案',exact:true}).waitFor();
     await unlock('#library');
-    await page.getByRole('heading',{name:'我的游戏库',exact:true}).waitFor();
+    await page.getByRole('heading',{name:'全部游戏',exact:true}).waitFor();
     assert.equal(await page.getByRole('button',{name:'返回上一页',exact:true}).count(),0);
     assert.equal(await page.evaluate(()=>history.state.depth),0,'Direct Library entry has no Overview return target');
     assert.equal(await page.locator('.overview-refresh').count(),0,'Direct Library does not expose manual sync');
@@ -2834,7 +2852,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(await page.evaluate(()=>history.state.depth),0,'A tab switch resets the nested route depth');
     assert.equal(await page.getByRole('dialog').count(),0,'The old game detail is not left open behind the new tab');
     await switchMainTab('游戏库');
-    await page.getByRole('heading',{name:'我的游戏库',exact:true}).waitFor();
+    await page.getByRole('heading',{name:'全部游戏',exact:true}).waitFor();
     assert.equal(await page.evaluate(()=>history.state.depth),0,'Returning to another tab still stays at the app root');
     await restoredSearch.click();
     await page.getByRole('searchbox',{name:'搜索游戏名称'}).fill('Test Game 1');
@@ -2852,7 +2870,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     };
     const returnToLibrary=async()=>{
       await switchMainTab('游戏库');
-      await page.getByRole('heading',{name:'我的游戏库',exact:true}).waitFor();
+      await page.getByRole('heading',{name:'全部游戏',exact:true}).waitFor();
     };
     await manageDisplay();
     assert.equal(await page.getByText('只管理 Xbox 明确标记可见的游戏。',{exact:false}).count(),0,
@@ -3014,8 +3032,9 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       await page.locator('input[type="password"]').fill(password);
       await page.getByRole('checkbox',{name:'在此设备记住我（30天）',exact:true}).check();
       await page.getByRole('button',{name:'解锁我的游戏档案'}).click();
-      await page.getByRole('button',{name:'锁定档案',exact:true}).waitFor();
+      await page.locator('.app-page-heading .page-account').waitFor();
     }
+    await page.locator(mobile?'nav.mobile-nav':'aside.sidebar nav').getByRole('button',{name:'管理',exact:true}).evaluate(button=>button.click());
     await page.getByRole('button',{name:'锁定档案',exact:true}).click();
     await signInRemembered();
     const savedInfo=await page.evaluate(()=>new Promise((resolve,reject)=>{
@@ -3033,7 +3052,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.ok(savedInfo.expires>browserNow+29*24*60*60*1000);
     activeEnvelope=await encryptVault(await decryptVault(envelope,password),password);
     await page.reload();
-    await page.getByRole('button',{name:'锁定档案',exact:true}).waitFor();
+    await page.locator('.app-page-heading .page-account').waitFor();
     assert.equal(await page.locator('input[type="password"]').count(),0);
     if(mobile){
       // Simulate a release published while the PWA is open. The version
@@ -3050,12 +3069,13 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
         make('touchstart',80);make('touchmove',250);make('touchend',250,true);
       });
       await page.waitForEvent('framenavigated',{timeout:18000});
-      await page.getByRole('button',{name:'锁定档案',exact:true}).waitFor();
+      await page.locator('.app-page-heading .page-account').waitFor();
       assert.equal(await page.locator('input[type="password"]').count(),0,
         'New release automatically reloads and restores explicitly remembered login');
       await page.unroute('**/version.json?check=*');
       console.log('Mobile: PASS PWA version upgrade via pull without another login');
     }
+    await page.locator(mobile?'nav.mobile-nav':'aside.sidebar nav').getByRole('button',{name:'管理',exact:true}).evaluate(button=>button.click());
     await page.getByRole('button',{name:'锁定档案',exact:true}).click();
     await page.locator('input[type="password"]').waitFor();
     await page.reload();
@@ -3076,7 +3096,8 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await signInRemembered();
     activeEnvelope=await encryptVault(await decryptVault(envelope,password),'changed-fixture-password');
     await page.reload();
-    await page.getByRole('button',{name:'锁定档案',exact:true}).waitFor();
+    await page.locator('.app-page-heading .page-account').waitFor();
+    await page.locator(mobile?'nav.mobile-nav':'aside.sidebar nav').getByRole('button',{name:'游戏库',exact:true}).evaluate(button=>button.click());
     await page.locator('.game-card, .recent-game-card').first().waitFor();
     assert.ok(await page.locator('.game-card, .recent-game-card').count()>0,
       'A password rotation in the cloud cannot lock the user out of previously decrypted encrypted history');

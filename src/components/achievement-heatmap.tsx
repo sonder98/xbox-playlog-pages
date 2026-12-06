@@ -315,8 +315,6 @@ export function AchievementJourney({games,records=[],playtimeLedger,dayId,showca
   </section>;
  }
  return <section className="ah-page ah-full-history">
-  <button className="ah-back" onClick={onBack}><ArrowLeft size={20}/> 返回概览</button>
-  <div className="ah-intro-block"><h1>成就热力图</h1></div>
   <nav className="ah-year-jump" aria-label="按年份定位热力图">{years.map(y=><button type="button" key={y}
    className={activeYear===y?'is-active':''} aria-current={activeYear===y?'location':undefined} aria-controls={'ah-year-'+y}
    onClick={()=>{setActiveYear(y);document.getElementById('ah-year-'+y)?.scrollIntoView({behavior:'smooth',block:'start'});}}>{y}</button>)}</nav>

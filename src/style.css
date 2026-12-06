@@ -1942,7 +1942,7 @@ footer .dot {
 .game-detail .achievement-tab { padding-left:19px; padding-right:19px; }
 .game-detail .achievement-tab:hover { background:var(--surface-hover); }
 @media(max-width:700px) {
-  .title-row .overview-refresh {
+  .manage-toolbar .overview-refresh {
     display:grid;
     place-items:center;
     width:44px;
@@ -1954,13 +1954,13 @@ footer .dot {
     line-height:1;
     align-self:flex-start;
   }
-  .title-row .overview-refresh svg {
+  .manage-toolbar .overview-refresh svg {
     display:block;
     width:20px;
     height:20px;
     margin:0;
   }
-  .title-row .overview-refresh .refresh-label { display:none; }
+  .manage-toolbar .overview-refresh .refresh-label { display:none; }
   .game-detail .achievement-tab { padding-left:16px; padding-right:16px; }
 }
 
@@ -4698,3 +4698,25 @@ footer .dot {
 .mythic-poster-stats[data-stats="4"]>div:first-child strong{font-size:5.4cqw}
 .mythic-poster-stats[data-stats="4"] small{font-size:2.4cqw}
 .mythic-poster-stats[data-stats="4"] span{font-size:2.45cqw;overflow-wrap:anywhere}
+
+/* Shared top-level page heading: no separate breadcrumb or account strip. */
+.app-page-heading{align-items:center;min-height:44px;gap:12px;}
+.app-page-heading h1{white-space:nowrap;min-width:0;}
+.app-page-heading .page-account{margin-left:auto;flex:0 1 auto;min-width:0;justify-content:flex-end;}
+.page-account .gamertag{min-width:0;}
+.library-page-actions,.manage-toolbar{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+.manage-toolbar .account-lock{min-height:44px;}
+@media(max-width:700px){
+ .app-page-heading{gap:8px;margin-bottom:20px;}
+ .app-page-heading h1,.app-page-heading .overview-heading-actions h1{font-size:25px;letter-spacing:-.8px;}
+ .app-page-heading .overview-heading-actions{gap:6px;flex-shrink:0;}
+ .app-page-heading .page-account{gap:6px;}
+ .app-page-heading .page-account .gamertag{max-width:112px;}
+ .app-page-heading .theme-toggle{width:34px;height:34px;flex-basis:34px;}
+ .library-page-actions .mythic-wall-entry span{display:inline;}
+}
+@media(max-width:360px){
+ .app-page-heading h1,.app-page-heading .overview-heading-actions h1{font-size:22px;}
+ .app-page-heading .theme-toggle{width:30px;height:30px;flex-basis:30px;}
+ .app-page-heading .page-account{gap:4px;}
+}
