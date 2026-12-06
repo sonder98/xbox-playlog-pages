@@ -11,6 +11,7 @@ const GAME_JOURNEY_ENABLED = false;
 import {AchievementSortControl,AchievementUnlockFilterControl} from './achievement-sort-control';
 import {sortAchievements,filterAchievements,type AchievementSort,type AchievementUnlockFilter} from '../achievement-sort';
 import type {Game,Achievement} from '../data';
+import {detailArtworkOverride} from '../detail-artwork-override';
 import {achievementTimeSpan,formatAchievementTimeSpan} from '../achievement-time-span';
 import type {DailyPlaytimeLedger} from '../playtime-ledger';
 import {achievementRarityTier} from '../rare-achievements';
@@ -41,7 +42,10 @@ export function Progress({earned,total,label,complete=false}:{earned:number;tota
   return <span className={'progress'+(complete?' complete':'')} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><span style={{width:percent+'%'}}/></span>;
 }
 export function GameCover({game,wide=false,priority=false}:{game:Game;wide?:boolean;priority?:boolean}){
-  const landscapes=wide?[game.cachedDetailImage,game.detailImage,game.imageWide].filter((url):url is string=>!!url):[];
+  const override=wide?detailArtworkOverride(game):null;
+  // An audited edition-specific replacement bypasses both cached and remote
+  // hero candidates. If it fails, fall back to this game's own square artwork.
+  const landscapes=wide?(override?[import.meta.env.BASE_URL+override]:[game.cachedDetailImage,game.detailImage,game.imageWide]).filter((url):url is string=>!!url):[];
   const squares=[wide?game.cachedImageLarge:game.cachedImage,wide?game.cachedImage:game.cachedImageLarge,game.image3x,game.image2x,game.image].filter((url):url is string=>!!url);
   const candidates=[...new Set([...landscapes,...squares])];
   const [attempt,setAttempt]=useState(0);
