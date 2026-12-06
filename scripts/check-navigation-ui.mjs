@@ -358,10 +358,12 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     const compactDustyGeometry=await dustyPreviewCard.evaluate(el=>{
       const cover=el.querySelector('.dust-cover'),rail=el.closest('.dusty-rail'),labels=el.querySelector('.dust-timeline-labels');
       const c=cover.getBoundingClientRect();
-      return {width:c.width,height:c.height,railWidth:rail.clientWidth,labelsFit:labels.scrollWidth<=labels.clientWidth+1};
+      return {width:c.width,height:c.height,railWidth:rail.clientWidth,cardWidth:el.getBoundingClientRect().width, titleFont:parseFloat(getComputedStyle(el.querySelector('.dust-title')).fontSize),labelFont:parseFloat(getComputedStyle(labels).fontSize), centered:Math.abs(c.left+c.width/2-(el.getBoundingClientRect().left+el.getBoundingClientRect().width/2))<2, labelsFit:labels.scrollWidth<=labels.clientWidth+1};
     });
     assert.ok(Math.abs(compactDustyGeometry.width-compactDustyGeometry.height)<2,'Dusty overview artwork remains square');
-    assert.ok(compactDustyGeometry.width<=(mobile?128:136)+1,'Dusty overview artwork is compact');
+    assert.ok(compactDustyGeometry.width<=109,'Dusty overview artwork is compact');
+    assert.ok(compactDustyGeometry.width/compactDustyGeometry.cardWidth<=.82&&compactDustyGeometry.centered,'Artwork is inset and centered independently of the timeline width');
+    assert.ok(compactDustyGeometry.titleFont<=(mobile?11:12)&&compactDustyGeometry.labelFont<=(mobile?9.5:10),'Overview typography is compact');
     if(mobile)assert.ok(compactDustyGeometry.width/compactDustyGeometry.railWidth<.38,'Phone overview fits about three dusty covers across');
     assert.ok(compactDustyGeometry.labelsFit,'Compact timeline labels stay inside the card');
     const dustyCardScroll=await page.evaluate(()=>window.scrollY);
