@@ -2511,7 +2511,6 @@ footer .dot {
  color:var(--text-secondary);font-size:12px;white-space:nowrap;
 }
 .ah-gap-detail-duration strong {font-size:24px;letter-spacing:-.5px;font-weight:700;color:var(--accent-text);font-variant-numeric:tabular-nums;}
-.ah-gap-date-range {display:flex;justify-content:center;align-items:center;gap:9px;color:var(--text-muted);font-size:11px;margin-top:13px;font-variant-numeric:tabular-nums;}
 @media(max-width:700px){
  .ah-gap-tile {flex-basis:177px;width:177px;padding:7px 8px 11px;}
  .ah-gap-stack {height:108px;}
@@ -2531,7 +2530,6 @@ footer .dot {
  .ah-gap-game-link {font-size:11px;gap:6px;}
  .ah-gap-game-link img {width:32px;height:32px;}
  .ah-gap-detail-duration strong {font-size:21px;}
- .ah-gap-date-range {font-size:10px;}
 }
 @media(prefers-reduced-motion:reduce){
  .ah-gap-tile {transition:none;}

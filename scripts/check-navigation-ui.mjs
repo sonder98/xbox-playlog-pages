@@ -1312,6 +1312,8 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       overflow:el.scrollWidth>el.clientWidth+1
     })));
     assert.equal(firstPairMeta.length,2,'Each achievement gets its own rarity and timestamp');
+    assert.equal(await page.locator('.ah-gap-date-range').count(),0,'No duplicate date range below interval cards');
+    assert.ok(await page.locator('.ah-gap-detail-card').evaluateAll(cards=>cards.every(card=>card.querySelectorAll('time').length===2&&card.lastElementChild?.classList.contains('ah-gap-detail-summary'))),'Each card ends with its game and duration summary and retains exactly two unlock timestamps');
     assert.equal(await page.locator('.ah-gap-detail-card .ah-gap-side-rarity svg.lucide-gem').count(),24,'All rare gap achievements use the shared diamond icon');
     assert.deepEqual(firstPairMeta.map(meta=>meta.rarity),['0%','9.9%'],
       'Each side shows its own original Xbox rarity before unlock date');

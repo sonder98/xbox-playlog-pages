@@ -20,9 +20,6 @@ function GapArt({achievement,detail=false}:{achievement:Achievement;detail?:bool
    onError={()=>setBroken(true)}/>:<Trophy size={20} aria-hidden="true"/>}
  </span>;
 }
-const date=(value:number)=>new Date(value).toLocaleDateString('zh-CN',{
- timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'
-}).replaceAll('/','.');
 const timestamp=(value:number)=>new Date(value).toLocaleString('zh-CN',{
  timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',
  hour:'2-digit',minute:'2-digit',hour12:false
@@ -102,7 +99,6 @@ export function AchievementGapDetails({items,onBack,onGame}:{items:AchievementGa
       <span>间隔</span><strong>{formattedGapDays(item.gapDays)}</strong><span>天</span>
      </div>
     </div>
-    <p className="ah-gap-date-range">{date(item.earlierTime)} <ArrowRight size={13} aria-hidden="true"/> {date(item.laterTime)}</p>
    </article>)}
   </div>:<p className="ah-empty-day">尚无符合条件的成就间隔。需要同一游戏中至少两个带有效解锁时间的成就。</p>}
  </section>;
