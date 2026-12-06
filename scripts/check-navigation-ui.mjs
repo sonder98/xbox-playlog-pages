@@ -357,7 +357,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     const dustyPreviewCard=page.locator('.dusty-preview .dust-card[data-game-id="901"]');
     await dustyPreviewCard.scrollIntoViewIfNeeded();
     const compactDustyGeometry=await dustyPreviewCard.evaluate(el=>{
-      const cover=el.querySelector('.dust-cover'),rail=el.closest('.dusty-rail'),labels=el.querySelector('.dust-preview-meta');
+      const cover=el.querySelector('.dust-cover'),rail=el.closest('.dusty-rail'),labels=el.querySelector('.dust-timeline-labels');
       const c=cover.getBoundingClientRect();
       return {width:c.width,height:c.height,railWidth:rail.clientWidth,cardWidth:el.getBoundingClientRect().width, titleFont:parseFloat(getComputedStyle(el.querySelector('.dust-title')).fontSize),labelFont:parseFloat(getComputedStyle(labels).fontSize), centered:Math.abs(c.left+c.width/2-(el.getBoundingClientRect().left+el.getBoundingClientRect().width/2))<2, labelsFit:labels.scrollWidth<=labels.clientWidth+1};
     });
@@ -367,22 +367,24 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.ok(compactDustyGeometry.titleFont<=(mobile?11:12)&&compactDustyGeometry.labelFont<=(mobile?9.5:10),'Overview typography is compact');
     if(mobile)assert.ok(compactDustyGeometry.width/compactDustyGeometry.railWidth<.38,'Phone overview fits about three dusty covers across');
     assert.ok(compactDustyGeometry.labelsFit,'Compact timeline labels stay inside the card');
-    assert.equal(await dustyPreviewCard.locator('.dust-preview-meta').count(),1,'Dusty overview has one metadata row');
-    assert.equal(await dustyPreviewCard.locator('.dust-timeline').count(),0,'Overview retains one-row timeline');
-    assert.match(await dustyPreviewCard.locator('.dust-preview-month').innerText(),/^\d{4}\.\d{2}$/);
+    assert.equal(await dustyPreviewCard.locator('.dust-timeline').count(),1,'Dusty overview has a two-row timeline');
+    assert.match(await dustyPreviewCard.locator('.dust-timeline-labels time').innerText(),/^\d{4}\.\d{2}$/);
     assert.equal(await dustyPreviewCard.locator('.dust-cover .dust-cover-score .dust-score strong').innerText(),'78','Score is embedded in the cover');
-    assert.equal(await dustyPreviewCard.locator('.dust-preview-meta .dust-score').count(),0);
+    assert.equal(await dustyPreviewCard.locator('.dust-timeline .dust-score,.dust-timeline-hours').count(),0);
     const coverScore=await dustyPreviewCard.locator('.dust-cover-score').evaluate(el=>{
       const b=el.getBoundingClientRect(),c=el.closest('.dust-cover').getBoundingClientRect();
       return {right:c.right-b.right,bottom:c.bottom-b.bottom,height:b.height,width:b.width};
     });
     assert.ok(coverScore.right>=0&&coverScore.right<=4&&coverScore.bottom>=0&&coverScore.bottom<=4&&coverScore.height<=20&&coverScore.width<=45,'Score is a compact bottom-right overlay');
-    assert.match(await dustyPreviewCard.locator('.dust-preview-days').innerText(),/^\d[\d,]*天$/);
-    const metaGeometry=await dustyPreviewCard.locator('.dust-preview-meta').evaluate(el=>{
-      const children=[...el.children].map(c=>c.getBoundingClientRect());
-      return {sameLine:children.every(r=>Math.abs((r.top+r.bottom)/2-(children[0].top+children[0].bottom)/2)<2),lineWidth:el.querySelector('.dust-preview-line').getBoundingClientRect().width,layout:getComputedStyle(el).flexWrap};
+    assert.match(await dustyPreviewCard.locator('.dust-timeline-labels strong').innerText(),/^\d[\d,]* 天$/);
+    const metaGeometry=await dustyPreviewCard.locator('.dust-timeline').evaluate(el=>{
+      const cover=el.closest('.dust-card').querySelector('.dust-cover').getBoundingClientRect();
+      const track=el.querySelector('.dust-timeline-track').getBoundingClientRect();
+      const labels=el.querySelector('.dust-timeline-labels'),b=labels.getBoundingClientRect();
+      const [month,days]=[...labels.children].map(x=>x.getBoundingClientRect());
+      return {aligned:Math.abs(track.left-cover.left)<1&&Math.abs(track.right-cover.right)<1&&Math.abs(b.left-cover.left)<1&&Math.abs(b.right-cover.right)<1, separateRows:b.top>=track.bottom-.5,labelsFit:labels.scrollWidth<=labels.clientWidth+1&&month.right<=days.left+.5};
     });
-    assert.ok(metaGeometry.sameLine&&metaGeometry.lineWidth>=3&&metaGeometry.layout==='nowrap','Activity month, dashed line, endpoints and days fit one row');
+    assert.ok(metaGeometry.aligned&&metaGeometry.separateRows&&metaGeometry.labelsFit,'Dashed track and date/days labels form separate rows aligned exactly with cover edges');
     const dustyCardScroll=await page.evaluate(()=>window.scrollY);
     await dustyPreviewCard.click();
     await page.getByRole('dialog',{name:'Xbox Unknown Archive · 游戏详情'}).waitFor();
@@ -412,8 +414,12 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(await dustyDetailRow.evaluate(el=>el.lastElementChild?.classList.contains('dust-detail-progress')),true,
       'The achievement ring is placed at the far right of each row');
     assert.equal(await page.locator('.dusty-detail .ah-back').count(),0,'Dusty detail relies on native return');
-    assert.equal(await dustyDetailRow.locator('.dust-cover-hours').count(),1,'Playtime is on the cover');
-    assert.equal(await dustyDetailRow.locator('.dust-cover-hours').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(255, 255, 255, 0.62)','Playtime overlay has a translucent light background');
+    assert.equal(await dustyDetailRow.locator('.dust-detail-cover .dust-cover-score .dust-score strong').innerText(),'78','The same score badge is on the full-list cover');
+    assert.equal(await dustyDetailRow.locator('.dust-timeline .dust-score,.dust-cover-hours').count(),0,'Score and playtime are no longer in their previous positions');
+    const detailHours=dustyDetailRow.locator('.dust-timeline-track .dust-timeline-hours');
+    assert.equal(await detailHours.count(),1,'Playtime is centered in the full-list timeline');
+    assert.equal(await detailHours.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)','Timeline playtime has no background');
+    assert.ok(await detailHours.evaluate(el=>{const b=el.getBoundingClientRect(),t=el.closest('.dust-timeline-track').getBoundingClientRect();return Math.abs((b.left+b.right-t.left-t.right)/2)<1&&b.width<t.width;}),'Playtime remains centered with room for both dashed segments');
     assert.equal(await dustyDetailRow.locator('.dust-achievement-count').count(),1,'Exact earned/total accompanies the ring');
     assert.match(await dustyDetailRow.locator('.dust-timeline-labels time').innerText(),/^\d{4}\.\d{2}$/,'Activity date uses year and month');
     assert.equal(await dustyDetailRow.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true,'Dusty detail fits viewport');
