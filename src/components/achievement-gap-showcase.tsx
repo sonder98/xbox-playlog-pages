@@ -1,5 +1,6 @@
+import {AchievementRarityIcon} from './achievement-rarity-icon';
 import {useEffect,useRef,useState} from 'react';
-import {ArrowLeft,ArrowRight,ChevronLeft,ChevronRight,Clock3,Gamepad2,Gem,Trophy} from 'lucide-react';
+import {ArrowLeft,ArrowRight,ChevronLeft,ChevronRight,Clock3,Gamepad2,Trophy} from 'lucide-react';
 import type {Achievement,Game} from '../data';
 import {OverviewLink} from './overview-link';
 import {achievementRarityTier} from '../rare-achievements';
@@ -68,7 +69,7 @@ function GapSide({achievement,when,position}:{achievement:Achievement;when:numbe
   <p className="ah-gap-achievement-condition">{achievement.description?.trim()||'暂无解锁条件说明'}</p>
   <div className="ah-gap-side-meta">
    <span className={'ah-gap-side-rarity'+(achievementRarityTier(achievement.rarity)!=='common'?' is-rare':'')}>
-    <Gem size={11} aria-hidden="true"/>{achievement.rarity===null?'未知':achievement.rarity+'%'}
+    <AchievementRarityIcon rarity={achievement.rarity} size={11}/>{achievement.rarity===null?'—':achievement.rarity+'%'}
    </span>
    <time dateTime={achievement.unlockedAt||undefined}>{timestamp(when)}</time>
   </div>

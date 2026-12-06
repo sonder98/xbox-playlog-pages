@@ -1179,6 +1179,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.ok(detailFoil.shine.includes('ah-foil-orbit'),'Detail also has animated border shimmer');
 
     assert.ok((await page.locator('.ah-showcase-detail .ah-achievement-meta').first().innerText()).includes('0%'),'Rarest eligible item is ranked first');
+    assert.equal(await page.locator('.ah-showcase-detail .ah-achievement-meta svg.lucide-gem').count(),24,'Rare showcase detail uses the shared diamond icon');
     await page.locator('.ah-showcase-detail .ah-game-source').first().click();
     await page.getByRole('dialog',{name:/游戏详情/}).waitFor();
     await page.getByRole('button',{name:'关闭详情'}).click();
@@ -1311,6 +1312,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       overflow:el.scrollWidth>el.clientWidth+1
     })));
     assert.equal(firstPairMeta.length,2,'Each achievement gets its own rarity and timestamp');
+    assert.equal(await page.locator('.ah-gap-detail-card .ah-gap-side-rarity svg.lucide-gem').count(),24,'All rare gap achievements use the shared diamond icon');
     assert.deepEqual(firstPairMeta.map(meta=>meta.rarity),['0%','9.9%'],
       'Each side shows its own original Xbox rarity before unlock date');
     assert.ok(firstPairMeta.every(meta=>meta.order.join(',')==='span,time'&&/^2026\.\d{2}\.\d{2} \d{2}:\d{2}$/.test(meta.timestamp||'')),

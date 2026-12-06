@@ -2051,7 +2051,7 @@ footer .dot {
 .ah-achievement-desc {font-size:12px;color:var(--text-secondary);margin-top:7px;line-height:1.5;overflow-wrap:anywhere;}
 .ah-achievement-meta {display:flex;gap:16px;align-items:center;margin-top:10px;flex-wrap:wrap;}
 .ah-achievement-meta span {display:inline-flex;gap:5px;align-items:center;font-size:11px;color:var(--text-secondary);}
-.ah-achievement-meta .ah-rare,.ah-achievement-meta .ah-rare svg {color:#E5BE73;}
+.ah-achievement-meta .ah-rare,.ah-achievement-meta .ah-rare svg {color:#f3cc77;}
 .ah-game-source {display:flex;align-items:center;gap:10px;width:100%;min-width:0;text-align:left;margin-top:12px;padding:12px 0 0;border-top:1px solid var(--border);color:var(--text-muted);}
 .ah-game-source .ah-mini-art {width:28px;height:28px;border-radius:6px;}
 .ah-game-source>span:nth-child(2) {font-size:12px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
@@ -4244,8 +4244,8 @@ footer .dot {
 :root[data-theme="light"] .ah-gap-side-rarity.is-rare,
 :root[data-theme="light"] .ah-showcase-rarity-value.is-rare,
 :root[data-theme="light"] .game-detail .achievement-rarity.rare {color:#997226;}
-:root[data-theme="light"] .ah-showcase-detail .ah-achievement-meta .ah-rare,
-:root[data-theme="light"] .ah-showcase-detail .ah-achievement-meta .ah-rare svg {color:#997226;}
+:root[data-theme="light"] .ah-achievement-meta .ah-rare,
+:root[data-theme="light"] .ah-achievement-meta .ah-rare svg {color:#997226;}
 :root[data-theme="light"] .pull-refresh-indicator {
   background:rgba(255,255,255,.96);box-shadow:0 6px 26px rgba(18,49,26,.13);
 }
