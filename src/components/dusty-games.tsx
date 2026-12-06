@@ -22,6 +22,14 @@ function DustTimeline({item}:{item:DustyGame}){
   <span className="dust-timeline-labels"><time dateTime={item.lastActiveAt} title={'最后活跃 '+item.lastActiveAt}>{month(item.lastActiveAt)}</time><strong>{item.days.toLocaleString('zh-CN')} 天</strong></span>
  </span>;
 }
+function DustPreviewMeta({item}:{item:DustyGame}){
+ return <span className="dust-preview-meta">
+  <Score item={item}/>
+  <span className="dust-preview-line" aria-hidden="true"/>
+  <span className="dust-preview-end" aria-hidden="true"/>
+  <span className="dust-preview-days">{item.days.toLocaleString('zh-CN')}天</span>
+ </span>;
+}
 export function DustyPreview({items,onOpen,onGame}:{items:DustyGame[];onOpen:()=>void;onGame:(id:string)=>void}){
  return <section className="ah-showcase dusty-preview" data-overview-section="dusty" aria-label="吃灰游戏">
   <div className="ah-showcase-heading">
@@ -35,7 +43,7 @@ export function DustyPreview({items,onOpen,onGame}:{items:DustyGame[];onOpen:()=
    {items.slice(0,5).map(item=><button key={item.game.id} type="button" className="dust-card" onClick={()=>onGame(item.game.id)} data-game-id={item.game.id} aria-label={`查看 ${item.game.name} 的游戏详情，已吃灰 ${item.days} 天`}>
      <span className="dust-cover"><GameCover game={item.game}/></span>
      <span className="dust-title" title={item.game.name}>{item.game.name}</span>
-     <DustTimeline item={item}/>
+     <DustPreviewMeta item={item}/>
     </button>)}
   </div>:<p className="ah-showcase-empty">暂无可确定最后活跃时间的官方未标记可见游戏。</p>}
  </section>;

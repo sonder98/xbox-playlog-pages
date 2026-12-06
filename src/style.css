@@ -2815,8 +2815,10 @@ footer .dot {
 .dust-timeline-labels{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:11px;line-height:1.45;white-space:nowrap;color:var(--text-muted);font-variant-numeric:tabular-nums;}
 .dust-timeline-labels strong{color:var(--text-secondary);font-weight:600;}
 /* The overview is a secondary gallery, not a full-size game list. */
-.dust-card .dust-timeline-labels{font-size:10px;gap:3px;}
-.dust-card .dust-timeline-track{height:21px;}
+.dust-preview-meta{display:flex;align-items:center;gap:4px;width:100%;min-width:0;min-height:18px;margin-top:auto;white-space:nowrap;font-size:10px;color:var(--text-secondary);font-variant-numeric:tabular-nums;}
+.dust-preview-line{flex:1;min-width:4px;border-top:1px dashed var(--text-muted);opacity:.48;}
+.dust-preview-end{width:5px;height:5px;flex:0 0 5px;border-radius:50%;background:var(--accent);}
+.dust-preview-days{flex:none;font-weight:500;}
 .dust-card .dust-score-mark{width:15px;height:15px;}
 .dust-card .dust-score strong{min-width:20px;height:18px;font-size:11px;}
 .dust-detail-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;}
@@ -2845,7 +2847,7 @@ footer .dot {
  .dusty-rail{gap:12px;padding-bottom:8px;}
  /* A compact secondary gallery: about three covers across a phone. */
  .dust-card{flex-basis:clamp(100px,calc((100% - 24px)/3),128px);gap:6px;}
- .dust-card .dust-timeline-labels{font-size:9.5px;gap:3px;}
+ .dust-preview-meta{font-size:9.5px;gap:3px;}
  .dust-cover{border-radius:8px;}
  .dust-title{font-size:11px;}
  .dust-detail-row{grid-template-columns:16px 82px minmax(0,1fr) 48px;gap:9px;padding:11px 0;}
