@@ -53,3 +53,14 @@ test('Pages deploy waits for artifact indexing with read permission',()=>{
  assert.match(workflow,/Wait for Pages artifact indexing/);
  assert.match(workflow,/actions\/runs\/\$\{GITHUB_RUN_ID\}\/artifacts/);
 });
+
+test('standalone iOS uses a non-layout, theme-matched top edge rather than translucent system chrome',()=>{
+ const html=readFileSync('index.html','utf8');
+ assert.match(html,/name="apple-mobile-web-app-status-bar-style" content="default"/);
+ assert.doesNotMatch(html,/black-translucent/);
+ assert.match(html,/<body><div class="pwa-top-edge" aria-hidden="true"><\/div><div id="root">/);
+ const css=readFileSync('src/style.css','utf8');
+ const edge=css.match(/\.pwa-top-edge\s*\{([^}]+)\}/)?.[1]||'';
+ for(const rule of ['display:none','position:fixed','top:0','left:0','right:0','height:12px','pointer-events:none','background-color:var(--bg)','background-clip:text'])assert.ok(edge.includes(rule),rule);
+ assert.match(css,/@media\s*\(display-mode:standalone\)\s*\{\s*\.pwa-top-edge\s*\{display:block;\}/);
+});

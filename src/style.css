@@ -4725,3 +4725,23 @@ footer .dot {
 @media(max-width:700px){
  .shell > main > .content{padding-top:28px;}
 }
+
+/* iOS standalone WebKit samples a full-width fixed edge (>10px) for its
+   status-bar color. Keep it opaque in computed CSS but nonpainting so it
+   cannot cover scrolled content, alter title spacing, or intercept gestures. */
+.pwa-top-edge {
+  display:none;
+  position:fixed;
+  top:0;
+  left:0;
+  right:0;
+  height:12px;
+  z-index:2147483647;
+  pointer-events:none;
+  background-color:var(--bg);
+  -webkit-background-clip:text;
+  background-clip:text;
+}
+@media (display-mode:standalone) {
+  .pwa-top-edge {display:block;}
+}
