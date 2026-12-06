@@ -1,6 +1,6 @@
 'use client';
 import {lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import {Gamepad2,LayoutDashboard,Library,History,Settings,CalendarDays,ArrowUpRight,RefreshCw,Search,Clock3,Trophy,X,ArrowRight,ChevronRight,SlidersHorizontal,EyeOff,Medal,Sun,Moon,Image as ImageIcon} from 'lucide-react';
+import {Gamepad2,LayoutDashboard,Library,History,Settings,CalendarDays,RefreshCw,Search,Clock3,Trophy,X,ArrowRight,ChevronRight,SlidersHorizontal,EyeOff,Medal,Sun,Moon,Image as ImageIcon} from 'lucide-react';
 import {compareRecords,officialGameVisible,syncMechanismLabel,type Game,type RecordData} from './data';
 import {GameCard,GameCover,GameDetail,Modal} from './components/game';
 import {MythicPosterWall} from './components/mythic-wall';
@@ -11,6 +11,7 @@ import {MythicShowcase} from './components/mythic-showcase';
 import {mythicPosterWall} from './mythic-posters';
 import {mythicTitleFoil,useMythicRotationDay,warmMythicFonts,warmMythicPoster} from './mythic-assets';
 import {RecentGamesRail} from './components/recent-games';
+import {OverviewLink} from './components/overview-link';
 import {DustyPreview,DustyDetails} from './components/dusty-games';
 import {rankDustyGames} from './dusty-games';
 import {AchievementPreview,AchievementJourney,AchievementShowcases} from './components/achievement-heatmap';
@@ -215,15 +216,15 @@ export default function Dashboard({onLock,locking=false,refreshFromCache=false}:
  {tab==='manage'&&<div className="manage-toolbar"><button className="primary overview-refresh" aria-label={['queued','running','deploying'].includes(manualPhase)?'查看同步进度':'立即同步'} disabled={loading} onClick={sync}><RefreshCw size={18} aria-hidden="true" className={['queued','running','deploying'].includes(manualPhase)?'spin':''}/><span className="refresh-label">{['queued','running','deploying'].includes(manualPhase)?'同步中…':'立即同步'}</span></button><button type="button" className="account-lock secondary" onClick={onLock} disabled={locking}>锁定档案</button></div>}
  {error&&<div className="alert error" role="alert">{error}{error.includes('登录')&&<a href={import.meta.env.BASE_URL} target="_top">前往登录</a>}<button aria-label="关闭错误" onClick={()=>setError('')}><X size={16}/></button></div>}{notice&&<div className="alert success" role="status">{notice}<button aria-label="关闭提示" onClick={()=>setNotice('')}><X size={16}/></button></div>}
  {tab==='overview'&&<>
- <section className="panel games-panel" data-overview-section="recent"><div className="section-title"><h2>最近游玩 <span className="count">{recent.length}</span></h2><button className="text-button" onClick={openLibrary}>全部游戏 <ArrowUpRight size={16}/></button></div><RecentGamesRail games={recent} onGame={openGame}/></section>
+ <section className="panel games-panel" data-overview-section="recent"><div className="section-title"><h2>最近游玩 <span className="count">{recent.length}</span></h2><OverviewLink label="全部游戏" onOpen={openLibrary}/></div><RecentGamesRail games={recent} onGame={openGame}/></section>
  <AchievementPreview games={games} records={records} playtimeLedger={playtimeLedger} onOpen={openAchievementHistory} onOpenDay={openAchievementDay} onOpenGame={openAchievementGame}/>
  <AchievementShowcases games={games} onOpenRare={openAchievementShowcase} onOpenGap={openAchievementGapShowcase}/>
  <DustyPreview items={dusty} onOpen={openDusty} onGame={openGame}/>
  {!current&&!loading&&<section className="welcome"><div className="welcome-copy"><span className="pill"><span className="dot green"/>为你自己而建</span><h2>下一场冒险之前，<br/>先收藏走过的世界。</h2><p>读取 微软 Xbox 记录，汇集游戏、累计时长和成就。<br/>从今天开始，拥有一份持续生长的游戏档案。</p><button className="primary" onClick={()=>setModal('sync')}>开始连接 <ArrowRight size={17}/></button><small>数据来自微软 Xbox 官方接口</small></div><div className="hero-art" aria-hidden="true"><div className="orbit one"/><div className="orbit two"/><div className="orbit three"/><div className="controller"><Gamepad2 size={130} strokeWidth={1.1}/></div><div className="art-tag t1"><Trophy size={19}/>成就收藏</div><div className="art-tag t2"><Clock3 size={18}/>游戏时光</div><div className="spark s1"/><div className="spark s2"/></div></section>}
-<section className="stats" data-overview-section="stats"><Stat label="累计游玩" value={known.length?(totalMinutes/60).toLocaleString('zh-CN',{maximumFractionDigits:1}):'—'} unit="小时" icon={<Clock3 size={19}/>}/><Stat label="玩过的游戏" value={current?String(games.length):'—'} unit="款" icon={<Gamepad2 size={19}/>}/><Stat label="已解锁成就" value={current?totalEarned.toLocaleString():'—'} unit="个" icon={<Trophy size={19}/>}/><Stat label="Mythic" value={current?String(completed):'—'} unit="款" icon={<Trophy size={19}/>}/></section>
+<section className="stats" data-overview-section="stats"><Stat label="游玩小时" value={known.length?(totalMinutes/60).toLocaleString('zh-CN',{maximumFractionDigits:1}):'—'} icon={<Clock3 size={19}/>}/><Stat label="游戏" value={current?String(games.length):'—'} icon={<Gamepad2 size={19}/>}/><Stat label="成就" value={current?totalEarned.toLocaleString():'—'} icon={<Trophy size={19}/>}/><Stat label="Mythic" value={current?String(completed):'—'} icon={<Medal size={19}/>}/></section>
 
 </>}
- {tab==='dusty'&&<DustyDetails items={dusty} onBack={back} onGame={openGame}/>}
+ {tab==='dusty'&&<DustyDetails items={dusty} onGame={openGame}/>}
  {tab==='achievements'&&<AchievementJourney games={games} records={records} playtimeLedger={playtimeLedger} dayId={dayId} showcase={showcase} gapShowcase={gapShowcase} onBack={dayId?back:()=>setTab('overview')} onOpenDay={openAchievementDay} onChangeDay={changeAchievementDay} onOpenGame={openAchievementGame}/>} 
  {tab==='library'&&<section className="panel games-panel library-games-panel" data-title-foil={mythicTitleFoil(mythicRotationDay)}><div className="toolbar"><div className="filters"><div className="filter-pills" role="group" aria-label="筛选游戏">{([['all','全部'],['playing','未完成'],['mythic','Mythic'],['full','Apex']] as const).map(([id,label])=><button key={id} aria-pressed={filter===id} className={filter===id?'active':''} onClick={()=>changeLibraryFilter(id)}>{label}</button>)}</div><div className="library-toolbar-actions"><GameLibrarySortControl sort={sort} filter={filter} onChange={setSort}/><GameLibrarySearchControl query={query} onChange={setQuery}/><span className="library-game-count" role="status" aria-live="polite">游戏数：{visible.length}</span></div></div></div>{renderGames(visible)}</section>}
  {tab==='manage'&&<div className="manage-page" data-page="manage">
@@ -311,5 +312,5 @@ export default function Dashboard({onLock,locking=false,refreshFromCache=false}:
  function renderGames(list:Game[]){return list.length?<div className="game-cards">{list.map((g,index)=><GameCard key={g.id} game={g} priority={index<2} playtimeLedger={playtimeLedger} onOpen={()=>loadAchievements(g)}/>)}</div>:<Empty title={loading?'正在读取记录…':hiddenCount===games.length&&games.length?'所有游戏已隐藏':query||filter!=='all'?'没有匹配的游戏':'游戏故事，从连接开始'} text={hiddenCount===games.length&&games.length?'前往「管理」页面，恢复想展示的游戏。':query||filter!=='all'?'试试其他名称或筛选条件。':'微软 首次同步成功后，你的游戏会出现在这里。'}/>;}
 
 }
-function Stat({label,value,unit,icon}:{label:string;value:string;unit:string;icon:React.ReactNode}){return <div className="stat"><div className="stat-label">{label}<span>{icon}</span></div><div className="stat-value">{value}<small>{unit}</small></div></div>}
+function Stat({label,value,icon}:{label:string;value:string;icon:React.ReactNode}){return <div className="stat"><span className="stat-icon" aria-hidden="true">{icon}</span><div className="stat-value">{value}</div><div className="stat-label">{label}</div></div>}
 function Empty({title,text,action}:{title:string;text:string;action?:React.ReactNode}){return <div className="empty"><div className="empty-icon"><Gamepad2 size={32}/></div><h3>{title}</h3><p>{text}</p>{action}</div>}

@@ -3,6 +3,7 @@ import {ArrowLeft,ArrowRight,CalendarDays,ChevronLeft,ChevronRight,Clock3,Gamepa
 import type {Game,RecordData} from '../data';
 import {dailyGameMinutes,type DailyPlaytimeLedger} from '../playtime-ledger';
 import {GameCover} from './game';
+import {OverviewLink} from './overview-link';
 import {monthlyPlayedGames,type MonthlyPlayed} from '../monthly-played';
 import {GamerscoreIcon} from './gamerscore-icon';
 import {AchievementSortControl} from './achievement-sort-control';
@@ -94,7 +95,7 @@ export function AchievementPreview({games,records=[],playtimeLedger,onOpen,onOpe
  return <section className="panel ah-preview" data-overview-section="heatmap">
   <div className="ah-preview-heading">
    <div><strong>成就热力图</strong><small>最近 30 天 · {span}</small></div>
-   <button type="button" className="ah-preview-more" onClick={onOpen} aria-label="查看全部成就热力图">查看全部 <ChevronRight size={17}/></button>
+   <OverviewLink className="ah-preview-more" label="查看全部成就热力图" onOpen={onOpen}/>
   </div>
   <div className="ah-preview-weekdays" aria-hidden="true">{weekdays.map(w=><span key={w}>{w}</span>)}</div>
   <div className="ah-preview-grid">
@@ -109,7 +110,7 @@ export function AchievementPreview({games,records=[],playtimeLedger,onOpen,onOpe
    })}
   </div>
   <MonthPlayedList month={activity.today.slice(0,7)} played={played} onOpenGame={onOpenGame}/>
-  <button className="ah-preview-footer" type="button" onClick={onOpen}><span>解锁 {fmt(count)} 个 · 活跃 {active} 天</span><ArrowRight size={17}/></button>
+  <div className="ah-preview-footer">解锁 {fmt(count)} 个 · 活跃 {active} 天</div>
   {sheetDay&&<Sheet day={sheetDay} activity={activity} allGames={games} playtimeLedger={playtimeLedger} minDay={days[0].day} onChangeDay={setSheetDay} onClose={()=>setSheetDay(null)} onOpenGame={onOpenGame} onDetail={()=>{const day=sheetDay;setSheetDay(null);onOpenDay(day);}}/>}
  </section>;
 }
@@ -122,7 +123,7 @@ function ShowcaseRail({items,onOpen}:{items:RareAchievement[];onOpen:()=>void}){
     <span className="ah-showcase-trophy"><Trophy size={21} aria-hidden="true"/></span>
     <div><h2>稀有成就展柜 <span className="ah-showcase-top-label">TOP 100</span></h2></div>
    </div>
-   <button type="button" className="ah-showcase-open" onClick={onOpen} disabled={!items.length} title="查看稀有成就展柜" aria-label="查看稀有成就展柜详情"><ChevronRight size={22}/></button>
+   <OverviewLink className="ah-showcase-open" onOpen={onOpen} disabled={!items.length} label="查看稀有成就展柜详情"/>
   </div>
   {items.length?
    <div className="ah-showcase-rail" role="region" aria-label="稀有成就 TOP 100 名称、解锁时间及稀有度，横向滚动查看" tabIndex={0} ref={rail}>

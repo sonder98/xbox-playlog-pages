@@ -1,5 +1,5 @@
 import type {Game} from './data.ts';
-import type {PcMetascores,PcMetascore} from './metascores.ts';
+import {publicPcMetascore,type PcMetascores,type PcMetascore} from './metascores.ts';
 export type DustyGame={game:Game;lastActiveAt:string;days:number;pcScore:PcMetascore|null};
 const beijingDay=(ms:number)=>Math.floor((ms+8*3600000)/86400000);
 function timestamp(value:string|null|undefined):number{
@@ -20,7 +20,7 @@ export function rankDustyGames(games:Game[],scores:PcMetascores,now=Date.now(),s
   if(!observed.length)continue;
   const last=Math.max(...observed);
   ranked.push({game,lastActiveAt:new Date(last).toISOString(),
-   days:Math.max(0,beijingDay(now)-beijingDay(last)),pcScore:scores[game.id]??null});
+   days:Math.max(0,beijingDay(now)-beijingDay(last)),pcScore:scores[game.id]??publicPcMetascore(game.name)});
  }
  return ranked.sort((a,b)=>b.days-a.days||a.lastActiveAt.localeCompare(b.lastActiveAt)||a.game.name.localeCompare(b.game.name));
 }
