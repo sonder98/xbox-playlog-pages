@@ -355,6 +355,15 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       'Xbox titles without an explicit visibility flag appear in the dusty preview');
     const dustyPreviewCard=page.locator('.dusty-preview .dust-card[data-game-id="901"]');
     await dustyPreviewCard.scrollIntoViewIfNeeded();
+    const compactDustyGeometry=await dustyPreviewCard.evaluate(el=>{
+      const cover=el.querySelector('.dust-cover'),rail=el.closest('.dusty-rail'),labels=el.querySelector('.dust-timeline-labels');
+      const c=cover.getBoundingClientRect();
+      return {width:c.width,height:c.height,railWidth:rail.clientWidth,labelsFit:labels.scrollWidth<=labels.clientWidth+1};
+    });
+    assert.ok(Math.abs(compactDustyGeometry.width-compactDustyGeometry.height)<2,'Dusty overview artwork remains square');
+    assert.ok(compactDustyGeometry.width<=(mobile?128:136)+1,'Dusty overview artwork is compact');
+    if(mobile)assert.ok(compactDustyGeometry.width/compactDustyGeometry.railWidth<.38,'Phone overview fits about three dusty covers across');
+    assert.ok(compactDustyGeometry.labelsFit,'Compact timeline labels stay inside the card');
     const dustyCardScroll=await page.evaluate(()=>window.scrollY);
     await dustyPreviewCard.click();
     await page.getByRole('dialog',{name:'Xbox Unknown Archive · 游戏详情'}).waitFor();
