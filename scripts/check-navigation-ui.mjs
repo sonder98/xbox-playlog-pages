@@ -381,8 +381,13 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal((await dustyRing.locator('text').textContent())?.trim(),'50%','The ring percentage is shown in its center');
     assert.equal(await dustyRing.locator('.dust-achievement-ring-progress').evaluate(el=>getComputedStyle(el).stroke),
       'rgb(16, 124, 16)','Circular achievement progress matches official Xbox green');
-    assert.equal(await dustyDetailRow.evaluate(el=>el.lastElementChild?.classList.contains('dust-achievement-ring')),true,
+    assert.equal(await dustyDetailRow.evaluate(el=>el.lastElementChild?.classList.contains('dust-detail-progress')),true,
       'The achievement ring is placed at the far right of each row');
+    assert.equal(await page.locator('.dusty-detail .ah-back').count(),0,'Dusty detail relies on native return');
+    assert.equal(await dustyDetailRow.locator('.dust-cover-hours').count(),1,'Playtime is on the cover');
+    assert.equal(await dustyDetailRow.locator('.dust-achievement-count').count(),1,'Exact earned/total accompanies the ring');
+    assert.match(await dustyDetailRow.locator('.dust-timeline-labels time').innerText(),/^\d{4}\.\d{2}$/,'Activity date uses year and month');
+    assert.equal(await dustyDetailRow.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true,'Dusty detail fits viewport');
     await dustyDetailRow.click();
     await page.getByRole('dialog',{name:'Xbox Unknown Archive · 游戏详情'}).waitFor();
     assert.ok(page.url().endsWith('#dusty/game/901'),'Full dusty list opens the selected game detail route');
@@ -711,21 +716,17 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     // fixtures, a mounted sample verifies the real selector and cascade.
     const lightBadgeStyles=await page.evaluate(()=>{
       const wrap=document.createElement('div');
-      wrap.innerHTML='<div class="dust-card"><span class="dust-rank">#01</span></div>'+
-        '<div class="ah-showcase-ranked-art"><span class="ah-showcase-rank">#02</span></div>';
+      wrap.innerHTML='<div class="ah-showcase-ranked-art"><span class="ah-showcase-rank">#02</span></div>';
       wrap.style.cssText='position:absolute;left:-9999px;top:0';
       document.body.append(wrap);
-      const rank=getComputedStyle(wrap.querySelector('.dust-rank'));
       const rare=getComputedStyle(wrap.querySelector('.ah-showcase-rank'));
-      const result={dustBackground:rank.backgroundColor,dustText:rank.color,
-        rareBackground:rare.backgroundColor,rareText:rare.color};
+      const result={rareBackground:rare.backgroundColor,rareText:rare.color};
       wrap.remove();
       return result;
     });
     assert.deepEqual(lightBadgeStyles,{
-      dustBackground:'rgba(250, 253, 248, 0.94)',dustText:'rgb(24, 56, 36)',
       rareBackground:'rgb(247, 250, 245)',rareText:'rgb(36, 67, 46)'
-    },'Dusty and rarity ranking chips use readable light-mode labels');
+    },'Rarity ranking chips use readable light-mode labels');
     // Unlike image-backed daily hero art, the summary's game rows are normal
     // content and must not retain the old charcoal + white copy treatment.
     await page.locator('.ah-preview-cell[data-day="2026-10-27"]').click();
@@ -916,6 +917,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       'Recent games scroll as one cover-first horizontal row');
     assert.equal(await page.locator('.overview-refresh').count(),0,'Dark Overview has no manual sync button');
     const statsBeforeHiding=await page.locator('.stats').innerText();
+    assert.equal(await page.locator('.stats').evaluate(el=>new Set([...el.children].map(c=>Math.round(c.getBoundingClientRect().top))).size),1,'All four statistics share one row');
     assert.equal(await page.locator('.stats .stat').count(),4,
       'Overview keeps all four summary figures');
     assert.equal(await page.locator('.stats .stat-note').count(),0,
@@ -1304,7 +1306,8 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await page.goBack();
     await page.waitForFunction(()=>history.state?.depth===0&&['','#overview'].includes(location.hash));
     await page.waitForFunction(y=>Math.abs(window.scrollY-y)<5,heatmapScroll);
-    await page.locator('.ah-preview-footer').click();
+    assert.equal(await page.locator('.ah-preview-footer').evaluate(el=>el.tagName),'DIV','Heatmap footer is informational only');
+    await heatmapLink.click();
     await page.locator('.ah-month-card').first().waitFor();
     assert.equal(await page.evaluate(()=>history.state.depth),1,'Overview content link adds exactly one entry');
     await page.locator(mobile?'.mobile-nav':'.sidebar').getByRole('button',{name:'成就',exact:true}).evaluate(el=>el.click());
