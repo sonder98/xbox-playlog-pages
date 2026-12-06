@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {normalizeThemePreference,readThemePreference,saveThemePreference,THEME_BAR_COLORS,THEME_STORAGE_KEY} from '../src/theme.ts';
+import {applyTheme,normalizeThemePreference,readThemePreference,saveThemePreference,THEME_BAR_COLORS,THEME_STORAGE_KEY} from '../src/theme.ts';
 
 test('theme defaults to dark on unset, invalid, or unavailable storage',()=>{
   assert.equal(normalizeThemePreference(null),'dark');
@@ -48,4 +48,20 @@ test('decoded Mythic badge displays exactly one emblem, never the Gem behind it'
     'the swap should not leave an empty image while fading');
   assert.doesNotMatch(css,/transform:translateX\(1px\)/,
     'do not push the image off-center');
+});
+
+
+test('PWA uses non-translucent status bar preferences and a small mobile heading inset',()=>{
+  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+  assert.match(html,/name="apple-mobile-web-app-status-bar-style" content="default"/);
+  assert.doesNotMatch(html,/black-translucent/);
+  const attributes=new Map<string,string>();
+  const doc={documentElement:{dataset:{}},querySelector:(selector:string)=>({setAttribute:(_name:string,value:string)=>attributes.set(selector,value)})} as unknown as Document;
+  for(const [mode,bar] of [['light','default'],['dark','black']] as const){
+    applyTheme(mode,doc);
+    assert.equal(attributes.get('meta[name="apple-mobile-web-app-status-bar-style"]'),bar);
+    assert.equal(attributes.get('meta[name="theme-color"]'),THEME_BAR_COLORS[mode]);
+  }
+  const css=readFileSync(new URL('../src/style.css',import.meta.url),'utf8');
+  assert.match(css,/\.shell > main > \.content\{padding-top:28px;\}/);
 });
