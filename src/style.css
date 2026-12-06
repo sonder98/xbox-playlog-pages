@@ -4720,3 +4720,8 @@ footer .dot {
  .app-page-heading .theme-toggle{width:30px;height:30px;flex-basis:30px;}
  .app-page-heading .page-account{gap:4px;}
 }
+
+/* Keep the top-level headings clear of iOS system chrome, without restoring the old header. */
+@media(max-width:700px){
+ .shell > main > .content{padding-top:28px;}
+}
