@@ -2796,7 +2796,7 @@ footer .dot {
 .dusty-rail{display:flex;align-items:stretch;gap:14px;max-width:100%;overflow-x:auto;scroll-snap-type:x proximity;overscroll-behavior-inline:contain;padding:4px 2px 10px;scrollbar-width:thin;scrollbar-color:var(--border) transparent;}
 .dust-card{flex:0 0 136px;min-width:0;display:flex;flex-direction:column;gap:8px;text-align:left;background:none;border:0;border-radius:12px;padding:0;scroll-snap-align:start;}
 .dust-card:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
-.dust-cover{width:80%;max-width:108px;align-self:center;aspect-ratio:1;display:block;overflow:hidden;border-radius:10px;}
+.dust-cover{position:relative;width:80%;max-width:108px;align-self:center;aspect-ratio:1;display:block;overflow:hidden;border-radius:10px;}
 .dust-cover .game-cover,.dust-detail-cover .game-cover{height:100%;width:100%;border-radius:inherit;}
 .dust-cover .cover-artwork,.dust-detail-cover .cover-artwork{height:100%;width:100%;object-fit:cover;}
 .dust-title{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center;font-weight:600;font-size:12px;line-height:1.35;}
@@ -2815,12 +2815,18 @@ footer .dot {
 .dust-timeline-labels{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:11px;line-height:1.45;white-space:nowrap;color:var(--text-muted);font-variant-numeric:tabular-nums;}
 .dust-timeline-labels strong{color:var(--text-secondary);font-weight:600;}
 /* The overview is a secondary gallery, not a full-size game list. */
-.dust-preview-meta{display:flex;align-items:center;gap:4px;width:100%;min-width:0;min-height:18px;margin-top:auto;white-space:nowrap;font-size:10px;color:var(--text-secondary);font-variant-numeric:tabular-nums;}
-.dust-preview-line{flex:1;min-width:4px;border-top:1px dashed var(--text-muted);opacity:.48;}
-.dust-preview-end{width:5px;height:5px;flex:0 0 5px;border-radius:50%;background:var(--accent);}
+.dust-preview-meta{display:flex;align-items:center;gap:2px;width:100%;min-width:0;min-height:18px;margin-top:auto;white-space:nowrap;font-size:10px;color:var(--text-secondary);font-variant-numeric:tabular-nums;}
+.dust-preview-month{flex:none;color:var(--text-muted);}
+.dust-preview-line{flex:1;min-width:3px;border-top:1px dashed var(--text-muted);opacity:.48;}
+.dust-preview-start,.dust-preview-end{width:3px;height:3px;flex:0 0 3px;border-radius:50%;background:var(--text-muted);}
+.dust-preview-end{background:var(--accent);}
 .dust-preview-days{flex:none;font-weight:500;}
-.dust-card .dust-score-mark{width:15px;height:15px;}
-.dust-card .dust-score strong{min-width:20px;height:18px;font-size:11px;}
+.dust-cover-score{position:absolute;right:3px;bottom:3px;display:flex;align-items:center;pointer-events:none;}
+.dust-cover-score .dust-score{gap:2px;padding:2px 3px;border-radius:4px;background:rgba(255,255,255,.64);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);}
+.dust-cover-score .dust-score-mark{width:12px;height:12px;opacity:.88;}
+.dust-cover-score .dust-score strong{min-width:14px;height:14px;padding:0 2px;font-size:9px;border-radius:2px;background:rgba(255,204,51,.8);}
+.dust-cover-score .dust-score[data-score-tier="positive"] strong{background:rgba(102,204,51,.8);}
+.dust-cover-score .dust-score[data-score-tier="negative"] strong{background:rgba(255,98,98,.8);}
 .dust-detail-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;}
 .dust-detail-heading h1{font-size:clamp(25px,3vw,36px);line-height:1.2;margin:0;}
 .dust-detail-heading>span{color:var(--text-muted);font-size:13px;white-space:nowrap;}
@@ -2831,7 +2837,7 @@ footer .dot {
 .dust-detail-row:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px;}
 .dust-detail-rank{color:var(--text-muted);font-size:12px;font-weight:600;text-align:center;}
 .dust-detail-cover{position:relative;width:100%;aspect-ratio:1;border-radius:10px;overflow:hidden;display:block;}
-.dust-cover-hours{position:absolute;bottom:4px;right:4px;display:flex;align-items:center;gap:3px;max-width:calc(100% - 8px);padding:2px 4px;border-radius:4px;background:rgba(0,0,0,.78);color:#fff;font-size:10px;line-height:1.25;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.dust-cover-hours{position:absolute;bottom:4px;right:4px;display:flex;align-items:center;gap:3px;max-width:calc(100% - 8px);padding:2px 4px;border-radius:4px;background:rgba(255,255,255,.62);color:#172019;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);font-size:10px;line-height:1.25;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums;}
 .dust-cover-hours svg{flex:none;}
 .dust-detail-body{display:flex;flex-direction:column;gap:8px;min-width:0;}
 .dust-detail-body>strong{font-size:15px;font-weight:650;line-height:1.3;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;}
@@ -2847,7 +2853,7 @@ footer .dot {
  .dusty-rail{gap:12px;padding-bottom:8px;}
  /* A compact secondary gallery: about three covers across a phone. */
  .dust-card{flex-basis:clamp(100px,calc((100% - 24px)/3),128px);gap:6px;}
- .dust-preview-meta{font-size:9.5px;gap:3px;}
+ .dust-preview-meta{font-size:9.5px;gap:2px;}
  .dust-cover{border-radius:8px;}
  .dust-title{font-size:11px;}
  .dust-detail-row{grid-template-columns:16px 82px minmax(0,1fr) 48px;gap:9px;padding:11px 0;}
