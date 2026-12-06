@@ -16,20 +16,14 @@ function Score({item}:{item:DustyGame}){
   </svg><strong>{score}</strong>
  </span>;
 }
-function DustTimeline({item}:{item:DustyGame}){
+function DustTimeline({item,showPlaytime=false}:{item:DustyGame;showPlaytime?:boolean}){
  return <span className="dust-timeline">
-  <span className="dust-timeline-track"><span className="dust-timeline-segment"/><Score item={item}/><span className="dust-timeline-segment"/></span>
+  <span className="dust-timeline-track"><span className="dust-timeline-segment"/>{showPlaytime&&<span className="dust-timeline-hours" aria-label={'累计游玩 '+totalGameHours(item.game.minutes)}><Clock3 size={11} aria-hidden="true"/>{totalGameHours(item.game.minutes)}</span>}<span className="dust-timeline-segment"/></span>
   <span className="dust-timeline-labels"><time dateTime={item.lastActiveAt} title={'最后活跃 '+item.lastActiveAt}>{month(item.lastActiveAt)}</time><strong>{item.days.toLocaleString('zh-CN')} 天</strong></span>
  </span>;
 }
-function DustPreviewMeta({item}:{item:DustyGame}){
- return <span className="dust-preview-meta">
-  <time className="dust-preview-month" dateTime={item.lastActiveAt} title={'最后活跃 '+item.lastActiveAt}>{month(item.lastActiveAt)}</time>
-  <span className="dust-preview-start" aria-hidden="true"/>
-  <span className="dust-preview-line" aria-hidden="true"/>
-  <span className="dust-preview-end" aria-hidden="true"/>
-  <span className="dust-preview-days">{item.days.toLocaleString('zh-CN')}天</span>
- </span>;
+function CoverScore({item}:{item:DustyGame}){
+ return item.pcScore?<span className="dust-cover-score"><Score item={item}/></span>:null;
 }
 export function DustyPreview({items,onOpen,onGame}:{items:DustyGame[];onOpen:()=>void;onGame:(id:string)=>void}){
  return <section className="ah-showcase dusty-preview" data-overview-section="dusty" aria-label="吃灰游戏">
@@ -42,9 +36,9 @@ export function DustyPreview({items,onOpen,onGame}:{items:DustyGame[];onOpen:()=
   </div>
   {items.length?<div className="dusty-rail" role="region" aria-label="吃灰游戏 TOP 5 横向滑动" tabIndex={0}>
    {items.slice(0,5).map(item=><button key={item.game.id} type="button" className="dust-card" onClick={()=>onGame(item.game.id)} data-game-id={item.game.id} aria-label={`查看 ${item.game.name} 的游戏详情，已吃灰 ${item.days} 天`}>
-     <span className="dust-cover"><GameCover game={item.game}/>{item.pcScore&&<span className="dust-cover-score"><Score item={item}/></span>}</span>
+     <span className="dust-cover"><GameCover game={item.game}/><CoverScore item={item}/></span>
      <span className="dust-title" title={item.game.name}>{item.game.name}</span>
-     <DustPreviewMeta item={item}/>
+     <DustTimeline item={item}/>
     </button>)}
   </div>:<p className="ah-showcase-empty">暂无可确定最后活跃时间的官方未标记可见游戏。</p>}
  </section>;
@@ -70,10 +64,10 @@ export function DustyDetails({items,onGame}:{items:DustyGame[];onGame:(id:string
   {items.length?<div className="dust-detail-list">
    {items.map((item,i)=><button type="button" className="dust-detail-row" key={item.game.id} data-game-id={item.game.id} onClick={()=>onGame(item.game.id)} aria-label={`查看 ${item.game.name} 的游戏详情`}>
     <span className="dust-detail-rank">{String(i+1).padStart(2,'0')}</span>
-    <span className="dust-detail-cover"><GameCover game={item.game}/><span className="dust-cover-hours" aria-label={'累计游玩 '+totalGameHours(item.game.minutes)}><Clock3 size={10} aria-hidden="true"/>{totalGameHours(item.game.minutes)}</span></span>
+    <span className="dust-detail-cover"><GameCover game={item.game}/><CoverScore item={item}/></span>
     <span className="dust-detail-body">
      <strong title={item.game.name}>{item.game.name}</strong>
-     <DustTimeline item={item}/>
+     <DustTimeline item={item} showPlaytime/>
     </span>
     <span className="dust-detail-progress"><AchievementRing game={item.game}/><span className="dust-achievement-count" aria-label={'已解锁 '+item.game.earned+' / '+item.game.total+' 个成就'}><Trophy size={11} aria-hidden="true"/>{item.game.total>0?item.game.earned+'/'+item.game.total:'—'}</span></span>
    </button>)}
