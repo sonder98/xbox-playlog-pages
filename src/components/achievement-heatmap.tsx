@@ -1,5 +1,6 @@
+import {AchievementRarityIcon} from './achievement-rarity-icon';
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {ArrowLeft,ArrowRight,CalendarDays,ChevronLeft,ChevronRight,Clock3,Gamepad2,Gem,Layers3,Trophy} from 'lucide-react';
+import {ArrowLeft,ArrowRight,CalendarDays,ChevronLeft,ChevronRight,Clock3,Gamepad2,Layers3,Trophy} from 'lucide-react';
 import type {Game,RecordData} from '../data';
 import {dailyGameMinutes,type DailyPlaytimeLedger} from '../playtime-ledger';
 import {GameCover} from './game';
@@ -134,7 +135,7 @@ function ShowcaseRail({items,onOpen}:{items:RareAchievement[];onOpen:()=>void}){
       <Art src={item.achievement.cachedImage||item.achievement.image} alt={item.achievement.name}
        className={'ah-showcase-art ah-rarity-'+tier+(tier!=='common'?' ah-rarity-gold':'')}/>
       <span className={'ah-showcase-rarity-value'+(tier!=='common'?' is-rare':'')}>
-       <Gem size={12} aria-hidden="true"/><strong>{item.achievement.rarity}%</strong>
+       <AchievementRarityIcon rarity={item.achievement.rarity} size={12}/><strong>{item.achievement.rarity}%</strong>
       </span>
       <span className="ah-showcase-name" title={item.achievement.name}>{item.achievement.name}</span>
       {item.time===null?
@@ -246,7 +247,7 @@ function DayCard({event,onGame,rank,showFullDate=false}:{event:Pick<UnlockEvent,
     <div className="ah-achievement-heading"><h3>{a.name}</h3>{event.time===null?<span className="ah-unlock-unknown">解锁时间未知</span>:<time dateTime={a.unlockedAt||undefined}>{showFullDate?fullTime(event.time):time(event.time)}</time>}</div>
     {a.description&&<p className="ah-achievement-desc">{a.description}</p>}
     <div className="ah-achievement-meta">
-     <span className={rare?'ah-rare':''} aria-label={a.rarity===null?'稀有度未知':'稀有度 '+a.rarity+'%'}><Gem size={14}/>{a.rarity===null?'暂无稀有度':a.rarity+'%'}</span>
+     <span className={rare?'ah-rare':''} aria-label={a.rarity===null?'稀有度未知':'稀有度 '+a.rarity+'%'}><AchievementRarityIcon rarity={a.rarity} size={14}/>{a.rarity===null?'—':a.rarity+'%'}</span>
      <span aria-label={(a.points||0)+' 玩家积分'}><GamerscoreIcon size={14}/>{fmt(a.points||0)}</span>
     </div>
    </div>
