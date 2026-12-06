@@ -55,11 +55,11 @@ test('PWA uses non-translucent status bar preferences and a small mobile heading
   const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
   assert.match(html,/name="apple-mobile-web-app-status-bar-style" content="default"/);
   assert.doesNotMatch(html,/black-translucent/);
-  const attributes=new Map<string,string>();
+  const attributes=new Map<string,string>([['meta[name="apple-mobile-web-app-status-bar-style"]','default']]);
   const doc={documentElement:{dataset:{}},querySelector:(selector:string)=>({setAttribute:(_name:string,value:string)=>attributes.set(selector,value)})} as unknown as Document;
-  for(const [mode,bar] of [['light','default'],['dark','black']] as const){
+  for(const mode of ['light','dark'] as const){
     applyTheme(mode,doc);
-    assert.equal(attributes.get('meta[name="apple-mobile-web-app-status-bar-style"]'),bar);
+    assert.equal(attributes.get('meta[name="apple-mobile-web-app-status-bar-style"]'),'default');
     assert.equal(attributes.get('meta[name="theme-color"]'),THEME_BAR_COLORS[mode]);
   }
   const css=readFileSync(new URL('../src/style.css',import.meta.url),'utf8');

@@ -676,6 +676,9 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
         title:root.color,progress:bg('.recent-game-progress-track>span'),
         heat:level,collector:symbol?getComputedStyle(symbol).borderTopColor:null,
         status:document.querySelector('meta[name="theme-color"]')?.getAttribute('content'),
+        statusStyle:document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')?.getAttribute('content'),
+        edgeColor:bg('.pwa-top-edge'),
+        edgeEvents:getComputedStyle(document.querySelector('.pwa-top-edge')).pointerEvents,
         stored:localStorage.getItem('xbox-playlog-theme')};
     });
     const darkAppearance=await getThemeAppearance();
@@ -683,6 +686,9 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(darkAppearance.page,'rgb(15, 15, 15)');
     assert.equal(darkAppearance.panel,'rgb(24, 24, 24)');
     assert.equal(darkAppearance.status,'#0F0F0F');
+    assert.equal(darkAppearance.statusStyle,'default');
+    assert.equal(darkAppearance.edgeColor,darkAppearance.page);
+    assert.equal(darkAppearance.edgeEvents,'none');
     await themeSwitcher.click();
     const lightAppearance=await getThemeAppearance();
     assert.equal(lightAppearance.mode,'light','Sun icon selects light mode');
@@ -697,6 +703,9 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(lightAppearance.collector,'rgb(45, 140, 98)',
       'The light collector frame matches the dark-mode green');
     assert.equal(lightAppearance.status,'#F4F6F3');
+    assert.equal(lightAppearance.statusStyle,'default');
+    assert.equal(lightAppearance.edgeColor,lightAppearance.page);
+    assert.equal(lightAppearance.edgeEvents,'none');
     assert.equal(lightAppearance.stored,'light');
     // Dark-image badges must be recast for light chrome; even with no Dusty
     // fixtures, a mounted sample verifies the real selector and cascade.

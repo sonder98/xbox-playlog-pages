@@ -17,6 +17,4 @@ export function saveThemePreference(theme:PlaylogTheme,storage?:Pick<Storage,'se
 export function applyTheme(theme:PlaylogTheme,doc:Document=document):void {
   doc.documentElement.dataset.theme=theme;
   doc.querySelector('meta[name="theme-color"]')?.setAttribute('content',THEME_BAR_COLORS[theme]);
-  doc.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')
-    ?.setAttribute('content',theme==='light'?'default':'black');
 }
