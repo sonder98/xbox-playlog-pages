@@ -313,6 +313,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     };
     const hiddenArchive=makePrivate('900','Xbox Hidden Archive',true,'Private Hidden Unlock',0.5);
     const unknownArchive=makePrivate('901','Xbox Unknown Archive',undefined,'Unknown Visibility Unlock',0.9);
+    xboxArchive.metacriticScores={'901':{score:78,platform:'PC',checkedAt:'2026-11-01'}};
     xboxArchive.records[0].source='Xbox';
     xboxArchive.records[0].games=[xboxVisible,hiddenArchive,unknownArchive];
     xboxArchive.records[0].at='2026-11-03T00:00:00.000Z';
@@ -356,7 +357,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     const dustyPreviewCard=page.locator('.dusty-preview .dust-card[data-game-id="901"]');
     await dustyPreviewCard.scrollIntoViewIfNeeded();
     const compactDustyGeometry=await dustyPreviewCard.evaluate(el=>{
-      const cover=el.querySelector('.dust-cover'),rail=el.closest('.dusty-rail'),labels=el.querySelector('.dust-timeline-labels');
+      const cover=el.querySelector('.dust-cover'),rail=el.closest('.dusty-rail'),labels=el.querySelector('.dust-preview-meta');
       const c=cover.getBoundingClientRect();
       return {width:c.width,height:c.height,railWidth:rail.clientWidth,cardWidth:el.getBoundingClientRect().width, titleFont:parseFloat(getComputedStyle(el.querySelector('.dust-title')).fontSize),labelFont:parseFloat(getComputedStyle(labels).fontSize), centered:Math.abs(c.left+c.width/2-(el.getBoundingClientRect().left+el.getBoundingClientRect().width/2))<2, labelsFit:labels.scrollWidth<=labels.clientWidth+1};
     });
@@ -366,6 +367,15 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.ok(compactDustyGeometry.titleFont<=(mobile?11:12)&&compactDustyGeometry.labelFont<=(mobile?9.5:10),'Overview typography is compact');
     if(mobile)assert.ok(compactDustyGeometry.width/compactDustyGeometry.railWidth<.38,'Phone overview fits about three dusty covers across');
     assert.ok(compactDustyGeometry.labelsFit,'Compact timeline labels stay inside the card');
+    assert.equal(await dustyPreviewCard.locator('.dust-preview-meta').count(),1,'Dusty overview has one metadata row');
+    assert.equal(await dustyPreviewCard.locator('.dust-timeline,time').count(),0,'Overview no longer displays activity date or two-row timeline');
+    assert.equal(await dustyPreviewCard.locator('.dust-preview-meta .dust-score strong').innerText(),'78','Score is still displayed');
+    assert.match(await dustyPreviewCard.locator('.dust-preview-days').innerText(),/^\d[\d,]*天$/);
+    const metaGeometry=await dustyPreviewCard.locator('.dust-preview-meta').evaluate(el=>{
+      const children=[...el.children].map(c=>c.getBoundingClientRect());
+      return {sameLine:children.every(r=>Math.abs((r.top+r.bottom)/2-(children[0].top+children[0].bottom)/2)<2),lineWidth:children[1].width,layout:getComputedStyle(el).flexWrap};
+    });
+    assert.ok(metaGeometry.sameLine&&metaGeometry.lineWidth>=4&&metaGeometry.layout==='nowrap','Score, dashed line, endpoint and days fit one row');
     const dustyCardScroll=await page.evaluate(()=>window.scrollY);
     await dustyPreviewCard.click();
     await page.getByRole('dialog',{name:'Xbox Unknown Archive · 游戏详情'}).waitFor();
