@@ -368,14 +368,21 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     if(mobile)assert.ok(compactDustyGeometry.width/compactDustyGeometry.railWidth<.38,'Phone overview fits about three dusty covers across');
     assert.ok(compactDustyGeometry.labelsFit,'Compact timeline labels stay inside the card');
     assert.equal(await dustyPreviewCard.locator('.dust-preview-meta').count(),1,'Dusty overview has one metadata row');
-    assert.equal(await dustyPreviewCard.locator('.dust-timeline,time').count(),0,'Overview no longer displays activity date or two-row timeline');
-    assert.equal(await dustyPreviewCard.locator('.dust-preview-meta .dust-score strong').innerText(),'78','Score is still displayed');
+    assert.equal(await dustyPreviewCard.locator('.dust-timeline').count(),0,'Overview retains one-row timeline');
+    assert.match(await dustyPreviewCard.locator('.dust-preview-month').innerText(),/^\d{4}\.\d{2}$/);
+    assert.equal(await dustyPreviewCard.locator('.dust-cover .dust-cover-score .dust-score strong').innerText(),'78','Score is embedded in the cover');
+    assert.equal(await dustyPreviewCard.locator('.dust-preview-meta .dust-score').count(),0);
+    const coverScore=await dustyPreviewCard.locator('.dust-cover-score').evaluate(el=>{
+      const b=el.getBoundingClientRect(),c=el.closest('.dust-cover').getBoundingClientRect();
+      return {right:c.right-b.right,bottom:c.bottom-b.bottom,height:b.height,width:b.width};
+    });
+    assert.ok(coverScore.right>=0&&coverScore.right<=4&&coverScore.bottom>=0&&coverScore.bottom<=4&&coverScore.height<=20&&coverScore.width<=45,'Score is a compact bottom-right overlay');
     assert.match(await dustyPreviewCard.locator('.dust-preview-days').innerText(),/^\d[\d,]*天$/);
     const metaGeometry=await dustyPreviewCard.locator('.dust-preview-meta').evaluate(el=>{
       const children=[...el.children].map(c=>c.getBoundingClientRect());
-      return {sameLine:children.every(r=>Math.abs((r.top+r.bottom)/2-(children[0].top+children[0].bottom)/2)<2),lineWidth:children[1].width,layout:getComputedStyle(el).flexWrap};
+      return {sameLine:children.every(r=>Math.abs((r.top+r.bottom)/2-(children[0].top+children[0].bottom)/2)<2),lineWidth:el.querySelector('.dust-preview-line').getBoundingClientRect().width,layout:getComputedStyle(el).flexWrap};
     });
-    assert.ok(metaGeometry.sameLine&&metaGeometry.lineWidth>=4&&metaGeometry.layout==='nowrap','Score, dashed line, endpoint and days fit one row');
+    assert.ok(metaGeometry.sameLine&&metaGeometry.lineWidth>=3&&metaGeometry.layout==='nowrap','Activity month, dashed line, endpoints and days fit one row');
     const dustyCardScroll=await page.evaluate(()=>window.scrollY);
     await dustyPreviewCard.click();
     await page.getByRole('dialog',{name:'Xbox Unknown Archive · 游戏详情'}).waitFor();
@@ -406,6 +413,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       'The achievement ring is placed at the far right of each row');
     assert.equal(await page.locator('.dusty-detail .ah-back').count(),0,'Dusty detail relies on native return');
     assert.equal(await dustyDetailRow.locator('.dust-cover-hours').count(),1,'Playtime is on the cover');
+    assert.equal(await dustyDetailRow.locator('.dust-cover-hours').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(255, 255, 255, 0.62)','Playtime overlay has a translucent light background');
     assert.equal(await dustyDetailRow.locator('.dust-achievement-count').count(),1,'Exact earned/total accompanies the ring');
     assert.match(await dustyDetailRow.locator('.dust-timeline-labels time').innerText(),/^\d{4}\.\d{2}$/,'Activity date uses year and month');
     assert.equal(await dustyDetailRow.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true,'Dusty detail fits viewport');

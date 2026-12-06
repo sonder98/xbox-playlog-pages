@@ -24,7 +24,8 @@ function DustTimeline({item}:{item:DustyGame}){
 }
 function DustPreviewMeta({item}:{item:DustyGame}){
  return <span className="dust-preview-meta">
-  <Score item={item}/>
+  <time className="dust-preview-month" dateTime={item.lastActiveAt} title={'最后活跃 '+item.lastActiveAt}>{month(item.lastActiveAt)}</time>
+  <span className="dust-preview-start" aria-hidden="true"/>
   <span className="dust-preview-line" aria-hidden="true"/>
   <span className="dust-preview-end" aria-hidden="true"/>
   <span className="dust-preview-days">{item.days.toLocaleString('zh-CN')}天</span>
@@ -41,7 +42,7 @@ export function DustyPreview({items,onOpen,onGame}:{items:DustyGame[];onOpen:()=
   </div>
   {items.length?<div className="dusty-rail" role="region" aria-label="吃灰游戏 TOP 5 横向滑动" tabIndex={0}>
    {items.slice(0,5).map(item=><button key={item.game.id} type="button" className="dust-card" onClick={()=>onGame(item.game.id)} data-game-id={item.game.id} aria-label={`查看 ${item.game.name} 的游戏详情，已吃灰 ${item.days} 天`}>
-     <span className="dust-cover"><GameCover game={item.game}/></span>
+     <span className="dust-cover"><GameCover game={item.game}/>{item.pcScore&&<span className="dust-cover-score"><Score item={item}/></span>}</span>
      <span className="dust-title" title={item.game.name}>{item.game.name}</span>
      <DustPreviewMeta item={item}/>
     </button>)}
