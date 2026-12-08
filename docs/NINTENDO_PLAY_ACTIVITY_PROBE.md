@@ -1,35 +1,36 @@
 # Nintendo Play Activity verification
 
-## Current delivery
+## Browser-only delivery (preferred)
 
-The experiment is isolated on `experiment/nintendo-play-activity-probe` and is not merged into `main`. The preferred account test is the browser-based EdgeOne preview page, not a local CLI.
+This experiment is isolated on `experiment/nintendo-play-activity-probe` and is not merged into `main`. No local Git, GitHub Desktop, Node.js, or terminal setup is required. The browser-only flow uses GitHub Codespaces as a temporary cloud computer.
 
-The preview contains only:
-- A static, noindex authorization/report page.
-- One same-origin EdgeOne Function at `/api/nintendo-probe`.
-- No Xbox snapshot, vault, production database, or scheduled sync.
+Open this link while signed in to GitHub:
 
-The preview deployment workflow runs only when the experiment branch changes. It deploys to the EdgeOne **preview** environment; the GitHub Pages production site and Xbox sync workflow are not changed.
+[Create the Nintendo verification Codespace](https://github.com/codespaces/new?repo=sonder98%2Fxbox-playlog-pages&ref=experiment%2Fnintendo-play-activity-probe&devcontainer_path=.devcontainer%2Fnintendo-probe%2Fdevcontainer.json)
+
+GitHub will show a Codespaces creation screen. Select the configured devcontainer and create it. Node 22 and the web server are preconfigured; port 8080 is forwarded privately and the verification page opens automatically. If it does not, open the forwarded port 8080 from the Codespaces Ports panel.
 
 ## User steps
 
-1. Open the preview URL from the successful GitHub Actions run.
-2. Read and accept the consent notice on the page.
+1. Open the Codespaces link above and create the cloud environment. No local installation is needed.
+2. Read and accept the consent notice on the verification page.
 3. Generate the Nintendo Account sign-in link and sign in on Nintendo's official domain.
 4. On the final `Select this person` button, copy the link address (right-click on desktop, long-press on mobile).
-5. Paste the `npf...://auth#session_token_code=...` callback into the preview page and submit.
+5. Paste the `npf...://auth#session_token_code=...` callback into the verification page and submit.
 6. Review the game count, platform distribution, total minutes, first/last play times, recent daily-history coverage, missing fields, and recent game samples.
 7. Optionally copy the redacted aggregate report. The copy action omits game names.
 
+After reviewing the result, close the browser tab and delete the Codespace from GitHub **Settings → Codespaces** (or the Codespaces page) to remove the temporary cloud environment. The code does not save any Nintendo credential to a file.
+
 ## Credential handling
 
-- Nintendo password entry occurs only on `accounts.nintendo.com`; it is not sent to this page.
-- The callback's one-time authorization code and PKCE verifier are submitted over HTTPS to the same-origin EdgeOne Function.
-- The function exchanges the code and derives the short-lived token, fetches Play Activity once, returns only the report, and clears its token references in a `finally` block.
-- The function does not log request bodies or tokens and does not write them to GitHub, the Xbox Playlog vault, a database, a file, or persistent storage.
-- EdgeOne's infrastructure may process basic request metadata under its own service policies. This is disclosed on the page before the user consents.
+- Nintendo password entry occurs only on `accounts.nintendo.com`; it is not sent to the verification page.
+- The callback's one-time authorization code and PKCE verifier are submitted over HTTPS to the same-origin Node service running in the private Codespace.
+- The service exchanges the code and derives the short-lived token, fetches Play Activity once, returns only the report, and clears its token references in a `finally` block.
+- The service does not log request bodies or tokens and does not write them to GitHub, the Xbox Playlog vault, a database, a file, or persistent storage.
+- GitHub Codespaces infrastructure may process basic request metadata under its own service policies. This is disclosed on the page before the user consents.
 - Session/access tokens are never returned to the browser. The page stores only the short-lived PKCE state/verifier in tab-scoped `sessionStorage`, which is cleared after success or when the tab is closed.
-- No analytics or third-party scripts are loaded by the probe page.
+- No analytics or third-party scripts are loaded by the verification page.
 
 ## API and limitations
 

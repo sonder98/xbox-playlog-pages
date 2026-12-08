@@ -34,8 +34,8 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;p
   <section class="panel">
     <h2><span class="step">1</span>先了解这次授权</h2>
     <p>任天堂密码只会在 Nintendo 官方登录页面输入，不会经过本页面。任天堂没有公开的第三方 Play Activity API；本测试使用社区逆向分析的未公开接口，存在服务条款及接口变动风险。</p>
-    <div class="notice">提交回调链接后，一次性授权码和 PKCE verifier 会通过 HTTPS 发给本页面的 EdgeOne 临时接口。session token / access token 只在该请求的服务端内存中短暂使用；本项目代码不会将它们写入数据库、GitHub、网站快照或应用日志，也不会返回给浏览器。EdgeOne 平台仍可能按其服务政策处理基础请求元数据。</div>
-    <label class="consent"><input id="consent" type="checkbox"><span>我已了解这是非官方接口测试，并同意由该临时接口在内存中完成一次性授权交换和只读数据查询。</span></label>
+    <div class="notice">提交回调链接后，一次性授权码和 PKCE verifier 会通过 HTTPS 发给本页面的 Codespaces 临时服务。session token / access token 只在该请求的服务端内存中短暂使用；本项目代码不会将它们写入数据库、GitHub、网站快照或应用日志，也不会返回给浏览器。GitHub Codespaces 平台仍可能按其服务政策处理基础请求元数据。</div>
+    <label class="consent"><input id="consent" type="checkbox"><span>我已了解这是非官方接口测试，并同意由当前 Codespace 中运行的临时服务在内存中完成一次性授权交换和只读数据查询。</span></label>
     <button class="btn" id="start" disabled>生成 Nintendo 官方登录链接</button>
     <div id="login" hidden style="margin-top:16px">
       <p>请在新标签页打开任天堂官方登录页面，完成登录后，先不要点击最后的红色按钮：</p>

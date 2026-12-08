@@ -1,0 +1,14 @@
+{
+  "name": "Nintendo Play Activity verification",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:1-22-bookworm",
+  "forwardPorts": [8080],
+  "portsAttributes": {
+    "8080": {
+      "label": "Nintendo Play Activity verification",
+      "onAutoForward": "openBrowser",
+      "visibility": "private"
+    }
+  },
+  "postCreateCommand": "node --version",
+  "postStartCommand": "bash -lc 'nohup node tools/nintendo-play-activity-web.mjs >/tmp/nintendo-play-activity-probe.log 2>&1 &'"
+}
