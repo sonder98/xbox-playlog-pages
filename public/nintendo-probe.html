@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>Nintendo Play Activity · XBOX Playlog 验证</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1117;--panel:#151c25;--line:#283444;--text:#edf2f7;--muted:#9aa9ba;--green:#7bd69b;--amber:#e9bd69;--red:#ff9292}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#1b352b 0,transparent 48%),var(--bg);color:var(--text);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{width:min(760px,calc(100% - 32px));margin:42px auto 64px}.eyebrow{color:var(--green);font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+h1{font-size:30px;line-height:1.2;margin:10px 0 12px;letter-spacing:-.03em}.intro{color:var(--muted);margin:0 0 24px}
+.panel{background:rgba(21,28,37,.94);border:1px solid var(--line);border-radius:18px;padding:22px;margin:14px 0;box-shadow:0 14px 36px #0003}
+h2{font-size:17px;margin:0 0 12px}.step{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#244b36;color:var(--green);font-size:13px;margin-right:8px}
+p{margin:8px 0;color:var(--muted)}a{color:var(--green);overflow-wrap:anywhere}.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border:1px solid #438a5d;border-radius:11px;background:#1b5634;color:#fff;font-weight:650;text-decoration:none;cursor:pointer}
+.btn:disabled{opacity:.45;cursor:not-allowed}.btn.secondary{background:#202a36;border-color:#435166}.field{width:100%;min-height:46px;border:1px solid #435166;border-radius:10px;background:#0c121a;color:var(--text);padding:12px;font:13px ui-monospace,monospace;outline:none}.field:focus{border-color:var(--green)}
+.consent{display:flex;gap:11px;align-items:flex-start;margin:14px 0;color:#c2ccd7;font-size:13px}.consent input{margin-top:4px;accent-color:#4fae70;flex:0 0 auto}
+.notice{border-left:3px solid var(--amber);padding:10px 12px;background:#2a2419;border-radius:0 9px 9px 0;color:#ddc99f;font-size:13px;margin:14px 0}
+.status{margin-top:14px;padding:12px;border-radius:10px;background:#101822;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}.status.error{color:var(--red)}.status.ok{color:var(--green)}
+[hidden]{display:none!important}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metric{border:1px solid var(--line);border-radius:12px;padding:13px;background:#111923}.metric strong{display:block;font-size:23px;font-variant-numeric:tabular-nums}.metric span{font-size:12px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}td:last-child{text-align:right}
+.small{font-size:12px;color:var(--muted)}.sample{padding:10px 0;border-bottom:1px solid var(--line)}.sample:last-child{border:0}.sample strong{display:block}.sample span{font-size:12px;color:var(--muted)}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+details{margin-top:18px;border:1px solid var(--line);border-radius:10px;padding:12px}summary{cursor:pointer;color:var(--green);font-weight:650}.inventory-list{max-height:520px;overflow:auto}
+@media(max-width:520px){main{margin-top:24px}.panel{padding:17px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}h1{font-size:26px}.metric strong{font-size:20px}}
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">XBOX PLAYLOG · PRIVATE PREVIEW</div>
+  <h1>Nintendo Switch 游玩记录验证</h1>
+  <p class="intro">一次性只读测试。Switch 与 Switch 2 统一作为 Nintendo Switch 游戏库展示；验证游戏身份、累计时长、首次/最近游玩时间，以及最近每日记录。</p>
+
+  <section class="panel">
+    <h2><span class="step">1</span>先了解这次授权</h2>
+    <p>任天堂密码只会在 Nintendo 官方登录页面输入，不会经过本页面。任天堂没有公开的第三方 Play Activity API；本测试使用社区逆向分析的未公开接口，存在服务条款及接口变动风险。</p>
+    <div class="notice">提交回调链接后，一次性授权码和 PKCE verifier 会通过 HTTPS 发给本页面的 Codespaces 临时服务。session token / access token 只在该请求的服务端内存中短暂使用；本项目代码不会将它们写入数据库、GitHub、网站快照或应用日志，也不会返回给浏览器。GitHub Codespaces 平台仍可能按其服务政策处理基础请求元数据。</div>
+    <label class="consent"><input id="consent" type="checkbox"><span>我已了解这是非官方接口测试，并同意由当前 Codespace 中运行的临时服务在内存中完成一次性授权交换和只读数据查询。</span></label>
+    <button class="btn" id="start" disabled>生成 Nintendo 官方登录链接</button>
+    <div id="login" hidden style="margin-top:16px">
+      <p>请在新标签页打开任天堂官方登录页面，完成登录后，先不要点击最后的红色按钮：</p>
+      <a id="loginLink" class="btn" target="_blank" rel="noopener noreferrer">打开 Nintendo Account 登录</a>
+      <p class="small">登录完成后，在 “Select this person” 按钮上右键（手机长按），选择“复制链接地址”，再回到本页面。</p>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2><span class="step">2</span>提交一次性回调链接</h2>
+    <p>把刚才复制的 <code>npf...://auth#...</code> 链接粘贴到下面。链接只在本页内解析，不要发到聊天或公开场所。</p>
+    <input id="callback" class="field" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="npf...://auth#session_token_code=..." disabled>
+    <div class="actions">
+      <button class="btn" id="submit" disabled>安全读取我的游玩记录</button>
+      <button class="btn secondary" id="restart" type="button">重新开始</button>
+    </div>
+    <div id="status" class="status" role="status" aria-live="polite">请先完成第 1 步并生成登录链接。</div>
+  </section>
+
+  <section id="results" class="panel" hidden>
+    <h2>验证结果</h2>
+    <p id="updated" class="small"></p>
+    <div class="grid" id="metrics"></div>
+    <h2 style="margin-top:22px">统一游戏平台</h2>
+    <div id="platforms"></div>
+    <h2 style="margin-top:22px">记录覆盖范围</h2>
+    <div id="coverage"></div>
+    <h2 style="margin-top:22px">最近游玩的游戏样本</h2>
+    <div id="samples"></div>
+    <h2 style="margin-top:22px">同名但 Title ID 不同的候选（不会自动合并）</h2>
+    <div id="crossMatches"></div>
+    <h2 style="margin-top:22px">每日记录结构诊断</h2>
+    <div id="dailyShape"></div>
+    <details>
+      <summary>完整游戏清单（统一后的 Nintendo Switch 记录）</summary>
+      <div id="inventory" class="inventory-list"></div>
+    </details>
+    <h2 style="margin-top:22px">字段完整性</h2>
+    <div id="missing"></div>
+    <div class="actions">
+      <button class="btn" id="copy">复制脱敏汇总</button>
+      <button class="btn secondary" id="copyInventory">复制完整游戏清单</button>
+      <button class="btn secondary" id="clear">清除页面结果</button>
+    </div>
+    <p class="small">脱敏汇总不含游戏名称和 Title ID。完整清单会包含游戏名称、Title ID、平台、时长及日期，仅在你主动点击复制后才进入剪贴板。</p>
+  </section>
+  <p class="small" style="text-align:center;margin-top:22px">本验证页不连接 Xbox 正式同步、不写入 XBOX Playlog 生产数据。关闭页面后，浏览器会话中的 PKCE 临时信息随之清除。</p>
+</main>
+<script>
+(() => {
+  "use strict";
+  const CLIENT_ID = "5c38e31cd085304b";
+  const REDIRECT_URI = `npf${CLIENT_ID}://auth`;
+  const ACCOUNTS = "https://accounts.nintendo.com";
+  const SESSION_KEY = "nintendo-playlog-probe-auth";
+  const $ = id => document.getElementById(id);
+  const setStatus = (message, kind = "") => {
+    $("status").textContent = message;
+    $("status").className = "status" + (kind ? " " + kind : "");
+  };
+  const b64url = bytes => {
+    let binary = "";
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+  };
+  const randomValue = length => {
+    const bytes = new Uint8Array(length);
+    crypto.getRandomValues(bytes);
+    return b64url(bytes);
+  };
+  const sha256 = async value => b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value))));
+  const node = (tag, text, className) => {
+    const el = document.createElement(tag);
+    if (text !== undefined && text !== null) el.textContent = String(text);
+    if (className) el.className = className;
+    return el;
+  };
+  const dateText = value => value ? new Date(value).toLocaleString("zh-CN", {hour12:false}) : "—";
+  const hoursText = minutes => minutes === null || minutes === undefined ? "—" : (Number(minutes) / 60).toFixed(1) + " 小时";
+
+  $("consent").addEventListener("change", () => { $("start").disabled = !$("consent").checked; });
+  $("start").addEventListener("click", async () => {
+    try {
+      $("start").disabled = true;
+      const state = randomValue(36);
+      const verifier = randomValue(32);
+      const challenge = await sha256(verifier);
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify({state, verifier, createdAt:Date.now()}));
+      const url = new URL("/connect/1.0.0/authorize", ACCOUNTS);
+      url.search = new URLSearchParams({
+        client_id: CLIENT_ID,
+        redirect_uri: REDIRECT_URI,
+        response_type: "session_token_code",
+        scope: "openid user user.mii user.email user.links[].id",
+        session_token_code_challenge: challenge,
+        session_token_code_challenge_method: "S256",
+        state,
+        theme: "login_form"
+      }).toString();
+      $("loginLink").href = url.toString();
+      $("login").hidden = false;
+      $("callback").disabled = false;
+      $("callback").focus();
+      setStatus("登录链接已生成。请在新标签页完成任天堂登录，再复制 Select this person 按钮的链接地址。", "ok");
+    } catch {
+      $("start").disabled = false;
+      setStatus("浏览器无法生成安全随机数，请换用最新版 Safari、Chrome 或 Edge。", "error");
+    }
+  });
+
+  $("callback").addEventListener("input", () => {
+    $("submit").disabled = !$("callback").value.trim() || $("submit").dataset.busy === "1";
+  });
+
+  $("submit").addEventListener("click", async () => {
+    let auth;
+    try { auth = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null"); } catch {}
+    if (!auth || !auth.state || !auth.verifier || Date.now() - auth.createdAt > 10 * 60 * 1000) {
+      setStatus("授权流程已过期或页面会话已丢失，请点击“重新开始”。", "error");
+      return;
+    }
+    let callback;
+    try { callback = new URL($("callback").value.trim()); }
+    catch { setStatus("链接格式不正确，请复制 Select this person 按钮的链接地址。", "error"); return; }
+    if (callback.protocol !== `npf${CLIENT_ID}:` || callback.hostname !== "auth") {
+      setStatus("这不是本次 Nintendo 登录生成的 npf...://auth 回调链接。", "error");
+      return;
+    }
+    const fragment = new URLSearchParams(callback.hash.replace(/^#/, ""));
+    const code = fragment.get("session_token_code");
+    const returnedState = fragment.get("state") || "";
+    if (!code) { setStatus("回调链接中没有 session_token_code，请复制按钮的链接地址，而不是登录页面网址。", "error"); return; }
+    if (returnedState && returnedState !== auth.state) { setStatus("OAuth state 不匹配，请重新开始登录。", "error"); return; }
+
+    $("submit").dataset.busy = "1";
+    $("submit").disabled = true;
+    $("callback").disabled = true;
+    $("start").disabled = true;
+    setStatus("正在向 Nintendo 交换一次性授权并读取 Play Activity。请稍候……");
+    try {
+      const response = await fetch("/api/nintendo-probe", {
+        method:"POST",
+        headers:{"Content-Type":"application/json"},
+        cache:"no-store",
+        body:JSON.stringify({code, verifier:auth.verifier, expectedState:auth.state, returnedState}),
+        signal:AbortSignal.timeout(60000)
+      });
+      const body = await response.json();
+      if (!response.ok || !body.ok) {
+        const diagnostic = body.secureOrigin !== undefined
+          ? "\n\n请求来源诊断：协议=" + (body.originProtocol || "missing") +
+            "；HTTPS 来源校验=" + (body.secureOrigin ? "通过" : "不通过") +
+            "；浏览器同源标记=" + (body.fetchSite || "missing")
+          : "";
+        throw new Error((body.error || ("验证失败（HTTP " + response.status + "）。")) + diagnostic);
+      }
+      sessionStorage.removeItem(SESSION_KEY);
+      $("callback").value = "";
+      renderReport(body.report);
+      setStatus("读取成功。凭据没有写入 XBOX Playlog 数据或快照。", "ok");
+    } catch (error) {
+      setStatus(error?.message || "读取失败，请重新开始授权。", "error");
+      $("callback").disabled = false;
+    } finally {
+      $("submit").dataset.busy = "0";
+      $("submit").disabled = !$("callback").value.trim();
+    }
+  });
+
+  function renderTable(target, rows) {
+    const table = node("table");
+    const body = node("tbody");
+    for (const [label, value] of rows) {
+      const tr = node("tr");
+      tr.append(node("th", label), node("td", value));
+      body.append(tr);
+    }
+    table.append(body);
+    target.replaceChildren(table);
+  }
+
+  function renderReport(report) {
+    $("results").hidden = false;
+    $("updated").textContent = "Nintendo 数据更新时间：" + (report.apiLastUpdatedAt || "接口未提供") + " · 查询语言：" + report.locale;
+    const metrics = [
+      ["原始游戏条目", report.titleEntries],
+      ["统一游戏数量", report.unifiedGameCount],
+      ["累计游玩时长", hoursText(report.totalPlayedMinutes)],
+      ["每日记录天数", report.recentDaily.dayCount]
+    ];
+    $("metrics").replaceChildren(...metrics.map(([label, value]) => {
+      const card = node("div", undefined, "metric");
+      card.append(node("strong", value), node("span", label));
+      return card;
+    }));
+    const platformRows = Object.entries(report.platforms || {}).map(([name, count]) => [name, count + " 款游戏"]);
+    renderTable($("platforms"), platformRows.length ? platformRows : [["游戏平台", "暂无游戏记录"]]);
+    renderTable($("coverage"), [
+      ["最早首次游玩", report.firstPlayedRange?.earliest ? dateText(report.firstPlayedRange.earliest) : "—"],
+      ["最近首次游玩", report.firstPlayedRange?.latest ? dateText(report.firstPlayedRange.latest) : "—"],
+      ["最早最近游玩", report.lastPlayedRange?.earliest ? dateText(report.lastPlayedRange.earliest) : "—"],
+      ["最近游玩时间", report.lastPlayedRange?.latest ? dateText(report.lastPlayedRange.latest) : "—"],
+      ["每日记录起止", (report.recentDaily.earliestDate || "—") + " 至 " + (report.recentDaily.latestDate || "—")],
+      ["每日游戏记录条数", report.recentDaily.titleDayEntries],
+      ["每日记录累计时长", hoursText(report.recentDaily.totalRecordedMinutes)],
+      ["已归并的跨系统 Title ID", report.mergeDiagnostics?.multiSystemTitleIdCount ?? 0],
+      ["重复来源记录去重", report.mergeDiagnostics?.duplicateSourceRowsRemoved ?? 0],
+      ["同名不同 Title ID 候选", report.mergeDiagnostics?.sameNameDifferentTitleIdCandidateCount ?? 0],
+      ["隐藏游戏条目数", report.hiddenTitleCount === null ? "接口未提供" : report.hiddenTitleCount]
+    ]);
+    const shape = report.recentShape || {};
+    const dateSamples = (shape.dateFieldSamples || []).map(item => {
+      const fields = Object.entries(item.dateFields || {}).map(([key, value]) =>
+        key + "=" + (value.value === null ? "[" + value.type + "]" : value.value)
+      ).join(", ");
+      return "#" + (item.index + 1) + " keys: " + (item.keys || []).join(", ") +
+        "；日期值: " + (fields || "未发现候选字段") + "；游戏条目: " + item.dailyEntryCount;
+    }).join(" | ");
+    renderTable($("dailyShape"), [
+      ["recentPlayHistories 条目数", shape.recentCount ?? 0],
+      ["日期字段样本", dateSamples || "未返回"],
+      ["每日游戏对象字段", (shape.dailyTitleObjectKeys || []).join(", ") || "未返回"],
+      ["已识别的有效日期", report.recentDaily.dayCount],
+      ["接口顶层字段", (report.topLevelKeys || []).join(", ") || "未返回"]
+    ]);
+    $("samples").replaceChildren();
+    for (const item of report.sampleMostRecentlyPlayed || []) {
+      const row = node("div", undefined, "sample");
+      row.append(node("strong", item.titleName || "未命名游戏"));
+      row.append(node("span", [item.platform, hoursText(item.totalPlayedMinutes), "最近游玩 " + dateText(item.lastPlayedAt)].filter(Boolean).join(" · ")));
+      $("samples").append(row);
+    }
+    $("crossMatches").replaceChildren();
+    const nameMatches = report.sameNameDifferentTitleIdCandidates || [];
+    if (!nameMatches.length) {
+      $("crossMatches").append(node("p", "没有发现同名但 Title ID 不同的游戏候选。不同名称的同一游戏仍需人工审核，不会自动合并。"));
+    }
+    for (const group of nameMatches) {
+      const row = node("div", undefined, "sample");
+      row.append(node("strong", group.entries?.[0]?.titleName || group.normalizedName));
+      row.append(node("span", (group.entries || []).map(item =>
+        (item.titleName || "未命名") + " · " + (item.titleIds || []).join(", ") + " · " + hoursText(item.totalPlayedMinutes)
+      ).join(" / ")));
+      $("crossMatches").append(row);
+    }
+    $("inventory").replaceChildren();
+    const inventory = report.titleInventory || [];
+    for (const item of inventory) {
+      const row = node("div", undefined, "sample");
+      row.append(node("strong", item.titleName || item.titleId || "未命名游戏"));
+      row.append(node("span", [
+        item.platform || "Nintendo Switch",
+        "Title ID " + ((item.titleIds || []).join(", ") || "—"),
+        hoursText(item.totalPlayedMinutes),
+        "游玩日 " + (item.totalPlayedDays ?? "—"),
+        "首玩 " + dateText(item.firstPlayedAt),
+        "最近 " + dateText(item.lastPlayedAt)
+      ].join(" · ")));
+      $("inventory").append(row);
+    }
+    renderTable($("missing"), Object.entries(report.missingFields || {}).map(([key, count]) => [key, count + " 条缺失"]));
+    $("copy").onclick = async () => {
+      const safe = {...report};
+      delete safe.sampleMostRecentlyPlayed;
+      delete safe.titleInventory;
+      delete safe.sameNameDifferentTitleIdCandidates;
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(safe, null, 2));
+        setStatus("脱敏汇总已复制。游戏名称和 Title ID 没有包含在复制内容中。", "ok");
+      } catch { setStatus("浏览器不允许自动复制，请手动选择页面上的数据。", "error"); }
+    };
+    $("copyInventory").onclick = async () => {
+      const safeInventory = {
+        unifiedNintendoLibrary: report.titleInventory || [],
+        sameNameDifferentTitleIdCandidates: report.sameNameDifferentTitleIdCandidates || [],
+        mergeDiagnostics: report.mergeDiagnostics || {}
+      };
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(safeInventory, null, 2));
+        setStatus("完整游戏清单已复制。请只在你信任的私人对话中使用。", "ok");
+      } catch { setStatus("浏览器不允许自动复制，请展开完整游戏清单后手动选择。", "error"); }
+    };
+  }
+
+  $("restart").addEventListener("click", () => {
+    sessionStorage.removeItem(SESSION_KEY);
+    $("callback").value = "";
+    $("callback").disabled = true;
+    $("submit").disabled = true;
+    $("submit").dataset.busy = "0";
+    $("start").disabled = !$("consent").checked;
+    $("login").hidden = true;
+    $("results").hidden = true;
+    setStatus("已清除当前授权流程。请重新生成登录链接。");
+  });
+  $("clear").addEventListener("click", () => {
+    $("results").hidden = true;
+    $("samples").replaceChildren();
+    $("crossMatches").replaceChildren();
+    $("dailyShape").replaceChildren();
+    $("inventory").replaceChildren();
+    setStatus("页面结果已清除。Nintendo token 未被保存。", "ok");
+  });
+})();
+</script>
+</body>
+</html>
