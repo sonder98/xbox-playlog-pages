@@ -32,6 +32,9 @@ export async function cacheNintendoArtwork(state,previous,root,{force=false}={})
   }catch{/* Per-title image failure never prevents data sync. */}
   if(g.artwork){cached++;if(g.artwork.wide)wide++;}
  }
- for(let i=0;i<state.games.length;i+=4)await Promise.all(state.games.slice(i,i+4).map(one));
+ const stop=Date.now()+120_000;
+ for(let i=0;i<state.games.length;i+=4){if(Date.now()>stop)break;await Promise.all(state.games.slice(i,i+4).map(one));}
+ // Keep old valid assets even if the download time budget was exhausted.
+ for(const g of state.games)if(!g.artwork){const prior=old.get(g.gameId);if(await valid(prior)){g.artwork=prior;cached++;if(prior.wide)wide++;}}
  return {sources:state.games.filter(g=>!!g.imageUrl).length,cached,wide,downloaded};
 }
