@@ -14,11 +14,11 @@ export function NintendoGameDetail({game,coverageDates,onClose}:{game:NintendoGa
   <section className="game-detail-content">
    <GameCover game={game} wide/>
    <div className="detail-heading"><h2>{game.name}</h2></div>
-   <div className="nintendo-detail-stats">
-    <span className="nintendo-detail-hours"><Clock3 size={17}/><strong>{hours(game.minutes)}</strong></span>
+   <div className="detail-summary nintendo-detail-stats" aria-label="游戏统计">
+    <span className="nintendo-detail-hours" data-testid="nintendo-detail-playtime"><span className="nintendo-detail-stat-label"><Clock3 size={16} aria-hidden="true"/><small>游玩时长</small></span><b>{hours(game.minutes)}</b></span>
     <div className="nintendo-detail-played-range">
-     <span className="nintendo-detail-date nintendo-detail-first" data-testid="nintendo-first-played"><CalendarPlus size={14}/><small>首次游玩</small><b>{date(game.firstPlayed)}</b></span>
-     <span className="nintendo-detail-date nintendo-detail-last" data-testid="nintendo-last-played"><CalendarCheck size={14}/><small>最后游玩</small><b>{date(game.lastPlayed)}</b></span>
+     <span className="nintendo-detail-date nintendo-detail-first" data-testid="nintendo-first-played"><span className="nintendo-detail-stat-label"><CalendarPlus size={14} aria-hidden="true"/><small>首次游玩</small></span><b>{date(game.firstPlayed)}</b></span>
+     <span className="nintendo-detail-date nintendo-detail-last" data-testid="nintendo-last-played"><span className="nintendo-detail-stat-label"><CalendarCheck size={14} aria-hidden="true"/><small>最后游玩</small></span><b>{date(game.lastPlayed)}</b></span>
     </div>
    </div>
    <NintendoMonthlyHeatmap key={game.id} activity={game.dailyActivity} coverageDates={coverageDates}/>
