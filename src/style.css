@@ -4858,15 +4858,12 @@ footer .dot {
 }
 
 
-/* Monochrome platform badges for the monthly played-games list. */
-.ah-month-played-copy{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
-.ah-month-played-copy .ah-month-played-name{flex:1;min-width:0}
-.platform-badge{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:none;
- min-height:21px;padding:0 7px;border:1px solid color-mix(in srgb,var(--text-primary) 34%,transparent);
- border-radius:999px;background:transparent;color:var(--text-primary);font-size:9px;font-weight:700;
- letter-spacing:.45px;line-height:1;white-space:nowrap}
-.platform-badge svg{display:block;width:12px;height:12px;flex:none;stroke:currentColor;stroke-width:1.35}
-@media(max-width:700px){.ah-month-played-copy{gap:7px}.platform-badge{min-height:20px;padding:0 6px;font-size:8px}.platform-badge svg{width:11px;height:11px}}
+/* Compact monochrome platform marks immediately after game names. */
+.ah-month-played-copy{display:flex;align-items:center;gap:6px;flex:1;min-width:0}
+.ah-month-played-copy .ah-month-played-name{flex:0 1 auto;min-width:0}
+.platform-badge{display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--text-primary)}
+.platform-badge svg{display:block;width:15px;height:15px;flex:none}
+@media(max-width:700px){.ah-month-played-copy{gap:5px}.platform-badge svg{width:14px;height:14px}}
 
 /* Platform-first management: two independent sync cards, one combined timeline. */
 .manage-page{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 20px}
@@ -4931,3 +4928,18 @@ footer .dot {
  .sync-history-row .history-delta b{font-size:11px}
  .sync-history-row .history-delta small{font-size:9px}
 }
+
+/* Shared cross-platform display management, independent of sync cards. */
+.manage-page .display-management-section{grid-column:1/-1}
+.display-management-entry{display:flex;align-items:center;gap:12px;width:100%;text-align:left;min-width:0;padding:18px 22px;color:var(--text-primary)}
+.display-management-entry:hover:not(:disabled){background:var(--surface-raised)}
+.display-management-entry>svg{flex:none;color:var(--text-muted)}
+.display-management-icon{display:grid;place-items:center;width:42px;height:42px;flex:none;border:1px solid var(--border);border-radius:12px;color:var(--text-primary);background:var(--surface-raised)}
+.display-management-copy{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
+.display-management-copy strong{font-size:15px;font-weight:650}
+.display-management-copy small{font-size:11px;color:var(--text-muted)}
+.display-platform-group+.display-platform-group{margin-top:12px}
+.display-platform-heading{display:flex;align-items:center;gap:8px;padding:10px 12px;margin:0 0 3px;font-size:13px;font-weight:650;border-bottom:1px solid var(--border);color:var(--text-primary)}
+.display-platform-heading svg{width:17px;height:17px;flex:none}
+.display-platform-heading small{margin-left:auto;color:var(--text-muted);font-size:11px;font-weight:400}
+@media(max-width:700px){.display-management-entry{padding:14px 15px}.display-management-icon{width:38px;height:38px}}

@@ -4,9 +4,9 @@ import {normalizeDisplayPreferences,readDisplayPreferences,saveDisplayPreference
 test('hidden games are encrypted, scoped to an account, and restored independently of snapshots',async()=>{
  const values=new Map<string,string>();const store={getItem:(key:string)=>values.get(key)??null,setItem:(key:string,value:string)=>{values.set(key,value);}};
  assert.deepEqual(await readDisplayPreferences('4285437','test-password',store),{hiddenGameIds:[]});
- await saveDisplayPreferences('4285437','test-password',{hiddenGameIds:['101','101','999']},store);
+ await saveDisplayPreferences('4285437','test-password',{hiddenGameIds:['101','101','999','nintendo:title:fixture']},store);
  assert.ok(![...values.values()][0].includes('hiddenGameIds'));
- assert.deepEqual(await readDisplayPreferences('4285437','test-password',store),{hiddenGameIds:['101','999']});
+ assert.deepEqual(await readDisplayPreferences('4285437','test-password',store),{hiddenGameIds:['101','999','nintendo:title:fixture']});
  assert.deepEqual(await readDisplayPreferences('5555555','test-password',store),{hiddenGameIds:[]});
  await assert.rejects(readDisplayPreferences('4285437','wrong-password',store),/无法读取/);
  await saveDisplayPreferences('4285437','test-password',{hiddenGameIds:[]},store);

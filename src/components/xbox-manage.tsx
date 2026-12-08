@@ -1,16 +1,15 @@
-import {Image as ImageIcon,RefreshCw,SlidersHorizontal} from 'lucide-react';
+import {Image as ImageIcon,RefreshCw} from 'lucide-react';
 import {syncMechanismLabel,type RecordData} from '../data';
 import {XboxOutlineMark} from './platform-mark';
 
 type SyncPhase='idle'|'queued'|'running'|'deploying'|'ready'|'error';
 
-export function XboxManage({record,loading,phase,onSync,onArtwork,onDisplay}:{
+export function XboxManage({record,loading,phase,onSync,onArtwork}:{
  record:RecordData|undefined;
  loading:boolean;
  phase:SyncPhase;
  onSync:()=>void;
  onArtwork:()=>void;
- onDisplay:()=>void;
 }){
  const active=['queued','running','deploying'].includes(phase);
  const lastSync=record?new Date(record.at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'尚未同步';
@@ -29,7 +28,6 @@ export function XboxManage({record,loading,phase,onSync,onArtwork,onDisplay}:{
     <RefreshCw size={16} className={active?'spin':''}/><span>{active?'同步中…':'立即同步'}</span>
    </button>
    <button type="button" className="secondary" aria-label="刷新游戏封面" disabled={!record||loading} onClick={onArtwork}><ImageIcon size={16}/>刷新封面</button>
-   <button type="button" className="secondary" aria-label="管理展示" disabled={!record||loading} onClick={onDisplay}><SlidersHorizontal size={16}/>管理展示</button>
   </div>
  </section>;
 }
