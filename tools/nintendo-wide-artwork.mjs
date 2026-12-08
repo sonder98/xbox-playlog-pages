@@ -1,4 +1,3 @@
-import sharp from 'sharp';
 const headers={'User-Agent':'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/131.0.0.0 Safari/537.36','Accept-Language':'en-US,en;q=0.9'};
 export function safeNintendoImage(value){try{const u=new URL(value);return u.protocol==='https:'&&!u.username&&!u.password&&/(^|\.)nintendo\.(com|net|co\.jp|co\.uk|com\.au)$/.test(u.hostname)?u.href:null;}catch{return null;}}
 export function storeImageUrl(v){
@@ -54,6 +53,7 @@ export function createWideArtworkResolver({deadline=Date.now()+90000,fetcher=fet
    if(Number(r.headers.get('content-length'))>12*1024*1024)return null;
    const raw=Buffer.from(await r.arrayBuffer());
    if(raw.length>12*1024*1024)return null;
+   const sharp=(await import('sharp')).default;
    const decoder=sharp(raw,{limitInputPixels:25_000_000}),meta=await decoder.metadata();
    if(!meta.width||!meta.height||meta.width<800||meta.width/meta.height<1.45)return null;
    return {buffer:await decoder.resize(1600,1200,{fit:'inside',withoutEnlargement:true}).webp({quality:86}).toBuffer(),source:url,kind,width:meta.width,height:meta.height};
