@@ -206,9 +206,9 @@
 
 /* Nintendo's per-game calendar uses round date markers and an anchored,
    two-line detail bubble. The bubble contains date + duration only. */
-.nintendo-calendar-cell{position:relative;display:block;width:100%;min-width:0;aspect-ratio:1;z-index:0}
+.nintendo-calendar-cell{position:relative;display:grid;place-items:center;width:100%;min-width:0;aspect-ratio:1;z-index:0}
 .nintendo-calendar-cell.is-active{z-index:20}
-.nintendo-calendar-day{height:100%;aspect-ratio:auto;border-radius:50%;color:#fff;font-weight:600}
+.nintendo-calendar-day{width:76%;height:76%;aspect-ratio:1;border-radius:50%;color:#fff;font-weight:600}
 .nintendo-calendar-day--no-play{color:#b9b9b9}
 .nintendo-calendar-day--future{color:#858585}
 .nintendo-calendar-day--activity[data-level="1"],
