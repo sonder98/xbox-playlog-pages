@@ -1,3 +1,5 @@
+import { buildNintendoLibrary, NINTENDO_PLATFORM } from "../../tools/nintendo-library-model.mjs";
+
 const CLIENT_ID = "5c38e31cd085304b";
 const REDIRECT_URI = `npf${CLIENT_ID}://auth`;
 const ACCOUNTS = "https://accounts.nintendo.com";
@@ -97,80 +99,37 @@ function hasNumber(value) {
 export function summarizeHistory(history) {
   const titles = Array.isArray(history?.playHistories) ? history.playHistories : [];
   const recent = Array.isArray(history?.recentPlayHistories) ? history.recentPlayHistories : [];
-  const platformOf = title => String(title?.platform || title?.deviceType || "Unknown");
-  const platforms = {};
-  for (const title of titles) platforms[platformOf(title)] = (platforms[platformOf(title)] || 0) + 1;
-  const sum = (items, key) => items.reduce((total, item) => total + (hasNumber(item?.[key]) ? Number(item[key]) : 0), 0);
+  const library = buildNintendoLibrary(history);
+  const platforms = library.totalGames ? { [NINTENDO_PLATFORM]: library.totalGames } : {};
+  const sum = (items, key) => items.reduce((total, item) => {
+    const value = item?.[key];
+    return value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value))
+      ? total + Number(value)
+      : total;
+  }, 0);
   const first = titles.map(title => validDate(title?.firstPlayedAt)).filter(Boolean).sort();
   const last = titles.map(title => validDate(title?.lastPlayedAt)).filter(Boolean).sort();
-  const validDay = value => {
-    if (typeof value === "number" && Number.isFinite(value)) {
-      const milliseconds = Math.abs(value) < 1e12 ? value * 1000 : value;
-      const date = new Date(milliseconds);
-      return Number.isFinite(date.getTime()) ? date.toISOString().slice(0, 10) : null;
-    }
-    if (typeof value !== "string" || !value) return null;
-    const time = Date.parse(value);
-    return Number.isFinite(time) ? new Date(time).toISOString().slice(0, 10) : null;
-  };
-  const days = [...new Set(recent.map(day => validDay(day?.playedDate)).filter(Boolean))].sort();
-  const dailyTitles = recent.flatMap(day => Array.isArray(day?.dailyPlayHistories) ? day.dailyPlayHistories : []);
-  const dailyPlatforms = {};
-  for (const title of dailyTitles) {
-    const platform = String(title?.platform || title?.deviceType || "Unknown");
-    dailyPlatforms[platform] = (dailyPlatforms[platform] || 0) + 1;
-  }
   const missingFields = {
     titleId: titles.filter(title => !title?.titleId).length,
     titleName: titles.filter(title => !title?.titleName).length,
     platform: titles.filter(title => !title?.platform && !title?.deviceType).length,
     firstPlayedAt: titles.filter(title => !validDate(title?.firstPlayedAt)).length,
     lastPlayedAt: titles.filter(title => !validDate(title?.lastPlayedAt)).length,
-    totalPlayedMinutes: titles.filter(title => !hasNumber(title?.totalPlayedMinutes)).length,
-    totalPlayedDays: titles.filter(title => !hasNumber(title?.totalPlayedDays)).length,
+    totalPlayedMinutes: titles.filter(title => title?.totalPlayedMinutes === null ||
+      title?.totalPlayedMinutes === undefined || title?.totalPlayedMinutes === "" ||
+      !Number.isFinite(Number(title.totalPlayedMinutes))).length,
+    totalPlayedDays: titles.filter(title => title?.totalPlayedDays === null ||
+      title?.totalPlayedDays === undefined || title?.totalPlayedDays === "" ||
+      !Number.isFinite(Number(title.totalPlayedDays))).length,
     imageUrl: titles.filter(title => !title?.imageUrl).length
   };
-  const sorted = [...titles].sort((a, b) =>
-    (Date.parse(b?.lastPlayedAt || "") || 0) - (Date.parse(a?.lastPlayedAt || "") || 0)
+  const sortedGames = [...library.games].sort((a, b) =>
+    (b.lastPlayedAt || "").localeCompare(a.lastPlayedAt || "")
   );
-  const titleInventory = sorted.map(title => ({
-    titleId: title?.titleId || null,
-    titleName: title?.titleName || null,
-    platform: platformOf(title),
-    platformSource: title?.platform ? "platform" : title?.deviceType ? "deviceType" : null,
-    totalPlayedMinutes: hasNumber(title?.totalPlayedMinutes) ? Number(title.totalPlayedMinutes) : null,
-    totalPlayedDays: hasNumber(title?.totalPlayedDays) ? Number(title.totalPlayedDays) : null,
-    firstPlayedAt: validDate(title?.firstPlayedAt),
-    lastPlayedAt: validDate(title?.lastPlayedAt),
-    lastUpdatedAt: validDate(title?.lastUpdatedAt),
-    hasImage: !!title?.imageUrl
-  }));
-  const byName = new Map();
-  for (const title of titleInventory) {
-    const normalizedName = String(title.titleName || "").normalize("NFKC").trim().toLocaleLowerCase("en").replace(/\s+/g, " ");
-    if (!normalizedName) continue;
-    if (!byName.has(normalizedName)) byName.set(normalizedName, []);
-    byName.get(normalizedName).push(title);
-  }
-  const crossPlatformNameCandidates = [...byName.entries()]
-    .map(([normalizedName, entries]) => ({
-      normalizedName,
-      platforms: [...new Set(entries.map(entry => entry.platform))],
-      entries
-    }))
-    .filter(group => group.platforms.length > 1);
-  const byTitleId = new Map();
-  for (const title of titleInventory) {
-    if (!title.titleId) continue;
-    if (!byTitleId.has(title.titleId)) byTitleId.set(title.titleId, []);
-    byTitleId.get(title.titleId).push(title);
-  }
-  const crossPlatformTitleIdMatches = [...byTitleId.entries()]
-    .map(([titleId, entries]) => ({titleId, platforms:[...new Set(entries.map(entry => entry.platform))], entries}))
-    .filter(group => group.platforms.length > 1);
   const dateFields = ["playedDate", "date", "day", "playedAt", "dateTime", "timestamp", "createdAt"];
   const valueType = value => value === null ? "null" : Array.isArray(value) ? "array" : typeof value;
   const valuePreview = value => typeof value === "string" || typeof value === "number" ? String(value).slice(0, 80) : null;
+  const dailyTitles = recent.flatMap(day => Array.isArray(day?.dailyPlayHistories) ? day.dailyPlayHistories : []);
   const recentShape = {
     recentCount: recent.length,
     recentObjectKeys: [...new Set(recent.flatMap(day => day && typeof day === "object" ? Object.keys(day) : []))].sort(),
@@ -180,13 +139,14 @@ export function summarizeHistory(history) {
       keys: day && typeof day === "object" ? Object.keys(day) : [],
       dateFields: dateFields.reduce((result, field) => {
         if (day && Object.prototype.hasOwnProperty.call(day, field)) {
-          result[field] = {type:valueType(day[field]), value:valuePreview(day[field])};
+          result[field] = { type: valueType(day[field]), value: valuePreview(day[field]) };
         }
         return result;
       }, {}),
       dailyEntryCount: Array.isArray(day?.dailyPlayHistories) ? day.dailyPlayHistories.length : 0
     }))
   };
+
   return {
     fetchedAt: new Date().toISOString(),
     apiLastUpdatedAt: history?.lastUpdatedAt || null,
@@ -195,31 +155,40 @@ export function summarizeHistory(history) {
     locale: LOCALE,
     titleEntries: titles.length,
     uniqueTitleIds: new Set(titles.map(title => title?.titleId).filter(Boolean)).size,
+    unifiedGameCount: library.totalGames,
     platforms,
     platformFieldCoverage: {
       platform: titles.filter(title => !!title?.platform).length,
       deviceType: titles.filter(title => !!title?.deviceType).length,
       neither: titles.filter(title => !title?.platform && !title?.deviceType).length
     },
-    totalPlayedMinutes: sum(titles, "totalPlayedMinutes"),
-    totalPlayedHours: Number((sum(titles, "totalPlayedMinutes") / 60).toFixed(1)),
-    firstPlayedRange: first.length ? {earliest:first[0], latest:first.at(-1)} : null,
-    lastPlayedRange: last.length ? {earliest:last[0], latest:last.at(-1)} : null,
+    totalPlayedMinutes: library.totalPlayedMinutes,
+    totalPlayedHours: library.totalPlayedHours,
+    firstPlayedRange: first.length ? { earliest: first[0], latest: first.at(-1) } : null,
+    lastPlayedRange: last.length ? { earliest: last[0], latest: last.at(-1) } : null,
     recentDaily: {
-      dayCount: days.length,
-      earliestDate: days[0] || null,
-      latestDate: days.at(-1) || null,
-      titleDayEntries: dailyTitles.length,
-      totalRecordedMinutes: sum(dailyTitles, "totalPlayedMinutes"),
+      dayCount: library.recentDaily.dayCount,
+      earliestDate: library.recentDaily.earliestDate,
+      latestDate: library.recentDaily.latestDate,
+      titleDayEntries: library.recentDaily.gameDayEntries,
+      totalRecordedMinutes: library.recentDaily.totalRecordedMinutes,
       uniqueTitleIds: new Set(dailyTitles.map(title => title?.titleId).filter(Boolean)).size,
-      platforms: dailyPlatforms
+      coverageDates: library.dailyCoverageDates
     },
     recentShape,
-    crossPlatformNameCandidates,
-    crossPlatformTitleIdMatches,
-    titleInventory,
+    titleInventory: library.games,
+    sameNameDifferentTitleIdCandidates: library.sameNameDifferentTitleIdCandidates,
+    mergeDiagnostics: library.diagnostics,
     missingFields,
-    sampleMostRecentlyPlayed: titleInventory.slice(0, 8)
+    sampleMostRecentlyPlayed: sortedGames.slice(0, 8).map(game => ({
+      titleName: game.titleName,
+      platform: NINTENDO_PLATFORM,
+      totalPlayedMinutes: game.totalPlayedMinutes,
+      totalPlayedDays: game.totalPlayedDays,
+      firstPlayedAt: game.firstPlayedAt,
+      lastPlayedAt: game.lastPlayedAt,
+      hasImage: !!game.imageUrl
+    }))
   };
 }
 

@@ -18,7 +18,7 @@ GitHub will show a Codespaces creation screen. Select the configured devcontaine
 4. On the final `Select this person` button, copy the link address (right-click on desktop, long-press on mobile).
 5. Paste the `npf...://auth#session_token_code=...` callback into the verification page and submit.
 6. Review the game count, platform distribution, total minutes, first/last play times, recent daily-history coverage, daily response field diagnostics, and missing fields.
-7. Expand the complete game inventory to inspect every title ID, game name, platform, lifetime minutes, play days, and first/last play time. Cross-platform exact-name matches are shown as candidates only; they are not automatically merged.
+7. Expand the unified Nintendo Switch game inventory to inspect every resolved game, its source Title IDs, lifetime minutes, play days, and first/last play time. Cross-platform exact-name matches are shown as candidates only; they are not automatically merged.
 8. Optionally copy the redacted aggregate report. A separate, explicit action copies the full game inventory including names and title IDs; only use it if you intend to share that library information.
 
 After reviewing the result, close the browser tab and delete the Codespace from GitHub **Settings → Codespaces** (or the Codespaces page) to remove the temporary cloud environment. The code does not save any Nintendo credential to a file.
@@ -38,8 +38,9 @@ After reviewing the result, close the browser tab and delete the Codespace from 
 Nintendo does not publish a third-party developer API for Play Activity. This test uses the undocumented Nintendo Account authorization flow and the Play Activity endpoint used by Nintendo's app, based on the experimental community SDK `robtme/nintendo-go`.
 
 Returned fields are summarized locally in the browser:
-- Per-title Title ID, title name, platform/device type, image presence, lifetime minutes, total played days, and first/last play timestamps.
-- Exact normalized title-name matches across platforms as merge candidates; source rows remain separate in the report so the user can decide the unified game identity.
+- Per-title Title ID, title name, image presence, lifetime minutes, total played days, and first/last play timestamps.
+- HAC and BEE source rows are normalized into one Nintendo Switch platform. Same Title ID rows from different source systems are combined; duplicate snapshots from the same source system are deduplicated.
+- Different Title IDs are not merged automatically. Exact normalized same-name matches are shown as candidates and require an explicit reviewed identity-map entry with a sum/max playtime policy.
 - Recent per-day title entries and their minutes, plus response-key/date-value diagnostics when the date field cannot be parsed (the API only returns a limited recent window).
 - Missing-field counts, hidden-title count, and a small recent-title sample.
 

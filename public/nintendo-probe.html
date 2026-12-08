@@ -30,7 +30,7 @@ details{margin-top:18px;border:1px solid var(--line);border-radius:10px;padding:
 <main>
   <div class="eyebrow">XBOX PLAYLOG · PRIVATE PREVIEW</div>
   <h1>Nintendo Switch 游玩记录验证</h1>
-  <p class="intro">一次性只读测试。确认你的 Nintendo Account 能否提供游戏库、累计时长、首次/最近游玩时间，以及最近每日记录。</p>
+  <p class="intro">一次性只读测试。Switch 与 Switch 2 统一作为 Nintendo Switch 游戏库展示；验证游戏身份、累计时长、首次/最近游玩时间，以及最近每日记录。</p>
 
   <section class="panel">
     <h2><span class="step">1</span>先了解这次授权</h2>
@@ -60,18 +60,18 @@ details{margin-top:18px;border:1px solid var(--line);border-radius:10px;padding:
     <h2>验证结果</h2>
     <p id="updated" class="small"></p>
     <div class="grid" id="metrics"></div>
-    <h2 style="margin-top:22px">平台分布</h2>
+    <h2 style="margin-top:22px">统一游戏平台</h2>
     <div id="platforms"></div>
     <h2 style="margin-top:22px">记录覆盖范围</h2>
     <div id="coverage"></div>
     <h2 style="margin-top:22px">最近游玩的游戏样本</h2>
     <div id="samples"></div>
-    <h2 style="margin-top:22px">跨平台同名游戏候选</h2>
+    <h2 style="margin-top:22px">同名但 Title ID 不同的候选（不会自动合并）</h2>
     <div id="crossMatches"></div>
     <h2 style="margin-top:22px">每日记录结构诊断</h2>
     <div id="dailyShape"></div>
     <details>
-      <summary>完整游戏清单（用于核对跨平台合并）</summary>
+      <summary>完整游戏清单（统一后的 Nintendo Switch 记录）</summary>
       <div id="inventory" class="inventory-list"></div>
     </details>
     <h2 style="margin-top:22px">字段完整性</h2>
@@ -222,8 +222,8 @@ details{margin-top:18px;border:1px solid var(--line);border-radius:10px;padding:
     $("results").hidden = false;
     $("updated").textContent = "Nintendo 数据更新时间：" + (report.apiLastUpdatedAt || "接口未提供") + " · 查询语言：" + report.locale;
     const metrics = [
-      ["游戏条目", report.titleEntries],
-      ["不同 Title ID", report.uniqueTitleIds],
+      ["原始游戏条目", report.titleEntries],
+      ["统一游戏数量", report.unifiedGameCount],
       ["累计游玩时长", hoursText(report.totalPlayedMinutes)],
       ["每日记录天数", report.recentDaily.dayCount]
     ];
@@ -232,8 +232,8 @@ details{margin-top:18px;border:1px solid var(--line);border-radius:10px;padding:
       card.append(node("strong", value), node("span", label));
       return card;
     }));
-    const platformRows = Object.entries(report.platforms || {}).map(([name, count]) => [name, count + " 个条目"]);
-    renderTable($("platforms"), platformRows.length ? platformRows : [["平台信息", "未返回"]]);
+    const platformRows = Object.entries(report.platforms || {}).map(([name, count]) => [name, count + " 款游戏"]);
+    renderTable($("platforms"), platformRows.length ? platformRows : [["游戏平台", "暂无游戏记录"]]);
     renderTable($("coverage"), [
       ["最早首次游玩", report.firstPlayedRange?.earliest ? dateText(report.firstPlayedRange.earliest) : "—"],
       ["最近首次游玩", report.firstPlayedRange?.latest ? dateText(report.firstPlayedRange.latest) : "—"],
@@ -242,7 +242,9 @@ details{margin-top:18px;border:1px solid var(--line);border-radius:10px;padding:
       ["每日记录起止", (report.recentDaily.earliestDate || "—") + " 至 " + (report.recentDaily.latestDate || "—")],
       ["每日游戏记录条数", report.recentDaily.titleDayEntries],
       ["每日记录累计时长", hoursText(report.recentDaily.totalRecordedMinutes)],
-      ["每日记录平台分布", JSON.stringify(report.recentDaily.platforms || {})],
+      ["已归并的跨系统 Title ID", report.mergeDiagnostics?.multiSystemTitleIdCount ?? 0],
+      ["重复来源记录去重", report.mergeDiagnostics?.duplicateSourceRowsRemoved ?? 0],
+      ["同名不同 Title ID 候选", report.mergeDiagnostics?.sameNameDifferentTitleIdCandidateCount ?? 0],
       ["隐藏游戏条目数", report.hiddenTitleCount === null ? "接口未提供" : report.hiddenTitleCount]
     ]);
     const shape = report.recentShape || {};
@@ -268,23 +270,16 @@ details{margin-top:18px;border:1px solid var(--line);border-radius:10px;padding:
       $("samples").append(row);
     }
     $("crossMatches").replaceChildren();
-    const nameMatches = report.crossPlatformNameCandidates || [];
-    const idMatches = report.crossPlatformTitleIdMatches || [];
-    if (!nameMatches.length && !idMatches.length) {
-      $("crossMatches").append(node("p", "没有发现跨平台完全同名或相同 Title ID 的记录；不同名称的同一游戏仍需人工核对。"));
+    const nameMatches = report.sameNameDifferentTitleIdCandidates || [];
+    if (!nameMatches.length) {
+      $("crossMatches").append(node("p", "没有发现同名但 Title ID 不同的游戏候选。不同名称的同一游戏仍需人工审核，不会自动合并。"));
     }
     for (const group of nameMatches) {
       const row = node("div", undefined, "sample");
       row.append(node("strong", group.entries?.[0]?.titleName || group.normalizedName));
       row.append(node("span", (group.entries || []).map(item =>
-        item.platform + " · " + item.titleId + " · " + hoursText(item.totalPlayedMinutes)
+        (item.titleName || "未命名") + " · " + (item.titleIds || []).join(", ") + " · " + hoursText(item.totalPlayedMinutes)
       ).join(" / ")));
-      $("crossMatches").append(row);
-    }
-    for (const group of idMatches) {
-      const row = node("div", undefined, "sample");
-      row.append(node("strong", "相同 Title ID：" + group.titleId));
-      row.append(node("span", (group.entries || []).map(item => item.platform + " · " + (item.titleName || "未命名")).join(" / ")));
       $("crossMatches").append(row);
     }
     $("inventory").replaceChildren();
@@ -293,8 +288,8 @@ details{margin-top:18px;border:1px solid var(--line);border-radius:10px;padding:
       const row = node("div", undefined, "sample");
       row.append(node("strong", item.titleName || item.titleId || "未命名游戏"));
       row.append(node("span", [
-        item.platform,
-        "Title ID " + (item.titleId || "—"),
+        item.platform || "Nintendo Switch",
+        "Title ID " + ((item.titleIds || []).join(", ") || "—"),
         hoursText(item.totalPlayedMinutes),
         "游玩日 " + (item.totalPlayedDays ?? "—"),
         "首玩 " + dateText(item.firstPlayedAt),
@@ -307,8 +302,7 @@ details{margin-top:18px;border:1px solid var(--line);border-radius:10px;padding:
       const safe = {...report};
       delete safe.sampleMostRecentlyPlayed;
       delete safe.titleInventory;
-      delete safe.crossPlatformNameCandidates;
-      delete safe.crossPlatformTitleIdMatches;
+      delete safe.sameNameDifferentTitleIdCandidates;
       try {
         await navigator.clipboard.writeText(JSON.stringify(safe, null, 2));
         setStatus("脱敏汇总已复制。游戏名称和 Title ID 没有包含在复制内容中。", "ok");
@@ -316,9 +310,9 @@ details{margin-top:18px;border:1px solid var(--line);border-radius:10px;padding:
     };
     $("copyInventory").onclick = async () => {
       const safeInventory = {
-        titleInventory: report.titleInventory || [],
-        crossPlatformNameCandidates: report.crossPlatformNameCandidates || [],
-        crossPlatformTitleIdMatches: report.crossPlatformTitleIdMatches || []
+        unifiedNintendoLibrary: report.titleInventory || [],
+        sameNameDifferentTitleIdCandidates: report.sameNameDifferentTitleIdCandidates || [],
+        mergeDiagnostics: report.mergeDiagnostics || {}
       };
       try {
         await navigator.clipboard.writeText(JSON.stringify(safeInventory, null, 2));

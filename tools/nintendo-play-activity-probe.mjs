@@ -10,6 +10,7 @@ import {createHash,randomBytes} from 'node:crypto';
 import {createInterface} from 'node:readline/promises';
 import {stdin,stdout} from 'node:process';
 import {pathToFileURL} from 'node:url';
+import {buildNintendoLibrary, NINTENDO_PLATFORM} from "./nintendo-library-model.mjs";
 
 const CLIENT_ID='5c38e31cd085304b';
 const REDIRECT_URI=`npf${CLIENT_ID}://auth`;
@@ -124,55 +125,50 @@ const validDate=value=>{
 
 export function summarizeHistory(history){
   const titles=Array.isArray(history?.playHistories)?history.playHistories:[];
-  const recent=Array.isArray(history?.recentPlayHistories)?history.recentPlayHistories:[];
-  const ids=titles.map(t=>t?.titleId).filter(v=>typeof v==='string'&&v);
-  const platforms={};
-  for(const title of titles){
-    const name=String(title?.platform||title?.deviceType||'unknown');
-    platforms[name]=(platforms[name]||0)+1;
-  }
-  const sum=(items,key)=>items.reduce((n,item)=>n+(Number.isFinite(Number(item?.[key]))?Number(item[key]):0),0);
+  const library=buildNintendoLibrary(history);
   const first=titles.map(t=>validDate(t?.firstPlayedAt)).filter(Boolean).sort();
   const last=titles.map(t=>validDate(t?.lastPlayedAt)).filter(Boolean).sort();
-  const days=recent.map(d=>String(d?.playedDate||'')).filter(v=>/^\d{4}-\d{2}-\d{2}$/.test(v)).sort();
-  const dailyEntries=recent.reduce((n,d)=>n+(Array.isArray(d?.dailyPlayHistories)?d.dailyPlayHistories.length:0),0);
-  const dailyIds=recent.flatMap(d=>Array.isArray(d?.dailyPlayHistories)?d.dailyPlayHistories.map(t=>t?.titleId):[]).filter(v=>typeof v==='string'&&v);
-  const hasNumber=value=>value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value));
   const missing={
     titleId:titles.filter(t=>!t?.titleId).length,
     titleName:titles.filter(t=>!t?.titleName).length,
     firstPlayedAt:titles.filter(t=>!validDate(t?.firstPlayedAt)).length,
     lastPlayedAt:titles.filter(t=>!validDate(t?.lastPlayedAt)).length,
-    totalPlayedMinutes:titles.filter(t=>!hasNumber(t?.totalPlayedMinutes)).length,
+    totalPlayedMinutes:titles.filter(t=>t?.totalPlayedMinutes===null||t?.totalPlayedMinutes===undefined||t?.totalPlayedMinutes===""||!Number.isFinite(Number(t.totalPlayedMinutes))).length,
     imageUrl:titles.filter(t=>!t?.imageUrl).length
   };
-  const sorted=[...titles].sort((a,b)=>(Date.parse(b?.lastPlayedAt||'')||0)-(Date.parse(a?.lastPlayedAt||'')||0));
+  const sorted=[...library.games].sort((a,b)=>(b.lastPlayedAt||"").localeCompare(a.lastPlayedAt||""));
   return {
     fetchedAt:new Date().toISOString(),
     apiLastUpdatedAt:history?.lastUpdatedAt||null,
+    hiddenTitleCount:Array.isArray(history?.hiddenTitleList)?history.hiddenTitleList.length:null,
     locale:LOCALE,
     titleEntries:titles.length,
-    uniqueTitleIds:new Set(ids).size,
-    platforms,
-    totalPlayedMinutes:sum(titles,'totalPlayedMinutes'),
-    totalPlayedHours:Number((sum(titles,'totalPlayedMinutes')/60).toFixed(1)),
+    uniqueTitleIds:new Set(titles.map(t=>t?.titleId).filter(Boolean)).size,
+    unifiedGameCount:library.totalGames,
+    platforms:library.totalGames?{[NINTENDO_PLATFORM]:library.totalGames}:{},
+    totalPlayedMinutes:library.totalPlayedMinutes,
+    totalPlayedHours:library.totalPlayedHours,
     firstPlayedRange:first.length?{earliest:first[0],latest:first.at(-1)}:null,
     lastPlayedRange:last.length?{earliest:last[0],latest:last.at(-1)}:null,
     recentDaily:{
-      dayCount:days.length,
-      earliestDate:days[0]||null,
-      latestDate:days.at(-1)||null,
-      titleDayEntries:dailyEntries,
-      uniqueTitleIds:new Set(dailyIds).size
+      dayCount:library.recentDaily.dayCount,
+      earliestDate:library.recentDaily.earliestDate,
+      latestDate:library.recentDaily.latestDate,
+      titleDayEntries:library.recentDaily.gameDayEntries,
+      totalRecordedMinutes:library.recentDaily.totalRecordedMinutes,
+      coverageDates:library.dailyCoverageDates
     },
+    unifiedLibrary:library.games,
+    sameNameDifferentTitleIdCandidates:library.sameNameDifferentTitleIdCandidates,
+    mergeDiagnostics:library.diagnostics,
     missingFields:missing,
-    sampleMostRecentlyPlayed:sorted.slice(0,5).map(t=>({
-      titleName:t?.titleName||null,
-      platform:t?.platform||t?.deviceType||null,
-      totalPlayedMinutes:Number.isFinite(Number(t?.totalPlayedMinutes))?Number(t.totalPlayedMinutes):null,
-      firstPlayedAt:validDate(t?.firstPlayedAt),
-      lastPlayedAt:validDate(t?.lastPlayedAt),
-      hasImage:!!t?.imageUrl
+    sampleMostRecentlyPlayed:sorted.slice(0,5).map(game=>({
+      titleName:game.titleName,
+      platform:NINTENDO_PLATFORM,
+      totalPlayedMinutes:game.totalPlayedMinutes,
+      firstPlayedAt:game.firstPlayedAt,
+      lastPlayedAt:game.lastPlayedAt,
+      hasImage:!!game.imageUrl
     }))
   };
 }
