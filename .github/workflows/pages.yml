@@ -138,10 +138,14 @@ jobs:
           echo "::error::Uploaded github-pages artifact is not visible to deployment"
           exit 1
 
+      - name: Deploy GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
       - name: Verify published Nintendo preview assets
         run: |
           set -euo pipefail
-          base='https://sonder98.github.io/xbox-playlog-pages'
+          base='https://sonder98.github.io'
           html=''
           js_path=''
           css_path=''
@@ -163,9 +167,6 @@ jobs:
             exit 1
           fi
           echo "Published Nintendo preview verified: $js_path and $css_path contain no heatmap legend"
-      - name: Deploy GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
 
       - name: Verify published snapshot
         run: |
