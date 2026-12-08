@@ -175,7 +175,15 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;p
         signal:AbortSignal.timeout(60000)
       });
       const body = await response.json();
-      if (!response.ok || !body.ok) throw new Error(body.error || ("验证失败（HTTP " + response.status + "）。"));
+      if (!response.ok || !body.ok) {
+        const diagnostic = body.hostAllowed !== undefined
+          ? "\\n\\n请求来源诊断：协议=" + (body.originProtocol || "missing") +
+            "；域名类型=" + (body.originClass || "missing") +
+            "；Codespaces 域名通过=" + (body.hostAllowed ? "是" : "否") +
+            "；浏览器来源标记=" + (body.fetchSite || "missing")
+          : "";
+        throw new Error((body.error || ("验证失败（HTTP " + response.status + "）。")) + diagnostic);
+      }
       sessionStorage.removeItem(SESSION_KEY);
       $("callback").value = "";
       renderReport(body.report);

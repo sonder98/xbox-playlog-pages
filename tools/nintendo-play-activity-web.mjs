@@ -35,10 +35,12 @@ const server = createServer(async (incoming, outgoing) => {
     const fetchSite = incoming.headers["sec-fetch-site"];
     const isCodespacesOrigin = originUrl?.protocol === "https:" && originUrl.hostname.endsWith(".github.dev");
     if (!isCodespacesOrigin || (fetchSite && fetchSite !== "same-origin")) {
-      const rejectedHost = originUrl?.hostname || "missing";
+      const originClass = !originUrl ? "missing" : originUrl.hostname.endsWith(".app.github.dev") ? "app.github.dev" : originUrl.hostname.endsWith(".github.dev") ? "github.dev" : "other";
       send(outgoing, 403, JSON.stringify({
         error:"The request did not come from this private GitHub Codespaces page. Open the page from the forwarded 8080 port and try again.",
-        originHost:rejectedHost,
+        originProtocol:originUrl?.protocol.replace(/:$/, "") || "missing",
+        originClass,
+        hostAllowed:isCodespacesOrigin,
         fetchSite:fetchSite || "missing"
       }));
       return;
