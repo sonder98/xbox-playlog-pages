@@ -58,6 +58,7 @@ export function buildHeatmapIntensities(activity:Activity,ledger:DailyPlaytimeLe
  for(const row of rows){
   if(row.nintendoMinutes>0&&row.count===0&&row.minutes===row.nintendoMinutes){const score=row.nintendoMinutes/maxNintendo;result.set(row.day,{level:scoreLevel(score),score,minutes:row.minutes,source:'nintendo'});continue;}
   if(row.day<COMBINED_HEATMAP_SINCE){
+   if(row.nintendoMinutes>0){const score=row.nintendoMinutes/maxNintendo;result.set(row.day,{level:Math.max(heatLevel(row.count),scoreLevel(score)),score,minutes:row.nintendoMinutes,source:'combined'});continue;}
    result.set(row.day,{level:heatLevel(row.count),score:null,minutes:null,source:'legacy'});
    continue;
   }

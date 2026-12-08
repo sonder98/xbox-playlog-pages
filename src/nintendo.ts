@@ -12,7 +12,7 @@ export function togglePlatform(current:PlatformFilter,next:Exclude<PlatformFilte
 export function matchesPlatform(game:Game,platform:PlatformFilter){return platform==='all'||(platform==='nintendo')===isNintendoGame(game);}
 export function nintendoPercent(game:Game,max:number){return max>0?Math.min(100,Math.max(0,Math.round((game.minutes??0)/max*100))):0;}
 const validDate=(x:unknown):x is string=>typeof x==='string'&&Number.isFinite(Date.parse(x));
-const day=(x:unknown):x is string=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&validDate(x)&&new Date(x+'T00:00:00Z').toISOString().slice(0,10)===x&&x>='2026-11-01';
+const day=(x:unknown):x is string=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&validDate(x)&&new Date(x+'T00:00:00Z').toISOString().slice(0,10)===x&&x>='2026-01-01';
 const minutes=(x:unknown):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=0;
 function image(value:unknown){try{const u=new URL(String(value));return u.protocol==='https:'?u.href:'';}catch{return '';}}
 function cached(value:unknown,base:string){return typeof value==='string'&&/^nintendo-media\/[a-f0-9]{32}\.webp$/.test(value)?base+value:undefined;}
@@ -23,15 +23,15 @@ export function normalizeNintendoLibrary(value:unknown,base:string):NintendoLibr
  const games:NintendoGame[]=v.games.map((g:any)=>{
   if(!g||typeof g.gameId!=='string'||!isNintendoId(g.gameId)||ids.has(g.gameId)||typeof g.titleName!=='string'||!g.titleName.trim()||!minutes(g.totalPlayedMinutes)||!Array.isArray(g.dailyActivity))throw Error('Nintendo 游戏记录无效。');
   ids.add(g.gameId);
-  const days=new Map<string,number>();
-  for(const entry of g.dailyActivity){if(!day(entry?.date)||!minutes(entry?.minutes)||days.has(entry.date))throw Error('Nintendo 每日记录无效。');days.set(entry.date,entry.minutes);}
+  const days=new Map<string,NintendoDailyActivity>();
+  for(const entry of g.dailyActivity){if(!day(entry?.date)||!minutes(entry?.minutes)||days.has(entry.date))throw Error('Nintendo 每日记录无效。');days.set(entry.date,{date:entry.date,minutes:entry.minutes,...(entry.source==='video-history'?{source:'video-history' as const}:{}),...(entry.approximate===true?{approximate:true}:{})});}
   const original=image(g.imageUrl),art=g.artwork;
   return {id:g.gameId,name:g.titleName.slice(0,300),platform:'nintendo',devices:['Nintendo Switch'],image:original,
    cachedImage:cached(art?.square,base),cachedImageLarge:cached(art?.large,base),
    cachedDetailImage:cached(art?.wide,base),...(art?.isLandscape&&original?{detailImage:original}:{}),
    firstPlayed:validDate(g.firstPlayedAt)?g.firstPlayedAt:null,lastPlayed:validDate(g.lastPlayedAt)?g.lastPlayedAt:null,
    minutes:g.totalPlayedMinutes,earned:0,total:0,score:0,maxScore:0,officialHidden:false,
-   dailyActivity:[...days].map(([date,minutes])=>({date,minutes})).sort((a,b)=>a.date.localeCompare(b.date))};
+   dailyActivity:[...days.values()].sort((a,b)=>a.date.localeCompare(b.date))};
  });
  const history:NintendoSyncEntry[]=Array.isArray(v.syncHistory)?v.syncHistory.filter((h:any)=>validDate(h?.at)&&minutes(h?.games)&&minutes(h?.minutes)&&['manual','schedule','code-update'].includes(h?.mechanism)).slice(0,30):[];
  return {fetchedAt:v.fetchedAt,games,coverageDates:[...new Set<string>(v.dailyCoverageDates.filter(day))].sort(),history};

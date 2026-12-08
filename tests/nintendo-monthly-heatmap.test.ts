@@ -24,10 +24,10 @@ test('the calendar always renders every date in a full natural month, Monday fir
   assert.equal(december.length, 35);
 });
 
-test('the earliest month is November 2026 and month navigation is clamped', () => {
-  assert.equal(NINTENDO_HEATMAP_MIN_MONTH, '2026-11');
+test('the earliest month is January 2026 and month navigation is clamped', () => {
+  assert.equal(NINTENDO_HEATMAP_MIN_MONTH, '2026-01');
   assert.equal(shiftNintendoMonth('2026-11', -1), '2026-10');
-  assert.equal(clampNintendoMonth('2026-10', '2026-12'), '2026-11');
+  assert.equal(clampNintendoMonth('2025-12', '2026-12'), '2026-01');
   assert.equal(clampNintendoMonth('2027-01', '2026-12'), '2026-12');
   assert.equal(shiftNintendoMonth('2026-12', 1), '2027-01');
 });

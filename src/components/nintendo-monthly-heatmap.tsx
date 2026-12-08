@@ -81,7 +81,7 @@ export function NintendoMonthlyHeatmap({
     if (cell.state === 'future') return '尚未到来';
     if (cell.state === 'unknown') return '暂无记录';
     if (cell.state === 'no-play') return '0 分钟';
-    return formatMinutes(cell.minutes || 0);
+    return (cell.approximate?'约 ':'')+formatMinutes(cell.minutes || 0);
   }
 
   return <section className="nintendo-monthly-heatmap" aria-label="每日游玩时长" data-testid="nintendo-monthly-heatmap" data-month={visibleMonth}>
@@ -108,7 +108,7 @@ export function NintendoMonthlyHeatmap({
 
     <div className="nintendo-month-summary">
       <div className="nintendo-month-summary-item">
-        <strong data-testid="month-recorded-hours">{summary.hasCoverage ? formatHours(summary.recordedMinutes) : '—'}</strong>
+        <strong data-testid="month-recorded-hours">{summary.hasCoverage ? (summary.approximate?'≈ ':'')+formatHours(summary.recordedMinutes) : '—'}</strong>
         <span>记录时长</span>
       </div>
       <div className="nintendo-month-summary-item">

@@ -1,0 +1,58 @@
+name: Import encrypted Nintendo history
+on:
+  push:
+    branches: [main, data/nintendo-import]
+    paths:
+      - '.github/workflows/nintendo-history-import.yml'
+      - 'nintendo-history-import.enc.json'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: playlog-nintendo-sync
+  cancel-in-progress: false
+jobs:
+  import:
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/data/nintendo-import'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Restore private encrypted checkpoint
+        run: |
+          git fetch --no-tags origin refs/heads/data/nintendo-live
+          git worktree add --detach "$RUNNER_TEMP/nintendo-state" FETCH_HEAD
+      - name: Prepare one-time encryption key or import ciphertext
+        env:
+          APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+          NEW_APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD }}
+        run: |
+          if [ "$GITHUB_REF" = refs/heads/data/nintendo-import ]; then
+            git fetch --no-tags origin "$GITHUB_SHA"
+            git show "$GITHUB_SHA:nintendo-history-import.enc.json" > "$RUNNER_TEMP/nintendo-history-import.enc.json"
+            node --experimental-strip-types tools/nintendo-history-import.mjs import "$RUNNER_TEMP/nintendo-state" "$RUNNER_TEMP/nintendo-history-import.enc.json"
+          else
+            node --experimental-strip-types tools/nintendo-history-import.mjs prepare "$RUNNER_TEMP/nintendo-state"
+          fi
+      - name: Commit encrypted checkpoint and one-time key
+        working-directory: ${{ runner.temp }}/nintendo-state
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A -- nintendo-vault.json
+          if [ -f nintendo-import-key.json ] || git ls-files --error-unmatch nintendo-import-key.json >/dev/null 2>&1; then git add -A -- nintendo-import-key.json; fi
+          if ! git diff --cached --quiet; then
+            git commit -m "Update encrypted Nintendo history"
+            git push origin HEAD:refs/heads/data/nintendo-live
+          fi
+      - name: Publish imported records
+        if: github.ref == 'refs/heads/data/nintendo-import'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main -f data_only=true -f request_id="nintendo-history-${GITHUB_RUN_ID}"

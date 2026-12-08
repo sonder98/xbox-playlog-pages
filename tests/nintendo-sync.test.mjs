@@ -16,8 +16,8 @@ test('overlapping recent daily snapshots replace totals and retain rolled-out da
  assert.deepEqual(c,b);
 });
 test('empty window retains prior ledger; never fills dates or invents playtime',()=>{
- const a=mergeNintendoState(null,history([day('2026-10-31',10),day('2026-11-01',20)]),{now});
- assert.deepEqual(a.dailyCoverageDates,['2026-11-01']);
+ const a=mergeNintendoState(null,history([day('2025-12-31',10),day('2026-01-01',20)]),{now});
+ assert.deepEqual(a.dailyCoverageDates,['2026-01-01']);
  assert.equal(a.games[0].dailyRecordedMinutes,20);
  const b=mergeNintendoState(a,history(),{now});
  assert.deepEqual(b.dailyLedger,a.dailyLedger);
