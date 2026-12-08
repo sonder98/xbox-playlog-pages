@@ -1,6 +1,6 @@
 'use client';
 import {lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import {Gamepad2,LayoutDashboard,Library,Settings,CalendarDays,Search,Clock3,Trophy,X,ArrowRight,ChevronRight,EyeOff,Medal,Sun,Moon} from 'lucide-react';
+import {Gamepad2,LayoutDashboard,Library,Settings,CalendarDays,Search,Clock3,Trophy,X,ArrowRight,ChevronRight,SlidersHorizontal,EyeOff,Medal,Sun,Moon} from 'lucide-react';
 import {officialGameVisible,type Game,type RecordData} from './data';
 import {GameCard,GameCover,GameDetail,Modal} from './components/game';
 import {NintendoGameCard,NintendoGameDetail} from './components/nintendo-game';
@@ -8,6 +8,7 @@ import {PlatformFilters} from './components/platform-filter';
 import {NintendoManage} from './components/nintendo-manage';
 import {XboxManage} from './components/xbox-manage';
 import {SyncHistory} from './components/sync-history';
+import {NintendoOutlineMark,XboxOutlineMark} from './components/platform-mark';
 import {combinedPlaytimeLedger,isNintendoGame,matchesPlatform,type NintendoLibrary,type PlatformFilter} from './nintendo';
 import {MythicPosterWall} from './components/mythic-wall';
 import {MythicFontDemo} from './components/mythic-font-demo';
@@ -35,7 +36,7 @@ const dt=(s:string|null)=>s?new Date(s).toLocaleString('zh-CN',{timeZone:'Asia/S
 const ParticleLab=lazy(()=>import('./components/mythic-particle-lab'));
 const MOBILE_NAV_IDLE_MS=2000;
 const MOBILE_NAV_TAP_MS=2500;
-export default function Dashboard({onLock,locking=false,refreshFromCache=false}:{onLock:()=>void;locking?:boolean;refreshFromCache?:boolean}){
+export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:boolean}){
  const [records,setRecords]=useState<RecordData[]>([]),[modal,setModal]=useState<'sync'|'artwork'|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[loading,setLoading]=useState(true),[query,setQuery]=useState(''),[sort,setSort]=useState<GameLibrarySort>('recent'),[filter,setFilter]=useState<GameLibraryFilter>('all');
  const [nintendo,setNintendo]=useState<NintendoLibrary|null>(null),[platform,setPlatform]=useState<PlatformFilter>('all');
  const [manualPhase,setManualPhase]=useState<'idle'|'queued'|'running'|'deploying'|'ready'|'error'>('idle');
@@ -223,7 +224,6 @@ export default function Dashboard({onLock,locking=false,refreshFromCache=false}:
   disabled={!mythicPosters.length} aria-label="打开Mythic纪念墙">
   <Medal size={17}/><span>Mythic纪念墙</span>
  </button></div>}
- {tab==='manage'&&<div className="manage-toolbar"><button type="button" className="account-lock secondary" onClick={onLock} disabled={locking}>锁定档案</button></div>}
  {error&&<div className="alert error" role="alert">{error}{error.includes('登录')&&<a href={import.meta.env.BASE_URL} target="_top">前往登录</a>}<button aria-label="关闭错误" onClick={()=>setError('')}><X size={16}/></button></div>}{notice&&<div className="alert success" role="status">{notice}<button aria-label="关闭提示" onClick={()=>setNotice('')}><X size={16}/></button></div>}
  {tab==='overview'&&<>
  <section className="panel games-panel" data-overview-section="recent"><div className="section-title"><h2>最近游玩 <span className="count">{recent.length}</span></h2><OverviewLink label="全部游戏" onOpen={openLibrary}/></div><RecentGamesRail games={recent} onGame={openGame} nintendoMax={nintendoMax}/></section>
@@ -239,10 +239,15 @@ export default function Dashboard({onLock,locking=false,refreshFromCache=false}:
  {tab==='library'&&<section className="panel games-panel library-games-panel" data-title-foil={mythicTitleFoil(mythicRotationDay)}><div className="toolbar"><div className="filters"><PlatformFilters filter={filter} platform={platform} onFilter={changeLibraryFilter} onPlatform={changePlatform}/><div className="library-toolbar-actions"><GameLibrarySortControl sort={sort} filter={filter} platform={platform} onChange={setSort}/><GameLibrarySearchControl query={query} onChange={setQuery}/><span className="library-game-count" role="status" aria-live="polite">游戏数：{visible.length}</span></div></div></div>{renderGames(visible)}</section>}
  {tab==='manage'&&<div className="manage-page" data-page="manage">
   <section className="manage-section" aria-label="Xbox 同步设置">
-   <XboxManage record={current} loading={loading} phase={manualPhase} onSync={sync} onArtwork={()=>setModal('artwork')} onDisplay={openDisplayManager}/>
+   <XboxManage record={current} loading={loading} phase={manualPhase} onSync={sync} onArtwork={()=>setModal('artwork')}/>
   </section>
   <section className="manage-section" aria-label="Nintendo Switch 同步设置">
    <NintendoManage library={nintendo} onRefresh={refreshNintendo}/>
+  </section>
+  <section className="manage-section display-management-section" aria-label="跨平台展示设置">
+   <button type="button" className="panel visibility-panel display-management-entry" aria-label="管理展示" disabled={loading||!officialAvailableGames.length} onClick={openDisplayManager}>
+    <span className="display-management-icon"><SlidersHorizontal size={22} aria-hidden="true"/></span><span className="display-management-copy"><strong>管理展示</strong><small>展示 {displayGames.length} · 隐藏 {hiddenCount}</small></span><ChevronRight size={18} aria-hidden="true"/>
+   </button>
   </section>
   <section className="manage-section" id="sync-history" aria-labelledby="manage-history-title">
    <div className="manage-section-heading"><div><span className="eyebrow">SYNC HISTORY</span><h2 id="manage-history-title">同步历史</h2></div></div>
@@ -257,7 +262,14 @@ export default function Dashboard({onLock,locking=false,refreshFromCache=false}:
    <label className="search"><Search size={17}/><input aria-label="搜索展示管理中的游戏" placeholder="搜索游戏名称…" value={displayQuery} onChange={e=>setDisplayQuery(e.target.value)}/></label>
    <div className="display-manager-actions"><label><input type="checkbox" checked={onlyHidden} onChange={e=>setOnlyHidden(e.target.checked)}/>仅看已隐藏</label><button className="text-button" disabled={savingDisplay} onClick={()=>setDraftHidden(ids=>ids.filter(id=>!officialAvailableIds.has(id)))}>全部展示</button></div>
    <p className="display-manager-count" role="status">展示 {officialAvailableGames.filter(g=>!draftHidden.includes(g.id)).length} · 隐藏 {officialAvailableGames.filter(g=>draftHidden.includes(g.id)).length}</p>
-   <div className="display-manager-list">{managementGames.length?managementGames.map(g=><label key={g.id} className={'display-game-choice'+(draftHidden.includes(g.id)?' is-hidden':'')}><input type="checkbox" aria-label={'显示 '+g.name} checked={!draftHidden.includes(g.id)} disabled={savingDisplay} onChange={e=>setDraftHidden(ids=>e.target.checked?ids.filter(id=>id!==g.id):[...ids,g.id])}/><span className="display-game-cover"><GameCover game={g}/></span><span className="display-game-name">{g.name}</span>{draftHidden.includes(g.id)&&<EyeOff size={16} aria-label="已隐藏"/>}</label>):<p className="small-empty">{onlyHidden?'没有符合条件的已隐藏游戏':'没有匹配的游戏'}</p>}</div>
+   <div className="display-manager-list">{managementGames.length?(['xbox','nintendo'] as const).map(p=>{
+    const group=managementGames.filter(g=>matchesPlatform(g,p));
+    if(!group.length)return null;
+    return <section key={p} className="display-platform-group" data-platform={p} aria-label={p==='xbox'?'Xbox':'Nintendo Switch'}>
+     <h3 className="display-platform-heading">{p==='xbox'?<XboxOutlineMark/>:<NintendoOutlineMark/>}<span>{p==='xbox'?'Xbox':'Nintendo Switch'}</span><small>{group.length} 款</small></h3>
+     {group.map(g=><label key={g.id} className={'display-game-choice'+(draftHidden.includes(g.id)?' is-hidden':'')}><input type="checkbox" aria-label={'显示 '+g.name} checked={!draftHidden.includes(g.id)} disabled={savingDisplay} onChange={e=>setDraftHidden(ids=>e.target.checked?ids.filter(id=>id!==g.id):[...ids,g.id])}/><span className="display-game-cover"><GameCover game={g}/></span><span className="display-game-name">{g.name}</span>{draftHidden.includes(g.id)&&<EyeOff size={16} aria-label="已隐藏"/>}</label>)}
+    </section>;
+   }):<p className="small-empty">{onlyHidden?'没有符合条件的已隐藏游戏':'没有匹配的游戏'}</p>}</div>
    {displayError&&<p className="inline-error" role="alert">{displayError}</p>}
    <div className="display-manager-footer"><button className="secondary" disabled={savingDisplay} onClick={()=>setManageDisplay(false)}>取消</button><button className="primary" disabled={savingDisplay} onClick={saveDisplay}>{savingDisplay?'保存中…':'保存展示设置'}</button></div>
  </Modal>}
@@ -314,7 +326,7 @@ export default function Dashboard({onLock,locking=false,refreshFromCache=false}:
   }} aria-current={tab===id?'page':undefined}><Icon size={21}/><span>{label}</span></button>)}</nav>
 
  </div>;
- function renderGames(list:Game[]){return list.length?<div className="game-cards">{list.map((g,index)=>isNintendoGame(g)?<NintendoGameCard key={g.id} game={g} max={nintendoMax} priority={index<2} onOpen={()=>loadAchievements(g)}/>:<GameCard key={g.id} game={g} priority={index<2} playtimeLedger={playtimeLedger} onOpen={()=>loadAchievements(g)}/>)}</div>:<Empty title={loading?'正在读取记录…':hiddenCount===games.length&&games.length?'所有游戏已隐藏':query||filter!=='all'?'没有匹配的游戏':'游戏故事，从连接开始'} text={hiddenCount===games.length&&games.length?'前往「管理」页面，恢复想展示的游戏。':query||filter!=='all'?'试试其他名称或筛选条件。':'微软 首次同步成功后，你的游戏会出现在这里。'}/>;}
+ function renderGames(list:Game[]){return list.length?<div className="game-cards">{list.map((g,index)=>isNintendoGame(g)?<NintendoGameCard key={g.id} game={g} max={nintendoMax} priority={index<2} onOpen={()=>loadAchievements(g)}/>:<GameCard key={g.id} game={g} priority={index<2} playtimeLedger={playtimeLedger} onOpen={()=>loadAchievements(g)}/>)}</div>:<Empty title={loading?'正在读取记录…':hiddenCount===officialAvailableGames.length&&officialAvailableGames.length?'所有游戏已隐藏':query||filter!=='all'?'没有匹配的游戏':'游戏故事，从连接开始'} text={hiddenCount===officialAvailableGames.length&&officialAvailableGames.length?'前往「管理」页面，恢复想展示的游戏。':query||filter!=='all'?'试试其他名称或筛选条件。':'微软 首次同步成功后，你的游戏会出现在这里。'}/>;}
 
 }
 function Stat({label,value,icon}:{label:string;value:string;icon:React.ReactNode}){return <div className="stat"><span className="stat-icon" aria-hidden="true">{icon}</span><div className="stat-value">{value}</div><div className="stat-label">{label}</div></div>}
