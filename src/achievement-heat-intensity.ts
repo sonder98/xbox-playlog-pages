@@ -1,11 +1,12 @@
 import {heatLevel,type Activity} from './achievement-activity.ts';
+import {isNintendoId} from './nintendo.ts';
 import type {DailyPlaytimeLedger} from './playtime-ledger.ts';
 
 export const COMBINED_HEATMAP_SINCE='2026-11-07';
 export const HEATMAP_PLAYTIME_WEIGHT=0.7;
 export const HEATMAP_ACHIEVEMENT_WEIGHT=0.3;
 
-export type HeatmapIntensitySource='legacy'|'achievement-only'|'combined'|'playtime-only';
+export type HeatmapIntensitySource='legacy'|'achievement-only'|'combined'|'playtime-only'|'nintendo';
 export type HeatmapDayIntensity={
  level:number;
  score:number|null;
@@ -46,13 +47,16 @@ export function buildHeatmapIntensities(activity:Activity,ledger:DailyPlaytimeLe
   .map(day=>({
    day,
    count:activity.byDay.get(day)?.events.length||0,
-   minutes:dailyTotalPlaytimeMinutes(ledger,day)
+   minutes:dailyTotalPlaytimeMinutes(ledger,day),
+   nintendoMinutes:Object.entries(ledger?.days?.[day]||{}).filter(([id,n])=>isNintendoId(id)&&Number.isSafeInteger(n)&&n>0).reduce((sum,[,n])=>sum+n,0)
   }));
  const combined=rows.filter(row=>row.day>=COMBINED_HEATMAP_SINCE);
  const maxMinutes=Math.max(0,...combined.map(row=>row.minutes??0));
  const maxAchievements=Math.max(0,...combined.map(row=>row.count));
+ const maxNintendo=Math.max(0,...rows.map(row=>row.nintendoMinutes));
  const result=new Map<string,HeatmapDayIntensity>();
  for(const row of rows){
+  if(row.nintendoMinutes>0&&row.count===0&&row.minutes===row.nintendoMinutes){const score=row.nintendoMinutes/maxNintendo;result.set(row.day,{level:scoreLevel(score),score,minutes:row.minutes,source:'nintendo'});continue;}
   if(row.day<COMBINED_HEATMAP_SINCE){
    result.set(row.day,{level:heatLevel(row.count),score:null,minutes:null,source:'legacy'});
    continue;

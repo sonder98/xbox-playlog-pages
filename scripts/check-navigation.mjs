@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {runAuxiliaryChecks} from './check-navigation-aux.mjs';
 import {runNavigationChecks} from './check-navigation-ui.mjs';
 import {runNintendoPreviewChecks} from './check-nintendo-preview.mjs';
+import {runNintendoProductionChecks} from './check-nintendo-production.mjs';
 import {spawn} from 'node:child_process';
 import {chromium} from 'playwright';
 import {encryptVault} from '../src/crypto.ts';
@@ -37,6 +38,7 @@ try{
   if(suite==='all'||suite==='aux'){
     await runAuxiliaryChecks(fixtures);
     await runNintendoPreviewChecks({browser});
+    await runNintendoProductionChecks(fixtures);
   }
   if(suite!=='aux')await runNavigationChecks(fixtures);
 }finally{await browser?.close();server.kill();}

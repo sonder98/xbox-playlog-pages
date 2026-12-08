@@ -189,3 +189,16 @@
     font-size:18px
   }
 }
+
+.nintendo-month-navigation button{border:0}
+:root[data-theme=light] .nintendo-calendar-day{color:#767e76}
+:root[data-theme=light] .nintendo-calendar-day--no-play{background:#edf0ec;border-color:#d9dfd8;color:#596159}
+:root[data-theme=light] .nintendo-calendar-day--future{background:#f0f2ef;border-color:#e7eae6;color:#9ca49b}
+:root[data-theme=light] .nintendo-calendar-day--activity[data-level="1"]{background:#f8d4d7;color:#9c1421}
+:root[data-theme=light] .nintendo-calendar-day--activity[data-level="2"]{background:#e88d95;color:#65111a}
+:root[data-theme=light] .nintendo-calendar-day.is-selected{border-color:#b5091b;box-shadow:0 0 0 1px #b5091b}
+:root[data-theme=light] .nintendo-month-summary-item strong{color:#b5091b}
+:root[data-theme=light] .nintendo-calendar-day-detail{background:#f9e8e9}
+:root[data-theme=light] .nintendo-calendar-day-detail strong{color:#951421}
+:root[data-theme=light] .nintendo-calendar-day-detail--unknown,:root[data-theme=light] .nintendo-calendar-day-detail--no-play{background:#e9ede8}
+:root[data-theme=light] .nintendo-calendar-day-detail--unknown strong,:root[data-theme=light] .nintendo-calendar-day-detail--no-play strong{color:var(--text-secondary)}

@@ -1,4 +1,5 @@
 import type {Game,RecordData} from './data.ts';
+import {isNintendoGame} from './nintendo.ts';
 import {shanghaiDay,type Activity} from './achievement-activity.ts';
 
 export type MonthlyPlayed=Map<string,Game[]>;
@@ -31,7 +32,7 @@ export function monthlyPlayedGames(games:Game[],records:RecordData[]=[],activity
    if(award.unlocked&&award.unlockedAt)add(game.id,award.unlockedAt);
   }
  }
- for(const game of games)if(game.lastPlayed)add(game.id,game.lastPlayed);
+ for(const game of games){if(game.lastPlayed)add(game.id,game.lastPlayed);if(isNintendoGame(game))for(const entry of game.dailyActivity)if(entry.minutes>0)add(game.id,entry.date+'T00:00:00Z');}
  for(const record of records)for(const game of record.games)if(game.lastPlayed)add(game.id,game.lastPlayed);
  return new Map([...perMonth].map(([month,ids])=>[month,[...ids].sort((a,b)=>b[1]-a[1]||
   (allowed.get(a[0])?.name||'').localeCompare(allowed.get(b[0])?.name||'')||a[0].localeCompare(b[0]))
