@@ -150,7 +150,8 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.equal(await page.getByRole('checkbox',{name:'显示 Nintendo Fixture',exact:true}).isChecked(),false,'Nintendo hidden selection persists after reload');
   await page.getByRole('checkbox',{name:'仅看已隐藏',exact:true}).check();
   assert.equal(await page.locator('.display-game-choice').count(),1);
-  await page.getByRole('checkbox',{name:'显示 Nintendo Fixture',exact:true}).check();
+  await page.getByRole('checkbox',{name:'显示 Nintendo Fixture',exact:true}).click();
+  await page.locator('.display-game-choice').waitFor({state:'hidden'});
   await page.getByRole('button',{name:'保存展示设置',exact:true}).click();
   await page.getByRole('dialog',{name:'游戏库显示管理'}).waitFor({state:'hidden'});
   await switchTab('游戏库');
