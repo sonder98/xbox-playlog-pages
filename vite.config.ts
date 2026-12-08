@@ -15,5 +15,6 @@ export default defineConfig({
   }}
  ],
  define:{__PLAYLOG_BUILD_ID__:JSON.stringify(version)},
+ build:{rollupOptions:{input:{main:'index.html',nintendoPreview:'nintendo-preview.html'}}},
  server:{allowedHosts:['terminal.local']}
 });
