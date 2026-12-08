@@ -176,11 +176,10 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;p
       });
       const body = await response.json();
       if (!response.ok || !body.ok) {
-        const diagnostic = body.hostAllowed !== undefined
+        const diagnostic = body.secureOrigin !== undefined
           ? "\n\n请求来源诊断：协议=" + (body.originProtocol || "missing") +
-            "；域名类型=" + (body.originClass || "missing") +
-            "；Codespaces 域名通过=" + (body.hostAllowed ? "是" : "否") +
-            "；浏览器来源标记=" + (body.fetchSite || "missing")
+            "；HTTPS 来源校验=" + (body.secureOrigin ? "通过" : "不通过") +
+            "；浏览器同源标记=" + (body.fetchSite || "missing")
           : "";
         throw new Error((body.error || ("验证失败（HTTP " + response.status + "）。")) + diagnostic);
       }

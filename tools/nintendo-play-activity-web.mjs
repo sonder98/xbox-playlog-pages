@@ -33,14 +33,13 @@ const server = createServer(async (incoming, outgoing) => {
     let originUrl;
     try { originUrl = new URL(origin); } catch {}
     const fetchSite = incoming.headers["sec-fetch-site"];
-    const isCodespacesOrigin = originUrl?.protocol === "https:" && originUrl.hostname.endsWith(".github.dev");
-    if (!isCodespacesOrigin || (fetchSite && fetchSite !== "same-origin")) {
-      const originClass = !originUrl ? "missing" : originUrl.hostname.endsWith(".app.github.dev") ? "app.github.dev" : originUrl.hostname.endsWith(".github.dev") ? "github.dev" : "other";
+    const secureOrigin = !!originUrl && originUrl.protocol === "https:" && originUrl.origin === origin;
+    const sameOriginRequest = fetchSite === "same-origin";
+    if (!secureOrigin || !sameOriginRequest) {
       send(outgoing, 403, JSON.stringify({
-        error:"The request did not come from this private GitHub Codespaces page. Open the page from the forwarded 8080 port and try again.",
+        error:"The verification request must use HTTPS and originate from this same browser page.",
         originProtocol:originUrl?.protocol.replace(/:$/, "") || "missing",
-        originClass,
-        hostAllowed:isCodespacesOrigin,
+        secureOrigin,
         fetchSite:fetchSite || "missing"
       }));
       return;

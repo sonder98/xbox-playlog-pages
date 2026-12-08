@@ -41,7 +41,7 @@ Returned fields are summarized locally in the browser:
 - Recent per-day title entries and their minutes (the API only returns a limited recent window).
 - Missing-field counts and a small recent-title sample.
 
-The test is read-only, one-shot, and does not persist game data. The endpoint requires same-origin POST, validates the OAuth state when returned, caps the request body and upstream response, uses request timeouts, and returns no token material.
+The test is read-only, one-shot, and does not persist game data. The endpoint requires an HTTPS Origin and the browser's `Sec-Fetch-Site: same-origin` marker (without assuming a particular Codespaces hostname suffix), validates the OAuth state when returned, caps the request body and upstream response, uses request timeouts, and returns no token material.
 
 ## Local fallback
 
