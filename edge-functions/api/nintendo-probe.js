@@ -103,47 +103,123 @@ export function summarizeHistory(history) {
   const sum = (items, key) => items.reduce((total, item) => total + (hasNumber(item?.[key]) ? Number(item[key]) : 0), 0);
   const first = titles.map(title => validDate(title?.firstPlayedAt)).filter(Boolean).sort();
   const last = titles.map(title => validDate(title?.lastPlayedAt)).filter(Boolean).sort();
-  const days = recent.map(day => String(day?.playedDate || "")).filter(value => /^\d{4}-\d{2}-\d{2}$/.test(value)).sort();
+  const validDay = value => {
+    if (typeof value === "number" && Number.isFinite(value)) {
+      const milliseconds = Math.abs(value) < 1e12 ? value * 1000 : value;
+      const date = new Date(milliseconds);
+      return Number.isFinite(date.getTime()) ? date.toISOString().slice(0, 10) : null;
+    }
+    if (typeof value !== "string" || !value) return null;
+    const time = Date.parse(value);
+    return Number.isFinite(time) ? new Date(time).toISOString().slice(0, 10) : null;
+  };
+  const days = [...new Set(recent.map(day => validDay(day?.playedDate)).filter(Boolean))].sort();
   const dailyTitles = recent.flatMap(day => Array.isArray(day?.dailyPlayHistories) ? day.dailyPlayHistories : []);
+  const dailyPlatforms = {};
+  for (const title of dailyTitles) {
+    const platform = String(title?.platform || title?.deviceType || "Unknown");
+    dailyPlatforms[platform] = (dailyPlatforms[platform] || 0) + 1;
+  }
   const missingFields = {
     titleId: titles.filter(title => !title?.titleId).length,
     titleName: titles.filter(title => !title?.titleName).length,
+    platform: titles.filter(title => !title?.platform && !title?.deviceType).length,
     firstPlayedAt: titles.filter(title => !validDate(title?.firstPlayedAt)).length,
     lastPlayedAt: titles.filter(title => !validDate(title?.lastPlayedAt)).length,
     totalPlayedMinutes: titles.filter(title => !hasNumber(title?.totalPlayedMinutes)).length,
+    totalPlayedDays: titles.filter(title => !hasNumber(title?.totalPlayedDays)).length,
     imageUrl: titles.filter(title => !title?.imageUrl).length
   };
   const sorted = [...titles].sort((a, b) =>
     (Date.parse(b?.lastPlayedAt || "") || 0) - (Date.parse(a?.lastPlayedAt || "") || 0)
   );
+  const titleInventory = sorted.map(title => ({
+    titleId: title?.titleId || null,
+    titleName: title?.titleName || null,
+    platform: platformOf(title),
+    platformSource: title?.platform ? "platform" : title?.deviceType ? "deviceType" : null,
+    totalPlayedMinutes: hasNumber(title?.totalPlayedMinutes) ? Number(title.totalPlayedMinutes) : null,
+    totalPlayedDays: hasNumber(title?.totalPlayedDays) ? Number(title.totalPlayedDays) : null,
+    firstPlayedAt: validDate(title?.firstPlayedAt),
+    lastPlayedAt: validDate(title?.lastPlayedAt),
+    lastUpdatedAt: validDate(title?.lastUpdatedAt),
+    hasImage: !!title?.imageUrl
+  }));
+  const byName = new Map();
+  for (const title of titleInventory) {
+    const normalizedName = String(title.titleName || "").normalize("NFKC").trim().toLocaleLowerCase("en").replace(/\s+/g, " ");
+    if (!normalizedName) continue;
+    if (!byName.has(normalizedName)) byName.set(normalizedName, []);
+    byName.get(normalizedName).push(title);
+  }
+  const crossPlatformNameCandidates = [...byName.entries()]
+    .map(([normalizedName, entries]) => ({
+      normalizedName,
+      platforms: [...new Set(entries.map(entry => entry.platform))],
+      entries
+    }))
+    .filter(group => group.platforms.length > 1);
+  const byTitleId = new Map();
+  for (const title of titleInventory) {
+    if (!title.titleId) continue;
+    if (!byTitleId.has(title.titleId)) byTitleId.set(title.titleId, []);
+    byTitleId.get(title.titleId).push(title);
+  }
+  const crossPlatformTitleIdMatches = [...byTitleId.entries()]
+    .map(([titleId, entries]) => ({titleId, platforms:[...new Set(entries.map(entry => entry.platform))], entries}))
+    .filter(group => group.platforms.length > 1);
+  const dateFields = ["playedDate", "date", "day", "playedAt", "dateTime", "timestamp", "createdAt"];
+  const valueType = value => value === null ? "null" : Array.isArray(value) ? "array" : typeof value;
+  const valuePreview = value => typeof value === "string" || typeof value === "number" ? String(value).slice(0, 80) : null;
+  const recentShape = {
+    recentCount: recent.length,
+    recentObjectKeys: [...new Set(recent.flatMap(day => day && typeof day === "object" ? Object.keys(day) : []))].sort(),
+    dailyTitleObjectKeys: [...new Set(dailyTitles.flatMap(title => title && typeof title === "object" ? Object.keys(title) : []))].sort(),
+    dateFieldSamples: recent.slice(0, 10).map((day, index) => ({
+      index,
+      keys: day && typeof day === "object" ? Object.keys(day) : [],
+      dateFields: dateFields.reduce((result, field) => {
+        if (day && Object.prototype.hasOwnProperty.call(day, field)) {
+          result[field] = {type:valueType(day[field]), value:valuePreview(day[field])};
+        }
+        return result;
+      }, {}),
+      dailyEntryCount: Array.isArray(day?.dailyPlayHistories) ? day.dailyPlayHistories.length : 0
+    }))
+  };
   return {
     fetchedAt: new Date().toISOString(),
     apiLastUpdatedAt: history?.lastUpdatedAt || null,
+    topLevelKeys: history && typeof history === "object" ? Object.keys(history).sort() : [],
+    hiddenTitleCount: Array.isArray(history?.hiddenTitleList) ? history.hiddenTitleList.length : null,
     locale: LOCALE,
     titleEntries: titles.length,
     uniqueTitleIds: new Set(titles.map(title => title?.titleId).filter(Boolean)).size,
     platforms,
+    platformFieldCoverage: {
+      platform: titles.filter(title => !!title?.platform).length,
+      deviceType: titles.filter(title => !!title?.deviceType).length,
+      neither: titles.filter(title => !title?.platform && !title?.deviceType).length
+    },
     totalPlayedMinutes: sum(titles, "totalPlayedMinutes"),
     totalPlayedHours: Number((sum(titles, "totalPlayedMinutes") / 60).toFixed(1)),
-    firstPlayedRange: first.length ? { earliest: first[0], latest: first.at(-1) } : null,
-    lastPlayedRange: last.length ? { earliest: last[0], latest: last.at(-1) } : null,
+    firstPlayedRange: first.length ? {earliest:first[0], latest:first.at(-1)} : null,
+    lastPlayedRange: last.length ? {earliest:last[0], latest:last.at(-1)} : null,
     recentDaily: {
       dayCount: days.length,
       earliestDate: days[0] || null,
       latestDate: days.at(-1) || null,
       titleDayEntries: dailyTitles.length,
       totalRecordedMinutes: sum(dailyTitles, "totalPlayedMinutes"),
-      uniqueTitleIds: new Set(dailyTitles.map(title => title?.titleId).filter(Boolean)).size
+      uniqueTitleIds: new Set(dailyTitles.map(title => title?.titleId).filter(Boolean)).size,
+      platforms: dailyPlatforms
     },
-    missingFields: missingFields,
-    sampleMostRecentlyPlayed: sorted.slice(0, 8).map(title => ({
-      titleName: title?.titleName || null,
-      platform: platformOf(title),
-      totalPlayedMinutes: hasNumber(title?.totalPlayedMinutes) ? Number(title.totalPlayedMinutes) : null,
-      firstPlayedAt: validDate(title?.firstPlayedAt),
-      lastPlayedAt: validDate(title?.lastPlayedAt),
-      hasImage: !!title?.imageUrl
-    }))
+    recentShape,
+    crossPlatformNameCandidates,
+    crossPlatformTitleIdMatches,
+    titleInventory,
+    missingFields,
+    sampleMostRecentlyPlayed: titleInventory.slice(0, 8)
   };
 }
 
