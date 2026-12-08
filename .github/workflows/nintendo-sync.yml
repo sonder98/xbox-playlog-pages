@@ -6,6 +6,10 @@ on:
       request_id:
         type: string
         required: false
+      sync_mechanism:
+        type: string
+        required: false
+        default: 'manual'
       force_artwork:
         type: string
         default: 'false'
@@ -17,8 +21,8 @@ on:
       - 'tools/nintendo-sync*.mjs'
       - 'tools/nintendo-artwork.mjs'
       - 'tools/nintendo-wide-artwork.mjs'
-  schedule:
-    - cron: '37 * * * *'
+      - 'tools/nintendo-english-titles.mjs'
+  # Hourly dispatch is bridged from the already deployed Cloudflare Xbox trigger.
 permissions:
   contents: write
   actions: write
@@ -63,6 +67,7 @@ jobs:
           NINTENDO_SESSION_TOKEN: ${{ secrets.NINTENDO_SESSION_TOKEN }}
           APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
           NEW_APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD }}
+          NINTENDO_SYNC_MECHANISM: ${{ inputs.sync_mechanism }}
           NINTENDO_FORCE_ARTWORK: ${{ inputs.force_artwork }}
         run: node --experimental-strip-types tools/nintendo-sync.mjs "$RUNNER_TEMP/nintendo-state/nintendo-vault.json"
       - name: Commit encrypted checkpoint only
