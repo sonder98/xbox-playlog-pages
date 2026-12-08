@@ -478,7 +478,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     const encryptedToken=await page.evaluate(()=>localStorage.getItem('xbox-playlog-manual-sync-token-v1'));
     assert.ok(encryptedToken&&!encryptedToken.includes('github_pat_fixture_only'),'Scoped Actions token is encrypted in browser storage');
     await syncDialog.getByRole('button',{name:'关闭详情'}).click();
-    await page.locator('.manage-toolbar .overview-refresh').click();
+    await page.locator('.xbox-sync-card .overview-refresh').click();
     await syncDialog.waitFor();
     assert.equal(manualDispatches,1,'Reopening an unfinished sync never dispatches a duplicate run');
     await syncDialog.getByRole('button',{name:'关闭详情'}).click();
