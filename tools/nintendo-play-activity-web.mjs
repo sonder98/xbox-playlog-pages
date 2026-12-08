@@ -1,4 +1,5 @@
 import {createServer} from "node:http";
+import {isAllowedNintendoProbeOrigin} from "./nintendo-play-activity-origin.mjs";
 import {readFile} from "node:fs/promises";
 import {createNintendoProbeHandler} from "../edge-functions/api/nintendo-probe.js";
 
@@ -33,7 +34,7 @@ const server = createServer(async (incoming, outgoing) => {
     let originUrl;
     try { originUrl = new URL(origin); } catch {}
     const fetchSite = incoming.headers["sec-fetch-site"];
-    const secureOrigin = !!originUrl && originUrl.protocol === "https:" && originUrl.origin === origin;
+    const secureOrigin = isAllowedNintendoProbeOrigin(origin, fetchSite);
     const sameOriginRequest = fetchSite === "same-origin";
     if (!secureOrigin || !sameOriginRequest) {
       send(outgoing, 403, JSON.stringify({
