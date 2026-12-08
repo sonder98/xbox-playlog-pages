@@ -42,11 +42,11 @@ const server = createServer(async (incoming, outgoing) => {
     let tooLarge = false;
     incoming.on("data", chunk => {
       size += chunk.length;
-      if (size > 4096) { tooLarge = true; incoming.destroy(); return; }
-      chunks.push(chunk);
+      if (size > 4096) { tooLarge = true; chunks.length = 0; return; }
+      if (!tooLarge) chunks.push(chunk);
     });
     incoming.on("end", async () => {
-      if (tooLarge) return;
+      if (tooLarge) { send(outgoing, 413, JSON.stringify({error:"The request is too large."})); return; }
       try {
         const headers = new Headers({
           "origin": origin,
