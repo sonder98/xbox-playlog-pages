@@ -32,7 +32,7 @@ export function SyncHistory({records,nintendoHistory,checking,onCheckCloud}:{
   const xbox:HistoryItem[]=records.map((record,index)=>{
    const delta=compareRecords(record,records[index+1]);
    return {
-    key:'xbox:'+record.id,platform:'xbox',at:record.at,
+    key:'xbox:'+record.id,platform:'xbox' as const,at:record.at,
     mechanism:syncMechanismLabel(record.syncMechanism)+(record.syncReusedFromAt?' · 复用先前手动同步数据（未重新扫描）':''),
     summary:record.source+' · '+record.games.length+' 个游戏'+(record.warnings.length?' · '+record.warnings.join('；'):''),
     result:delta.minutes===null?'基线记录':'+'+hours(delta.minutes),
@@ -40,7 +40,7 @@ export function SyncHistory({records,nintendoHistory,checking,onCheckCloud}:{
    };
   });
   const nintendo:HistoryItem[]=nintendoHistory.map((entry,index)=>({
-   key:'nintendo:'+entry.at+':'+index,platform:'nintendo',at:entry.at,
+   key:'nintendo:'+entry.at+':'+index,platform:'nintendo' as const,at:entry.at,
    mechanism:nintendoMechanism(entry.mechanism),
    summary:'Nintendo Switch 游戏数据',
    result:entry.games+' 款游戏',
