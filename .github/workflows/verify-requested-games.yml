@@ -1,0 +1,40 @@
+name: Verify requested completion and Nintendo cover
+on:
+  push:
+    branches: [ops/verify-nintendo-xbox-20261209]
+    paths: ['.github/workflows/verify-requested-games.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Read only requested game state from encrypted snapshots
+        env:
+          APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+          NEW_APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git fetch --no-tags --depth=1 origin refs/heads/data/nintendo-live
+          git show FETCH_HEAD:nintendo-vault.json > "$RUNNER_TEMP/nintendo.json"
+          node --experimental-strip-types --input-type=module <<'JS'
+          import {readFile} from 'node:fs/promises';
+          import {decryptVault} from './src/crypto.ts';
+          import {completion} from './src/completion.ts';
+          import {mythicPosterWall} from './src/mythic-posters.ts';
+          async function read(raw){for(const p of [process.env.APP_PASSWORD,process.env.NEW_APP_PASSWORD].filter(Boolean))try{return await decryptVault(raw,p)}catch{};throw Error('Cannot decrypt');}
+          const n=await read(JSON.parse(await readFile(process.env.RUNNER_TEMP+'/nintendo.json','utf8')));
+          const z=n.games.filter(g=>/breath of the wild/i.test(g.titleName)).map(g=>({name:g.titleName,wide:!!g.artwork?.wide,kind:g.artwork?.wideKind||null,online:g.artwork?.wide?null:false}));
+          for(const g of n.games.filter(g=>/breath of the wild/i.test(g.titleName))){if(g.artwork?.wide){const r=await fetch('https://sonder98.github.io/xbox-playlog-pages/'+g.artwork.wide+'?check='+Date.now(),{signal:AbortSignal.timeout(12000)}).catch(()=>null);const x=z.find(x=>x.name===g.titleName);x.online=r?.ok||false;}}
+          console.log('NINTENDO_AUDIT '+JSON.stringify({games:n.games.length,wide:n.games.filter(g=>g.artwork?.wide).length,nonEnglish:n.games.filter(g=>/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(g.titleName)).length,zelda:z}));
+          const v=await fetch('https://sonder98.github.io/xbox-playlog-pages/vault.json?check='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(25000)});
+          if(!v.ok)throw Error('Online vault unavailable');
+          const p=await read(await v.json());
+          const records=p.records.slice(0,4).map(r=>{const g=r.games.find(g=>/zenless zone zero/i.test(g.name));return {at:r.at,game:g?{earned:g.earned,total:g.total,unlocked:g.achievements?.filter(a=>a.unlocked).length,detailTotal:g.achievements?.length,groupStatus:g.groupStatus,groups:g.groups?.map(x=>({kind:x.kind,earned:x.earned,total:x.total})),completion:(({full,mythic,apexVisual})=>({full,mythic,apexVisual}))(completion(g)),poster:mythicPosterWall([g]).length,posterArt:!!g.posterImage}:null}});
+          console.log('ZZZ_AUDIT '+JSON.stringify(records));
+          JS
