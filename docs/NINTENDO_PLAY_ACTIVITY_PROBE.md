@@ -17,8 +17,9 @@ GitHub will show a Codespaces creation screen. Select the configured devcontaine
 3. Generate the Nintendo Account sign-in link and sign in on Nintendo's official domain.
 4. On the final `Select this person` button, copy the link address (right-click on desktop, long-press on mobile).
 5. Paste the `npf...://auth#session_token_code=...` callback into the verification page and submit.
-6. Review the game count, platform distribution, total minutes, first/last play times, recent daily-history coverage, missing fields, and recent game samples.
-7. Optionally copy the redacted aggregate report. The copy action omits game names.
+6. Review the game count, platform distribution, total minutes, first/last play times, recent daily-history coverage, daily response field diagnostics, and missing fields.
+7. Expand the complete game inventory to inspect every title ID, game name, platform, lifetime minutes, play days, and first/last play time. Cross-platform exact-name matches are shown as candidates only; they are not automatically merged.
+8. Optionally copy the redacted aggregate report. A separate, explicit action copies the full game inventory including names and title IDs; only use it if you intend to share that library information.
 
 After reviewing the result, close the browser tab and delete the Codespace from GitHub **Settings → Codespaces** (or the Codespaces page) to remove the temporary cloud environment. The code does not save any Nintendo credential to a file.
 
@@ -37,11 +38,12 @@ After reviewing the result, close the browser tab and delete the Codespace from 
 Nintendo does not publish a third-party developer API for Play Activity. This test uses the undocumented Nintendo Account authorization flow and the Play Activity endpoint used by Nintendo's app, based on the experimental community SDK `robtme/nintendo-go`.
 
 Returned fields are summarized locally in the browser:
-- Per-title Title ID, title name, platform/device type, image presence, lifetime minutes, first/last play timestamps.
-- Recent per-day title entries and their minutes (the API only returns a limited recent window).
-- Missing-field counts and a small recent-title sample.
+- Per-title Title ID, title name, platform/device type, image presence, lifetime minutes, total played days, and first/last play timestamps.
+- Exact normalized title-name matches across platforms as merge candidates; source rows remain separate in the report so the user can decide the unified game identity.
+- Recent per-day title entries and their minutes, plus response-key/date-value diagnostics when the date field cannot be parsed (the API only returns a limited recent window).
+- Missing-field counts, hidden-title count, and a small recent-title sample.
 
-The test is read-only, one-shot, and does not persist game data. The endpoint requires an HTTPS Origin and the browser's `Sec-Fetch-Site: same-origin` marker (without assuming a particular Codespaces hostname suffix), validates the OAuth state when returned, caps the request body and upstream response, uses request timeouts, and returns no token material.
+The test is read-only, one-shot, and does not persist game data. The aggregate-copy action excludes game names and title IDs; the separate full-inventory copy is opt-in and includes them. The endpoint requires an HTTPS Origin and the browser's `Sec-Fetch-Site: same-origin` marker (without assuming a particular Codespaces hostname suffix), validates the OAuth state when returned, caps the request body and upstream response, uses request timeouts, and returns no token material.
 
 ## Local fallback
 
