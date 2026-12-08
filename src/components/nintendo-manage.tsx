@@ -1,9 +1,8 @@
 import {useState,useEffect,useRef} from 'react';
 import {RefreshCw,Image as ImageIcon} from 'lucide-react';
 import {manualSyncToken} from '../vault';
-import {NintendoMark} from './platform-filter';
+import {NintendoOutlineMark} from './platform-mark';
 import type {NintendoLibrary} from '../nintendo';
-const workflow='https://github.com/sonder98/xbox-playlog-pages/actions/workflows/nintendo-sync.yml';
 const endpoint='https://api.github.com/repos/sonder98/xbox-playlog-pages/actions/workflows/nintendo-sync.yml';
 export function NintendoManage({library,onRefresh}:{library:NintendoLibrary|null;onRefresh:()=>Promise<boolean>}){
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState(false);
@@ -35,11 +34,21 @@ export function NintendoManage({library,onRefresh}:{library:NintendoLibrary|null
   }catch(e){if(active.current){setError(true);setNotice(e instanceof Error?e.message:'同步失败');}}
   finally{if(active.current)setBusy(false);}
  }
- return <section className="panel nintendo-manage-panel">
-  <div className="section-title"><h2><span className="nintendo-inline-mark"><NintendoMark/></span> Nintendo Switch</h2><a className="text-button" href={workflow} target="_blank" rel="noreferrer">同步记录</a></div>
-  <div className="nintendo-manage-meta"><span>{library?new Date(library.fetchedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'}):'暂未读取'}</span><span>{library?library.games.length+' 款游戏':'—'}</span></div>
-  <div className="nintendo-manage-actions"><button type="button" className="secondary" disabled={busy} onClick={()=>void dispatch(false)}><RefreshCw size={15}/>同步 Nintendo</button><button type="button" className="secondary" disabled={busy} onClick={()=>void dispatch(true)}><ImageIcon size={15}/>刷新封面</button></div>
+ const lastSync=library?new Date(library.fetchedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'尚未同步';
+ return <section className="panel platform-sync-card nintendo-sync-card" data-platform="nintendo">
+  <header className="platform-sync-card-header">
+   <span className="platform-sync-mark"><NintendoOutlineMark/></span>
+   <div className="platform-sync-identity"><h2>Nintendo Switch</h2><span>Switch 与 Switch 2 游戏记录</span></div>
+   <span className={'platform-sync-status'+(busy?' is-syncing':'')}>{busy?'同步中':library?'已连接':'待同步'}</span>
+  </header>
+  <div className="platform-sync-meta">
+   <div><span>最近同步</span><strong>{lastSync}</strong><small>每小时自动检查</small></div>
+   <div><span>游戏数量</span><strong>{library?library.games.length+' 款':'—'}</strong></div>
+  </div>
+  <div className="platform-sync-actions">
+   <button type="button" className="primary" disabled={busy} onClick={()=>void dispatch(false)}><RefreshCw size={16} className={busy?'spin':''}/>同步 Nintendo</button>
+   <button type="button" className="secondary" disabled={busy} onClick={()=>void dispatch(true)}><ImageIcon size={16}/>刷新封面</button>
+  </div>
   {notice&&<div className={error?'inline-error':'nintendo-manage-notice'} role="status">{notice}</div>}
-  {library?.history.slice(0,5).map(h=><div className="nintendo-history-row" key={h.at}><span>{new Date(h.at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})}</span><span>{h.mechanism==='schedule'?'自动':h.mechanism==='code-update'?'更新':'手动'}</span></div>)}
  </section>;
 }
