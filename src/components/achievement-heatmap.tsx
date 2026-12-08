@@ -5,6 +5,7 @@ import type {Game,RecordData} from '../data';
 import {dailyGameMinutes,type DailyPlaytimeLedger} from '../playtime-ledger';
 import {GameCover} from './game';
 import {isNintendoGame} from '../nintendo';
+import {PlatformBadge} from './platform-mark';
 import {OverviewLink} from './overview-link';
 import {monthlyPlayedGames,type MonthlyPlayed} from '../monthly-played';
 import {GamerscoreIcon} from './gamerscore-icon';
@@ -50,7 +51,7 @@ function MonthPlayedList({month,played,onOpenGame}:{month:string;played:MonthlyP
    <button type="button" className="ah-month-played-game" key={game.id} data-game-id={game.id}
     aria-label={'查看 '+game.name+' 游戏详情'} onClick={()=>onOpenGame(game.id)}>
     <span className="ah-month-played-cover"><GameCover game={game}/></span>
-    <span className="ah-month-played-name">{game.name}</span>
+    <span className="ah-month-played-copy"><span className="ah-month-played-name">{game.name}</span><PlatformBadge game={game}/></span>
     <ChevronRight size={16} aria-hidden="true"/>
    </button>)}</div>:<p className="ah-month-played-empty">暂无可确认的游玩记录</p>}
  </div>;
