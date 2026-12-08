@@ -1,11 +1,13 @@
 'use client';
 import {lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import {Gamepad2,LayoutDashboard,Library,History,Settings,CalendarDays,RefreshCw,Search,Clock3,Trophy,X,ArrowRight,ChevronRight,SlidersHorizontal,EyeOff,Medal,Sun,Moon,Image as ImageIcon} from 'lucide-react';
-import {compareRecords,officialGameVisible,syncMechanismLabel,type Game,type RecordData} from './data';
+import {Gamepad2,LayoutDashboard,Library,Settings,CalendarDays,Search,Clock3,Trophy,X,ArrowRight,ChevronRight,EyeOff,Medal,Sun,Moon} from 'lucide-react';
+import {officialGameVisible,type Game,type RecordData} from './data';
 import {GameCard,GameCover,GameDetail,Modal} from './components/game';
 import {NintendoGameCard,NintendoGameDetail} from './components/nintendo-game';
 import {PlatformFilters} from './components/platform-filter';
 import {NintendoManage} from './components/nintendo-manage';
+import {XboxManage} from './components/xbox-manage';
+import {SyncHistory} from './components/sync-history';
 import {combinedPlaytimeLedger,isNintendoGame,matchesPlatform,type NintendoLibrary,type PlatformFilter} from './nintendo';
 import {MythicPosterWall} from './components/mythic-wall';
 import {MythicFontDemo} from './components/mythic-font-demo';
@@ -29,7 +31,6 @@ import {normalizeGameLibrarySort,type GameLibraryFilter,type GameLibrarySort} fr
 import {usePageNavigation} from './navigation';
 import {PullToRefresh} from './pull-to-refresh';
 import {applyTheme,readThemePreference,saveThemePreference,type PlaylogTheme} from './theme';
-const fmt=(m:number|null)=>m===null?'暂无数据':(m/60).toLocaleString('zh-CN',{maximumFractionDigits:1})+' 小时';
 const dt=(s:string|null)=>s?new Date(s).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'尚未同步';
 const ParticleLab=lazy(()=>import('./components/mythic-particle-lab'));
 const MOBILE_NAV_IDLE_MS=2000;
@@ -222,7 +223,7 @@ export default function Dashboard({onLock,locking=false,refreshFromCache=false}:
   disabled={!mythicPosters.length} aria-label="打开Mythic纪念墙">
   <Medal size={17}/><span>Mythic纪念墙</span>
  </button></div>}
- {tab==='manage'&&<div className="manage-toolbar"><button className="primary overview-refresh" aria-label={['queued','running','deploying'].includes(manualPhase)?'查看同步进度':'立即同步'} disabled={loading} onClick={sync}><RefreshCw size={18} aria-hidden="true" className={['queued','running','deploying'].includes(manualPhase)?'spin':''}/><span className="refresh-label">{['queued','running','deploying'].includes(manualPhase)?'同步中…':'立即同步'}</span></button><button type="button" className="account-lock secondary" onClick={onLock} disabled={locking}>锁定档案</button></div>}
+ {tab==='manage'&&<div className="manage-toolbar"><button type="button" className="account-lock secondary" onClick={onLock} disabled={locking}>锁定档案</button></div>}
  {error&&<div className="alert error" role="alert">{error}{error.includes('登录')&&<a href={import.meta.env.BASE_URL} target="_top">前往登录</a>}<button aria-label="关闭错误" onClick={()=>setError('')}><X size={16}/></button></div>}{notice&&<div className="alert success" role="status">{notice}<button aria-label="关闭提示" onClick={()=>setNotice('')}><X size={16}/></button></div>}
  {tab==='overview'&&<>
  <section className="panel games-panel" data-overview-section="recent"><div className="section-title"><h2>最近游玩 <span className="count">{recent.length}</span></h2><OverviewLink label="全部游戏" onOpen={openLibrary}/></div><RecentGamesRail games={recent} onGame={openGame} nintendoMax={nintendoMax}/></section>
@@ -237,22 +238,16 @@ export default function Dashboard({onLock,locking=false,refreshFromCache=false}:
  {tab==='achievements'&&<AchievementJourney games={allGames} records={records} playtimeLedger={combinedLedger} dayId={dayId} showcase={showcase} gapShowcase={gapShowcase} onBack={dayId?back:()=>setTab('overview')} onOpenDay={openAchievementDay} onChangeDay={changeAchievementDay} onOpenGame={openAchievementGame}/>} 
  {tab==='library'&&<section className="panel games-panel library-games-panel" data-title-foil={mythicTitleFoil(mythicRotationDay)}><div className="toolbar"><div className="filters"><PlatformFilters filter={filter} platform={platform} onFilter={changeLibraryFilter} onPlatform={changePlatform}/><div className="library-toolbar-actions"><GameLibrarySortControl sort={sort} filter={filter} platform={platform} onChange={setSort}/><GameLibrarySearchControl query={query} onChange={setQuery}/><span className="library-game-count" role="status" aria-live="polite">游戏数：{visible.length}</span></div></div></div>{renderGames(visible)}</section>}
  {tab==='manage'&&<div className="manage-page" data-page="manage">
-  <section className="manage-section">
-    <button type="button" className="panel visibility-panel manage-action-panel" aria-label="管理展示" disabled={!current||loading} onClick={openDisplayManager}>
-     <SlidersHorizontal className="manage-action-icon" size={28} aria-hidden="true"/>
-     <span className="manage-action-label"><span>管理展示</span><ChevronRight size={18} aria-hidden="true"/></span>
-    </button>
-   </section>
-   <section className="manage-section">
-    <button type="button" className="panel artwork-panel manage-action-panel" aria-label="刷新游戏封面" disabled={!current||loading} onClick={()=>setModal('artwork')}>
-     <ImageIcon className="manage-action-icon" size={28} aria-hidden="true"/>
-     <span className="manage-action-label"><span>刷新封面</span><RefreshCw size={18} aria-hidden="true"/></span>
-    </button>
-   </section>
-   <section className="manage-section" id="sync-history" aria-labelledby="manage-history-title">
-   <div className="manage-section-heading"><div><span className="eyebrow">SYNC HISTORY</span><h2 id="manage-history-title">同步历史</h2></div></div>
+  <section className="manage-section" aria-label="Xbox 同步设置">
+   <XboxManage record={current} loading={loading} phase={manualPhase} onSync={sync} onArtwork={()=>setModal('artwork')} onDisplay={openDisplayManager}/>
+  </section>
+  <section className="manage-section" aria-label="Nintendo Switch 同步设置">
    <NintendoManage library={nintendo} onRefresh={refreshNintendo}/>
-   <section className="panel"><div className="section-title"><h2>同步快照</h2><span>共 {records.length} 次</span><button type="button" className="text-button" disabled={cloudChecking} onClick={()=>void refreshLatest(0,true).catch(()=>setError('最新云端档案暂时无法读取，请稍后重试。'))}>{cloudChecking?'检查中…':'检查云端更新'}</button></div>{records.length?records.map((r,i)=>{const d=compareRecords(r,records[i+1]);return <div className="history-row" key={r.id}><span className="history-icon"><History size={18}/></span><div><b>{new Date(r.at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})}</b><span className="history-sync-mechanism">{syncMechanismLabel(r.syncMechanism)}{r.syncReusedFromAt?' · 复用先前手动同步数据（未重新扫描）':''}</span><small>{r.source} · {r.games.length} 个游戏{r.warnings.length?` · ${r.warnings.join('；')}`:''}</small></div><div className="history-delta"><b>{d.minutes===null?'基线记录':'+'+fmt(d.minutes)}</b><small>{d.achievements===null?'从此刻开始':'+'+d.achievements+' 个成就'}{d.corrections>0?' · 存在时长修正':''}</small></div></div>}):<Empty title="第一份记录，等你开始" text="微软 首次同步会建立统计基线。"/>}</section>
+  </section>
+  <section className="manage-section" id="sync-history" aria-labelledby="manage-history-title">
+   <div className="manage-section-heading"><div><span className="eyebrow">SYNC HISTORY</span><h2 id="manage-history-title">同步历史</h2></div></div>
+   <SyncHistory records={records} nintendoHistory={nintendo?.history||[]} checking={cloudChecking}
+    onCheckCloud={()=>void refreshLatest(0,true).catch(()=>setError('最新云端档案暂时无法读取，请稍后重试。'))}/>
   </section>
  </div>}
  <footer><span><span className="dot green"/>XBOX Playlog</span><span>{current?'最后记录 '+dt(current.at):'连接账号后开始记录'} · 时间显示为北京时间</span></footer></div></main>

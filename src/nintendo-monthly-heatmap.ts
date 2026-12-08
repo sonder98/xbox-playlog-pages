@@ -149,7 +149,9 @@ export function buildNintendoMonthCalendar(
     });
   }
 
-  while (cells.length % 7 !== 0) {
+  // Reserve six complete week rows for every month so switching months
+  // never changes the detail dialog's height on mobile.
+  while (cells.length < 42) {
     cells.push({ kind: 'blank', key: 'blank-end-' + cells.length });
   }
   return cells;
