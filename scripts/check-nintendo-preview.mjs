@@ -51,7 +51,7 @@ export async function runNintendoPreviewChecks({ browser }) {
     assert.equal(hasHorizontalOverflow, false, 'Nintendo preview must not overflow on mobile');
     await page.locator('[data-testid="day-2026-12-02"]').click();
     assert.equal(await page.locator('[data-testid="selected-day-detail"]').count(), 1, 'Touch tap opens the date bubble on mobile');
-    assert.equal(await page.locator('[data-testid="selected-day-detail"] :scope > *').count(), 2);
+    assert.equal(await page.locator('[data-testid="selected-day-detail"]').evaluate(el => el.children.length), 2);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, 'The bubble must not create horizontal overflow');
     assert.deepEqual(errors, [], 'Nintendo preview must not throw browser errors');
   } finally {
