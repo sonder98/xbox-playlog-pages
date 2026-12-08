@@ -16,6 +16,7 @@ on:
       - '.github/workflows/nintendo-sync.yml'
       - 'tools/nintendo-sync*.mjs'
       - 'tools/nintendo-artwork.mjs'
+      - 'tools/nintendo-wide-artwork.mjs'
   schedule:
     - cron: '37 * * * *'
 permissions:
