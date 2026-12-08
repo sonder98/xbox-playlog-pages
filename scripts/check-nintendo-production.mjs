@@ -107,6 +107,13 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await page.locator(width===390?'.mobile-nav':'.sidebar').getByRole('button',{name:'管理',exact:true}).evaluate(el=>el.click());
   await page.locator('.xbox-sync-card').waitFor();
   assert.equal(await page.locator('.manage-page .platform-sync-card').count(),2);
+  if(width===390){
+   for(const card of await page.locator('.platform-sync-card').all()){
+    const bounds=await card.locator('.platform-sync-actions button').evaluateAll(buttons=>buttons.map(b=>{const r=b.getBoundingClientRect();return {top:r.top,width:r.width,height:r.height,left:r.left,right:r.right};}));
+    assert.equal(bounds.length,2);
+    assert.ok(Math.abs(bounds[0].top-bounds[1].top)<1&&Math.abs(bounds[0].width-bounds[1].width)<1&&bounds[0].right<=bounds[1].left&&bounds.every(b=>b.height>=44),'Both platforms use equal-width side-by-side mobile actions');
+   }
+  }
   assert.equal(await page.locator('.sync-history-row[data-platform="xbox"]').count(),1);
   assert.equal(await page.locator('.sync-history-row[data-platform="nintendo"]').count(),1);
   assert.deepEqual(await page.locator('.sync-history-row').evaluateAll(rows=>rows.map(row=>row.dataset.platform)),['nintendo','xbox'],
@@ -128,7 +135,19 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await openDisplay();
   assert.deepEqual(await page.locator('.display-platform-group').evaluateAll(groups=>groups.map(g=>g.dataset.platform)),['xbox','nintendo']);
   assert.equal(await page.locator('.display-platform-group[data-platform="nintendo"] .display-game-choice').count(),2);
+  const filter=page.getByRole('group',{name:'展示管理平台筛选'});
+  await filter.getByRole('button',{name:'Switch',exact:true}).click();
+  assert.equal(await page.locator('.display-platform-group[data-platform="xbox"]').count(),0);
+  assert.equal(await page.locator('.display-game-choice').count(),2);
   await page.getByRole('checkbox',{name:'显示 Nintendo Fixture',exact:true}).uncheck();
+  await filter.getByRole('button',{name:'Xbox',exact:true}).click();
+  assert.equal(await page.locator('.display-platform-group[data-platform="nintendo"]').count(),0);
+  await filter.getByRole('button',{name:'Switch',exact:true}).click();
+  assert.equal(await page.getByRole('checkbox',{name:'显示 Nintendo Fixture',exact:true}).isChecked(),false,'Switching filters preserves unsaved selections');
+  await page.getByRole('textbox',{name:'搜索展示管理中的游戏'}).fill('Empty');
+  assert.equal(await page.locator('.display-game-choice').count(),1);
+  await page.getByRole('textbox',{name:'搜索展示管理中的游戏'}).fill('');
+  assert.equal(await page.locator('.display-game-choice').count(),2);
   await page.getByRole('button',{name:'保存展示设置',exact:true}).click();
   await page.getByRole('dialog',{name:'游戏库显示管理'}).waitFor({state:'hidden'});
   await switchTab('游戏库');
