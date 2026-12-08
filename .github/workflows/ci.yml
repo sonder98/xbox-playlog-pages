@@ -5,6 +5,7 @@ on:
       - '.github/workflows/**'
       - 'src/**'
       - 'scripts/**'
+      - 'tools/**'
       - 'edge-functions/**'
       - 'tests/**'
       - 'public/**'
