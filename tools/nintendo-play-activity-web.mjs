@@ -32,8 +32,15 @@ const server = createServer(async (incoming, outgoing) => {
     const origin = incoming.headers.origin;
     let originUrl;
     try { originUrl = new URL(origin); } catch {}
-    if (!originUrl || originUrl.protocol !== "https:" || !originUrl.hostname.endsWith(".app.github.dev")) {
-      send(outgoing, 403, JSON.stringify({error:"This verification endpoint only accepts same-origin requests."}));
+    const fetchSite = incoming.headers["sec-fetch-site"];
+    const isCodespacesOrigin = originUrl?.protocol === "https:" && originUrl.hostname.endsWith(".github.dev");
+    if (!isCodespacesOrigin || (fetchSite && fetchSite !== "same-origin")) {
+      const rejectedHost = originUrl?.hostname || "missing";
+      send(outgoing, 403, JSON.stringify({
+        error:"The request did not come from this private GitHub Codespaces page. Open the page from the forwarded 8080 port and try again.",
+        originHost:rejectedHost,
+        fetchSite:fetchSite || "missing"
+      }));
       return;
     }
     const chunks = [];
