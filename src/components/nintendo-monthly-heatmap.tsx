@@ -68,9 +68,6 @@ export function NintendoMonthlyHeatmap({
     [visibleMonth, activity, coverageDates]
   );
   const activeDate = hoveredDate || selectedDate;
-  const activeCell = activeDate
-    ? cells.find(cell => cell.kind === 'day' && cell.date === activeDate)
-    : undefined;
   const previousDisabled = visibleMonth <= NINTENDO_HEATMAP_MIN_MONTH;
   const nextDisabled = visibleMonth >= maxMonth;
 

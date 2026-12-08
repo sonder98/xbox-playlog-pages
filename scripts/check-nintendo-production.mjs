@@ -34,8 +34,8 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   const dialog=page.getByRole('dialog',{name:'Nintendo Fixture · 游戏详情'});
   await dialog.waitFor();
   assert.equal(await dialog.locator('.nintendo-detail-played-range').count(),1);
-  assert.match(await dialog.locator('[data-testid="nintendo-first-played"]').innerText(),/首次游玩.*2023/);
-  assert.match(await dialog.locator('[data-testid="nintendo-last-played"]').innerText(),/最后游玩.*2026/);
+  assert.match(await dialog.locator('[data-testid="nintendo-first-played"]').innerText(),/首次游玩\s*2023/);
+  assert.match(await dialog.locator('[data-testid="nintendo-last-played"]').innerText(),/最后游玩\s*2026/);
   assert.equal(await dialog.locator('[data-testid="nintendo-first-played"] svg').count(),1);
   assert.equal(await dialog.locator('[data-testid="nintendo-last-played"] svg').count(),1);
   const detailCover=dialog.locator('.detail-cover');
