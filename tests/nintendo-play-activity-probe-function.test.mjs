@@ -81,3 +81,25 @@ test("summary handles empty history and missing fields", () => {
   assert.equal(result.missingFields.totalPlayedMinutes, 1);
   assert.equal(result.recentDaily.dayCount, 0);
 });
+
+test("reports cross-platform same-name candidates without collapsing title records", () => {
+  const report = summarizeHistory({
+    playHistories: [
+      {titleId:"HAC-001",titleName:"Example Game",platform:"HAC",totalPlayedMinutes:120,totalPlayedDays:5,firstPlayedAt:"2024-01-01T00:00:00Z",lastPlayedAt:"2026-12-07T00:00:00Z"},
+      {titleId:"BEE-001",titleName:" example game ",platform:"BEE",totalPlayedMinutes:30,totalPlayedDays:2,firstPlayedAt:"2026-01-01T00:00:00Z",lastPlayedAt:"2026-12-08T00:00:00Z"}
+    ],
+    recentPlayHistories: [
+      {playedDate:"2026-12-08T00:00:00.000Z",dailyPlayHistories:[{titleId:"BEE-001",titleName:"Example Game",platform:"BEE",totalPlayedMinutes:30}]}
+    ]
+  });
+  assert.equal(report.titleEntries, 2);
+  assert.equal(report.titleInventory.length, 2);
+  assert.equal(report.totalPlayedMinutes, 150);
+  assert.equal(report.crossPlatformNameCandidates.length, 1);
+  assert.deepEqual(report.crossPlatformNameCandidates[0].platforms.sort(), ["BEE", "HAC"]);
+  assert.equal(report.recentDaily.dayCount, 1);
+  assert.equal(report.recentDaily.earliestDate, "2026-12-08");
+  assert.equal(report.recentDaily.totalRecordedMinutes, 30);
+  assert.equal(report.recentShape.recentCount, 1);
+  assert.ok(report.recentShape.recentObjectKeys.includes("playedDate"));
+});
