@@ -202,3 +202,42 @@
 :root[data-theme=light] .nintendo-calendar-day-detail strong{color:#951421}
 :root[data-theme=light] .nintendo-calendar-day-detail--unknown,:root[data-theme=light] .nintendo-calendar-day-detail--no-play{background:#e9ede8}
 :root[data-theme=light] .nintendo-calendar-day-detail--unknown strong,:root[data-theme=light] .nintendo-calendar-day-detail--no-play strong{color:var(--text-secondary)}
+
+
+/* Nintendo's per-game calendar uses round date markers and an anchored,
+   two-line detail bubble. The bubble contains date + duration only. */
+.nintendo-calendar-cell{position:relative;display:block;width:100%;min-width:0;aspect-ratio:1;z-index:0}
+.nintendo-calendar-cell.is-active{z-index:20}
+.nintendo-calendar-day{height:100%;aspect-ratio:auto;border-radius:50%;color:#fff;font-weight:600}
+.nintendo-calendar-day--no-play{color:#b9b9b9}
+.nintendo-calendar-day--future{color:#858585}
+.nintendo-calendar-day--activity[data-level="1"],
+.nintendo-calendar-day--activity[data-level="2"],
+.nintendo-calendar-day--activity[data-level="3"],
+.nintendo-calendar-day--activity[data-level="4"]{color:#fff}
+.nintendo-calendar-day:focus-visible{outline:2px solid var(--text-primary);outline-offset:2px}
+.nintendo-calendar-day-detail{position:absolute;top:calc(100% + 7px);left:50%;transform:translateX(-50%);z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:118px;max-width:calc(100vw - 40px);margin:0;padding:8px 11px;border:1px solid rgba(255,255,255,.12);border-left:3px solid #e60012;border-radius:10px;background:#242426;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.34);white-space:nowrap;pointer-events:none}
+.nintendo-calendar-day-detail span{font-size:11px;color:#c2c2c2}
+.nintendo-calendar-day-detail strong{font-size:12px;color:#fff;font-weight:650}
+.nintendo-calendar-cell[data-tooltip-placement="above"] .nintendo-calendar-day-detail{top:auto;bottom:calc(100% + 7px)}
+.nintendo-calendar-cell[data-column="0"] .nintendo-calendar-day-detail{left:0;transform:none}
+.nintendo-calendar-cell[data-column="6"] .nintendo-calendar-day-detail{left:auto;right:0;transform:none}
+.nintendo-calendar-day-detail--unknown,.nintendo-calendar-day-detail--no-play{border-left-color:#777;background:#292a29}
+.nintendo-calendar-day-detail--unknown strong,.nintendo-calendar-day-detail--no-play strong{color:#dedede}
+:root[data-theme=light] .nintendo-calendar-day{color:#566056}
+:root[data-theme=light] .nintendo-calendar-day--no-play{color:#596359}
+:root[data-theme=light] .nintendo-calendar-day--future{color:#858f85}
+:root[data-theme=light] .nintendo-calendar-day--activity[data-level="1"]{color:#851522}
+:root[data-theme=light] .nintendo-calendar-day--activity[data-level="2"]{color:#5b111a}
+:root[data-theme=light] .nintendo-calendar-day--activity[data-level="3"],
+:root[data-theme=light] .nintendo-calendar-day--activity[data-level="4"]{color:#fff}
+:root[data-theme=light] .nintendo-calendar-day-detail{border-color:#ead0d2;border-left-color:#b5091b;background:#fff;color:#252525;box-shadow:0 8px 22px rgba(40,20,20,.14)}
+:root[data-theme=light] .nintendo-calendar-day-detail span{color:#687068}
+:root[data-theme=light] .nintendo-calendar-day-detail strong{color:#861522}
+:root[data-theme=light] .nintendo-calendar-day-detail--unknown,
+:root[data-theme=light] .nintendo-calendar-day-detail--no-play{border-left-color:#8a938a;background:#f5f7f4}
+:root[data-theme=light] .nintendo-calendar-day-detail--unknown strong,
+:root[data-theme=light] .nintendo-calendar-day-detail--no-play strong{color:#566056}
+@media(max-width:600px){
+ .nintendo-calendar-day-detail{min-width:108px;padding:7px 9px}
+}
