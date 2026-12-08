@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {runAuxiliaryChecks} from './check-navigation-aux.mjs';
 import {runNavigationChecks} from './check-navigation-ui.mjs';
+import {runNintendoPreviewChecks} from './check-nintendo-preview.mjs';
 import {spawn} from 'node:child_process';
 import {chromium} from 'playwright';
 import {encryptVault} from '../src/crypto.ts';
@@ -33,6 +34,9 @@ try{
   }
   browser=await chromium.launch();
   const fixtures={browser,games,envelope,password,FIXTURE_TIME,suite};
-  if(suite==='all'||suite==='aux')await runAuxiliaryChecks(fixtures);
+  if(suite==='all'||suite==='aux'){
+    await runAuxiliaryChecks(fixtures);
+    await runNintendoPreviewChecks({browser});
+  }
   if(suite!=='aux')await runNavigationChecks(fixtures);
 }finally{await browser?.close();server.kill();}
