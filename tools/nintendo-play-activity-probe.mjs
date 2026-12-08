@@ -9,6 +9,7 @@
 import {createHash,randomBytes} from 'node:crypto';
 import {createInterface} from 'node:readline/promises';
 import {stdin,stdout} from 'node:process';
+import {pathToFileURL} from 'node:url';
 
 const CLIENT_ID='5c38e31cd085304b';
 const REDIRECT_URI=`npf${CLIENT_ID}://auth`;
@@ -136,12 +137,13 @@ export function summarizeHistory(history){
   const days=recent.map(d=>String(d?.playedDate||'')).filter(v=>/^\d{4}-\d{2}-\d{2}$/.test(v)).sort();
   const dailyEntries=recent.reduce((n,d)=>n+(Array.isArray(d?.dailyPlayHistories)?d.dailyPlayHistories.length:0),0);
   const dailyIds=recent.flatMap(d=>Array.isArray(d?.dailyPlayHistories)?d.dailyPlayHistories.map(t=>t?.titleId):[]).filter(v=>typeof v==='string'&&v);
+  const hasNumber=value=>value!==null&&value!==undefined&&value!==''&&Number.isFinite(Number(value));
   const missing={
     titleId:titles.filter(t=>!t?.titleId).length,
     titleName:titles.filter(t=>!t?.titleName).length,
     firstPlayedAt:titles.filter(t=>!validDate(t?.firstPlayedAt)).length,
     lastPlayedAt:titles.filter(t=>!validDate(t?.lastPlayedAt)).length,
-    totalPlayedMinutes:titles.filter(t=>!Number.isFinite(Number(t?.totalPlayedMinutes))).length,
+    totalPlayedMinutes:titles.filter(t=>!hasNumber(t?.totalPlayedMinutes)).length,
     imageUrl:titles.filter(t=>!t?.imageUrl).length
   };
   const sorted=[...titles].sort((a,b)=>(Date.parse(b?.lastPlayedAt||'')||0)-(Date.parse(a?.lastPlayedAt||'')||0));
@@ -212,7 +214,7 @@ async function main(){
   }
 }
 
-if(import.meta.url===new URL(`file://${process.argv[1]}`).href){
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   main().catch(error=>{
     console.error(`\n验证失败：${error?.message||'未知错误'}`);
     process.exitCode=1;
