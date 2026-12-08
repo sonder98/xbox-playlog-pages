@@ -1,5 +1,5 @@
 import { buildNintendoLibrary } from './nintendo-library-model.mjs';
-export const START_DATE='2026-11-01';
+export const START_DATE='2026-01-01';
 const dateKey=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x+'T00:00:00Z').toISOString().slice(0,10)===x;
 const minutes=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0;
 export function mergeNintendoState(previous,history,{subject=null,now=new Date()}={}){
@@ -27,10 +27,10 @@ export function mergeNintendoState(previous,history,{subject=null,now=new Date()
   }
   const dailyLedger=[...ledger.values()].sort((a,b)=>a.date.localeCompare(b.date)||a.gameId.localeCompare(b.gameId));
   const perGame=new Map();
-  for(const {gameId,date,minutes} of dailyLedger){
+  for(const {gameId,date,minutes,source,approximate} of dailyLedger){
     if(!perGame.has(gameId))perGame.set(gameId,[]);
-    perGame.get(gameId).push({date,minutes});
+    perGame.get(gameId).push({date,minutes,...(source==='video-history'?{source}:{}),...(approximate===true?{approximate:true}:{})});
   }
   const games=library.games.map(g=>{const dailyActivity=perGame.get(g.gameId)||[];return {...g,dailyActivity,dailyRecordedMinutes:dailyActivity.reduce((s,x)=>s+x.minutes,0)};});
-  return {schemaVersion:1,platform:'Nintendo Switch',subject:subject||previous?.subject||null,fetchedAt:now.toISOString(),games,dailyCoverageDates:[...coverage].sort(),dailyLedger};
+  return {schemaVersion:1,platform:'Nintendo Switch',subject:subject||previous?.subject||null,fetchedAt:now.toISOString(),games,dailyCoverageDates:[...coverage].sort(),dailyLedger,...(Array.isArray(previous?.historyImports)?{historyImports:previous.historyImports}:{})};
 }

@@ -20,8 +20,11 @@ export async function runNintendoPreviewChecks({ browser }) {
 
     await page.locator('[data-testid="month-prev"]').click();
     assert.equal(await page.locator('[data-testid="month-label"]').textContent(), '2026年11月');
+    assert.equal(await page.locator('[data-testid="month-prev"]').isDisabled(), false);
+    for(let i=0;i<10;i++) await page.locator('[data-testid="month-prev"]').click();
+    assert.equal(await page.locator('[data-testid="month-label"]').textContent(), '2026年1月');
     assert.equal(await page.locator('[data-testid="month-prev"]').isDisabled(), true);
-    await page.locator('[data-testid="month-next"]').click();
+    for(let i=0;i<11;i++) await page.locator('[data-testid="month-next"]').click();
     assert.equal(await page.locator('[data-testid="month-label"]').textContent(), '2026年12月');
 
     await page.setViewportSize({ width: 390, height: 844 });

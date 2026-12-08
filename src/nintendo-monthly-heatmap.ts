@@ -1,8 +1,10 @@
-export const NINTENDO_HEATMAP_MIN_MONTH = '2026-11';
+export const NINTENDO_HEATMAP_MIN_MONTH = '2026-01';
 
 export type NintendoDailyActivity = {
   date: string;
   minutes: number;
+  source?: 'video-history';
+  approximate?: boolean;
 };
 
 export type NintendoDayState = 'activity' | 'no-play' | 'unknown' | 'future';
@@ -16,6 +18,7 @@ export type NintendoCalendarCell =
       day: number;
       state: NintendoDayState;
       minutes: number | null;
+      approximate?: boolean;
       level: number;
     };
 
@@ -24,6 +27,7 @@ export type NintendoMonthSummary = {
   recordedMinutes: number;
   activeDays: number;
   coveredDays: number;
+  approximate?: boolean;
 };
 
 function validDateKey(value: string): boolean {
@@ -93,7 +97,8 @@ export function summarizeNintendoMonth(
     hasCoverage: coveredDays > 0 || activityMap.size > 0,
     recordedMinutes,
     activeDays,
-    coveredDays
+    coveredDays,
+    ...(activity.some(item=>item.date.startsWith(month)&&item.approximate===true)?{approximate:true}:{})
   };
 }
 
@@ -139,6 +144,7 @@ export function buildNintendoMonthCalendar(
       day,
       state,
       minutes: minutes ?? null,
+      ...(options.activity.some(item=>item.date===date&&item.approximate===true)?{approximate:true}:{}),
       level
     });
   }
