@@ -642,7 +642,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       else profilePosition=geometry;
       assert.ok(geometry.headingRight<=geometry.profileLeft+1,'Page title never overlaps profile');
       assert.equal(await page.locator('main > header,.breadcrumb').count(),0,'Legacy top strip is removed');
-      assert.equal(await page.getByRole('button',{name:'锁定档案',exact:true}).count(),name==='管理'?1:0,'Lock is only in Manage');
+      assert.equal(await page.getByRole('button',{name:'锁定档案',exact:true}).count(),0,'Manual lock action is no longer displayed');
     }
     // Bottom/sidebar navigation: heatmap is a first-class third tab; the fourth
     // combines previously separate connection/data and snapshot history screens.
@@ -670,9 +670,9 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       'Manage heading no longer has a repetitive subtitle');
     assert.deepEqual(await page.locator('.manage-section-heading h2').allTextContents(),['同步历史'],
       'Only sync history retains a separate section heading');
-    assert.equal(await page.locator('.visibility-panel').count(),0,'Display management is no longer a detached shortcut card');
+    assert.equal(await page.locator('.visibility-panel').count(),1,'Display management has its own cross-platform entry');
     assert.equal(await page.locator('.manage-page').getByRole('button',{name:'管理展示',exact:true}).count(),1,
-      'Display management remains available inside the Xbox sync card');
+      'Display management remains available as a shared entry');
     for(const removed of ['微软 自动同步','备份与本机导入','统计口径']){
       assert.equal(await page.locator('.manage-page').getByText(removed,{exact:true}).count(),0,
         'Unused management card was removed: '+removed);
@@ -689,15 +689,17 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(await page.locator('.sync-history-panel').count(),1,'One combined sync history panel replaces the separated platform histories');
     assert.equal(await page.locator('.manage-action-panel').count(),0,'Legacy shortcut cards are removed');
     const groups=await page.locator('.manage-section').evaluateAll(sections=>sections.map(section=>{const r=section.getBoundingClientRect();return {top:r.top,left:r.left,right:r.right,bottom:r.bottom,width:r.width};}));
-    assert.equal(groups.length,3,'Management is grouped into Xbox, Nintendo and sync history sections');
+    assert.equal(groups.length,4,'Management has two sync cards, a shared display entry and history');
+    assert.equal(await page.locator('.platform-sync-card').getByRole('button',{name:'管理展示',exact:true}).count(),0);
     if(mobile){
       assert.ok(groups[1].top>=groups[0].bottom,'Mobile platform sync cards are stacked vertically');
-      assert.ok(groups[2].top>=groups[1].bottom,'Combined history follows both platform cards on mobile');
+      assert.ok(groups[2].top>=groups[1].bottom&&groups[3].top>=groups[2].bottom,'Shared display management and history follow both platform cards on mobile');
       assert.ok(Math.abs(groups[0].width-groups[1].width)<2,'Mobile platform cards use the same width');
     }else{
       assert.ok(Math.abs(groups[0].top-groups[1].top)<2&&groups[0].right<=groups[1].left,'Xbox and Nintendo sync cards sit side by side');
       assert.ok(Math.abs(groups[0].width-groups[1].width)<2,'Platform sync cards use equal-width columns');
-      assert.ok(groups[2].top>=Math.max(groups[0].bottom,groups[1].bottom)&&Math.abs(groups[2].left-groups[0].left)<2&&Math.abs(groups[2].right-groups[1].right)<2,'Sync history spans both columns below');
+      assert.ok(groups[2].top>=Math.max(groups[0].bottom,groups[1].bottom)&&Math.abs(groups[2].left-groups[0].left)<2&&Math.abs(groups[2].right-groups[1].right)<2,'Shared display entry spans both columns below');
+      assert.ok(groups[3].top>=groups[2].bottom&&Math.abs(groups[3].width-groups[2].width)<2,'Sync history spans both columns');
     }
     assert.ok(await page.locator('.platform-sync-card').evaluateAll(cards=>cards.every(card=>card.scrollWidth<=card.clientWidth+1)),'Platform sync cards do not overflow');
     for(const legacy of ['#settings','#history']){
@@ -3095,8 +3097,8 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       await page.getByRole('button',{name:'解锁我的游戏档案'}).click();
       await page.locator('.app-page-heading .page-account').waitFor();
     }
-    await page.locator(mobile?'nav.mobile-nav':'aside.sidebar nav').getByRole('button',{name:'管理',exact:true}).evaluate(button=>button.click());
-    await page.getByRole('button',{name:'锁定档案',exact:true}).click();
+    await page.reload();
+    await page.locator('input[type="password"]').waitFor();
     await signInRemembered();
     const savedInfo=await page.evaluate(()=>new Promise((resolve,reject)=>{
       const request=indexedDB.open('playlog-device-v1',1);
@@ -3136,8 +3138,9 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       await page.unroute('**/version.json?check=*');
       console.log('Mobile: PASS PWA version upgrade via pull without another login');
     }
-    await page.locator(mobile?'nav.mobile-nav':'aside.sidebar nav').getByRole('button',{name:'管理',exact:true}).evaluate(button=>button.click());
-    await page.getByRole('button',{name:'锁定档案',exact:true}).click();
+    // Simulate clearing remembered-device consent without exposing a manual lock UI.
+    await page.evaluate(()=>localStorage.setItem('playlog-device-disabled-v1','1'));
+    await page.reload();
     await page.locator('input[type="password"]').waitFor();
     await page.reload();
     await page.locator('input[type="password"]').waitFor();
@@ -3170,7 +3173,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await page.locator('input[type="password"]').waitFor();
     await page.getByRole('alert').filter({hasText:'记住的密码已失效'}).waitFor();
     assert.deepEqual(errors,[]);
-    console.log((mobile?'Mobile':'Desktop')+': PASS all games, browser back/forward, back button, scroll restoration, direct link fallback, full-frame high resolution covers with working image fallback, remembered unlock, fresh encrypted snapshot, lock, expiry, changed password');
+    console.log((mobile?'Mobile':'Desktop')+': PASS all games, browser back/forward, back button, scroll restoration, direct link fallback, full-frame high resolution covers with working image fallback, remembered unlock, fresh encrypted snapshot, cleared remembered consent, expiry, changed password');
     await context.close();
   }
 
