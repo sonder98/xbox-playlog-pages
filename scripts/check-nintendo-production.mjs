@@ -4,9 +4,9 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
  const xboxPayload=await decryptVault(envelope,password);
  xboxPayload.records[0].games[0].lastPlayed='2026-12-04T12:00:00Z';
  const xboxEnvelope=await encryptVault(xboxPayload,password,2);
- const game={gameId:'nintendo:title:fixture',titleName:'Nintendo Fixture',totalPlayedMinutes:180,firstPlayedAt:'2023-05-11T00:00:00Z',lastPlayedAt:'2026-12-03T00:00:00Z',imageUrl:'https://covers.example.test/square.svg',dailyActivity:[{date:'2026-11-13',minutes:90},{date:'2026-12-03',minutes:60}]};
- const second={...game,gameId:'nintendo:title:empty',titleName:'Nintendo Empty',totalPlayedMinutes:90,lastPlayedAt:'2026-11-10T00:00:00Z',dailyActivity:[]};
- const nintendo=await encryptVault({schemaVersion:1,platform:'Nintendo Switch',fetchedAt:'2026-11-14T12:00:00Z',games:[game,second],dailyCoverageDates:['2026-11-13','2026-12-03'],syncHistory:[{at:'2026-11-14T12:00:00Z',games:2,minutes:270,mechanism:'schedule'}],dailyLedger:[]},password,2);
+ const game={gameId:'nintendo:title:fixture',titleName:'Nintendo Fixture',totalPlayedMinutes:6000,firstPlayedAt:'2023-05-11T00:00:00Z',lastPlayedAt:'2026-12-03T00:00:00Z',imageUrl:'https://covers.example.test/square.svg',dailyActivity:[{date:'2026-11-13',minutes:90},{date:'2026-12-03',minutes:60}]};
+ const second={...game,gameId:'nintendo:title:empty',titleName:'Nintendo Empty',totalPlayedMinutes:3000,lastPlayedAt:'2026-11-10T00:00:00Z',dailyActivity:[]};
+ const nintendo=await encryptVault({schemaVersion:1,platform:'Nintendo Switch',fetchedAt:'2026-11-14T12:00:00Z',games:[game,second],dailyCoverageDates:['2026-11-13','2026-12-03'],syncHistory:[{at:'2026-11-14T12:00:00Z',games:2,minutes:9000,mechanism:'schedule'}],dailyLedger:[]},password,2);
  for(const width of [1280,390]){
  const context=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block'});
  const page=await context.newPage();
@@ -33,12 +33,21 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   const nintendoMetrics=fixtureCard.locator('.game-progress .game-achievement');
   assert.equal(await nintendoMetrics.count(),1);
   assert.match(await nintendoMetrics.innerText(),/最近游玩/);
-  assert.match(await nintendoMetrics.innerText(),/3 小时/);
+  assert.match(await nintendoMetrics.innerText(),/100 小时/);
   assert.equal(await fixtureCard.locator('.game-copy .game-last').count(),0,'Nintendo metadata is no longer placed beneath the title');
   assert.equal(await fixtureCard.locator('.game-progress .progress').evaluate(el=>el.previousElementSibling?.classList.contains('game-achievement')),true,'Nintendo metadata sits directly above its progress bar');
+  assert.equal(await fixtureCard.getAttribute('data-centurion'),'true');
+  assert.equal(await fixtureCard.locator('.centurion-frame .centurion-ornament').count(),1);
+  assert.equal(await fixtureCard.locator('.centurion-badge').count(),1);
+  assert.equal(await page.locator('.game-card[data-game-id="nintendo:title:empty"] .centurion-frame').count(),0);
   await fixtureCard.click();
   const dialog=page.getByRole('dialog',{name:'Nintendo Fixture · 游戏详情'});
   await dialog.waitFor();
+  assert.equal(await dialog.locator('.centurion-frame .centurion-ornament').count(),1);
+  assert.equal(await dialog.locator('.centurion-badge').count(),1);
+  assert.equal(await dialog.locator('.completion-ornament').count(),0);
+  const coverBox=await dialog.locator('.detail-cover').boundingBox();
+  assert.ok(coverBox&&Math.abs(coverBox.width/coverBox.height-16/9)<.03,'Centurion leaves landscape dimensions unchanged');
   assert.equal(await dialog.locator('.nintendo-detail-played-range').count(),1);
   assert.match(await dialog.locator('[data-testid="nintendo-first-played"]').innerText(),/首次游玩\s*2023/);
   assert.match(await dialog.locator('[data-testid="nintendo-last-played"]').innerText(),/最后游玩\s*2026/);
@@ -57,7 +66,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
    return {size:getComputedStyle(hours).fontSize,color:getComputedStyle(hours).color,secondary:getComputedStyle(el).color,boxes:boxes.map(r=>({left:r.left,right:r.right,top:r.top})),overflow:el.scrollWidth>el.clientWidth+1};
   });
   assert.equal(metricGeometry.size,width===1280?'17px':'13px','Nintendo hours share the Xbox metric size');
-  assert.equal(metricGeometry.color,metricGeometry.secondary,'Nintendo lifetime hours use the neutral metric color');
+  assert.notEqual(metricGeometry.color,metricGeometry.secondary,'Centurion lifetime hours use a subtle gold accent');
   assert.equal(metricGeometry.overflow,false,'All three Nintendo metrics fit without horizontal scrolling');
   assert.ok(metricGeometry.boxes.every((r,i,a)=>i===0||r.left>=a[i-1].right-1),'Nintendo metric values do not overlap');
   if(width===390)assert.ok(metricGeometry.boxes.every(r=>Math.abs(r.top-metricGeometry.boxes[0].top)<1),'All three mobile metric values share a baseline');
@@ -93,6 +102,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await dialog.getByRole('button',{name:'关闭详情'}).click();
   await page.locator('.game-card[data-game-id="nintendo:title:empty"]').click();
   await page.locator('.nintendo-monthly-heatmap').waitFor();
+  assert.equal(await page.locator('.nintendo-game-detail .centurion-badge').count(),0);
   assert.equal(await page.locator('.nintendo-calendar-day').count(),31);
   assert.equal(await page.locator('[data-testid="month-recorded-hours"]').innerText(),'0 h',
     'An empty month always displays a numeric zero for recorded hours');
