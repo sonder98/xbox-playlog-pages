@@ -22,6 +22,7 @@ p{margin:8px 0;color:var(--muted)}a{color:var(--green);overflow-wrap:anywhere}.b
 table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;padding:9px 6px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}td:last-child{text-align:right}
 .small{font-size:12px;color:var(--muted)}.sample{padding:10px 0;border-bottom:1px solid var(--line)}.sample:last-child{border:0}.sample strong{display:block}.sample span{font-size:12px;color:var(--muted)}
 .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+details{margin-top:18px;border:1px solid var(--line);border-radius:10px;padding:12px}summary{cursor:pointer;color:var(--green);font-weight:650}.inventory-list{max-height:520px;overflow:auto}
 @media(max-width:520px){main{margin-top:24px}.panel{padding:17px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}h1{font-size:26px}.metric strong{font-size:20px}}
 </style>
 </head>
@@ -65,13 +66,22 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;p
     <div id="coverage"></div>
     <h2 style="margin-top:22px">最近游玩的游戏样本</h2>
     <div id="samples"></div>
+    <h2 style="margin-top:22px">跨平台同名游戏候选</h2>
+    <div id="crossMatches"></div>
+    <h2 style="margin-top:22px">每日记录结构诊断</h2>
+    <div id="dailyShape"></div>
+    <details>
+      <summary>完整游戏清单（用于核对跨平台合并）</summary>
+      <div id="inventory" class="inventory-list"></div>
+    </details>
     <h2 style="margin-top:22px">字段完整性</h2>
     <div id="missing"></div>
     <div class="actions">
       <button class="btn" id="copy">复制脱敏汇总</button>
+      <button class="btn secondary" id="copyInventory">复制完整游戏清单</button>
       <button class="btn secondary" id="clear">清除页面结果</button>
     </div>
-    <p class="small">游戏样本只显示在本页，不会自动发送给 ChatGPT。复制按钮仅复制不含游戏名称的汇总数据。</p>
+    <p class="small">脱敏汇总不含游戏名称和 Title ID。完整清单会包含游戏名称、Title ID、平台、时长及日期，仅在你主动点击复制后才进入剪贴板。</p>
   </section>
   <p class="small" style="text-align:center;margin-top:22px">本验证页不连接 Xbox 正式同步、不写入 XBOX Playlog 生产数据。关闭页面后，浏览器会话中的 PKCE 临时信息随之清除。</p>
 </main>
@@ -231,7 +241,24 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;p
       ["最近游玩时间", report.lastPlayedRange?.latest ? dateText(report.lastPlayedRange.latest) : "—"],
       ["每日记录起止", (report.recentDaily.earliestDate || "—") + " 至 " + (report.recentDaily.latestDate || "—")],
       ["每日游戏记录条数", report.recentDaily.titleDayEntries],
-      ["每日记录累计时长", hoursText(report.recentDaily.totalRecordedMinutes)]
+      ["每日记录累计时长", hoursText(report.recentDaily.totalRecordedMinutes)],
+      ["每日记录平台分布", JSON.stringify(report.recentDaily.platforms || {})],
+      ["隐藏游戏条目数", report.hiddenTitleCount === null ? "接口未提供" : report.hiddenTitleCount]
+    ]);
+    const shape = report.recentShape || {};
+    const dateSamples = (shape.dateFieldSamples || []).map(item => {
+      const fields = Object.entries(item.dateFields || {}).map(([key, value]) =>
+        key + "=" + (value.value === null ? "[" + value.type + "]" : value.value)
+      ).join(", ");
+      return "#" + (item.index + 1) + " keys: " + (item.keys || []).join(", ") +
+        "；日期值: " + (fields || "未发现候选字段") + "；游戏条目: " + item.dailyEntryCount;
+    }).join(" | ");
+    renderTable($("dailyShape"), [
+      ["recentPlayHistories 条目数", shape.recentCount ?? 0],
+      ["日期字段样本", dateSamples || "未返回"],
+      ["每日游戏对象字段", (shape.dailyTitleObjectKeys || []).join(", ") || "未返回"],
+      ["已识别的有效日期", report.recentDaily.dayCount],
+      ["接口顶层字段", (report.topLevelKeys || []).join(", ") || "未返回"]
     ]);
     $("samples").replaceChildren();
     for (const item of report.sampleMostRecentlyPlayed || []) {
@@ -240,14 +267,63 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;p
       row.append(node("span", [item.platform, hoursText(item.totalPlayedMinutes), "最近游玩 " + dateText(item.lastPlayedAt)].filter(Boolean).join(" · ")));
       $("samples").append(row);
     }
+    $("crossMatches").replaceChildren();
+    const nameMatches = report.crossPlatformNameCandidates || [];
+    const idMatches = report.crossPlatformTitleIdMatches || [];
+    if (!nameMatches.length && !idMatches.length) {
+      $("crossMatches").append(node("p", "没有发现跨平台完全同名或相同 Title ID 的记录；不同名称的同一游戏仍需人工核对。"));
+    }
+    for (const group of nameMatches) {
+      const row = node("div", undefined, "sample");
+      row.append(node("strong", group.entries?.[0]?.titleName || group.normalizedName));
+      row.append(node("span", (group.entries || []).map(item =>
+        item.platform + " · " + item.titleId + " · " + hoursText(item.totalPlayedMinutes)
+      ).join(" / ")));
+      $("crossMatches").append(row);
+    }
+    for (const group of idMatches) {
+      const row = node("div", undefined, "sample");
+      row.append(node("strong", "相同 Title ID：" + group.titleId));
+      row.append(node("span", (group.entries || []).map(item => item.platform + " · " + (item.titleName || "未命名")).join(" / ")));
+      $("crossMatches").append(row);
+    }
+    $("inventory").replaceChildren();
+    const inventory = report.titleInventory || [];
+    for (const item of inventory) {
+      const row = node("div", undefined, "sample");
+      row.append(node("strong", item.titleName || item.titleId || "未命名游戏"));
+      row.append(node("span", [
+        item.platform,
+        "Title ID " + (item.titleId || "—"),
+        hoursText(item.totalPlayedMinutes),
+        "游玩日 " + (item.totalPlayedDays ?? "—"),
+        "首玩 " + dateText(item.firstPlayedAt),
+        "最近 " + dateText(item.lastPlayedAt)
+      ].join(" · ")));
+      $("inventory").append(row);
+    }
     renderTable($("missing"), Object.entries(report.missingFields || {}).map(([key, count]) => [key, count + " 条缺失"]));
     $("copy").onclick = async () => {
       const safe = {...report};
       delete safe.sampleMostRecentlyPlayed;
+      delete safe.titleInventory;
+      delete safe.crossPlatformNameCandidates;
+      delete safe.crossPlatformTitleIdMatches;
       try {
         await navigator.clipboard.writeText(JSON.stringify(safe, null, 2));
-        setStatus("脱敏汇总已复制。游戏名称样本没有包含在复制内容中。", "ok");
+        setStatus("脱敏汇总已复制。游戏名称和 Title ID 没有包含在复制内容中。", "ok");
       } catch { setStatus("浏览器不允许自动复制，请手动选择页面上的数据。", "error"); }
+    };
+    $("copyInventory").onclick = async () => {
+      const safeInventory = {
+        titleInventory: report.titleInventory || [],
+        crossPlatformNameCandidates: report.crossPlatformNameCandidates || [],
+        crossPlatformTitleIdMatches: report.crossPlatformTitleIdMatches || []
+      };
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(safeInventory, null, 2));
+        setStatus("完整游戏清单已复制。请只在你信任的私人对话中使用。", "ok");
+      } catch { setStatus("浏览器不允许自动复制，请展开完整游戏清单后手动选择。", "error"); }
     };
   }
 
@@ -265,6 +341,9 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{text-align:left;p
   $("clear").addEventListener("click", () => {
     $("results").hidden = true;
     $("samples").replaceChildren();
+    $("crossMatches").replaceChildren();
+    $("dailyShape").replaceChildren();
+    $("inventory").replaceChildren();
     setStatus("页面结果已清除。Nintendo token 未被保存。", "ok");
   });
 })();
