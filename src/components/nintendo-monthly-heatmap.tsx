@@ -53,6 +53,7 @@ export function NintendoMonthlyHeatmap({
     : currentMonth;
   const [month, setMonth] = useState(maxMonth);
   const [selectedDate, setSelectedDate] = useState<string | null>(null);
+  const [hoveredDate, setHoveredDate] = useState<string | null>(null);
   const visibleMonth = clampNintendoMonth(month, maxMonth);
   const cells = useMemo(
     () => buildNintendoMonthCalendar(visibleMonth, {
@@ -66,8 +67,9 @@ export function NintendoMonthlyHeatmap({
     () => summarizeNintendoMonth(visibleMonth, activity, coverageDates),
     [visibleMonth, activity, coverageDates]
   );
-  const selectedCell = selectedDate
-    ? cells.find(cell => cell.kind === 'day' && cell.date === selectedDate)
+  const activeDate = hoveredDate || selectedDate;
+  const activeCell = activeDate
+    ? cells.find(cell => cell.kind === 'day' && cell.date === activeDate)
     : undefined;
   const previousDisabled = visibleMonth <= NINTENDO_HEATMAP_MIN_MONTH;
   const nextDisabled = visibleMonth >= maxMonth;
@@ -75,6 +77,7 @@ export function NintendoMonthlyHeatmap({
   function moveMonth(offset: number) {
     setMonth(clampNintendoMonth(shiftNintendoMonth(visibleMonth, offset), maxMonth));
     setSelectedDate(null);
+    setHoveredDate(null);
   }
 
   function dayDescription(cell: Extract<(typeof cells)[number], { kind: 'day' }>): string {
@@ -119,28 +122,39 @@ export function NintendoMonthlyHeatmap({
 
     <div className="nintendo-calendar-grid" data-testid="calendar-grid">
       {weekdays.map(day => <span className="nintendo-calendar-weekday" key={day}>{day}</span>)}
-      {cells.map(cell => cell.kind === 'blank'
+      {cells.map((cell,index) => cell.kind === 'blank'
         ? <span className="nintendo-calendar-blank" key={cell.key} aria-hidden="true"/>
-        : <button
-            type="button"
+        : <span
             key={cell.key}
+            className={'nintendo-calendar-cell' + (cell.date === activeDate ? ' is-active' : '')}
+            data-row={Math.floor(index / 7)}
+            data-column={index % 7}
+            data-tooltip-placement={Math.floor(index / 7) >= Math.max(0, Math.ceil(cells.length / 7) - 2) ? 'above' : 'below'}
+            onMouseEnter={() => setHoveredDate(cell.date)}
+            onMouseLeave={() => setHoveredDate(current => current === cell.date ? null : current)}
+          >
+          <button
+            type="button"
             className={'nintendo-calendar-day nintendo-calendar-day--' + cell.state + (cell.date === selectedDate ? ' is-selected' : '')}
             data-state={cell.state}
             data-level={cell.level}
             data-date={cell.date}
             data-testid={'day-' + cell.date}
             aria-label={cell.date + '，' + dayDescription(cell)}
-            title={cell.date + ' · ' + dayDescription(cell)}
             disabled={cell.state === 'future'}
-            onClick={() => setSelectedDate(cell.date)}
+            onFocus={() => setHoveredDate(cell.date)}
+            onBlur={() => setHoveredDate(current => current === cell.date ? null : current)}
+            onClick={() => setSelectedDate(current => current === cell.date ? null : cell.date)}
           >{cell.day}</button>
+          {activeDate === cell.date && cell.state !== 'future' && <div className={'nintendo-calendar-day-detail nintendo-calendar-day-detail--' + cell.state} data-testid="selected-day-detail" role="status">
+            <span>{formatDay(cell.date)}</span>
+            <strong>{dayDescription(cell)}</strong>
+          </div>}
+        </span>
       )}
     </div>
 
 
-    {selectedCell?.kind === 'day'&&<div className={'nintendo-calendar-day-detail nintendo-calendar-day-detail--' + selectedCell.state} data-testid="selected-day-detail">
-      <span>{formatDay(selectedCell.date)}</span>
-      <strong>{dayDescription(selectedCell)}</strong>
-    </div>}
+
   </section>;
 }
