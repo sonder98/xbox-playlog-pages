@@ -137,6 +137,32 @@ jobs:
           done
           echo "::error::Uploaded github-pages artifact is not visible to deployment"
           exit 1
+
+      - name: Verify published Nintendo preview assets
+        run: |
+          set -euo pipefail
+          base='https://sonder98.github.io/xbox-playlog-pages'
+          html=''
+          js_path=''
+          css_path=''
+          for attempt in $(seq 1 12); do
+            html=$(curl -fsS --max-time 12 "$base/nintendo-preview.html?verify=$GITHUB_RUN_ID-$attempt" || true)
+            js_path=$(printf '%s' "$html" | grep -oE 'src="[^"]*nintendoPreview-[^"]+\.js"' | head -n 1 | sed -E 's/^src="([^"]+)"$/\1/' || true)
+            css_path=$(printf '%s' "$html" | grep -oE 'href="[^"]*nintendoPreview-[^"]+\.css"' | head -n 1 | sed -E 's/^href="([^"]+)"$/\1/' || true)
+            if [ -n "$js_path" ] && [ -n "$css_path" ]; then break; fi
+            sleep 5
+          done
+          if [ -z "$js_path" ] || [ -z "$css_path" ]; then
+            echo '::error::Published Nintendo preview HTML or hashed assets are unavailable'
+            exit 1
+          fi
+          js=$(curl -fsS --max-time 12 "$base$js_path?verify=$GITHUB_RUN_ID")
+          css=$(curl -fsS --max-time 12 "$base$css_path?verify=$GITHUB_RUN_ID")
+          if printf '%s\n%s\n' "$js" "$css" | grep -q 'nintendo-calendar-legend'; then
+            echo '::error::Published Nintendo preview still contains the removed heatmap legend'
+            exit 1
+          fi
+          echo "Published Nintendo preview verified: $js_path and $css_path contain no heatmap legend"
       - name: Deploy GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
