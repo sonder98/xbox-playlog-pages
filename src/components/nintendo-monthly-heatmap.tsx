@@ -68,6 +68,8 @@ export function NintendoMonthlyHeatmap({
     [visibleMonth, activity, coverageDates]
   );
   const activeDate = hoveredDate || selectedDate;
+  const lastDayIndex = cells.reduce((last,cell,index)=>cell.kind==='day'?index:last,-1);
+  const lastDayRow = Math.floor(lastDayIndex/7);
   const previousDisabled = visibleMonth <= NINTENDO_HEATMAP_MIN_MONTH;
   const nextDisabled = visibleMonth >= maxMonth;
 
@@ -108,11 +110,11 @@ export function NintendoMonthlyHeatmap({
 
     <div className="nintendo-month-summary">
       <div className="nintendo-month-summary-item">
-        <strong data-testid="month-recorded-hours">{summary.hasCoverage ? (summary.approximate?'≈ ':'')+formatHours(summary.recordedMinutes) : '—'}</strong>
+        <strong data-testid="month-recorded-hours">{(summary.approximate?'≈ ':'')+formatHours(summary.recordedMinutes)}</strong>
         <span>记录时长</span>
       </div>
       <div className="nintendo-month-summary-item">
-        <strong data-testid="month-active-days">{summary.hasCoverage ? summary.activeDays + ' 天' : '—'}</strong>
+        <strong data-testid="month-active-days">{summary.activeDays + ' 天'}</strong>
         <span>游玩天数</span>
       </div>
     </div>
@@ -126,7 +128,7 @@ export function NintendoMonthlyHeatmap({
             className={'nintendo-calendar-cell' + (cell.date === activeDate ? ' is-active' : '')}
             data-row={Math.floor(index / 7)}
             data-column={index % 7}
-            data-tooltip-placement={Math.floor(index / 7) >= Math.max(0, Math.ceil(cells.length / 7) - 2) ? 'above' : 'below'}
+            data-tooltip-placement={Math.floor(index / 7) >= Math.max(0, lastDayRow - 1) ? 'above' : 'below'}
             onMouseEnter={() => setHoveredDate(cell.date)}
             onMouseLeave={() => setHoveredDate(current => current === cell.date ? null : current)}
           >
