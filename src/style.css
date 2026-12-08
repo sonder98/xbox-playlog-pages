@@ -4890,7 +4890,7 @@ footer .dot {
 .platform-sync-meta strong{font-size:14px;font-weight:650;color:var(--text-primary);font-variant-numeric:tabular-nums}
 .platform-sync-meta small{font-size:10px;color:var(--text-muted)}
 .platform-sync-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:auto}
-.platform-sync-actions button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;
+.platform-sync-actions button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;
  padding:0 13px;font-size:12px;white-space:nowrap}
 .platform-sync-actions button svg{flex:none}
 .platform-sync-actions .overview-refresh{display:inline-flex;width:auto;min-width:112px;height:40px;padding:0 15px}
