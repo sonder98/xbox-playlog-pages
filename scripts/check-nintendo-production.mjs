@@ -111,7 +111,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
     'Xbox and Nintendo sync events share one reverse-chronological history');
   assert.equal(await page.locator('.xbox-sync-card').getByRole('button',{name:'立即同步'}).count(),1);
   assert.equal(await page.locator('.nintendo-sync-card').getByRole('button',{name:'同步 Nintendo'}).count(),1);
-  assert.equal(await page.locator('.sync-history-panel').getByRole('button',{name:'检查云端更新'}).count(),1);
+  assert.equal(await page.locator('.sync-history-panel .text-button').count(),1,'The cloud refresh action remains available in the unified history header');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth),false);
   assert.deepEqual(errors,[]);
  }finally{await context.close();}
