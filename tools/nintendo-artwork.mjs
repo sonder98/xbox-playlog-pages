@@ -22,7 +22,8 @@ export async function cacheNintendoArtwork(state,previous,root,{force=false,reso
   const {wide:oldWide,wideSource,wideKind,isLandscape,...rest}=prior;
   const [square,large,hasWide]=await Promise.all([available(prior.square),available(prior.large),available(oldWide)]);
   if(square&&large)g.artwork={...rest};
-  if(hasWide)g.artwork={...g.artwork,wide:oldWide,wideSource,wideKind,...(isLandscape?{isLandscape:true}:{})};
+  else if(prior.wideCheckedAt)g.artwork={wideCheckedAt:prior.wideCheckedAt};
+  if(hasWide)g.artwork={...g.artwork,wide:oldWide,...(wideSource?{wideSource}:{}),...(wideKind?{wideKind}:{}),...(isLandscape?{isLandscape:true}:{})};
  }
  async function one(g){
   const prior=old.get(g.gameId),source=safeNintendoImage(g.imageUrl);
