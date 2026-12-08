@@ -30,10 +30,9 @@ const server = createServer(async (incoming, outgoing) => {
   }
   if (incoming.method === "POST" && url.pathname === "/api/nintendo-probe") {
     const origin = incoming.headers.origin;
-    const host = incoming.headers.host;
     let originUrl;
     try { originUrl = new URL(origin); } catch {}
-    if (!originUrl || originUrl.host !== host || !["https:","http:"].includes(originUrl.protocol)) {
+    if (!originUrl || originUrl.protocol !== "https:" || !originUrl.hostname.endsWith(".app.github.dev")) {
       send(outgoing, 403, JSON.stringify({error:"This verification endpoint only accepts same-origin requests."}));
       return;
     }
