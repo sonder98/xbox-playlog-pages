@@ -21,7 +21,9 @@ test('the calendar always renders every date in a full natural month, Monday fir
 
   const december = buildNintendoMonthCalendar('2026-12', empty);
   assert.equal(december.filter(cell => cell.kind === 'day').length, 31);
-  assert.equal(december.length, 35);
+  assert.equal(december.length, 42);
+  assert.equal(december.filter(cell => cell.kind === 'blank').length, 11);
+  assert.equal(november.length, december.length, 'Five- and six-week months reserve the same six calendar rows');
 });
 
 test('the earliest month is January 2026 and month navigation is clamped', () => {
