@@ -1,0 +1,21 @@
+name: Nintendo sync operational check
+on:
+  push:
+    branches: [ops/nintendo-sync-check-20261209]
+    paths: ['.github/workflows/nintendo-sync-operational-check.yml']
+permissions:
+  actions: write
+  contents: read
+jobs:
+  dispatch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Inspect Nintendo workflow history
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/nintendo-sync.yml" --jq '{state,path}'
+          gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/nintendo-sync.yml/runs?per_page=30" --jq '.workflow_runs[] | {id,event,status,conclusion,created_at,head_sha,display_title}'
+      - name: Dispatch requested manual sync
+        run: gh workflow run nintendo-sync.yml --repo "$GITHUB_REPOSITORY" --ref main -f request_id="operator-check-$GITHUB_RUN_ID"
