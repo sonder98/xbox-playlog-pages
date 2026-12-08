@@ -4,7 +4,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
  const xboxPayload=await decryptVault(envelope,password);
  xboxPayload.records[0].games[0].lastPlayed='2026-12-04T12:00:00Z';
  const xboxEnvelope=await encryptVault(xboxPayload,password,2);
- const game={gameId:'nintendo:title:fixture',titleName:'Nintendo Fixture',totalPlayedMinutes:180,firstPlayedAt:'2023-05-11T00:00:00Z',lastPlayedAt:'2026-11-13T00:00:00Z',imageUrl:'https://covers.example.test/square.svg',dailyActivity:[{date:'2026-11-13',minutes:90}]};
+ const game={gameId:'nintendo:title:fixture',titleName:'Nintendo Fixture',totalPlayedMinutes:180,firstPlayedAt:'2023-05-11T00:00:00Z',lastPlayedAt:'2026-12-03T00:00:00Z',imageUrl:'https://covers.example.test/square.svg',dailyActivity:[{date:'2026-11-13',minutes:90},{date:'2026-12-03',minutes:60}]};
  const second={...game,gameId:'nintendo:title:empty',titleName:'Nintendo Empty',totalPlayedMinutes:90,lastPlayedAt:'2026-11-10T00:00:00Z',dailyActivity:[]};
  const nintendo=await encryptVault({schemaVersion:1,platform:'Nintendo Switch',fetchedAt:'2026-11-14T12:00:00Z',games:[game,second],dailyCoverageDates:['2026-11-13','2026-12-03'],syncHistory:[{at:'2026-11-14T12:00:00Z',games:2,minutes:270,mechanism:'schedule'}],dailyLedger:[]},password,2);
  for(const width of [1280,390]){
