@@ -1,0 +1,211 @@
+.nintendo-monthly-heatmap {
+  margin-top:32px;
+  padding:20px;
+  border-radius:18px;
+  background:var(--surface-raised,#222);
+  color:var(--text-primary,#fff);
+  font-variant-numeric:tabular-nums
+}
+.nintendo-monthly-head {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:18px
+}
+.nintendo-monthly-head h3 {
+  margin:0;
+  font-size:16px;
+  font-weight:600
+}
+.nintendo-month-navigation {
+  display:flex;
+  align-items:center;
+  gap:10px
+}
+.nintendo-month-navigation button {
+  display:grid;
+  place-items:center;
+  width:32px;
+  height:32px;
+  border-radius:9px;
+  background:var(--surface-hover,#2e2e2e);
+  color:var(--text-secondary,#b3b3b3)
+}
+.nintendo-month-navigation button:disabled {
+  opacity:.3;
+  cursor:default
+}
+.nintendo-month-label {
+  min-width:88px;
+  text-align:center;
+  font-size:13px;
+  font-weight:600
+}
+.nintendo-month-summary {
+  display:flex;
+  align-items:center;
+  gap:24px;
+  margin:0 0 18px
+}
+.nintendo-month-summary-item {
+  display:flex;
+  align-items:baseline;
+  gap:7px
+}
+.nintendo-month-summary-item strong {
+  color:#f05b65;
+  font-size:20px;
+  font-weight:600
+}
+.nintendo-month-summary-item span {
+  color:var(--text-muted,#808080);
+  font-size:11px
+}
+.nintendo-calendar-grid {
+  display:grid;
+  grid-template-columns:repeat(7,minmax(0,1fr));
+  gap:7px;
+  width:min(100%,560px);
+  margin:0 auto
+}
+.nintendo-calendar-weekday {
+  display:grid;
+  place-items:center;
+  min-height:22px;
+  color:var(--text-muted,#808080);
+  font-size:11px
+}
+.nintendo-calendar-blank {
+  aspect-ratio:1
+}
+.nintendo-calendar-day {
+  display:grid;
+  place-items:center;
+  width:100%;
+  min-width:0;
+  aspect-ratio:1;
+  padding:0;
+  border:1px solid transparent;
+  border-radius:8px;
+  background:var(--surface-hover,#2e2e2e);
+  color:#858585;
+  font-size:12px;
+  font-weight:500;
+  transition:background 140ms,border-color 140ms
+}
+.nintendo-calendar-day--no-play {
+  background:#1c1c1c;
+  border-color:#343434;
+  color:#777
+}
+.nintendo-calendar-day--future {
+  background:#171717;
+  border-color:#242424;
+  color:#555
+}
+.nintendo-calendar-day--activity[data-level="1"] {
+  background:#541b20;
+  color:#f1c4c7
+}
+.nintendo-calendar-day--activity[data-level="2"] {
+  background:#8c2029;
+  color:#fff
+}
+.nintendo-calendar-day--activity[data-level="3"] {
+  background:#bd1724;
+  color:#fff
+}
+.nintendo-calendar-day--activity[data-level="4"] {
+  background:#e60012;
+  color:#fff
+}
+.nintendo-calendar-day:not(:disabled):hover {
+  border-color:#ffffffa0
+}
+.nintendo-calendar-day.is-selected {
+  border-color:#fff;
+  box-shadow:0 0 0 1px #fff
+}
+.nintendo-calendar-day:disabled {
+  cursor:default
+}
+.nintendo-calendar-legend {
+  display:flex;
+  align-items:center;
+  justify-content:flex-end;
+  gap:6px;
+  margin-top:16px;
+  color:var(--text-muted,#808080);
+  font-size:10px
+}
+.nintendo-calendar-legend i {
+  display:block;
+  width:11px;
+  height:11px;
+  border-radius:3px;
+  background:var(--surface-hover,#2e2e2e)
+}
+.nintendo-calendar-legend i.level-1 {background:#541b20}
+.nintendo-calendar-legend i.level-2 {background:#8c2029}
+.nintendo-calendar-legend i.level-3 {background:#bd1724}
+.nintendo-calendar-legend i.level-4 {background:#e60012}
+.nintendo-calendar-day-detail {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-top:15px;
+  padding:11px 13px;
+  border-radius:9px;
+  border-left:3px solid #e60012;
+  background:#2b2021
+}
+.nintendo-calendar-day-detail span {
+  color:var(--text-secondary,#b3b3b3);
+  font-size:12px
+}
+.nintendo-calendar-day-detail strong {
+  color:#fff;
+  font-size:13px;
+  font-weight:600
+}
+.nintendo-calendar-day-detail--unknown,
+.nintendo-calendar-day-detail--no-play {
+  border-left-color:#666;
+  background:#252525
+}
+.nintendo-calendar-day-detail--unknown strong,
+.nintendo-calendar-day-detail--no-play strong {
+  color:var(--text-secondary,#b3b3b3)
+}
+@media(max-width:600px) {
+  .nintendo-monthly-heatmap {
+    margin-top:24px;
+    padding:15px 12px;
+    border-radius:15px
+  }
+  .nintendo-monthly-head {
+    margin-bottom:15px
+  }
+  .nintendo-month-navigation {
+    gap:6px
+  }
+  .nintendo-month-navigation button {
+    width:30px;
+    height:30px
+  }
+  .nintendo-calendar-grid {
+    gap:4px
+  }
+  .nintendo-calendar-day {
+    border-radius:6px;
+    font-size:11px
+  }
+  .nintendo-month-summary {
+    gap:17px
+  }
+  .nintendo-month-summary-item strong {
+    font-size:18px
+  }
+}
