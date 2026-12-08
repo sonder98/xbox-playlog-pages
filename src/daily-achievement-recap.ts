@@ -1,5 +1,6 @@
 import type {DayBucket} from './achievement-activity.ts';
 import type {Game} from './data.ts';
+import {isNintendoGame} from './nintendo.ts';
 import {dailyGameMinutes,type DailyPlaytimeLedger} from './playtime-ledger.ts';
 
 export type DayRecapGame={game:Game;count:number;minutes:number|null};
@@ -22,12 +23,12 @@ export function dailyAchievementRecap(day:string,bucket:DayBucket|undefined,allG
  const known=games.filter(g=>g.minutes!==null);
  const totalMinutes=known.length?known.reduce((n,g)=>n+g.minutes!,0):null;
  return {games,totalMinutes,achievementCount:bucket?.events.length||0,
-  heroGame:games.find(g=>g.count>0)?.game||null};
+  heroGame:games.find(g=>g.count>0)?.game||games.find(g=>isNintendoGame(g.game))?.game||null};
 }
 
 /** Matches the detail-page landscape cover priority and prefers same-origin cache. */
 export function dayRecapBackdropCandidates(game:Game|null):string[]{
  if(!game)return [];
  return [...new Set([game.cachedDetailImage,game.detailImage,game.imageWide,
-  game.cachedPosterImage,game.posterImage].filter((url):url is string=>!!url))];
+  game.cachedPosterImage,game.posterImage,...(isNintendoGame(game)?[game.cachedImageLarge,game.cachedImage,game.image]:[])].filter((url):url is string=>!!url))];
 }

@@ -1,9 +1,10 @@
 import {decryptVault,encryptVault} from './crypto.ts';
+import {isNintendoId} from './nintendo.ts';
 export type DisplayPreferences={hiddenGameIds:string[]};
 type Store=Pick<Storage,'getItem'|'setItem'>;
 export function normalizeDisplayPreferences(input:unknown):DisplayPreferences{
  const ids=(input as DisplayPreferences)?.hiddenGameIds;
- if(!Array.isArray(ids)||ids.length>5000||ids.some(id=>typeof id!=='string'||!/^\d{1,20}$/.test(id)))throw Error('游戏显示设置格式无效。');
+ if(!Array.isArray(ids)||ids.length>5000||ids.some(id=>typeof id!=='string'||(!/^\d{1,20}$/.test(id)&&!isNintendoId(id))))throw Error('游戏显示设置格式无效。');
  return {hiddenGameIds:[...new Set(ids)]};
 }
 const key=(xuid:string)=>'playlog-display-encrypted-v1:'+xuid;

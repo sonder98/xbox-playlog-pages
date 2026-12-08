@@ -4,6 +4,7 @@ import {ArrowLeft,ArrowRight,CalendarDays,ChevronLeft,ChevronRight,Clock3,Gamepa
 import type {Game,RecordData} from '../data';
 import {dailyGameMinutes,type DailyPlaytimeLedger} from '../playtime-ledger';
 import {GameCover} from './game';
+import {isNintendoGame} from '../nintendo';
 import {OverviewLink} from './overview-link';
 import {monthlyPlayedGames,type MonthlyPlayed} from '../monthly-played';
 import {GamerscoreIcon} from './gamerscore-icon';
@@ -56,6 +57,7 @@ function MonthPlayedList({month,played,onOpenGame}:{month:string;played:MonthlyP
 }
 function heatCellLabel(day:string,count:number,intensity:HeatmapDayIntensity):string{
  const date=dayLabel(day);
+ if(intensity.source==='nintendo')return date+'，记录时长 '+fmtDailyHours(intensity.minutes);
  if(intensity.source==='combined'||intensity.source==='playtime-only')return date+'，记录时长 '+fmtDailyHours(intensity.minutes)+'，解锁 '+count+' 个成就';
  if(intensity.source==='achievement-only'&&day>='2026-11-07')return date+'，每日时长未记录，解锁 '+count+' 个成就';
  return date+'，解锁 '+count+' 个成就';
@@ -91,7 +93,7 @@ export function AchievementPreview({games,records=[],playtimeLedger,onOpen,onOpe
  const played=useMemo(()=>monthlyPlayedGames(games,records,activity),[games,records,activity]);
  const days=recentDays(activity),calendar=recentCalendar(activity);
  const [sheetDay,setSheetDay]=useState<string|null>(null);
- const count=days.reduce((sum,d)=>sum+d.count,0),active=days.filter(d=>d.count>0).length;
+ const count=days.reduce((sum,d)=>sum+d.count,0),active=days.filter(d=>d.count>0||((intensities.get(d.day)?.minutes??0)>0)).length;
  const span=days[0].day.slice(5).replace('-','/')+' — '+days.at(-1)!.day.slice(5).replace('-','/');
  return <section className="panel ah-preview" data-overview-section="heatmap">
   <div className="ah-preview-heading">
@@ -217,10 +219,10 @@ function Sheet({day,activity,allGames,playtimeLedger,minDay='2022-01-01',onChang
       aria-label={'查看 '+game.name+' 游戏详情'} onClick={()=>{onClose();onOpenGame(game.id);}}>
       <span className="ah-sheet-game-cover"><GameCover game={game}/></span>
       <span className="ah-sheet-game-info"><span className="ah-sheet-game-name">{game.name}</span>
-       <span className="ah-sheet-game-sub"><Gamepad2 size={13} aria-hidden="true"/>游玩时长 {fmtDailyHours(minutes)} · 解锁 {num} 个成就</span>
+       <span className="ah-sheet-game-sub"><Gamepad2 size={13} aria-hidden="true"/>游玩时长 {fmtDailyHours(minutes)}{!isNintendoGame(game)&&' · 解锁 '+num+' 个成就'}</span>
       </span>
       <span className="ah-sheet-game-count">
-       <span className="ah-sheet-game-achievements"><Trophy size={16} aria-hidden="true"/><b>{num}</b><small>个成就</small></span>
+       {!isNintendoGame(game)&&<span className="ah-sheet-game-achievements"><Trophy size={16} aria-hidden="true"/><b>{num}</b><small>个成就</small></span>}
        <span className="ah-sheet-game-hours"><Clock3 size={15} aria-hidden="true"/><b>{fmtDailyHours(minutes)}</b></span>
       </span>
       <ChevronRight size={17} aria-hidden="true" className="ah-sheet-game-chevron"/>

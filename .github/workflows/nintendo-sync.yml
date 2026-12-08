@@ -1,10 +1,26 @@
 name: Sync Nintendo records
+run-name: Nintendo sync (${{ github.event_name }} · ${{ inputs.request_id }})
 on:
   workflow_dispatch:
+    inputs:
+      request_id:
+        type: string
+        required: false
+      force_artwork:
+        type: string
+        default: 'false'
+        required: false
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/nintendo-sync.yml'
+      - 'tools/nintendo-sync*.mjs'
+      - 'tools/nintendo-artwork.mjs'
   schedule:
     - cron: '37 * * * *'
 permissions:
   contents: write
+  actions: write
 concurrency:
   group: playlog-nintendo-sync
   cancel-in-progress: false
@@ -31,6 +47,10 @@ jobs:
         if: steps.authorization.outputs.configured == 'true'
         with:
           node-version: '22'
+      - name: Install artwork encoder
+        if: steps.authorization.outputs.configured == 'true'
+        continue-on-error: true
+        run: npm ci --ignore-scripts
       - name: Restore independent Nintendo checkpoint
         if: steps.authorization.outputs.configured == 'true'
         run: |
@@ -42,6 +62,7 @@ jobs:
           NINTENDO_SESSION_TOKEN: ${{ secrets.NINTENDO_SESSION_TOKEN }}
           APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
           NEW_APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD }}
+          NINTENDO_FORCE_ARTWORK: ${{ inputs.force_artwork }}
         run: node --experimental-strip-types tools/nintendo-sync.mjs "$RUNNER_TEMP/nintendo-state/nintendo-vault.json"
       - name: Commit encrypted checkpoint only
         if: steps.authorization.outputs.configured == 'true'
@@ -50,5 +71,12 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -- nintendo-vault.json
+          if [ -d nintendo-media ]; then git add -- nintendo-media; fi
           git commit -m "Update encrypted Nintendo checkpoint"
           git push origin HEAD:refs/heads/data/nintendo-live
+
+      - name: Publish Nintendo checkpoint through Pages
+        if: steps.authorization.outputs.configured == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main -f data_only=true -f request_id="nintendo-${GITHUB_RUN_ID}"
