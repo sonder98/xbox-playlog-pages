@@ -1,53 +1,47 @@
-# Nintendo Play Activity 一次性验证
+# Nintendo Play Activity verification
 
-本目录中的脚本仅用于验证 Nintendo Store / My Nintendo App 的 Play Activity 数据是否能由当前账号读取。它不是正式集成，也不会触碰 Xbox 的正式同步链路。
+## Current delivery
 
-## 重要说明
+The experiment is isolated on `experiment/nintendo-play-activity-probe` and is not merged into `main`. The preferred account test is the browser-based EdgeOne preview page, not a local CLI.
 
-- Nintendo 没有公开的第三方 Play Activity 开发 API；本实验使用的是社区逆向分析的未公开接口。
-- Nintendo 美国区 Terms of Use 限制未经书面许可开发与其服务交互的第三方应用，也限制使用未提供的自动化接口。请先自行评估条款风险；本实验不代表 Nintendo 授权或认可。
-- 脚本只进行一次只读查询，不做定时轮询，不读取或修改主机，不调用 Parental Controls API。
-- 登录通过 Nintendo Account 网页流程完成，脚本使用 PKCE；不会要求你向 ChatGPT 提供 Nintendo 密码。
-- session token 只保存在脚本进程内存中，不写入文件、环境变量、GitHub Secrets、Git 历史或日志。进程结束后即丢弃。
-- 回调链接包含一次性授权码，绝对不要粘贴到聊天、Issue 或公开终端记录中。
-- 只把脚本最后输出的汇总报告（可删掉游戏名称）发回，以便判断真实数据覆盖情况。
+The preview contains only:
+- A static, noindex authorization/report page.
+- One same-origin EdgeOne Function at `/api/nintendo-probe`.
+- No Xbox snapshot, vault, production database, or scheduled sync.
 
-## 运行方式
+The preview deployment workflow runs only when the experiment branch changes. It deploys to the EdgeOne **preview** environment; the GitHub Pages production site and Xbox sync workflow are not changed.
 
-需要 Node.js 22 或更高版本。不需要安装依赖。
+## User steps
 
-在仓库根目录执行：
+1. Open the preview URL from the successful GitHub Actions run.
+2. Read and accept the consent notice on the page.
+3. Generate the Nintendo Account sign-in link and sign in on Nintendo's official domain.
+4. On the final `Select this person` button, copy the link address (right-click on desktop, long-press on mobile).
+5. Paste the `npf...://auth#session_token_code=...` callback into the preview page and submit.
+6. Review the game count, platform distribution, total minutes, first/last play times, recent daily-history coverage, missing fields, and recent game samples.
+7. Optionally copy the redacted aggregate report. The copy action omits game names.
 
-```bash
-git fetch origin
-git checkout experiment/nintendo-play-activity-probe
-node tools/nintendo-play-activity-probe.mjs
-```
+## Credential handling
 
-按脚本提示操作：
+- Nintendo password entry occurs only on `accounts.nintendo.com`; it is not sent to this page.
+- The callback's one-time authorization code and PKCE verifier are submitted over HTTPS to the same-origin EdgeOne Function.
+- The function exchanges the code and derives the short-lived token, fetches Play Activity once, returns only the report, and clears its token references in a `finally` block.
+- The function does not log request bodies or tokens and does not write them to GitHub, the Xbox Playlog vault, a database, a file, or persistent storage.
+- EdgeOne's infrastructure may process basic request metadata under its own service policies. This is disclosed on the page before the user consents.
+- Session/access tokens are never returned to the browser. The page stores only the short-lived PKCE state/verifier in tab-scoped `sessionStorage`, which is cleared after success or when the tab is closed.
+- No analytics or third-party scripts are loaded by the probe page.
 
-1. 在浏览器打开脚本生成的 Nintendo 登录地址。
-2. 登录与你的 Switch / Switch 2 关联的 Nintendo Account。
-3. 在登录完成后的 **Select this person** 按钮上右键，复制链接地址（不要点击按钮）。
-4. 将复制的 `npf...://auth#...` 链接粘贴回本机终端。
-5. 等待只读查询结束，检查终端输出的汇总报告。
+## API and limitations
 
-如果登录流程提示账号未关联主机，先确认 Nintendo Store App 登录的是与 Switch 绑定的同一个 Nintendo Account。
+Nintendo does not publish a third-party developer API for Play Activity. This test uses the undocumented Nintendo Account authorization flow and the Play Activity endpoint used by Nintendo's app, based on the experimental community SDK `robtme/nintendo-go`.
 
-## 我们要核对的结果
+Returned fields are summarized locally in the browser:
+- Per-title Title ID, title name, platform/device type, image presence, lifetime minutes, first/last play timestamps.
+- Recent per-day title entries and their minutes (the API only returns a limited recent window).
+- Missing-field counts and a small recent-title sample.
 
-- 游戏条目数、去重后的 Title ID 数量。
-- Switch 与 Switch 2 平台分布。
-- 累计时长、最早首次游玩日期、最近游玩日期。
-- 每日记录覆盖的天数、起止日期、游戏条目数。
-- 游戏名称、Title ID、时间、时长、封面 URL 等字段缺失情况。
-- 最近游玩游戏样本，用来判断返回的游戏名称和平台信息是否正常。
+The test is read-only, one-shot, and does not persist game data. The endpoint requires same-origin POST, validates the OAuth state when returned, caps the request body and upstream response, uses request timeouts, and returns no token material.
 
-Nintendo 官方说明：Store App 的 Play Activity 从 Nintendo Account 与主机关联之日开始展示；数据可能延迟最多一天，并依赖主机处于联网睡眠状态。它不保证与主机界面实时一致。
+## Local fallback
 
-## 当前边界
-
-- 本脚本不会保存 session token，因此每次重新验证都需要重新登录。
-- 本脚本不会生成或发布网站数据，也不会修改现有加密快照。
-- 本实验分支不合并到 main；不会触发正式 Xbox 同步或 Pages 部署。
-- 真实账号验证需要在你的本机执行，ChatGPT 无法代替你完成 Nintendo 网页授权，也不应接收回调链接或令牌。
+The original Node 22 CLI remains available at `tools/nintendo-play-activity-probe.mjs` for maintainers who prefer local execution. It is not required for the browser flow.

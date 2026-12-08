@@ -1,0 +1,45 @@
+name: Deploy Nintendo Play Activity probe preview
+run-name: Nintendo probe preview deployment
+on:
+  push:
+    branches:
+      - experiment/nintendo-play-activity-probe
+    paths:
+      - 'public/nintendo-probe.html'
+      - 'edge-functions/api/nintendo-probe.js'
+      - '.github/workflows/nintendo-probe-preview.yml'
+      - 'docs/NINTENDO_PLAY_ACTIVITY_PROBE.md'
+permissions:
+  contents: read
+concurrency:
+  group: nintendo-play-activity-probe-preview
+  cancel-in-progress: true
+jobs:
+  deploy-preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      EDGEONE_API_TOKEN: ${{ secrets.EDGEONE_API_TOKEN }}
+      EDGEONE_PROJECT_ID: ${{ secrets.EDGEONE_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate EdgeOne credentials
+        run: |
+          test -n "$EDGEONE_API_TOKEN" || { echo "::error::EDGEONE_API_TOKEN is not configured."; exit 1; }
+          test -n "$EDGEONE_PROJECT_ID" || { echo "::error::EDGEONE_PROJECT_ID is not configured."; exit 1; }
+      - name: Install EdgeOne deployment CLI
+        run: npm install --no-save --ignore-scripts edgeone@1.6.39
+      - name: Assemble isolated verification page and function
+        run: |
+          mkdir -p dist/edge-functions/api
+          cp public/nintendo-probe.html dist/index.html
+          cp edge-functions/api/nintendo-probe.js dist/edge-functions/api/nintendo-probe.js
+          printf '%s\n' '{"type":"module"}' > dist/package.json
+          test -s dist/index.html
+          test -s dist/edge-functions/api/nintendo-probe.js
+          test ! -e dist/vault.json
+      - name: Deploy isolated EdgeOne preview (production Xbox site is untouched)
+        run: npx edgeone makers deploy ./dist -n xbox-playlog -t "$EDGEONE_API_TOKEN" --site china -e preview
