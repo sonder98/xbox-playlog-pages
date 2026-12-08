@@ -1,0 +1,142 @@
+html:has(.nintendo-preview),body:has(.nintendo-preview) {
+  margin:0;
+  min-height:100%;
+  background:#0f0f0f
+}
+.nintendo-preview {
+  min-height:100vh;
+  background:#0f0f0f;
+  color:#fff;
+  font-family:Inter,'PingFang SC','Noto Sans SC',sans-serif;
+  font-size:14px;
+  line-height:1.5;
+  font-variant-numeric:tabular-nums
+}
+.nintendo-preview * {box-sizing:border-box}
+.nintendo-preview-topbar {
+  min-height:48px;
+  padding:0 24px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  border-bottom:1px solid rgba(255,255,255,.08);
+  color:#999;
+  font-size:12px
+}
+.nintendo-preview-topbar strong {color:#eee;font-weight:600}
+.nintendo-preview-topbar .slash {margin:0 10px;color:#555}
+.preview-tag {
+  color:#f08b92;
+  font-size:11px;
+  white-space:nowrap
+}
+.nintendo-preview-detail {
+  width:min(800px,calc(100% - 32px));
+  margin:34px auto;
+  padding:24px;
+  border-radius:22px;
+  background:#181818
+}
+.nintendo-preview-cover {
+  position:relative;
+  min-height:240px;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-end;
+  gap:8px;
+  padding:24px;
+  border-radius:16px;
+  background:
+    radial-gradient(ellipse at 72% 18%,rgba(235,207,146,.35),transparent 34%),
+    radial-gradient(ellipse at 18% 100%,rgba(109,154,132,.35),transparent 45%),
+    linear-gradient(145deg,#a18b5e 0%,#526a5b 47%,#172c29 100%)
+}
+.nintendo-preview-cover:before {
+  content:'';
+  position:absolute;
+  width:310px;
+  height:310px;
+  top:-170px;
+  right:15%;
+  border:1px solid rgba(255,255,255,.3);
+  border-radius:50%;
+  box-shadow:0 0 0 26px rgba(255,255,255,.035),0 0 0 60px rgba(255,255,255,.025)
+}
+.nintendo-preview-cover:after {
+  content:'';
+  position:absolute;
+  inset:45% 0 0;
+  background:linear-gradient(transparent,rgba(0,0,0,.5))
+}
+.nintendo-preview-cover span,.nintendo-preview-cover strong {
+  position:relative;
+  z-index:1;
+  font-family:Georgia,serif;
+  text-shadow:0 2px 8px rgba(0,0,0,.7)
+}
+.nintendo-preview-cover span {font-size:12px;letter-spacing:3px}
+.nintendo-preview-cover strong {font-size:29px;line-height:1.08;letter-spacing:1px}
+.nintendo-preview-title-row {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  margin-top:20px
+}
+.nintendo-preview-title-row h1 {
+  margin:0;
+  font-size:23px;
+  font-weight:600;
+  line-height:1.35
+}
+.nintendo-preview-platform {
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  color:#f08b92;
+  font-size:11px;
+  white-space:nowrap
+}
+.nintendo-preview-platform i {
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:#e60012
+}
+.nintendo-preview-stats {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:18px 24px;
+  padding:17px 0 20px;
+  border-bottom:1px solid rgba(255,255,255,.08);
+  color:#b3b3b3;
+  font-size:12px
+}
+.nintendo-preview-stats b {color:#fff;font-weight:600}
+.nintendo-preview-total {
+  color:#f05b65;
+  font-size:20px;
+  font-weight:600
+}
+@media(max-width:600px) {
+  .nintendo-preview-topbar {padding:0 15px}
+  .nintendo-preview-detail {
+    width:calc(100% - 20px);
+    margin:12px auto;
+    padding:13px;
+    border-radius:18px
+  }
+  .nintendo-preview-cover {
+    min-height:175px;
+    padding:16px;
+    border-radius:12px
+  }
+  .nintendo-preview-cover strong {font-size:23px}
+  .nintendo-preview-title-row {align-items:flex-start;flex-direction:column;gap:6px;margin-top:15px}
+  .nintendo-preview-title-row h1 {font-size:19px}
+  .nintendo-preview-stats {gap:12px 16px;padding:14px 0 16px}
+  .nintendo-preview-total {font-size:18px}
+}
