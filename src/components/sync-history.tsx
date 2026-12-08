@@ -14,10 +14,7 @@ type HistoryItem={
 };
 
 const hours=(minutes:number|null)=>minutes===null?'基线记录':(minutes/60).toLocaleString('zh-CN',{maximumFractionDigits:1})+' 小时';
-const timestamp=(value:string)=>new Date(value).toLocaleString('zh-CN',{
- timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',
- hour:'2-digit',minute:'2-digit',second:'2-digit'
-});
+const timestamp=(value:string)=>new Date(value).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'});
 const nintendoMechanism=(value:NintendoSyncEntry['mechanism'])=>({
  manual:'手动同步',schedule:'自动同步','code-update':'代码更新'
 })[value];
