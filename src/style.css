@@ -4856,3 +4856,78 @@ footer .dot {
 @media(max-width:700px){
   .nintendo-game-detail .detail-heading h2{font-size:22px}
 }
+
+
+/* Monochrome platform badges for the monthly played-games list. */
+.ah-month-played-copy{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.ah-month-played-copy .ah-month-played-name{flex:1;min-width:0}
+.platform-badge{display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:none;
+ min-height:21px;padding:0 7px;border:1px solid color-mix(in srgb,var(--text-primary) 34%,transparent);
+ border-radius:999px;background:transparent;color:var(--text-primary);font-size:9px;font-weight:700;
+ letter-spacing:.45px;line-height:1;white-space:nowrap}
+.platform-badge svg{display:block;width:12px;height:12px;flex:none;stroke:currentColor;stroke-width:1.35}
+@media(max-width:700px){.ah-month-played-copy{gap:7px}.platform-badge{min-height:20px;padding:0 6px;font-size:8px}.platform-badge svg{width:11px;height:11px}}
+
+/* Platform-first management: two independent sync cards, one combined timeline. */
+.manage-page{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 20px}
+.manage-page #sync-history{grid-column:1/-1}
+.manage-toolbar{justify-content:flex-end}
+.platform-sync-card{display:flex;flex-direction:column;gap:18px;min-width:0;height:100%;padding:22px}
+.platform-sync-card-header{display:flex;align-items:center;gap:12px;min-width:0}
+.platform-sync-mark{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;
+ border:1px solid var(--border);border-radius:12px;background:var(--surface-raised);color:var(--text-primary)}
+.platform-sync-mark svg{width:23px;height:23px;display:block}
+.platform-sync-identity{display:flex;flex-direction:column;gap:3px;min-width:0}
+.platform-sync-identity h2{font-size:18px;font-weight:700;letter-spacing:-.25px}
+.platform-sync-identity>span{font-size:11px;color:var(--text-muted)}
+.platform-sync-status{margin-left:auto;flex:none;padding:5px 9px;border:1px solid var(--border);
+ border-radius:999px;color:var(--text-secondary);font-size:10px;font-weight:650;white-space:nowrap}
+.platform-sync-status.is-syncing{border-color:color-mix(in srgb,var(--accent-text) 42%,var(--border));color:var(--accent-text)}
+.platform-sync-meta{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;
+ padding:13px 0;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.platform-sync-meta>div{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+.platform-sync-meta>div>span{font-size:11px;color:var(--text-muted)}
+.platform-sync-meta strong{font-size:14px;font-weight:650;color:var(--text-primary);font-variant-numeric:tabular-nums}
+.platform-sync-meta small{font-size:10px;color:var(--text-muted)}
+.platform-sync-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:auto}
+.platform-sync-actions button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;
+ padding:0 13px;font-size:12px;white-space:nowrap}
+.platform-sync-actions button svg{flex:none}
+.platform-sync-actions .overview-refresh{display:inline-flex;width:auto;min-width:112px;height:40px;padding:0 15px}
+.nintendo-manage-notice{margin:0;font-size:12px;color:var(--text-secondary)}
+.sync-history-panel{min-width:0}
+.sync-history-title>div{display:flex;align-items:baseline;gap:10px;min-width:0}
+.sync-history-title>div>span{font-size:11px;color:var(--text-muted)}
+.sync-history-list{display:flex;flex-direction:column;min-width:0}
+.sync-history-row{gap:14px;padding:17px 0}
+.sync-history-icon{color:var(--text-primary)}
+.sync-history-icon svg{display:block;width:22px;height:22px}
+.sync-history-copy{display:flex;flex:1;flex-direction:column;gap:4px;min-width:0}
+.sync-history-heading{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.sync-history-heading>strong{font-size:13px;font-weight:700;color:var(--text-primary)}
+.sync-history-copy time{font-size:12px;font-weight:600;color:var(--text-primary);font-variant-numeric:tabular-nums}
+.sync-history-copy small{font-size:11px;line-height:1.45;color:var(--text-muted);overflow-wrap:anywhere}
+.sync-history-row .history-delta b{font-size:13px}
+.sync-history-row .history-delta small{font-size:10px}
+.sync-history-empty{padding:24px 0;text-align:center;color:var(--text-muted);font-size:12px}
+@media(max-width:700px){
+ .manage-page{grid-template-columns:minmax(0,1fr);gap:16px}
+ .manage-page #sync-history{grid-column:1}
+ .platform-sync-card{gap:14px;padding:17px 15px}
+ .platform-sync-mark{width:38px;height:38px;flex-basis:38px;border-radius:11px}
+ .platform-sync-mark svg{width:21px;height:21px}
+ .platform-sync-identity h2{font-size:16px}
+ .platform-sync-meta{gap:10px;padding:11px 0}
+ .platform-sync-meta strong{font-size:13px}
+ .platform-sync-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .platform-sync-actions button{width:100%;min-width:0;padding:0 9px;font-size:11px}
+ .platform-sync-actions .overview-refresh{grid-column:1/-1;width:100%}
+ .sync-history-row{gap:10px;padding:15px 0;align-items:flex-start}
+ .sync-history-icon{width:38px;height:38px;flex-basis:38px}
+ .sync-history-icon svg{width:20px;height:20px}
+ .sync-history-heading{gap:6px}
+ .sync-history-copy time{font-size:11px}
+ .sync-history-row .history-delta{max-width:104px}
+ .sync-history-row .history-delta b{font-size:11px}
+ .sync-history-row .history-delta small{font-size:9px}
+}
