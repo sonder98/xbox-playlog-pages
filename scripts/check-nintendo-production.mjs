@@ -50,6 +50,18 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.equal(titleTypography.fontWeight,'600');
   assert.equal(titleTypography.fontStyle,'normal');
   assert.equal(titleTypography.fontFamily,await dialog.evaluate(el=>getComputedStyle(el).fontFamily),'Nintendo detail title uses the app font family');
+  const metrics=dialog.locator('.nintendo-detail-stats');
+  const metricGeometry=await metrics.evaluate(el=>{
+   const hours=el.querySelector('.nintendo-detail-hours b'),first=el.querySelector('.nintendo-detail-first b'),last=el.querySelector('.nintendo-detail-last b');
+   const boxes=[hours,first,last].map(n=>n.getBoundingClientRect());
+   return {size:getComputedStyle(hours).fontSize,color:getComputedStyle(hours).color,secondary:getComputedStyle(el).color,boxes:boxes.map(r=>({left:r.left,right:r.right,top:r.top})),overflow:el.scrollWidth>el.clientWidth+1};
+  });
+  assert.equal(metricGeometry.size,width===1280?'17px':'13px','Nintendo hours share the Xbox metric size');
+  assert.equal(metricGeometry.color,metricGeometry.secondary,'Nintendo lifetime hours use the neutral metric color');
+  assert.equal(metricGeometry.overflow,false,'All three Nintendo metrics fit without horizontal scrolling');
+  assert.ok(metricGeometry.boxes.every((r,i,a)=>i===0||r.left>=a[i-1].right-1),'Nintendo metric values do not overlap');
+  if(width===390)assert.ok(metricGeometry.boxes.every(r=>Math.abs(r.top-metricGeometry.boxes[0].top)<1),'All three mobile metric values share a baseline');
+  assert.equal(await dialog.locator('[data-testid="month-recorded-hours"]').evaluate(el=>getComputedStyle(el).fontSize),width===1280?'16px':'14px');
   const calendarGrid=dialog.locator('.nintendo-calendar-grid');
   const decemberGridBox=await calendarGrid.boundingBox();
   const decemberDialogBox=await dialog.boundingBox();
