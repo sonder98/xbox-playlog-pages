@@ -5,8 +5,8 @@ import {nintendoPercent,type NintendoGame} from '../nintendo';
 export function NintendoGameCard({game,onOpen,priority,max}:{game:NintendoGame;onOpen:()=>void;priority:boolean;max:number}){
  return <button type="button" className="game-card nintendo-game-card" data-game-id={game.id} data-platform="nintendo" onClick={onOpen} aria-label={'查看 '+game.name+' 的游戏详情'}>
   <span className="game-art"><GameCover game={game} priority={priority}/></span>
-  <span className="game-copy"><span className="game-title">{game.name}</span><span className="game-last"><span className="game-last-played">最近游玩 {date(game.lastPlayed)}</span><span className="nintendo-game-last-playtime" data-testid="nintendo-card-playtime"><Clock3 size={13}/>{hours(game.minutes)}</span></span></span>
-  <span className="game-progress"><span className="progress nintendo-progress" role="progressbar" aria-label={game.name+' 相对游玩时长'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={nintendoPercent(game,max)}><span style={{width:nintendoPercent(game,max)+'%'}}/></span></span>
+  <span className="game-copy"><span className="game-title">{game.name}</span></span>
+  <span className="game-progress"><span className="game-achievement nintendo-game-metrics"><span className="achievement-metric nintendo-game-last-played"><CalendarCheck size={13}/><span>最近游玩 {date(game.lastPlayed)}</span></span><span className="achievement-metric game-playtime" data-testid="nintendo-card-playtime"><Clock3 size={13}/>{hours(game.minutes)}</span></span><span className="progress nintendo-progress" role="progressbar" aria-label={game.name+' 相对游玩时长'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={nintendoPercent(game,max)}><span style={{width:nintendoPercent(game,max)+'%'}}/></span></span>
  </button>;
 }
 export function NintendoGameDetail({game,coverageDates,onClose}:{game:NintendoGame;coverageDates:string[];onClose:()=>void}){
