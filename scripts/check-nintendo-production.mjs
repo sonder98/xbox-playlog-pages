@@ -98,7 +98,9 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await page.locator('.ah-month-played').waitFor();
   const playedRows=page.locator('.ah-month-played-game');
   assert.equal(await playedRows.count(),2,'The current month lists both the Xbox and Nintendo games with confirmed play dates');
-  assert.deepEqual(await playedRows.locator('.platform-badge').allTextContents(),['XBOX','SWITCH']);
+  assert.deepEqual(await playedRows.locator('.platform-badge').allTextContents(),['','']);
+  assert.deepEqual(await playedRows.locator('.platform-badge').evaluateAll(marks=>marks.map(mark=>mark.dataset.platform)),['xbox','nintendo']);
+  assert.ok(await playedRows.locator('.ah-month-played-copy').evaluateAll(rows=>rows.every(row=>{const name=row.querySelector('.ah-month-played-name').getBoundingClientRect(),mark=row.querySelector('.platform-badge').getBoundingClientRect();return mark.left-name.right<=7&&mark.left>=name.right-1;})),'Platform icon immediately follows the name');
   assert.equal(await playedRows.locator('.platform-badge svg[stroke="currentColor"]').count(),2,
     'Both platform badges use monochrome outline artwork');
 
@@ -113,6 +115,46 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.equal(await page.locator('.nintendo-sync-card').getByRole('button',{name:'同步 Nintendo'}).count(),1);
   assert.equal(await page.locator('.sync-history-panel .text-button').count(),1,'The cloud refresh action remains available in the unified history header');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth),false);
+  const switchTab=async(name)=>page.locator(width===390?'.mobile-nav':'.sidebar').getByRole('button',{name,exact:true}).evaluate(el=>el.click());
+  assert.equal(await page.getByRole('button',{name:'锁定档案',exact:true}).count(),0);
+  assert.equal(await page.locator('.platform-sync-card').getByRole('button',{name:'管理展示',exact:true}).count(),0);
+  const openDisplay=async()=>{
+   await switchTab('管理');
+   await page.locator('.display-management-entry').click();
+   await page.locator('.display-platform-group[data-platform="nintendo"]').waitFor();
+  };
+  await switchTab('概览');
+  const originalStats=await page.locator('.stats').innerText();
+  await openDisplay();
+  assert.deepEqual(await page.locator('.display-platform-group').evaluateAll(groups=>groups.map(g=>g.dataset.platform)),['xbox','nintendo']);
+  assert.equal(await page.locator('.display-platform-group[data-platform="nintendo"] .display-game-choice').count(),2);
+  await page.getByRole('checkbox',{name:'显示 Nintendo Fixture',exact:true}).uncheck();
+  await page.getByRole('button',{name:'保存展示设置',exact:true}).click();
+  await page.getByRole('dialog',{name:'游戏库显示管理'}).waitFor({state:'hidden'});
+  await switchTab('游戏库');
+  assert.equal(await page.locator('.game-card[data-game-id="nintendo:title:fixture"]').count(),0);
+  assert.equal(await page.locator('.game-card[data-game-id="nintendo:title:empty"]').count(),1);
+  await switchTab('概览');
+  assert.equal(await page.locator('.recent-game-card[data-game-id="nintendo:title:fixture"]').count(),0);
+  assert.equal(await page.locator('.stats').innerText(),originalStats);
+  assert.equal(await page.locator('.ah-month-played-game[data-game-id="nintendo:title:fixture"]').count(),1,'Historical monthly activity remains included, just as for Xbox');
+  await page.reload();
+  const passwordField=page.getByLabel('应用访问密码');
+  await page.locator('.app-page-heading,.entry-screen input[type="password"]').first().waitFor();
+  if(await passwordField.isVisible()){
+   await passwordField.fill(password);
+   await page.getByRole('button',{name:'解锁我的游戏档案'}).click();
+  }
+  await page.locator('.app-page-heading').waitFor();
+  await openDisplay();
+  assert.equal(await page.getByRole('checkbox',{name:'显示 Nintendo Fixture',exact:true}).isChecked(),false,'Nintendo hidden selection persists after reload');
+  await page.getByRole('checkbox',{name:'仅看已隐藏',exact:true}).check();
+  assert.equal(await page.locator('.display-game-choice').count(),1);
+  await page.getByRole('checkbox',{name:'显示 Nintendo Fixture',exact:true}).check();
+  await page.getByRole('button',{name:'保存展示设置',exact:true}).click();
+  await page.getByRole('dialog',{name:'游戏库显示管理'}).waitFor({state:'hidden'});
+  await switchTab('游戏库');
+  await page.locator('.game-card[data-game-id="nintendo:title:fixture"]').waitFor();
   assert.deepEqual(errors,[]);
  }finally{await context.close();}
  }
