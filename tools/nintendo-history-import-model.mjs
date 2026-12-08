@@ -4,7 +4,7 @@ const positive=n=>Number.isSafeInteger(n)&&n>0&&n<=1440;
 const key=(id,date)=>id+'\0'+date;
 /** Strip only branding, accents, and punctuation; no fuzzy matches. */
 export function historicalTitleKey(value){
- return String(value??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[™®]/g,'').replace(/\b(?:tm|r)\b(?=[\s:])/gi,'').replace(/(?:\s*[-–—:（(]?\s*Nintendo\s+Switch\s+2\s+Edition[）)]?)$/i,'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+ return String(value??'').replace(/[™®]/g,'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/(?:\s*[-–—:（(]?\s*Nintendo\s+Switch\s+2\s+Edition[）)]?)$/i,'').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
 }
 export function importNintendoHistory(state,input,{batchId,now=new Date()}={}){
  if(!state||state.schemaVersion!==1||!Array.isArray(state.games)||!Array.isArray(state.dailyLedger)||!Array.isArray(state.dailyCoverageDates))throw Error('Nintendo checkpoint invalid.');

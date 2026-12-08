@@ -45,7 +45,8 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -A -- nintendo-vault.json nintendo-import-key.json
+          git add -A -- nintendo-vault.json
+          if [ -f nintendo-import-key.json ] || git ls-files --error-unmatch nintendo-import-key.json >/dev/null 2>&1; then git add -A -- nintendo-import-key.json; fi
           if ! git diff --cached --quiet; then
             git commit -m "Update encrypted Nintendo history"
             git push origin HEAD:refs/heads/data/nintendo-live
