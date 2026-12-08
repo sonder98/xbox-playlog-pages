@@ -10,6 +10,9 @@ export const isNintendoId=(id:string)=>/^nintendo:(?:title|game):[A-Za-z0-9_-]{1
 export function isNintendoGame(g:Game):g is NintendoGame{return isNintendoId(g.id);}
 export function togglePlatform(current:PlatformFilter,next:Exclude<PlatformFilter,'all'>):PlatformFilter{return current===next?'all':next;}
 export function matchesPlatform(game:Game,platform:PlatformFilter){return platform==='all'||(platform==='nintendo')===isNintendoGame(game);}
+export const CENTURION_MINUTES=100*60;
+/** Nintendo lifetime playtime honor; never derived from the rounded hours label or Xbox achievements. */
+export function isCenturion(game:Game){return isNintendoGame(game)&&typeof game.minutes==='number'&&Number.isFinite(game.minutes)&&game.minutes>=CENTURION_MINUTES;}
 export function nintendoPercent(game:Game,max:number){return max>0?Math.min(100,Math.max(0,Math.round((game.minutes??0)/max*100))):0;}
 const validDate=(x:unknown):x is string=>typeof x==='string'&&Number.isFinite(Date.parse(x));
 const day=(x:unknown):x is string=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&validDate(x)&&new Date(x+'T00:00:00Z').toISOString().slice(0,10)===x&&x>='2026-01-01';
