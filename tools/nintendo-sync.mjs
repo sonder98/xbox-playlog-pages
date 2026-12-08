@@ -1,6 +1,7 @@
 import {readFile,writeFile,rename} from 'node:fs/promises';
 import path from 'node:path';
 import {cacheNintendoArtwork} from './nintendo-artwork.mjs';
+import {enrichNintendoEnglishTitles} from './nintendo-english-titles.mjs';
 import {isDeepStrictEqual} from 'node:util';
 import {encryptVault,decryptVault} from '../src/crypto.ts';
 import {readNintendoHistory} from './nintendo-sync-api.mjs';
@@ -17,8 +18,9 @@ async function main(){
   const {history,subject}=await readNintendoHistory(sessionToken);
   const state=mergeNintendoState(previous,history,{subject});
   const totalMinutes=state.games.reduce((sum,g)=>sum+g.totalPlayedMinutes,0);
-  const mechanism=process.env.GITHUB_EVENT_NAME==='schedule'?'schedule':process.env.GITHUB_EVENT_NAME==='push'?'code-update':'manual';
+  const mechanism=process.env.GITHUB_EVENT_NAME==='schedule'||process.env.NINTENDO_SYNC_MECHANISM==='schedule'?'schedule':process.env.GITHUB_EVENT_NAME==='push'?'code-update':'manual';
   state.syncHistory=[{at:state.fetchedAt,games:state.games.length,minutes:totalMinutes,mechanism},...(Array.isArray(previous?.syncHistory)?previous.syncHistory:[])].slice(0,30);
+  try{console.log('Nintendo English title coverage: '+JSON.stringify(await enrichNintendoEnglishTitles(state,previous)));}catch{console.warn('Nintendo English metadata unavailable; retaining source titles.');}
   let artwork;
   try{artwork=await cacheNintendoArtwork(state,previous,path.dirname(file),{force:process.env.NINTENDO_FORCE_ARTWORK==='true'});}catch{artwork={sources:state.games.filter(g=>!!g.imageUrl).length,cached:0,wide:0,downloaded:0};}
   console.log('Nintendo artwork coverage: '+JSON.stringify(artwork));

@@ -46,6 +46,21 @@ concurrency:
   cancel-in-progress: false
   queue: max
 jobs:
+  # Separate job: dispatch only on the existing hourly Cloudflare tick, never
+  # wait for Nintendo or let a dispatch failure block the Xbox snapshot.
+  dispatch_nintendo:
+    if: github.event_name == 'workflow_dispatch' && inputs.force_sweep != 'true' && (inputs.sync_mechanism == 'cloudflare' || (inputs.sync_mechanism == '' && inputs.request_id == ''))
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    continue-on-error: true
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Dispatch independent Nintendo hourly sync
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run nintendo-sync.yml --repo "$GITHUB_REPOSITORY" --ref main -f sync_mechanism=schedule -f request_id="cloudflare-$GITHUB_RUN_ID"
   sync:
     runs-on: ubuntu-latest
     timeout-minutes: 40
