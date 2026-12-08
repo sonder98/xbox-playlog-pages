@@ -1,0 +1,49 @@
+import type {Game} from './data.ts';
+import {emptyPlaytimeLedger,type DailyPlaytimeLedger} from './playtime-ledger.ts';
+import type {NintendoDailyActivity} from './nintendo-monthly-heatmap.ts';
+
+export type NintendoGame=Game&{platform:'nintendo';firstPlayed:string|null;dailyActivity:NintendoDailyActivity[]};
+export type NintendoSyncEntry={at:string;games:number;minutes:number;mechanism:'manual'|'schedule'|'code-update'};
+export type NintendoLibrary={fetchedAt:string;games:NintendoGame[];coverageDates:string[];history:NintendoSyncEntry[]};
+export type PlatformFilter='all'|'xbox'|'nintendo';
+export const isNintendoId=(id:string)=>/^nintendo:(?:title|game):[A-Za-z0-9_-]{1,100}$/.test(id);
+export function isNintendoGame(g:Game):g is NintendoGame{return isNintendoId(g.id);}
+export function togglePlatform(current:PlatformFilter,next:Exclude<PlatformFilter,'all'>):PlatformFilter{return current===next?'all':next;}
+export function matchesPlatform(game:Game,platform:PlatformFilter){return platform==='all'||(platform==='nintendo')===isNintendoGame(game);}
+export function nintendoPercent(game:Game,max:number){return max>0?Math.min(100,Math.max(0,Math.round((game.minutes??0)/max*100))):0;}
+const validDate=(x:unknown):x is string=>typeof x==='string'&&Number.isFinite(Date.parse(x));
+const day=(x:unknown):x is string=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&validDate(x)&&new Date(x+'T00:00:00Z').toISOString().slice(0,10)===x&&x>='2026-11-01';
+const minutes=(x:unknown):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=0;
+function image(value:unknown){try{const u=new URL(String(value));return u.protocol==='https:'?u.href:'';}catch{return '';}}
+function cached(value:unknown,base:string){return typeof value==='string'&&/^nintendo-media\/[a-f0-9]{32}\.webp$/.test(value)?base+value:undefined;}
+export function normalizeNintendoLibrary(value:unknown,base:string):NintendoLibrary{
+ const v=value as any;
+ if(v?.schemaVersion!==1||v.platform!=='Nintendo Switch'||!validDate(v.fetchedAt)||!Array.isArray(v.games)||!v.games.length||v.games.length>5000||!Array.isArray(v.dailyCoverageDates))throw Error('Nintendo 档案格式无效。');
+ const ids=new Set<string>();
+ const games:NintendoGame[]=v.games.map((g:any)=>{
+  if(!g||typeof g.gameId!=='string'||!isNintendoId(g.gameId)||ids.has(g.gameId)||typeof g.titleName!=='string'||!g.titleName.trim()||!minutes(g.totalPlayedMinutes)||!Array.isArray(g.dailyActivity))throw Error('Nintendo 游戏记录无效。');
+  ids.add(g.gameId);
+  const days=new Map<string,number>();
+  for(const entry of g.dailyActivity){if(!day(entry?.date)||!minutes(entry?.minutes)||days.has(entry.date))throw Error('Nintendo 每日记录无效。');days.set(entry.date,entry.minutes);}
+  const original=image(g.imageUrl),art=g.artwork;
+  return {id:g.gameId,name:g.titleName.slice(0,300),platform:'nintendo',devices:['Nintendo Switch'],image:original,
+   cachedImage:cached(art?.square,base),cachedImageLarge:cached(art?.large,base),
+   cachedDetailImage:cached(art?.wide,base),...(art?.isLandscape&&original?{detailImage:original}:{}),
+   firstPlayed:validDate(g.firstPlayedAt)?g.firstPlayedAt:null,lastPlayed:validDate(g.lastPlayedAt)?g.lastPlayedAt:null,
+   minutes:g.totalPlayedMinutes,earned:0,total:0,score:0,maxScore:0,officialHidden:false,
+   dailyActivity:[...days].map(([date,minutes])=>({date,minutes})).sort((a,b)=>a.date.localeCompare(b.date))};
+ });
+ const history:NintendoSyncEntry[]=Array.isArray(v.syncHistory)?v.syncHistory.filter((h:any)=>validDate(h?.at)&&minutes(h?.games)&&minutes(h?.minutes)&&['manual','schedule','code-update'].includes(h?.mechanism)).slice(0,30):[];
+ return {fetchedAt:v.fetchedAt,games,coverageDates:[...new Set<string>(v.dailyCoverageDates.filter(day))].sort(),history};
+}
+/** Display-only overlay. Never write Nintendo IDs into the Xbox ledger or its history. */
+export function combinedPlaytimeLedger(xbox:DailyPlaytimeLedger|null|undefined,games:NintendoGame[]):DailyPlaytimeLedger|null{
+ if(!games.length)return xbox??null;
+ const result:DailyPlaytimeLedger={...(xbox??emptyPlaytimeLedger()),days:{...xbox?.days}};
+ const copied=new Set<string>();
+ for(const game of games)for(const entry of game.dailyActivity){
+  if(!copied.has(entry.date)){result.days[entry.date]={...result.days[entry.date]};copied.add(entry.date);}
+  result.days[entry.date][game.id]=entry.minutes;
+ }
+ return result;
+}

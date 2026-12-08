@@ -18,12 +18,14 @@ const mythicDateChoices:GameLibrarySortOption[]=[
 ];
 
 /** Only expose completion dates when the selected library group gives them meaning. */
-export function gameLibrarySortChoices(filter:GameLibraryFilter):GameLibrarySortOption[]{
+export function gameLibrarySortChoices(filter:GameLibraryFilter,platform:'all'|'xbox'|'nintendo'='all'):GameLibrarySortOption[]{
+ if(platform==='nintendo')return commonChoices.slice(0,2);
  return [...commonChoices,...(filter==='full'?fullDateChoices:filter==='mythic'?mythicDateChoices:[])];
 }
 
 /** A group-specific sort cannot survive switching to a group where it is unavailable. */
-export function normalizeGameLibrarySort(filter:GameLibraryFilter,sort:GameLibrarySort):GameLibrarySort{
+export function normalizeGameLibrarySort(filter:GameLibraryFilter,sort:GameLibrarySort,platform:'all'|'xbox'|'nintendo'='all'):GameLibrarySort{
+ if(platform==='nintendo'&&sort!=='recent'&&sort!=='time')return 'recent';
  if((sort==='full-date-asc'||sort==='full-date-desc')&&filter!=='full')return 'recent';
  if((sort==='mythic-date-asc'||sort==='mythic-date-desc')&&filter!=='mythic')return 'recent';
  return sort;

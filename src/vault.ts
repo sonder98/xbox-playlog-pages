@@ -1,4 +1,5 @@
 import {decryptVault,encryptVault} from './crypto';
+import {normalizeNintendoLibrary,type NintendoLibrary} from './nintendo';
 import {saveEncryptedHistory} from './encrypted-history';
 import {readDisplayPreferences,saveDisplayPreferences,normalizeDisplayPreferences,type DisplayPreferences} from './display-preferences';
 import {validateRecord,type RecordData} from './data';
@@ -23,7 +24,9 @@ export async function unlock(secret:string,envelope:unknown,{fromCache=false}:{f
 /** A cached archive can open immediately, but an hour-old copy must verify
  * the real encrypted vault rather than trusting a potentially stale marker. */
 export function needsFullCloudCheckOnOpen(){return cachedSnapshotNeedsFullCheck(cloudLatestAt);}
-export function lock(){records=[];password='';cloudLatestAt='';dailyPlaytime=null;pcMetascores={};}
+let nintendoCache:NintendoLibrary|null=null,nintendoEnvelopeRaw='',nintendoRequest:Promise<NintendoLibrary|null>|null=null;
+let nintendoGeneration=0;
+export function lock(){nintendoGeneration++;nintendoCache=null;nintendoEnvelopeRaw='';nintendoRequest=null;records=[];password='';cloudLatestAt='';dailyPlaytime=null;pcMetascores={};}
 export function pcMetascoresForDisplay(){return pcMetascores;}
 export function playtimeLedgerForBackup(){return dailyPlaytime;}
 export async function api(path:string,body?:any):Promise<any>{if(!password)throw Error('请先解锁游戏档案。');if(path==='/api/records'&&!body)return {records};if(path==='/api/display-preferences'){if(import.meta.env.DEV&&designPreferences){if(body)designPreferences=normalizeDisplayPreferences(body);return designPreferences;}const xuid=records[0]?.profile.xuid;if(!xuid)throw Error('请先读取游戏档案。');return body?saveDisplayPreferences(xuid,password,body,localStorage):readDisplayPreferences(xuid,password,localStorage);}if(path==='/api/records'&&body){const data=validateRecord(body);if(records[0]&&records[0].profile.xuid!==data.profile.xuid)throw Error('导入记录属于另一个 Xbox 账号。');const record={...data,id:crypto.randomUUID(),at:new Date().toISOString()};const existing=localStorage.getItem(localKey);const imported=existing?(await decryptVault(JSON.parse(existing),password)).records:[];localStorage.setItem(localKey,JSON.stringify(await encryptVault({records:[record,...imported]},password)));records=[record,...records];return {record};}throw Error('此功能已迁移到 GitHub 同步任务。');}
@@ -71,3 +74,33 @@ export async function refreshCloudRecords({force=false}:{force?:boolean}={}):Pro
 }
 
 export function loadDesignPreview(preview:RecordData[]){if(!import.meta.env.DEV)throw Error('Preview unavailable');records=preview;password='local-preview-only';dailyPlaytime=null;pcMetascores={};designPreferences={hiddenGameIds:[]};}
+
+/** Independent Nintendo archive: Xbox unlock and refresh never depend on it. */
+export function refreshNintendoLibrary():Promise<NintendoLibrary|null>{
+ if(!password)return Promise.resolve(null);
+ if(nintendoRequest)return nintendoRequest;
+ const secret=password,generation=nintendoGeneration,scope=records[0]?.profile.xuid;
+ const key='playlog-nintendo-encrypted-v1:'+scope;
+ const stillCurrent=()=>password===secret&&nintendoGeneration===generation;
+ const read=async(raw:string)=>{
+  if(raw===nintendoEnvelopeRaw&&nintendoCache)return nintendoCache;
+  const next=normalizeNintendoLibrary(await decryptVault(JSON.parse(raw),secret),import.meta.env.BASE_URL);
+  if(stillCurrent()&&(!nintendoCache||next.fetchedAt>=nintendoCache.fetchedAt)){nintendoCache=next;nintendoEnvelopeRaw=raw;}
+  return stillCurrent()?nintendoCache:null;
+ };
+ const task=(async()=>{
+  if(!nintendoCache&&scope){try{const raw=localStorage.getItem(key);if(raw)await read(raw);}catch{}}
+  try{
+   const response=await fetch(import.meta.env.BASE_URL+'nintendo-vault.json?check='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(10000)});
+   if(!response.ok)return stillCurrent()?nintendoCache:null;
+   const raw=await response.text();
+   if(raw.length>20_000_000)return stillCurrent()?nintendoCache:null;
+   const result=await read(raw);
+   if(result&&stillCurrent()&&raw===nintendoEnvelopeRaw&&scope){try{localStorage.setItem(key,raw);}catch{}}
+   return result;
+  }catch{return stillCurrent()?nintendoCache:null;}
+ })();
+ nintendoRequest=task;
+ void task.finally(()=>{if(nintendoRequest===task)nintendoRequest=null;});
+ return task;
+}
