@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createLoginRequest,parseCallback,summarizeHistory} from './nintendo-play-activity-probe.mjs';
+import {createLoginRequest,parseCallback,summarizeHistory} from '../tools/nintendo-play-activity-probe.mjs';
 
 test('login request uses PKCE and the expected Nintendo redirect',()=>{
   const login=createLoginRequest();
