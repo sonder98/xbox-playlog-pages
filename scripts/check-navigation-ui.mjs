@@ -456,18 +456,17 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       return route.fulfill({json:{workflow_runs:requestedId?[{id:123,display_title:'Xbox sync (workflow_dispatch · '+requestedId+')',name:'Sync Xbox records',event:'workflow_dispatch',status:manualComplete?'completed':'queued',conclusion:manualComplete?'success':null,html_url:'https://github.com/sonder98/xbox-playlog-pages/actions/runs/123',created_at:FIXTURE_TIME,updated_at:FIXTURE_TIME}]:[]}});
     });
     await switchMainTab('管理');
-    const manualSyncButton=page.locator('.manage-toolbar .overview-refresh');
+    const manualSyncButton=page.locator('.xbox-sync-card .overview-refresh');
     await manualSyncButton.waitFor();
-    await page.waitForFunction(()=>!document.querySelector('.manage-toolbar .overview-refresh')?.disabled);
+    await page.waitForFunction(()=>!document.querySelector('.xbox-sync-card .overview-refresh')?.disabled);
     assert.equal(await manualSyncButton.getAttribute('aria-label'),'立即同步');
     assert.equal(await manualSyncButton.locator('svg.spin').count(),0,'Automatic checks do not animate the manual sync button');
     if(mobile){
       const refresh=await manualSyncButton.evaluate(button=>{
-        const a=button.getBoundingClientRect(),b=button.querySelector('svg').getBoundingClientRect();
-        return {dx:Math.abs((a.left+a.width/2)-(b.left+b.width/2)),dy:Math.abs((a.top+a.height/2)-(b.top+b.height/2)),size:a.width};
+        const a=button.getBoundingClientRect();
+        return {height:a.height,minHeight:parseFloat(getComputedStyle(button).minHeight)};
       });
-      assert.equal(refresh.size,44,'Mobile Manage sync is a 44px square tap target');
-      assert.ok(refresh.dx<1&&refresh.dy<1,'Mobile Manage sync icon is centered both ways');
+      assert.ok(refresh.height>=44&&refresh.minHeight>=44,'Mobile Xbox sync remains a comfortable tap target');
     }
     await manualSyncButton.click();
     const syncDialog=page.getByRole('dialog',{name:'手动同步 Xbox 游戏记录'});
@@ -671,25 +670,36 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       'Manage heading no longer has a repetitive subtitle');
     assert.deepEqual(await page.locator('.manage-section-heading h2').allTextContents(),['同步历史'],
       'Only sync history retains a separate section heading');
-    assert.equal(await page.locator('.visibility-panel').count(),1,'One visibility card replaces the old three management cards');
+    assert.equal(await page.locator('.visibility-panel').count(),0,'Display management is no longer a detached shortcut card');
     assert.equal(await page.locator('.manage-page').getByRole('button',{name:'管理展示',exact:true}).count(),1,
-      'Display management is now entered from the Management tab');
+      'Display management remains available inside the Xbox sync card');
     for(const removed of ['微软 自动同步','备份与本机导入','统计口径']){
       assert.equal(await page.locator('.manage-page').getByText(removed,{exact:true}).count(),0,
         'Unused management card was removed: '+removed);
     }
     assert.equal(await page.locator('#sync-history .history-sync-mechanism').first().innerText(),'Cloudflare 自动同步',
-      'Snapshot provenance is visible without changing the history layout');
+      'Xbox snapshot provenance remains visible in the combined history');
     assert.equal(await page.locator('#sync-history .history-row').count(),1,
-      'Existing snapshot history remains below game visibility');
-    assert.equal(await page.locator('.manage-action-panel p,.manage-action-panel h2,.manage-action-panel button').count(),0,'Shortcuts contain no repeated titles, descriptions or nested buttons');
-    assert.equal(await page.locator('button.manage-action-panel').count(),2,'Both complete cards are native buttons');
-    assert.deepEqual(await page.locator('.manage-action-label>span').allTextContents(),['管理展示','刷新封面']);
+      'The combined history retains the Xbox snapshot');
+    assert.equal(await page.locator('.manage-page .platform-sync-card').count(),2,
+      'Xbox and Nintendo have separate, consistently structured sync cards');
+    assert.equal(await page.locator('.xbox-sync-card').getByRole('button',{name:'立即同步'}).count(),1);
+    assert.equal(await page.locator('.xbox-sync-card').getByRole('button',{name:'刷新游戏封面'}).count(),1);
+    assert.equal(await page.locator('.nintendo-sync-card').getByRole('button',{name:'同步 Nintendo'}).count(),1);
+    assert.equal(await page.locator('.sync-history-panel').count(),1,'One combined sync history panel replaces the separated platform histories');
+    assert.equal(await page.locator('.manage-action-panel').count(),0,'Legacy shortcut cards are removed');
     const groups=await page.locator('.manage-section').evaluateAll(sections=>sections.map(section=>{const r=section.getBoundingClientRect();return {top:r.top,left:r.left,right:r.right,bottom:r.bottom,width:r.width};}));
-    assert.ok(Math.abs(groups[0].top-groups[1].top)<2&&groups[0].right<=groups[1].left,'Visibility and artwork sit side by side');
-    assert.ok(Math.abs(groups[0].width-groups[1].width)<2,'Management action cards use equal-width columns');
-    assert.ok(groups[2].top>=Math.max(groups[0].bottom,groups[1].bottom)&&Math.abs(groups[2].left-groups[0].left)<2&&Math.abs(groups[2].right-groups[1].right)<2,'Sync history spans both columns below');
-    assert.ok(await page.locator('.manage-action-panel').evaluateAll(cards=>cards.every(card=>card.scrollWidth<=card.clientWidth+1)),'Compact management cards do not overflow');
+    assert.equal(groups.length,3,'Management is grouped into Xbox, Nintendo and sync history sections');
+    if(mobile){
+      assert.ok(groups[1].top>=groups[0].bottom,'Mobile platform sync cards are stacked vertically');
+      assert.ok(groups[2].top>=groups[1].bottom,'Combined history follows both platform cards on mobile');
+      assert.ok(Math.abs(groups[0].width-groups[1].width)<2,'Mobile platform cards use the same width');
+    }else{
+      assert.ok(Math.abs(groups[0].top-groups[1].top)<2&&groups[0].right<=groups[1].left,'Xbox and Nintendo sync cards sit side by side');
+      assert.ok(Math.abs(groups[0].width-groups[1].width)<2,'Platform sync cards use equal-width columns');
+      assert.ok(groups[2].top>=Math.max(groups[0].bottom,groups[1].bottom)&&Math.abs(groups[2].left-groups[0].left)<2&&Math.abs(groups[2].right-groups[1].right)<2,'Sync history spans both columns below');
+    }
+    assert.ok(await page.locator('.platform-sync-card').evaluateAll(cards=>cards.every(card=>card.scrollWidth<=card.clientWidth+1)),'Platform sync cards do not overflow');
     for(const legacy of ['#settings','#history']){
       await page.evaluate(hash=>{location.hash=hash;},legacy);
       await page.locator('[data-page="manage"]').waitFor();
