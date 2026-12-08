@@ -137,15 +137,6 @@ export function NintendoMonthlyHeatmap({
       )}
     </div>
 
-    <div className="nintendo-calendar-legend" aria-label="游玩时长深浅">
-      <span>无记录</span>
-      <i className="level-0"/>
-      <i className="level-1"/>
-      <i className="level-2"/>
-      <i className="level-3"/>
-      <i className="level-4"/>
-      <span>多</span>
-    </div>
 
     {selectedCell?.kind === 'day'&&<div className={'nintendo-calendar-day-detail nintendo-calendar-day-detail--' + selectedCell.state} data-testid="selected-day-detail">
       <span>{formatDay(selectedCell.date)}</span>

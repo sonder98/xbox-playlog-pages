@@ -10,6 +10,7 @@ export async function runNintendoPreviewChecks({ browser }) {
     });
     assert.equal(response?.status(), 200, 'Nintendo preview page must be published in the build');
     await page.locator('[data-testid="nintendo-monthly-heatmap"]').waitFor();
+    assert.equal(await page.locator('.nintendo-calendar-legend').count(), 0, 'The heatmap has no explanatory legend');
     assert.equal(await page.locator('[data-testid="month-label"]').textContent(), '2026年12月');
     assert.equal(await page.locator('[data-testid="day-2026-12-02"]').getAttribute('data-level'), '1');
     assert.equal(await page.locator('[data-testid="day-2026-12-05"]').getAttribute('data-level'), '4');
