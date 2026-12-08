@@ -5,8 +5,6 @@ import {completion} from '../completion';
 import {GamerscoreIcon} from './gamerscore-icon';
 import {GameJourney} from './game-journey';
 import {MythicBadgeArt} from './mythic-badge';
-import {isCenturion} from '../nintendo';
-import {CenturionOrnament} from './centurion-badge';
 
 // Temporarily unpublished: retain the journey implementation for a future redesign.
 // Flip this flag only when the redesigned experience is approved for release.
@@ -44,7 +42,7 @@ export function Progress({earned,total,label,complete=false}:{earned:number;tota
   const percent=total?Math.min(100,Math.round(earned/total*100)):0;
   return <span className={'progress'+(complete?' complete':'')} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><span style={{width:percent+'%'}}/></span>;
 }
-export function GameCover({game,wide=false,priority=false,showCenturion=false}:{game:Game;wide?:boolean;priority?:boolean;showCenturion?:boolean}){
+export function GameCover({game,wide=false,priority=false}:{game:Game;wide?:boolean;priority?:boolean}){
   const override=wide?detailArtworkOverride(game):null;
   // An audited edition-specific replacement bypasses both cached and remote
   // hero candidates. If it fails, fall back to this game's own square artwork.
@@ -53,12 +51,11 @@ export function GameCover({game,wide=false,priority=false,showCenturion=false}:{
   const candidates=[...new Set([...landscapes,...squares])];
   const [attempt,setAttempt]=useState(0);
   useEffect(()=>setAttempt(0),[game.id,game.cachedImage,game.cachedImageLarge,game.cachedDetailImage,game.detailImage,game.image3x,game.image]);
-  const source=candidates[attempt],landscape=wide&&landscapes.includes(source),state=completion(game),completed=state.mythic,centurion=showCenturion&&isCenturion(game);
-  return <span className={'game-cover'+(wide?' detail-cover':'')+(landscape?' has-landscape':'')+(completed?' completion-frame':'')+(state.apexVisual?' full-completion':'')+(centurion?' centurion-frame':'')}>
+  const source=candidates[attempt],landscape=wide&&landscapes.includes(source),state=completion(game),completed=state.mythic;
+  return <span className={'game-cover'+(wide?' detail-cover':'')+(landscape?' has-landscape':'')+(completed?' completion-frame':'')+(state.apexVisual?' full-completion':'')}>
     {wide&&source&&!landscape&&<img className="detail-backdrop" src={source} alt="" aria-hidden="true" decoding="async"/>}
     {source?<img className="cover-artwork" src={source} alt="" loading={wide||priority?'eager':'lazy'} fetchPriority={wide||priority?'high':'auto'} decoding="async" width={landscape?1600:1080} height={landscape?900:1080} onError={()=>setAttempt(a=>a+1)}/>:<span className="cover-fallback" role="img" aria-label="游戏封面暂不可用"><Gamepad2 size={28}/></span>}
     {completed&&<CompletionOrnament apex={state.apexVisual}/>}
-    {centurion&&<CenturionOrnament/>}
   </span>;
 }
 // One observer for the entire library: only on-screen Mythic cards run the
