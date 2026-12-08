@@ -1,0 +1,53 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtemp,mkdir,writeFile,readFile,rm} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
+import {parseStoreArtwork,storeImageUrl,createWideArtworkResolver} from '../tools/nintendo-wide-artwork.mjs';
+import {cacheNintendoArtwork} from '../tools/nintendo-artwork.mjs';
+
+const id='0100abcd12340000',url='https://img-eshop.cdn.nintendo.net/i/example.jpg';
+const page=(productId=id)=>'<script id="__NEXT_DATA__" type="application/json">'+JSON.stringify({props:{pageProps:{initialApolloState:{product:{__typename:'Product',applicationId:productId,productImage:{__ref:'img'},productGallery:[]},img:{url}}}}})+'</script>';
+test('Nintendo artwork parser requires exact title IDs and official image URLs',()=>{
+ assert.equal(parseStoreArtwork(page(),id).banner,url);
+ assert.equal(parseStoreArtwork(page('0100abcd12340001'),id),null);
+ assert.equal(storeImageUrl('https://example.com/cover.jpg'),null);
+ assert.equal(storeImageUrl('store/software/test/abc'),'https://assets.nintendo.com/image/upload/f_jpg/q_auto/store/software/test/abc');
+});
+test('cache adds landscape without changing square images, retries misses daily, and retains previous art when refresh fails',async()=>{
+ const root=await mkdtemp(path.join(tmpdir(),'nintendo-art-test-'));
+ try{
+  const square='nintendo-media/'+'1'.repeat(32)+'.webp',large='nintendo-media/'+'2'.repeat(32)+'.webp';
+  await mkdir(path.join(root,'nintendo-media'));
+  for(const p of [square,large])await writeFile(path.join(root,p),'existing image');
+  const gameId='nintendo:title:'+id,game={gameId,titleIds:[id],imageUrl:null};
+  const previous={games:[{...game,artwork:{source:url,square,large}}]},state={games:[{...game}]};
+  let calls=0;
+  const now=Date.parse('2026-12-08T00:00:00Z');
+  const resolveWide=async()=>{calls++;return {buffer:Buffer.from('new wide asset'),source:url,kind:'store_banner'};};
+  const result=await cacheNintendoArtwork(state,previous,root,{resolveWide,now});
+  assert.equal(result.wide,1);assert.equal(result.wideDownloaded,1);assert.equal(calls,1);
+  assert.equal(state.games[0].artwork.square,square);assert.equal(state.games[0].artwork.large,large);
+  assert.equal((await readFile(path.join(root,state.games[0].artwork.wide))).toString(),'new wide asset');
+  assert.deepEqual(JSON.parse(JSON.stringify(state)),state);
+  const next={games:[{...game}]};
+  await cacheNintendoArtwork(next,state,root,{resolveWide,now:now+3600000});
+  assert.equal(calls,1);
+  const forced={games:[{...game}]};
+  await cacheNintendoArtwork(forced,next,root,{force:true,resolveWide:async()=>null,now:now+3600000});
+  assert.equal(forced.games[0].artwork.wide,state.games[0].artwork.wide);
+  const missing={games:[{...game}]};
+  await cacheNintendoArtwork(missing,previous,root,{resolveWide:async()=>null,now});
+  const retry={games:[{...game}]};
+  await cacheNintendoArtwork(retry,missing,root,{resolveWide,now:now+3600000});
+  assert.equal(calls,1);
+  await cacheNintendoArtwork({games:[{...game}]},retry,root,{resolveWide,now:now+86400000});
+  assert.equal(calls,2);
+ }finally{await rm(root,{recursive:true,force:true});}
+});
+test('resolver refuses redirects to unrelated hosts without sending requests',async()=>{
+ const calls=[];
+ const resolve=createWideArtworkResolver({fetcher:async url=>{calls.push(url);if(url.startsWith('https://ec.nintendo.com'))return new Response(null,{status:302,headers:{location:'https://example.com/unrelated'}});return new Response('{}');}});
+ assert.equal(await resolve({titleIds:[id]}),null);
+ assert.ok(!calls.some(u=>u.includes('example.com')));
+});
