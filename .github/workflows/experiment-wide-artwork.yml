@@ -1,0 +1,26 @@
+name: Nintendo landscape artwork experiment (read-only)
+on:
+  push:
+    branches: [experiment/nintendo-wide-artwork-20261208]
+    paths: ['.github/workflows/experiment-wide-artwork.yml','tools/experiment-wide-artwork.mjs']
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - name: Read encrypted checkpoint without modifying it
+        run: |
+          git fetch --no-tags origin refs/heads/data/nintendo-live
+          git show FETCH_HEAD:nintendo-vault.json > "$RUNNER_TEMP/nintendo-vault.json"
+      - name: Measure image sources and dimensions (aggregate only)
+        env:
+          APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+          NEW_APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD }}
+        run: node --experimental-strip-types tools/experiment-wide-artwork.mjs "$RUNNER_TEMP/nintendo-vault.json"
