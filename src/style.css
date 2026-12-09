@@ -3308,7 +3308,7 @@ footer .dot {
  background:radial-gradient(ellipse at 50% 21%,#2e3020 0%,#101814 42%,#050a09 91%);color:#f9f4e7;overflow:hidden;}
 .mythic-wall-header{flex:0 0 auto;min-height:66px;display:flex;align-items:center;justify-content:center;gap:18px;
  padding:12px max(16px,env(safe-area-inset-left));position:relative;z-index:7;}
-.mythic-wall-header>div{display:flex;flex-direction:column;gap:3px;text-align:center;}
+.mythic-wall-header>div{display:block;text-align:center;}
 .mythic-wall-header strong{font-size:16px;letter-spacing:1px;color:#f6dfa9;}
 .mythic-wall-counter{font-size:12px;color:#c5ad80;font-variant-numeric:tabular-nums;position:absolute;left:22px;bottom:12px;}
 .mythic-wall-close{position:absolute;right:16px;top:16px;z-index:9;
@@ -3632,14 +3632,7 @@ footer .dot {
  .mythic-poster-gamepad{top:95.45%;bottom:auto;}
 }
 
-/* 2026-11-06: The single-game poster and gallery reserve exactly the same
-   header/viewport/footer geometry, including iPhone safe-area insets. */
-@media(max-width:700px){
- .mythic-wall-overlay[data-display-mode="single"] .mythic-poster{
-  width:min(408px,calc(100vw - 32px),calc((100dvh - 132px)*.563));
-  max-height:calc(100dvh - 132px);
- }
-}
+/* Single-game and gallery posters share one centered viewport, without a reserved footer. */
 
 /* Mythic medal artwork stays local; the annulus around its green crest must be
    see-through so each game's backdrop shows instead of the old cyan/blue fill.
