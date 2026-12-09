@@ -147,13 +147,11 @@ export function MythicShowcase({posters,profile,onClose,onOpen}:{
    </div>
    <div className="mythic-showcase-hero">
     <div className="mythic-showcase-hero-copy">
-     <span className="mythic-showcase-eyebrow">THE MYTHIC COLLECTION</span>
      <h1>Mythic 纪念墙</h1>
      
     </div>
     <div className="mythic-showcase-counter">
      <span className="mythic-showcase-count">{String(posters.length).padStart(2,'0')}</span><span className="mythic-showcase-unit">张</span>
-     <small>已珍藏的 Mythic</small>
     </div>
    </div>
    <div className="mythic-showcase-rule" aria-hidden="true"/>

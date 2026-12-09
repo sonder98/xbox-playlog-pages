@@ -10,10 +10,10 @@ export function PlatformFilters({filter,platform,onFilter,onPlatform,onOpenMythi
    <button type="button" data-platform="xbox" aria-label="Xbox" title="Xbox" aria-pressed={platform!=='nintendo'} onClick={()=>onPlatform(togglePlatform(platform,'xbox'))}><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d={XBOX_SPHERE_PATH}/></svg></button>
    <button type="button" data-platform="nintendo" aria-label="Nintendo Switch" title="Nintendo Switch" aria-pressed={platform!=='xbox'} onClick={()=>onPlatform(togglePlatform(platform,'nintendo'))}><NintendoMark/></button>
   </div>
-  <button type="button" className="mythic-wall-entry library-mythic-wall-entry" onClick={onOpenMythic}
+  {platform!=='nintendo'&&<button type="button" className="mythic-wall-entry library-mythic-wall-entry" onClick={onOpenMythic}
    disabled={mythicDisabled} aria-label="打开Mythic纪念墙" title="打开Mythic纪念墙">
    <Medal size={15} aria-hidden="true"/><span>Mythic纪念墙</span>
-  </button>
+  </button>}
   <div className="filter-pills library-icon-pills" role="group" aria-label="筛选游戏">{platform!=='nintendo'&&options.map(([id,label,Icon])=><button type="button" key={id} aria-label={label} title={label} aria-pressed={filter===id} className={filter===id?'active':''} onClick={()=>onFilter(id)}><Icon size={17} aria-hidden="true"/></button>)}</div>
  </div>;
 }

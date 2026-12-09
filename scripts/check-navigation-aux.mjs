@@ -379,7 +379,9 @@ export async function runAuxiliaryChecks({browser,games,envelope,password,FIXTUR
     const libraryLight=await libraryTitle.evaluate(el=>getComputedStyle(el).backgroundImage);
     assert.equal(libraryLight,light.image,
       'Mythic titles in the library and large card share the exact light-theme gold gradient');
-    await wall.getByRole('button',{name:'下一张Mythic纪念卡'}).click();
+    assert.equal(await wall.locator('.mythic-wall-controls').count(),0,
+      'The production cabinet poster has no bottom arrow controls or swipe caption');
+    await page.keyboard.press('ArrowRight');
     await wall.locator('.mythic-poster.is-active[data-poster-game="101"]').waitFor();
     assert.equal(await wall.getAttribute('data-title-foil'),'ember',
       'Every Mythic poster has the same daily effect.');
