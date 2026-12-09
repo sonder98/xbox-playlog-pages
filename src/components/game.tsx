@@ -58,8 +58,8 @@ export function GameCover({game,wide=false,priority=false}:{game:Game;wide?:bool
     {completed&&<CompletionOrnament apex={state.apexVisual}/>}
   </span>;
 }
-// One observer for the entire library: only on-screen Mythic cards run the
-// continuous green foil. No frame callbacks, extra assets or per-card observers.
+// One observer for the entire library: only on-screen eligible cards run the
+// continuous progress foil. No frame callbacks, extra assets or per-card observers.
 let progressObserver:IntersectionObserver|undefined;
 const progressCards=new Set<HTMLElement>();
 const visibleProgressCards=new Set<HTMLElement>();
@@ -68,7 +68,7 @@ function updateProgressVisibility(card:HTMLElement){
  else delete card.dataset.progressVisible;
 }
 function refreshProgressVisibility(){for(const card of progressCards)updateProgressVisibility(card);}
-function observeMythicProgress(card:HTMLElement){
+export function observeLibraryProgress(card:HTMLElement){
  if(typeof IntersectionObserver==='undefined')return ()=>{};
  if(!progressObserver){
   progressObserver=new IntersectionObserver(entries=>{
@@ -92,7 +92,7 @@ function observeMythicProgress(card:HTMLElement){
 export function GameCard({game,onOpen,priority=false,playtimeLedger}:{game:Game;onOpen:()=>void;priority?:boolean;playtimeLedger?:DailyPlaytimeLedger|null}){
   const state=completion(game);
   const cardRef=useRef<HTMLButtonElement>(null);
-  useEffect(()=>{if(state.mythic&&cardRef.current)return observeMythicProgress(cardRef.current);},[state.mythic]);
+  useEffect(()=>{if(state.mythic&&cardRef.current)return observeLibraryProgress(cardRef.current);},[state.mythic]);
   const span=achievementTimeSpan(game,playtimeLedger);
   const extra=state.base?{earned:game.earned-state.base.earned,total:game.total-state.base.total}:null;
   return <button ref={cardRef} className="game-card" data-game-id={game.id} data-mythic={state.mythic?"true":undefined} data-apex={state.apexVisual?"true":undefined} onClick={onOpen} aria-label={`查看 ${game.name} 的游戏详情${state.mythic?'，本体全成就':''}`}>
