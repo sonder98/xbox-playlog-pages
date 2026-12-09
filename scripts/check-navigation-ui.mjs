@@ -102,6 +102,8 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(await page.locator('.ah-showcase-detail-count strong').innerText(),'TOP 2');
     activeEnvelope=await encryptVault(tierArchive,password);
     await unlock('#library');
+    const tierCards=page.locator('.library-games-panel .game-card');
+    await tierCards.first().waitFor();
     const mythicWallEntry=page.locator('.library-mythic-wall-entry');
     assert.equal(await mythicWallEntry.count(),1,'Xbox and All views expose the Mythic wall entry');
     await page.locator('.library-platform-pills').getByRole('button',{name:'Nintendo Switch'}).click();
@@ -109,8 +111,6 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await page.locator('.library-platform-pills').getByRole('button',{name:'Xbox'}).click();
     assert.equal(await mythicWallEntry.count(),1,'Returning to Xbox restores the Mythic wall entry');
     await page.locator('.library-platform-pills').getByRole('button',{name:'Xbox'}).click();
-    const tierCards=page.locator('.library-games-panel .game-card');
-    await tierCards.first().waitFor();
     const baseCard=page.locator('.library-games-panel .game-card[data-game-id="'+baseOnly.id+'"]');
     const allCard=page.locator('.library-games-panel .game-card[data-game-id="'+allContent.id+'"]');
     const mythicCard=page.locator('.library-games-panel .game-card[data-game-id="'+mythicOnly.id+'"]');
