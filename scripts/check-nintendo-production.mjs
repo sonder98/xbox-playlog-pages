@@ -38,6 +38,13 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await row.getByRole('button',{name:'Nintendo Switch',exact:true}).click();
   assert.equal(await page.locator('.game-card').count(),2);
   assert.equal(await page.locator('.library-icon-pills button').count(),0);
+  assert.equal(await row.locator('.library-mythic-wall-entry').count(),0,
+    'The Mythic memorial-wall shortcut is hidden while Nintendo Switch is selected');
+  await row.getByRole('button',{name:'Xbox',exact:true}).click();
+  assert.equal(await row.locator('.library-mythic-wall-entry').count(),1,
+    'The Mythic memorial-wall shortcut returns when Xbox is selected');
+  await row.getByRole('button',{name:'Nintendo Switch',exact:true}).click();
+  assert.equal(await row.locator('.library-mythic-wall-entry').count(),0);
   assert.equal(await page.locator('.game-card[data-game-id="nintendo:title:fixture"] .progress').getAttribute('aria-valuenow'),'100');
   assert.equal(await page.locator('.game-card[data-game-id="nintendo:title:empty"] .progress').getAttribute('aria-valuenow'),'50');
   const fixtureCard=page.locator('.game-card[data-game-id="nintendo:title:fixture"]');
@@ -75,6 +82,16 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.ok(closeLayout.toolbarHeight>=44&&closeLayout.toolbarHeight<=50,'Nintendo detail has the same compact close toolbar');
   assert.ok(closeLayout.closeBottom<=closeLayout.coverTop+1&&closeLayout.toolbarBottom<=closeLayout.coverTop+1,
    'Nintendo close button stays outside the cover artwork');
+  const headingThemeSize=await page.locator('.app-page-heading .theme-toggle').evaluate(el=>{
+   const r=el.getBoundingClientRect(),s=getComputedStyle(el);
+   return {width:r.width,height:r.height,borderRadius:s.borderRadius};
+  });
+  const nintendoCloseSize=await dialog.locator('button.close').evaluate(el=>{
+   const r=el.getBoundingClientRect(),s=getComputedStyle(el);
+   return {width:r.width,height:r.height,borderRadius:s.borderRadius};
+  });
+  assert.deepEqual(nintendoCloseSize,headingThemeSize,
+   'Nintendo detail close button matches the theme-toggle circle size and shape');
   assert.equal(await dialog.locator('.nintendo-detail-played-range').count(),1);
   assert.match(await dialog.locator('[data-testid="nintendo-first-played"]').innerText(),/首次游玩\s*2023/);
   assert.match(await dialog.locator('[data-testid="nintendo-last-played"]').innerText(),/最后游玩\s*2026/);
