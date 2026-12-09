@@ -22,6 +22,17 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await page.getByRole('button',{name:'解锁我的游戏档案'}).click();
   const row=page.locator('.library-filter-row');
   await row.waitFor();
+  assert.equal(await row.locator('.library-mythic-wall-entry').count(),1,'Mythic wall entry shares the filter row');
+  assert.equal(await page.locator('.library-page-actions').count(),0,'Mythic wall no longer reserves a separate row');
+  const filterLayout=await row.evaluate(el=>{
+   const selectors=['.library-platform-pills','.library-mythic-wall-entry','.library-icon-pills'];
+   const boxes=selectors.map(selector=>{const r=el.querySelector(selector).getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width};});
+   return {width:el.clientWidth,scrollWidth:el.scrollWidth,boxes};
+  });
+  assert.ok(filterLayout.scrollWidth<=filterLayout.width+1,'Platform, Mythic and game filters fit without horizontal overflow: '+JSON.stringify(filterLayout));
+  assert.ok(filterLayout.boxes.every(b=>Math.abs(b.top-filterLayout.boxes[0].top)<1),'All three filter groups share one row');
+  assert.ok(filterLayout.boxes[0].right<filterLayout.boxes[1].left&&filterLayout.boxes[1].right<filterLayout.boxes[2].left,
+   'Mythic wall entry sits between platform and game filters with visible whitespace');
   await page.locator('.game-card[data-platform="nintendo"]').first().waitFor();
   assert.equal(await page.locator('.game-card[data-platform="nintendo"]').count(),2);
   await row.getByRole('button',{name:'Nintendo Switch',exact:true}).click();
@@ -55,6 +66,15 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await fixtureCard.click();
   const dialog=page.getByRole('dialog',{name:'Nintendo Fixture · 游戏详情'});
   await dialog.waitFor();
+  const closeLayout=await dialog.evaluate(el=>{
+   const toolbar=el.querySelector('.dialog-toolbar').getBoundingClientRect();
+   const cover=el.querySelector('.detail-cover').getBoundingClientRect();
+   const close=el.querySelector('button.close').getBoundingClientRect();
+   return {toolbarHeight:toolbar.height,toolbarBottom:toolbar.bottom,coverTop:cover.top,closeBottom:close.bottom};
+  });
+  assert.ok(closeLayout.toolbarHeight>=44&&closeLayout.toolbarHeight<=50,'Nintendo detail has the same compact close toolbar');
+  assert.ok(closeLayout.closeBottom<=closeLayout.coverTop+1&&closeLayout.toolbarBottom<=closeLayout.coverTop+1,
+   'Nintendo close button stays outside the cover artwork');
   assert.equal(await dialog.locator('.nintendo-detail-played-range').count(),1);
   assert.match(await dialog.locator('[data-testid="nintendo-first-played"]').innerText(),/首次游玩\s*2023/);
   assert.match(await dialog.locator('[data-testid="nintendo-last-played"]').innerText(),/最后游玩\s*2026/);

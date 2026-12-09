@@ -898,7 +898,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(await moon.locator('svg.lucide-moon').count(),1,
       'Light mode displays a moon icon to switch back');
     const toggleBounds=await page.locator('.title-row').evaluate(row=>{
-      const head=row.querySelector('.overview-heading-actions h1').getBoundingClientRect();
+      const head=row.querySelector('.page-heading-actions h1').getBoundingClientRect();
       const icon=row.querySelector('.theme-toggle').getBoundingClientRect();
       return {headingRight:head.right,iconLeft:icon.left,iconRight:icon.right,rowRight:row.getBoundingClientRect().right};
     });
@@ -926,7 +926,31 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(backToDark.collector,darkAppearance.collector);
     assert.equal(backToDark.stored,'dark');
     assert.equal(await page.locator('.theme-toggle svg.lucide-sun').count(),1);
-    console.log((mobile?'Mobile':'Desktop')+': PASS light/dark toggle beside Overview title, persisted launch and preserved Mythic art');
+    const tabTitles=[['概览','我的游戏档案'],['游戏库','全部游戏'],['成就','成就热力图'],['管理','管理中心']];
+    const headingGaps=[];
+    for(const [tabName,title] of tabTitles){
+      await switchMainTab(tabName);
+      const heading=page.locator('.app-page-heading');
+      await heading.getByRole('heading',{name:title,exact:true}).waitFor();
+      assert.equal(await heading.locator('.theme-toggle').count(),1,tabName+' tab has its own theme control');
+      const geometry=await heading.evaluate(row=>{
+        const actions=row.querySelector('.page-heading-actions'),title=actions.querySelector('h1'),toggle=actions.querySelector('.theme-toggle');
+        const a=title.getBoundingClientRect(),b=toggle.getBoundingClientRect();
+        return {gap:getComputedStyle(actions).columnGap,titleRight:a.right,toggleLeft:b.left,toggleRight:b.right,rowRight:row.getBoundingClientRect().right};
+      });
+      assert.ok(geometry.toggleLeft>=geometry.titleRight,tabName+' theme control follows its title');
+      assert.ok(geometry.toggleRight<=geometry.rowRight,tabName+' theme control stays within the heading');
+      headingGaps.push(geometry.gap);
+    }
+    assert.equal(new Set(headingGaps).size,1,'All four top-level tabs use identical title-to-theme spacing');
+    await switchMainTab('游戏库');
+    await page.getByRole('button',{name:'切换至浅色模式'}).click();
+    assert.equal(await page.locator('html').getAttribute('data-theme'),'light','Theme can be changed from the Library tab');
+    await switchMainTab('管理');
+    await page.getByRole('button',{name:'切换至深色模式'}).click();
+    assert.equal(await page.locator('html').getAttribute('data-theme'),'dark','Theme can be changed from the Manage tab');
+    await switchMainTab('概览');
+    console.log((mobile?'Mobile':'Desktop')+': PASS matching light/dark controls beside all four tab titles, cross-tab switching and persisted launch');
     const recent=page.locator('[data-overview-section="recent"]');
     assert.equal(await recent.locator('.recent-game-card').count(),10,'Overview renders ten latest games in one horizontal rail');
     assert.equal(await recent.locator('.game-card').count(),0,'Recent games are not the old multi-line list');
@@ -1478,15 +1502,16 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       const panel=dialog.getBoundingClientRect();
       const cover=dialog.querySelector('.detail-cover').getBoundingClientRect();
       const close=dialog.querySelector('button.close').getBoundingClientRect();
-      return {toolbarHeight:toolbar.height,coverOffset:cover.top-panel.top,closeTop:close.top,closeRight:close.right,panelRight:panel.right};
+      return {toolbarHeight:toolbar.height,coverOffset:cover.top-panel.top,closeTop:close.top,closeBottom:close.bottom,coverTop:cover.top,closeRight:close.right,panelRight:panel.right};
     });
-    assert.ok(compactHeader.toolbarHeight<1,'Game detail has no empty toolbar height while Journey is disabled');
-    assert.ok(compactHeader.coverOffset<55,'Game cover starts near the top, without an empty black band');
-    assert.ok(Math.abs(compactHeader.panelRight-compactHeader.closeRight)<40,'Close floats at the top-right of game details');
+    assert.ok(compactHeader.toolbarHeight>=44&&compactHeader.toolbarHeight<=50,'Game detail uses a compact dedicated close toolbar');
+    assert.ok(compactHeader.coverOffset>=compactHeader.toolbarHeight-1&&compactHeader.coverOffset<55,'Game cover begins immediately below the close toolbar');
+    assert.ok(compactHeader.closeBottom<=compactHeader.coverTop+1,'Close button never overlaps the game cover');
+    assert.ok(Math.abs(compactHeader.panelRight-compactHeader.closeRight)<40,'Close stays at the top-right of game details');
     await page.locator('.dialog-body').evaluate(el=>{const spacer=document.createElement('div');spacer.style.height='2000px';el.append(spacer);el.scrollTop=el.scrollHeight;});
     const closeRect=await page.getByRole('button',{name:'关闭详情',exact:true}).boundingBox();
     assert.ok(closeRect&&Math.abs(closeRect.y-compactHeader.closeTop)<2,
-      'Close remains fixed without an empty bar when the detail body scrolls');
+      'Close remains fixed in its dedicated toolbar while the detail body scrolls');
     assert.ok(closeRect&&closeRect.y>=0&&closeRect.y+closeRect.height<(mobile?844:1000),'Close remains visible at the bottom of long details');
     await page.goBack();
     await page.waitForFunction(()=>history.state?.depth===0&&['','#overview'].includes(location.hash));
