@@ -3753,7 +3753,7 @@ footer .dot {
 .mythic-showcase-hero{padding:42px 0 28px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
 .mythic-showcase-eyebrow{font-size:10px;color:#d3b579;font-weight:650;letter-spacing:.28em}
 .mythic-showcase-hero h1{font-family:"Noto Serif SC","Songti SC",Georgia,serif;font-size:clamp(26px,3vw,36px);
- font-weight:500;letter-spacing:.06em;color:#f4e9d1;margin:12px 0}
+ font-weight:500;letter-spacing:.06em;color:#f4e9d1;margin:0}
 .mythic-showcase-hero p{color:#9ba89f;font-size:13px;line-height:1.7;margin:0}
 .mythic-showcase-counter{text-align:right;white-space:nowrap;color:#d7b575;padding-bottom:1px}
 .mythic-showcase-count{font-family:Marcellus,Georgia,serif;font-size:43px;line-height:1}
@@ -3865,7 +3865,7 @@ footer .dot {
  .mythic-showcase-inner{padding-left:26px;padding-right:26px}
  .mythic-showcase-seat{padding:7px 7px 10px}
  .mythic-showcase-grid{gap:26px 14px}
- .mythic-showcase-meta{padding:10px 19px 0 4px}
+.mythic-showcase-meta{padding:10px 19px 0;text-align:center}
 }
 @media(max-width:700px){
  .mythic-showcase-screen{left:0}
@@ -3873,11 +3873,9 @@ footer .dot {
  .mythic-showcase-toolbar{height:58px}
  .mythic-showcase-label{font-size:9px;padding:5px 8px}
  .mythic-showcase-hero{padding:27px 0 23px;gap:6px}
- .mythic-showcase-eyebrow{font-size:9px;letter-spacing:.18em}
- .mythic-showcase-hero h1{font-size:26px;margin:9px 0}
+.mythic-showcase-hero h1{font-size:26px;margin:0}
  .mythic-showcase-hero p{font-size:11px;line-height:1.5;max-width:235px}
  .mythic-showcase-counter .mythic-showcase-count{font-size:29px}
- .mythic-showcase-counter small{font-size:10px;margin-top:5px}
  .mythic-showcase-unit{font-size:11px;padding-left:3px}
  .mythic-showcase-rule{margin-bottom:18px}
  .mythic-showcase-section-heading{margin-bottom:12px}
@@ -3886,7 +3884,7 @@ footer .dot {
  .mythic-showcase-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 12px}
  .mythic-showcase-seat{padding:3px 3px 6px;border-radius:7px}
  .mythic-showcase-seat-light{margin-top:5px;height:2px}
- .mythic-showcase-meta{padding:7px 0 0;min-height:37px}
+.mythic-showcase-meta{padding:7px 0 0;min-height:37px;text-align:center}
  .mythic-showcase-meta-title{font-size:12px}
  .mythic-showcase-meta-date{font-size:10px;margin-top:4px}
  .mythic-showcase-open-icon{display:none}
@@ -4124,8 +4122,9 @@ footer .dot {
    This is an icon-only action; the tooltip and aria-label explain its action. */
 .page-heading-actions {display:flex;align-items:center;gap:13px;min-width:0;flex:0 0 auto;}
 .page-heading-actions h1 {min-width:0;white-space:nowrap;}
+:root { --page-heading-icon-size:40px; }
 .theme-toggle {
-  display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;
+  display:grid;place-items:center;flex:0 0 var(--page-heading-icon-size);width:var(--page-heading-icon-size);height:var(--page-heading-icon-size);
   border-radius:50%;border:1px solid var(--border);
   background:var(--surface-raised);color:var(--text-primary);
   padding:0;transition:background .18s,color .18s,border-color .18s;
@@ -4136,12 +4135,14 @@ footer .dot {
 .theme-toggle svg {display:block;}
 @media(max-width:700px) {
   .page-heading-actions {gap:9px;}
-  .theme-toggle {flex-basis:36px;width:36px;height:36px;}
+  :root { --page-heading-icon-size:34px; }
+  .theme-toggle {flex-basis:var(--page-heading-icon-size);width:var(--page-heading-icon-size);height:var(--page-heading-icon-size);}
 }
 @media(max-width:360px) {
   .page-heading-actions h1 {font-size:25px;letter-spacing:-.9px;}
   .page-heading-actions {gap:6px;}
-  .theme-toggle {flex-basis:34px;width:34px;height:34px;}
+  :root { --page-heading-icon-size:30px; }
+  .theme-toggle {flex-basis:var(--page-heading-icon-size);width:var(--page-heading-icon-size);height:var(--page-heading-icon-size);}
 }
 
 /* Light is an alternative skin for the existing Xbox Playlog architecture.
@@ -4739,13 +4740,13 @@ footer .dot {
  .app-page-heading .page-heading-actions{gap:9px;flex-shrink:0;}
  .app-page-heading .page-account{gap:6px;}
  .app-page-heading .page-account .gamertag{max-width:112px;}
- .app-page-heading .theme-toggle{width:34px;height:34px;flex-basis:34px;}
+ .app-page-heading .theme-toggle{width:var(--page-heading-icon-size);height:var(--page-heading-icon-size);flex-basis:var(--page-heading-icon-size);}
 
 }
 @media(max-width:360px){
  .app-page-heading h1,.app-page-heading .page-heading-actions h1{font-size:22px;}
  .app-page-heading .page-heading-actions{gap:6px;}
- .app-page-heading .theme-toggle{width:30px;height:30px;flex-basis:30px;}
+ .app-page-heading .theme-toggle{width:var(--page-heading-icon-size);height:var(--page-heading-icon-size);flex-basis:var(--page-heading-icon-size);}
  .app-page-heading .page-account{gap:4px;}
 }
 
