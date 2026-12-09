@@ -1592,6 +1592,10 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await page.waitForFunction(y=>Math.abs(window.scrollY-y)<5,originalScroll);
     await switchMainTab('游戏库');
     await page.getByRole('heading',{name:'全部游戏',exact:true}).waitFor();
+    const showcaseThemeButtonSize=await page.locator('.app-page-heading .theme-toggle').evaluate(el=>{
+      const r=el.getBoundingClientRect(),s=getComputedStyle(el);
+      return {width:r.width,height:r.height,borderRadius:s.borderRadius};
+    });
     const wallEntry=page.getByRole('button',{name:'打开Mythic纪念墙'});
     await wallEntry.click();
     const showcase=page.getByRole('region',{name:'Mythic纪念墙展示柜'});
@@ -1604,6 +1608,17 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(await page.evaluate(()=>history.state.depth),0,'A browser back gesture returns from the cabinet to the game library');
     await wallEntry.click();
     await showcase.waitFor();
+    assert.equal(await showcase.locator('.mythic-showcase-eyebrow').count(),0,
+      'The redundant English collection eyebrow is removed');
+    assert.equal(await showcase.locator('.mythic-showcase-counter small').count(),0,
+      'The collectible count has no redundant caption underneath');
+    const showcaseMetaAlignment=await showcase.locator('.mythic-showcase-item').first().locator('.mythic-showcase-meta').evaluate(el=>({
+      meta:getComputedStyle(el).textAlign,
+      title:getComputedStyle(el.querySelector('.mythic-showcase-meta-title')).textAlign,
+      date:getComputedStyle(el.querySelector('.mythic-showcase-meta-date')).textAlign
+    }));
+    assert.deepEqual(showcaseMetaAlignment,{meta:'center',title:'center',date:'center'},
+      'Game names and Mythic completion dates are centered below each collectible');
     assert.equal(await page.getByRole('dialog',{name:'Mythic纪念墙'}).count(),0,
       'Library entry opens the cabinet, not the old full-size single-card carousel');
     const shelfGeometry=await showcase.locator('.mythic-showcase-grid').evaluate(grid=>{
@@ -1687,6 +1702,16 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await showcase.getByRole('button',{name:'放大 Test Game 0 纪念卡'}).click();
     const posterWall=page.getByRole('dialog',{name:'Mythic纪念墙'});
     await posterWall.waitFor();
+    assert.equal(await posterWall.locator('.mythic-wall-eyebrow').count(),0,
+      'The full-size collectible has no Your Mythic Legacy eyebrow');
+    assert.equal(await posterWall.locator('.mythic-wall-controls').count(),0,
+      'The cabinet carousel has no redundant bottom arrows or swipe instruction');
+    const showcaseWallCloseSize=await posterWall.locator('.mythic-wall-close').evaluate(el=>{
+      const r=el.getBoundingClientRect(),s=getComputedStyle(el);
+      return {width:r.width,height:r.height,borderRadius:s.borderRadius};
+    });
+    assert.deepEqual(showcaseWallCloseSize,showcaseThemeButtonSize,
+      'Mythic close button matches the page theme-toggle circle at this viewport');
     assert.ok(page.url().endsWith('#library/mythic/100'),'Opening a collectible creates a second nested history entry');
     assert.equal(await page.evaluate(()=>history.state.depth),2,'The poster carousel sits above the Mythic cabinet in navigation history');
     await page.evaluate(()=>history.back());
@@ -1807,7 +1832,8 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       'Cover and achievement artwork occupy stable square frames');
     if(posterFrame.fontLoading)assert.equal(posterFrame.titleVisibility,'hidden',
       'Do not show a fallback title that will shift after the web font arrives');
-    const galleryFooterHeight=await posterWall.locator('.mythic-wall-controls').evaluate(el=>el.getBoundingClientRect().height);
+    assert.equal(await posterWall.locator('.mythic-wall-bottom-spacer').count(),0,
+      'The wall carousel uses the full clean viewport without an empty footer spacer');
     const decodedMedal=posterWall.locator('.mythic-poster-emblem .mythic-badge-art').first();
     await decodedMedal.locator('img.is-ready').waitFor({state:'visible'});
     assert.equal(await decodedMedal.locator('.mythic-badge-placeholder').count(),0,
@@ -2523,6 +2549,16 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       'Opening a game detail adds one nested history entry so Back can close the detail');
     assert.ok(page.url().endsWith('#library/game/'+chosenMythicId),
       'Game detail remains represented by a nested route');
+    const detailThemeButtonSize=await page.locator('.app-page-heading .theme-toggle').evaluate(el=>{
+      const r=el.getBoundingClientRect(),s=getComputedStyle(el);
+      return {width:r.width,height:r.height,borderRadius:s.borderRadius};
+    });
+    const detailCloseSize=await page.locator('.game-detail .dialog-toolbar .close').evaluate(el=>{
+      const r=el.getBoundingClientRect(),s=getComputedStyle(el);
+      return {width:r.width,height:r.height,borderRadius:s.borderRadius};
+    });
+    assert.deepEqual(detailCloseSize,detailThemeButtonSize,
+      'Game-detail close button is a true circle with the same size as the theme toggle');
     const medal=page.locator('.game-detail .detail-mythic-trigger');
     assert.equal(await medal.count(),1,'Completed Mythic details display the medal action');
     const medalPlacement=await medal.evaluate(el=>{
@@ -2608,10 +2644,17 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       'The detail mode never renders neighboring games');
     assert.equal(await detailWall.locator('.mythic-wall-controls').count(),0,
       'No navigation buttons or swiping UI are shown in the single-game memorial');
+    assert.equal(await detailWall.locator('.mythic-wall-eyebrow').count(),0,
+      'The single-game collectible also has no Your Mythic Legacy eyebrow');
+    assert.equal(await detailWall.locator('.mythic-wall-bottom-spacer').count(),0,
+      'Single-game and gallery collectibles share the same clean viewport');
+    const detailWallCloseSize=await detailWall.locator('.mythic-wall-close').evaluate(el=>{
+      const r=el.getBoundingClientRect(),s=getComputedStyle(el);
+      return {width:r.width,height:r.height,borderRadius:s.borderRadius};
+    });
+    assert.deepEqual(detailWallCloseSize,detailCloseSize,
+      'The Mythic card close button matches the game-detail close button');
     const detailPosterBox=await detailWall.locator('.mythic-poster.is-active').boundingBox();
-    const spacerHeight=await detailWall.locator('.mythic-wall-bottom-spacer').evaluate(el=>el.getBoundingClientRect().height);
-    assert.ok(Math.abs(galleryFooterHeight-spacerHeight)<1,
-      'Single poster reserves the gallery footer space to prevent vertical drift');
     for(const dimension of ['x','y','width','height']){
       assert.ok(Math.abs(galleryPosterBox[dimension]-detailPosterBox[dimension])<2,
         'Gallery and single-game cards have matching '+dimension+': '+
