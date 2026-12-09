@@ -1721,12 +1721,14 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.ok((await showcase.locator('.mythic-showcase-item[data-showcase-game="100"] .mythic-showcase-player img').getAttribute('src')).endsWith('avatar-cached.svg'),
       'Small Mythic card prefers the cached Xbox avatar over the remote URL');
     const miniatureBrand=await showcase.locator('.mythic-showcase-item[data-showcase-game="100"] .mythic-showcase-signature').evaluate(el=>{
-      const mark=el.querySelector('svg.mythic-xbox-mark');
+      const mark=el.querySelector('svg.mythic-xbox-mark'),tile=mark?.querySelector('rect'),symbol=mark?.querySelector('path');
       return {text:el.textContent?.trim(),icon:!!mark,viewBox:mark?.getAttribute('viewBox'),
-        color:mark?getComputedStyle(mark).fill:null,images:el.querySelectorAll('img').length};
+        tile:tile?getComputedStyle(tile).fill:null,symbol:symbol?getComputedStyle(symbol).fill:null,
+        images:el.querySelectorAll('img').length};
     });
-    assert.deepEqual(miniatureBrand,{text:'XBOX PLAYLOG',icon:true,viewBox:'0 0 24 24',color:'rgb(155, 240, 11)',images:0},
-      'Showcase signature uses the true inline Xbox sphere without a network-backed image');
+    assert.deepEqual(miniatureBrand,{text:'XBOX PLAYLOG',icon:true,viewBox:'0 0 512 512',
+      tile:'rgb(255, 255, 255)',symbol:'rgb(0, 0, 0)',images:0},
+      'Showcase signature uses the approved inline monochrome Xbox logo without a network-backed image');
     await showcase.getByRole('button',{name:'放大 Test Game 0 纪念卡'}).click();
     const posterWall=page.getByRole('dialog',{name:'Mythic纪念墙'});
     await posterWall.waitFor();
