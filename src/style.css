@@ -3434,7 +3434,7 @@ footer .dot {
 .mythic-poster-brand{font-size:2.6cqw;letter-spacing:.07em;font-weight:750;border:1px solid #a88954;border-radius:5px;padding:3px 6px;
  display:inline-flex;align-items:center;justify-content:center;gap:.32em;}
 /* Monochrome Xbox logo is bundled as JSX: zero image requests or decode delay. */
-.mythic-xbox-mark{display:block;width:1.36em;height:1.36em;flex:0 0 auto;}
+.mythic-xbox-mark{display:block;width:1.36em;height:1.36em;flex:0 0 auto;color:var(--text-primary);}
 .mythic-poster-gamepad{position:absolute;bottom:1.05%;left:0;right:0;display:flex;justify-content:center;gap:12px;font-size:2.9cqw;}
 .mythic-poster-gamepad span{border:1px solid currentColor;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;}
 .mythic-poster-gamepad span:nth-child(1){color:#74c04c;}

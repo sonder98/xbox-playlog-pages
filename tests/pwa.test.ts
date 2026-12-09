@@ -46,8 +46,9 @@ test('PWA icons are generated from local SVG via existing Sharp dependency',()=>
  assert.doesNotMatch(generator,/fill="#107c10"|fill="#0f1210"|XBOX PLAYLOG/);
  const brandMark=readFileSync('src/components/xbox-brand-mark.tsx','utf8');
  assert.ok(brandMark.includes('d={XBOX_SPHERE_PATH}'));
- assert.ok(brandMark.includes('<rect width="512" height="512" rx="110" fill="#fff"/>'));
- assert.ok(brandMark.includes('transform="translate(64 64) scale(16)" fill="#000"'));
+ assert.doesNotMatch(brandMark,/<rect\b/);
+ assert.ok(brandMark.includes('viewBox="-2 -2 28 28"'));
+ assert.ok(brandMark.includes('d={XBOX_SPHERE_PATH} fill="currentColor"'));
  const platformMark=readFileSync('src/components/platform-mark.tsx','utf8');
  assert.ok(platformMark.includes('return <XboxLogoMark className={className}/>'));
  const platformFilter=readFileSync('src/components/platform-filter.tsx','utf8');
