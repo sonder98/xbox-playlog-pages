@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState,useId,type CSSProperties,type ReactNode} from 'react';
-import {CircleUserRound,Sparkles,X} from 'lucide-react';
+import {ChevronLeft,ChevronRight,CircleUserRound,Sparkles,X} from 'lucide-react';
 import type {Profile,Achievement} from '../data';
 import {completion} from '../completion';
 import type {MythicPoster} from '../mythic-posters';
@@ -269,7 +269,12 @@ export function MythicPosterWall({posters,profile,initialGameId,allowNavigation=
     </div>)}
    </div>
   </div>
-  <div className="mythic-wall-bottom-spacer" aria-hidden="true"/>
+  {previewToolbar?<nav className="mythic-wall-controls" aria-label="切换Mythic纪念卡">
+   <button type="button" onClick={()=>{setCelebrate(false);setIndex(i=>Math.max(0,i-1));}} disabled={index===0} aria-label="上一张Mythic纪念卡"><ChevronLeft size={22}/></button>
+   <span>左右滑动，回顾每一次 Mythic</span>
+   <button type="button" onClick={()=>{setCelebrate(false);setIndex(i=>Math.min(posters.length-1,i+1));}}
+    disabled={index===posters.length-1} aria-label="下一张Mythic纪念卡"><ChevronRight size={22}/></button>
+  </nav>:<div className="mythic-wall-bottom-spacer" aria-hidden="true"/>}
   {celebrate&&fontReady&&index===initial&&<MythicOpeningFireworks/>}
  </div>;
 }

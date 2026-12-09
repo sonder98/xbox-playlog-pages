@@ -3307,9 +3307,17 @@ footer .dot {
  padding:0;box-sizing:border-box;border-radius:50%;
  border:1px solid #5a4b38;background:#161a18dd;color:#f4e0af;display:grid;place-items:center;}
 .mythic-wall-close:hover{border-color:#d5b476;background:#303024;}
+.mythic-wall-controls{display:flex;align-items:center;justify-content:center;gap:16px;min-height:56px;
+ padding:3px 14px max(8px,env(safe-area-inset-bottom));flex:0 0 auto;z-index:7;}
+.mythic-wall-controls button{width:40px;height:40px;display:grid;place-items:center;border:1px solid #7c6641;
+ color:#f2d58e;border-radius:100%;background:#171e19;}
+.mythic-wall-controls button:hover:not(:disabled){border-color:#ecc27e;background:#3b3525;}
+.mythic-wall-controls button:disabled{opacity:.25;cursor:default;}
+.mythic-wall-controls>span{font-size:11px;color:#b8a886;letter-spacing:.3px;}
 @media(max-width:700px) {
  .dialog.game-detail .dialog-toolbar:not(:has(.journey-view-switch)) .close,
  .mythic-wall-close {width:34px;height:34px;min-height:34px;flex-basis:34px;}
+ .mythic-wall-controls{min-height:52px;}
 }
 @media(max-width:360px) {
  .dialog.game-detail .dialog-toolbar:not(:has(.journey-view-switch)) .close,
@@ -4396,6 +4404,14 @@ footer .dot {
 :root[data-theme="light"] .mythic-wall-close:hover {
   border-color:#AF8B52;background:#FFF9EB;
 }
+:root[data-theme="light"] .mythic-wall-controls button {
+  border-color:rgba(134,108,66,.42);
+  background:#FFFDF6;color:#82643B;
+}
+:root[data-theme="light"] .mythic-wall-controls button:hover:not(:disabled) {
+  border-color:#AC864D;background:#FFF5DC;
+}
+:root[data-theme="light"] .mythic-wall-controls>span {color:#86765C;}
 :root[data-theme="light"] .mythic-poster {
   background:radial-gradient(ellipse at 55% 20%,#DAD2B7 0%,#F8EDDA 52%,#F1E7D5 100%);
   color:#392F22;
