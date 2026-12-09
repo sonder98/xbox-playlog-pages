@@ -4819,7 +4819,7 @@ footer .dot {
 .nintendo-game-card .nintendo-game-last-played svg{flex:0 0 auto;color:var(--text-muted)}
 .nintendo-game-card .nintendo-game-metrics{justify-content:space-between;width:100%}
 /* Shared Xbox detail-summary typography, adapted to three Nintendo metrics. */
-.game-detail .nintendo-detail-stats{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;margin:16px 0 0;padding:0;color:var(--text-secondary)}
+.game-detail .nintendo-detail-stats{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;margin:28px 0 0;padding:0;color:var(--text-secondary)}
 .nintendo-detail-played-range{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:14px;min-width:0}
 .nintendo-detail-hours,.nintendo-detail-date{display:flex;align-items:center;gap:6px;min-width:0;white-space:nowrap}
 .nintendo-detail-stat-label{display:inline-flex;align-items:center;gap:4px;color:var(--text-secondary);min-width:0}
@@ -4830,7 +4830,7 @@ footer .dot {
 .nintendo-detail-last{justify-content:flex-end}
 .nintendo-detail-hours .nintendo-detail-stat-label small{display:none}
 @media(max-width:700px){
- .game-detail .nintendo-detail-stats{grid-template-columns:minmax(0,.84fr) minmax(0,2fr);gap:9px;margin:16px 0 0;align-items:start;font-size:13px}
+ .game-detail .nintendo-detail-stats{grid-template-columns:minmax(0,.84fr) minmax(0,2fr);gap:9px;margin:26px 0 0;align-items:start;font-size:13px}
  .nintendo-detail-played-range{gap:8px}
  .nintendo-detail-hours,.nintendo-detail-date{flex-direction:column;align-items:flex-start;gap:5px}
  .nintendo-detail-hours .nintendo-detail-stat-label small{display:inline}
