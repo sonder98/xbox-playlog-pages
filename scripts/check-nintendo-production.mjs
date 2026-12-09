@@ -23,6 +23,12 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   const row=page.locator('.library-filter-row');
   await row.waitFor();
   assert.equal(await row.locator('.library-mythic-wall-entry').count(),1,'Mythic wall entry shares the filter row');
+  const xboxPill=row.locator('button[data-platform="xbox"]');
+  assert.equal(await xboxPill.locator('svg rect').count(),0,'Xbox filter has no nested white tile');
+  assert.equal(await xboxPill.locator('svg path').evaluate(el=>getComputedStyle(el).fill),'rgb(255, 255, 255)','Selected Xbox filter has white ink on its green control');
+  await page.getByRole('button',{name:'切换至浅色模式'}).click();
+  assert.equal(await xboxPill.locator('svg path').evaluate(el=>getComputedStyle(el).fill),'rgb(255, 255, 255)','Selected Xbox filter stays white on green in light mode');
+  await page.getByRole('button',{name:'切换至深色模式'}).click();
   assert.equal(await page.locator('.library-page-actions').count(),0,'Mythic wall no longer reserves a separate row');
   const filterLayout=await row.evaluate(el=>{
    const selectors=['.library-platform-pills','.library-mythic-wall-entry','.library-icon-pills'];
@@ -38,6 +44,11 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await row.getByRole('button',{name:'Nintendo Switch',exact:true}).click();
   assert.equal(await page.locator('.game-card').count(),2);
   assert.equal(await page.locator('.library-icon-pills button').count(),0);
+  await page.waitForFunction(()=>{
+   const button=document.querySelector('.library-platform-pills button[data-platform="xbox"]');
+   return button?.getAttribute('aria-pressed')==='false'&&getComputedStyle(button.querySelector('path')).fill===getComputedStyle(button).color;
+  });
+  assert.equal(await xboxPill.locator('svg rect').count(),0,'Unselected Xbox filter also remains transparent');
   assert.equal(await page.locator('.game-card[data-game-id="nintendo:title:fixture"] .progress').getAttribute('aria-valuenow'),'100');
   assert.equal(await page.locator('.game-card[data-game-id="nintendo:title:empty"] .progress').getAttribute('aria-valuenow'),'50');
   const fixtureCard=page.locator('.game-card[data-game-id="nintendo:title:fixture"]');
@@ -166,16 +177,28 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.equal(await playedRows.locator('.platform-badge[data-platform="nintendo"] svg[stroke="currentColor"]').count(),1,
     'Nintendo keeps its monochrome outline mark');
   const xboxMark=playedRows.locator('.platform-badge[data-platform="xbox"] svg');
-  assert.equal(await xboxMark.locator('rect').count(),1,'Xbox mark uses the approved rounded white tile');
-  assert.equal(await xboxMark.locator('rect').getAttribute('fill'),'#fff','Xbox tile is white');
+  assert.equal(await xboxMark.locator('rect').count(),0,'Xbox symbol has no background tile');
   assert.equal(await xboxMark.locator('path').count(),1,'Xbox mark uses the sphere silhouette');
-  assert.equal(await xboxMark.locator('path').getAttribute('fill'),'#000','Xbox sphere is solid black');
-  assert.equal(await xboxMark.locator('path').getAttribute('transform'),'translate(64 64) scale(16)',
-    'Xbox sphere keeps the centered approved logo proportions');
+  assert.equal(await xboxMark.locator('path').getAttribute('fill'),'currentColor');
+  assert.equal(await xboxMark.getAttribute('viewBox'),'-2 -2 28 28');
+  assert.equal(await xboxMark.locator('path').evaluate(el=>getComputedStyle(el).fill),'rgb(255, 255, 255)','Dark theme Xbox badge is white');
 
   await page.locator(width===390?'.mobile-nav':'.sidebar').getByRole('button',{name:'管理',exact:true}).evaluate(el=>el.click());
   await page.locator('.xbox-sync-card').waitFor();
   assert.equal(await page.locator('.manage-page .platform-sync-card').count(),2);
+  const checkSyncMarks=async(expected)=>{
+   const marks=await page.locator('.platform-sync-mark').evaluateAll(els=>els.map(el=>{
+    const svg=el.querySelector('svg'),path=svg.querySelector('path'),style=getComputedStyle(path);
+    return {color:getComputedStyle(el).color,ink:svg.getAttribute('stroke')==='currentColor'?style.stroke:style.fill,tiles:svg.querySelectorAll('rect').length};
+   }));
+   assert.deepEqual(marks,[{color:expected,ink:expected,tiles:0},{color:expected,ink:expected,tiles:0}],
+    'Both management platform marks share theme foreground without nested tiles');
+  };
+  await checkSyncMarks('rgb(255, 255, 255)');
+  await page.getByRole('button',{name:'切换至浅色模式'}).click();
+  await checkSyncMarks('rgb(25, 39, 29)');
+  await page.getByRole('button',{name:'切换至深色模式'}).click();
+  await checkSyncMarks('rgb(255, 255, 255)');
   if(width===390){
    for(const card of await page.locator('.platform-sync-card').all()){
     const bounds=await card.locator('.platform-sync-actions button').evaluateAll(buttons=>buttons.map(b=>{const r=b.getBoundingClientRect();return {top:r.top,width:r.width,height:r.height,left:r.left,right:r.right};}));

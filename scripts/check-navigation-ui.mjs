@@ -1721,13 +1721,14 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.ok((await showcase.locator('.mythic-showcase-item[data-showcase-game="100"] .mythic-showcase-player img').getAttribute('src')).endsWith('avatar-cached.svg'),
       'Small Mythic card prefers the cached Xbox avatar over the remote URL');
     const miniatureBrand=await showcase.locator('.mythic-showcase-item[data-showcase-game="100"] .mythic-showcase-signature').evaluate(el=>{
-      const mark=el.querySelector('svg.mythic-xbox-mark'),tile=mark?.querySelector('rect'),symbol=mark?.querySelector('path');
+      const mark=el.querySelector('svg.mythic-xbox-mark'),symbol=mark?.querySelector('path');
       return {text:el.textContent?.trim(),icon:!!mark,viewBox:mark?.getAttribute('viewBox'),
-        tile:tile?getComputedStyle(tile).fill:null,symbol:symbol?getComputedStyle(symbol).fill:null,
+        tiles:mark?.querySelectorAll('rect').length,symbol:symbol?getComputedStyle(symbol).fill:null,
+        themeColor:getComputedStyle(document.documentElement).color,
         images:el.querySelectorAll('img').length};
     });
-    assert.deepEqual(miniatureBrand,{text:'XBOX PLAYLOG',icon:true,viewBox:'0 0 512 512',
-      tile:'rgb(255, 255, 255)',symbol:'rgb(0, 0, 0)',images:0},
+    assert.deepEqual(miniatureBrand,{text:'XBOX PLAYLOG',icon:true,viewBox:'-2 -2 28 28',
+      tiles:0,symbol:miniatureBrand.themeColor,themeColor:miniatureBrand.themeColor,images:0},
       'Showcase signature uses the approved inline monochrome Xbox logo without a network-backed image');
     await showcase.getByRole('button',{name:'放大 Test Game 0 纪念卡'}).click();
     const posterWall=page.getByRole('dialog',{name:'Mythic纪念墙'});
@@ -1748,14 +1749,15 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(await posterWall.locator('.mythic-poster.is-active').getAttribute('data-poster-game'),'100',
       'The selected collectible is the fully rendered initial poster on the first modal frame');
     const posterBrand=await posterWall.locator('.mythic-poster.is-active .mythic-poster-brand').evaluate(el=>{
-      const mark=el.querySelector('svg.mythic-xbox-mark'),tile=mark?.querySelector('rect'),symbol=mark?.querySelector('path');
+      const mark=el.querySelector('svg.mythic-xbox-mark'),symbol=mark?.querySelector('path');
       const rect=mark?.getBoundingClientRect();
       return {text:el.textContent?.trim(),icon:!!mark,viewBox:mark?.getAttribute('viewBox'),
-        tile:tile?getComputedStyle(tile).fill:null,symbol:symbol?getComputedStyle(symbol).fill:null,
+        tiles:mark?.querySelectorAll('rect').length,symbol:symbol?getComputedStyle(symbol).fill:null,
+        themeColor:getComputedStyle(document.documentElement).color,
         images:el.querySelectorAll('img').length,visible:!!rect&&rect.width>0&&rect.height>0};
     });
-    assert.deepEqual(posterBrand,{text:'XBOX PLAYLOG',icon:true,viewBox:'0 0 512 512',
-      tile:'rgb(255, 255, 255)',symbol:'rgb(0, 0, 0)',images:0,visible:true},
+    assert.deepEqual(posterBrand,{text:'XBOX PLAYLOG',icon:true,viewBox:'-2 -2 28 28',
+      tiles:0,symbol:posterBrand.themeColor,themeColor:posterBrand.themeColor,images:0,visible:true},
       'Full Mythic poster shows the approved monochrome Xbox logo immediately without any image fetch');
     assert.equal(await page.locator('.mythic-flight-ghost,.mythic-showcase-poster.is-flight-source').count(),0,
       'Opening does not run a thumbnail flight, clone any art or wait for a cross-card handoff');
