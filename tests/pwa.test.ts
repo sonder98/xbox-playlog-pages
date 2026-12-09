@@ -7,7 +7,7 @@ test('PWA installs as a standalone app at both GitHub subpath and hosting root',
  assert.equal(manifest.name,'XBOX Playlog');
  assert.equal(manifest.short_name,'XBOX Playlog');
  assert.deepEqual(manifest.icons.map((icon:any)=>icon.src),[
-  'pwa-192-v3.png','pwa-512-v3.png','pwa-maskable-192-v3.png','pwa-maskable-512-v3.png'
+  'pwa-192-v4.png','pwa-512-v4.png','pwa-maskable-192-v4.png','pwa-maskable-512-v4.png'
  ]);
  assert.deepEqual(manifest.icons.map((icon:any)=>icon.purpose),['any','any','maskable','maskable']);
  assert.equal(manifest.display,'standalone');
@@ -17,7 +17,7 @@ test('PWA installs as a standalone app at both GitHub subpath and hosting root',
  assert.ok(manifest.icons.some((icon:any)=>icon.sizes==='512x512'));
  const html=readFileSync('index.html','utf8');
  assert.ok(html.includes('%BASE_URL%manifest.webmanifest'));
- assert.ok(html.includes('%BASE_URL%apple-touch-icon-v3.png'));
+ assert.ok(html.includes('%BASE_URL%apple-touch-icon-v4.png'));
  assert.ok(html.includes('apple-mobile-web-app-title" content="XBOX Playlog"'));
  assert.ok(html.includes('<title>XBOX Playlog</title>'));
  const vite=readFileSync('vite.config.ts','utf8');
@@ -37,12 +37,26 @@ test('PWA icons are generated from local SVG via existing Sharp dependency',()=>
  const build=JSON.parse(readFileSync('package.json','utf8')).scripts.build;
  assert.ok(build.startsWith('node --experimental-strip-types scripts/generate-pwa-icons.ts'));
  const generator=readFileSync('scripts/generate-pwa-icons.ts','utf8');
- for(const file of ['pwa-192-v3.png','pwa-512-v3.png','apple-touch-icon-v3.png',
-  'pwa-maskable-192-v3.png','pwa-maskable-512-v3.png','pwa-192-v2.png','apple-touch-icon.png'])
+ for(const file of ['pwa-192-v4.png','pwa-512-v4.png','apple-touch-icon-v4.png',
+  'pwa-maskable-192-v4.png','pwa-maskable-512-v4.png','pwa-192-v2.png','apple-touch-icon.png'])
   assert.ok(generator.includes(file),file);
  assert.ok(generator.includes("import {XBOX_SPHERE_PATH} from '../src/xbox-brand-path.ts'"));
+ assert.ok(generator.includes('fill="#fff"'));
+ assert.ok(generator.includes('fill="#000"'));
+ assert.doesNotMatch(generator,/fill="#107c10"|fill="#0f1210"|XBOX PLAYLOG/);
  const brandMark=readFileSync('src/components/xbox-brand-mark.tsx','utf8');
  assert.ok(brandMark.includes('d={XBOX_SPHERE_PATH}'));
+ assert.ok(brandMark.includes('<rect width="512" height="512" rx="110" fill="#fff"/>'));
+ assert.ok(brandMark.includes('transform="translate(64 64) scale(16)" fill="#000"'));
+ const platformMark=readFileSync('src/components/platform-mark.tsx','utf8');
+ assert.ok(platformMark.includes('return <XboxLogoMark className={className}/>'));
+ const platformFilter=readFileSync('src/components/platform-filter.tsx','utf8');
+ assert.ok(platformFilter.includes('<XboxLogoMark/>'));
+ assert.doesNotMatch(platformFilter,/XBOX_SPHERE_PATH/);
+ const dashboard=readFileSync('src/dashboard.tsx','utf8');
+ assert.ok(dashboard.includes('<span className="brand-icon"><XboxLogoMark className="brand-xbox-mark"/></span>'));
+ const worker=readFileSync('public/sw.js','utf8');
+ assert.ok(worker.includes("const VERSION = 'playlog-pwa-v5'"));
  const sphere=readFileSync('src/xbox-brand-path.ts','utf8');
  assert.ok(sphere.includes("export const XBOX_SPHERE_PATH="));
 });
