@@ -3575,11 +3575,6 @@ footer .dot {
 /* Detail launch is exactly above the 57/57 on the sorting and progress row. */
 .game-detail .achievement-progress-actions{position:relative;}
 .game-detail .achievement-progress-actions .detail-mythic-trigger img{width:21px;height:21px;}
-.mythic-wall-overlay[data-display-mode="single"] .mythic-poster{
- /* Same height budget as gallery: the blank bottom rail replaces the controls. */
- width:min(408px,calc(100vw - 48px),calc((100dvh - 142px)*.563));
- max-height:calc(100dvh - 142px);
-}
 @media(max-width:700px){
  .mythic-poster-title{font-size:6.55cqw;}
  .mythic-poster-gamepad{top:95.25%;bottom:auto;}
