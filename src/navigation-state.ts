@@ -10,14 +10,24 @@ export type PageRoute={
  mythicPosterId?:string|null;
 };
 
+export type ParsedPageRoute={
+ tab:PageTab;
+ gameId:string|null;
+ dayId:string|null;
+ showcase:boolean;
+ gapShowcase:boolean;
+ mythicShowcase:boolean;
+ mythicPosterId:string|null;
+};
+
 /** Parse a hash route, including Mythic posters opened from any game's detail. */
-export function parsePageRoute(hash:string):PageRoute{
+export function parsePageRoute(hash:string):ParsedPageRoute{
  const [page,section,id,subsection]=hash.replace(/^#/,'').split('/');
  const normalized=page==='history'||page==='settings'?'manage':page;
  return {
   tab:PAGE_TABS.includes(normalized as PageTab)?normalized as PageTab:'overview',
   gameId:section==='game'?id||null:null,
-  dayId:page==='achievements'&&section==='day'&&/^\d{4}-\d{2}-\d{2}$/.test(id||'')?id:null,
+  dayId:page==='achievements'&&section==='day'&&/^\d{4}-\d{2}-\d{2}$/.test(id||'')?id||null:null,
   showcase:page==='achievements'&&section==='showcase',
   gapShowcase:page==='achievements'&&section==='gaps',
   mythicShowcase:page==='library'&&section==='mythic',
