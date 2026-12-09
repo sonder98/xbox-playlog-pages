@@ -143,6 +143,11 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.ok(await playedRows.locator('.ah-month-played-copy').evaluateAll(rows=>rows.every(row=>{const name=row.querySelector('.ah-month-played-name').getBoundingClientRect(),mark=row.querySelector('.platform-badge').getBoundingClientRect();return mark.left-name.right<=7&&mark.left>=name.right-1;})),'Platform icon immediately follows the name');
   assert.equal(await playedRows.locator('.platform-badge svg[stroke="currentColor"]').count(),2,
     'Both platform badges use monochrome outline artwork');
+  const xboxMark=playedRows.locator('.platform-badge[data-platform="xbox"] svg');
+  assert.equal(await xboxMark.locator('circle').count(),1,'Xbox mark retains its circular outline');
+  assert.equal(await xboxMark.locator('path').count(),1,'Xbox mark uses one continuous X path');
+  assert.doesNotMatch(await xboxMark.locator('path').getAttribute('d')||'',/M7\.15 2\.7/,
+    'Xbox X has no extra upper chevron that creates a small triangle');
 
   await page.locator(width===390?'.mobile-nav':'.sidebar').getByRole('button',{name:'管理',exact:true}).evaluate(el=>el.click());
   await page.locator('.xbox-sync-card').waitFor();
