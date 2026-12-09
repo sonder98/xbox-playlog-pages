@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
- isNestedRoute,isStaleNavigationEntry,navigationDepth,navigationScrollY,planTabNavigation,withNavigationState,
+ isNestedRoute,isStaleNavigationEntry,navigationDepth,navigationScrollY,parsePageRoute,planTabNavigation,withNavigationState,
  type PageRoute, type PageTab
 } from '../src/navigation-state.ts';
 
@@ -80,4 +80,21 @@ test('a linked Overview destination has one return entry; any explicit tab selec
    assert.deepEqual(planTabNavigation(from,target,linked),{action:'unwind',steps:1,target});
   }
  }
+});
+
+
+test('Mythic posters opened from any game detail preserve the originating tab and game route',()=>{
+ for(const tab of ['overview','library','achievements','manage','dusty'] as const){
+  const poster=parsePageRoute('#'+tab+'/game/123/mythic');
+  assert.equal(poster.tab,tab);
+  assert.equal(poster.gameId,'123');
+  assert.equal(poster.mythicPosterId,'123');
+  assert.equal(isNestedRoute(poster),true);
+  const detail=parsePageRoute('#'+tab+'/game/123');
+  assert.equal(detail.gameId,'123');
+  assert.equal(detail.mythicPosterId,null);
+ }
+ const gallery=parsePageRoute('#library/mythic/123');
+ assert.equal(gallery.mythicShowcase,true);
+ assert.equal(gallery.mythicPosterId,'123');
 });

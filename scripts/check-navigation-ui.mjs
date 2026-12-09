@@ -104,6 +104,13 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await unlock('#library');
     const tierCards=page.locator('.library-games-panel .game-card');
     await tierCards.first().waitFor();
+    const mythicWallEntry=page.locator('.library-mythic-wall-entry');
+    assert.equal(await mythicWallEntry.count(),1,'Xbox and All views expose the Mythic wall entry');
+    await page.locator('.library-platform-pills').getByRole('button',{name:'Nintendo Switch'}).click();
+    assert.equal(await mythicWallEntry.count(),0,'Switch-only view hides the Xbox Mythic wall entry');
+    await page.locator('.library-platform-pills').getByRole('button',{name:'Xbox'}).click();
+    assert.equal(await mythicWallEntry.count(),1,'Returning to Xbox restores the Mythic wall entry');
+    await page.locator('.library-platform-pills').getByRole('button',{name:'Xbox'}).click();
     const baseCard=page.locator('.library-games-panel .game-card[data-game-id="'+baseOnly.id+'"]');
     const allCard=page.locator('.library-games-panel .game-card[data-game-id="'+allContent.id+'"]');
     const mythicCard=page.locator('.library-games-panel .game-card[data-game-id="'+mythicOnly.id+'"]');
@@ -835,6 +842,16 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       'Mythic collection no longer displays inspirational filler');
     assert.equal(await lightGallery.locator('.mythic-showcase-toolbar .mythic-showcase-label').count(),0,
       'Mythic cabinet removes the duplicated private-collection English label');
+    assert.equal(await lightGallery.locator('.mythic-showcase-eyebrow').count(),0,
+      'Mythic cabinet removes THE MYTHIC COLLECTION eyebrow');
+    assert.equal(await lightGallery.locator('.mythic-showcase-counter small').count(),0,
+      'The collectible count has no redundant subtitle');
+    const galleryMetaAlignment=await lightGallery.locator('.mythic-showcase-meta').first().evaluate(el=>({
+      title:getComputedStyle(el.querySelector('.mythic-showcase-meta-title')).textAlign,
+      date:getComputedStyle(el.querySelector('.mythic-showcase-meta-date')).textAlign
+    }));
+    assert.deepEqual(galleryMetaAlignment,{title:'center',date:'center'},
+      'Game names and Mythic dates below each card are centered');
     assert.equal(await lightGallery.locator('.mythic-showcase-bottom').count(),0,
       'Empty bottom motto no longer occupies vertical space');
     assert.equal(await lightGallery.locator('.mythic-showcase-section-heading>span').count(),0,
@@ -861,6 +878,22 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await lightGallery.getByRole('button',{name:'放大 Test Game 0 纪念卡'}).click();
     const lightWall=page.getByRole('dialog',{name:'Mythic纪念墙'});
     await lightWall.waitFor();
+    assert.equal(await lightWall.locator('.mythic-wall-eyebrow').count(),0,
+      'Mythic cards never display YOUR MYTHIC LEGACY');
+    assert.equal(await lightWall.locator('.mythic-wall-controls').count(),0,
+      'The gallery poster has no visible arrow or swipe-hint footer');
+    assert.equal(await lightWall.locator('.mythic-wall-bottom-spacer').count(),1,
+      'The gallery poster keeps its reserved footer geometry without visible controls');
+    const mythicCloseShape=await lightWall.locator('.mythic-wall-close').evaluate(el=>{
+      const b=el.getBoundingClientRect(),theme=document.querySelector('.theme-toggle').getBoundingClientRect();
+      return {width:b.width,height:b.height,themeWidth:theme.width,themeHeight:theme.height,
+        radius:getComputedStyle(el).borderRadius,minHeight:getComputedStyle(el).minHeight};
+    });
+    assert.ok(Math.abs(mythicCloseShape.width-mythicCloseShape.height)<.5&&
+      Math.abs(mythicCloseShape.width-mythicCloseShape.themeWidth)<.5&&
+      Math.abs(mythicCloseShape.height-mythicCloseShape.themeHeight)<.5&&
+      mythicCloseShape.radius==='50%'&&mythicCloseShape.minHeight===mythicCloseShape.height+'px',
+      'Mythic and theme controls use the same circular close-button dimensions');
     const posterColors=await lightWall.evaluate(el=>{
       const card=el.querySelector('.mythic-poster.is-active');
       return {wall:getComputedStyle(el).backgroundImage,
@@ -1505,6 +1538,16 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       return {toolbarHeight:toolbar.height,coverOffset:cover.top-panel.top,closeTop:close.top,closeBottom:close.bottom,coverTop:cover.top,closeRight:close.right,panelRight:panel.right};
     });
     assert.ok(compactHeader.toolbarHeight>=44&&compactHeader.toolbarHeight<=50,'Game detail uses a compact dedicated close toolbar');
+    const detailCloseShape=await page.locator('.dialog.game-detail button.close').evaluate(el=>{
+      const b=el.getBoundingClientRect(),theme=document.querySelector('.theme-toggle').getBoundingClientRect();
+      return {width:b.width,height:b.height,themeWidth:theme.width,themeHeight:theme.height,
+        radius:getComputedStyle(el).borderRadius,minHeight:getComputedStyle(el).minHeight};
+    });
+    assert.ok(Math.abs(detailCloseShape.width-detailCloseShape.height)<.5&&
+      Math.abs(detailCloseShape.width-detailCloseShape.themeWidth)<.5&&
+      Math.abs(detailCloseShape.height-detailCloseShape.themeHeight)<.5&&
+      detailCloseShape.radius==='50%'&&detailCloseShape.minHeight===detailCloseShape.height+'px',
+      'Game-detail close is a true circle sized exactly like the theme toggle');
     assert.ok(compactHeader.coverOffset>=compactHeader.toolbarHeight-1&&compactHeader.coverOffset<55,'Game cover begins immediately below the close toolbar');
     assert.ok(compactHeader.closeBottom<=compactHeader.coverTop+1,'Close button never overlaps the game cover');
     assert.ok(Math.abs(compactHeader.panelRight-compactHeader.closeRight)<40,'Close stays at the top-right of game details');
@@ -1807,7 +1850,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       'Cover and achievement artwork occupy stable square frames');
     if(posterFrame.fontLoading)assert.equal(posterFrame.titleVisibility,'hidden',
       'Do not show a fallback title that will shift after the web font arrives');
-    const galleryFooterHeight=await posterWall.locator('.mythic-wall-controls').evaluate(el=>el.getBoundingClientRect().height);
+    const galleryFooterHeight=await posterWall.locator('.mythic-wall-bottom-spacer').evaluate(el=>el.getBoundingClientRect().height);
     const decodedMedal=posterWall.locator('.mythic-poster-emblem .mythic-badge-art').first();
     await decodedMedal.locator('img.is-ready').waitFor({state:'visible'});
     assert.equal(await decodedMedal.locator('.mythic-badge-placeholder').count(),0,
@@ -2027,7 +2070,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     });
     assert.ok(posterGeometry.left>=0&&posterGeometry.right<=posterGeometry.vw+1&&posterGeometry.top>=0&&posterGeometry.bottom<=posterGeometry.vh+1,
       'One vertical poster fits completely within mobile and desktop screens');
-    await posterWall.getByRole('button',{name:'下一张Mythic纪念卡'}).click();
+    await page.keyboard.press('ArrowRight');
     assert.equal(await posterWall.locator('.mythic-poster.is-active').getAttribute('data-poster-game'),'101');
     assert.equal(await posterWall.locator('canvas.mythic-wall-fireworks').count(),0,
       'Subsequent posters stop the one-off radial fireworks');
@@ -2041,7 +2084,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     }));
     assert.ok(motionDurations.star<4&&Math.abs(motionDurations.foil-4.6)<.01,
       'Gold shimmer and pinlights should return more frequently than the old 5s / 13s cadence');
-    await posterWall.getByRole('button',{name:'上一张Mythic纪念卡'}).click();
+    await page.keyboard.press('ArrowLeft');
     assert.equal(await posterWall.locator('.mythic-poster.is-active').getAttribute('data-poster-game'),'100');
     assert.equal(await posterWall.locator('canvas.mythic-wall-fireworks').count(),0,
       'Returning to the initial poster does not replay radial fireworks');
@@ -2083,9 +2126,9 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       'Second and later opens have no thumbnail flight or extra handoff');
     assert.equal(await posterWall.locator('canvas.mythic-wall-fireworks').count(),1,
       'Opening a non-first poster from the cabinet also triggers the initial fireworks');
-    await posterWall.getByRole('button',{name:'下一张Mythic纪念卡'}).click();
+    await page.keyboard.press('ArrowRight');
     assert.equal(await posterWall.locator('.mythic-poster.is-active').getAttribute('data-poster-game'),'108',
-      'A selected card still permits swiping to the next collectible');
+      'A selected card still permits keyboard navigation to the next collectible');
     assert.equal(await posterWall.locator('canvas.mythic-wall-fireworks').count(),0,
       'The celebration does not repeat during navigation');
     await posterWall.getByRole('button',{name:'返回展示柜'}).click();
@@ -2602,6 +2645,10 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await detailWall.waitFor();
     assert.equal(await detailWall.getAttribute('data-display-mode'),'single',
       'The detail launch enters single-poster mode, not the global memorial wall');
+    assert.equal(await detailWall.locator('.mythic-wall-eyebrow').count(),0,
+      'The single-game detail entry also removes YOUR MYTHIC LEGACY');
+    assert.equal(await detailWall.locator('.mythic-wall-bottom-spacer').count(),1,
+      'Single-game posters keep the same invisible footer geometry');
     assert.equal(await detailWall.locator('.mythic-poster.is-active').getAttribute('data-poster-game'),chosenMythicId,
       'The detail entry opens only the current game');
     assert.equal(await detailWall.locator('.mythic-poster').count(),1,
@@ -2928,6 +2975,28 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await restoredSearch.click();
     await page.getByRole('button',{name:'清空游戏搜索',exact:true}).click();
     assert.equal(await page.getByRole('searchbox',{name:'搜索游戏名称'}).inputValue(),'');
+    // A Mythic badge launched from the Overview recent-games rail must open the
+    // matching single poster and return to the same detail when dismissed.
+    await switchMainTab('概览');
+    const overviewMythicCard=page.locator('.recent-game-card[data-game-id="'+chosenMythicId+'"]');
+    await overviewMythicCard.waitFor();
+    await overviewMythicCard.click();
+    await page.getByRole('dialog',{name:/游戏详情/}).waitFor();
+    assert.ok(page.url().endsWith('#overview/game/'+chosenMythicId),
+      'Recent-game details preserve the Overview origin in the route');
+    await page.locator('.game-detail .detail-mythic-trigger').click();
+    const overviewMythicWall=page.getByRole('dialog',{name:'Mythic纪念卡'});
+    await overviewMythicWall.waitFor();
+    assert.ok(page.url().endsWith('#overview/game/'+chosenMythicId+'/mythic'),
+      'The Overview detail Mythic badge creates a recognized poster route');
+    assert.equal(await overviewMythicWall.locator('.mythic-poster.is-active').getAttribute('data-poster-game'),chosenMythicId);
+    await overviewMythicWall.getByRole('button',{name:'关闭Mythic纪念卡'}).click();
+    await page.getByRole('dialog',{name:/游戏详情/}).waitFor();
+    assert.ok(page.url().endsWith('#overview/game/'+chosenMythicId),
+      'Closing the Mythic poster returns to the originating Overview game detail');
+    await page.getByRole('button',{name:'关闭详情'}).click();
+    await page.getByRole('dialog').waitFor({state:'hidden'});
+    await switchMainTab('游戏库');
     // Switching tabs from an open detail first unwinds the detail stack, then
     // replaces the base tab. Back must not reopen the abandoned game detail.
     await page.locator('.game-card').first().click();
