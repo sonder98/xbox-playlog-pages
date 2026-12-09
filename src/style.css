@@ -1513,23 +1513,26 @@ footer .dot {
 .dialog-body { overflow:auto; overscroll-behavior:contain; min-height:0; padding:24px; scrollbar-gutter:stable; }
 .display-manager .dialog-body { padding-top:8px; }
 .dialog.game-detail .dialog-body { padding-top:16px; }
-/* When Game Journey is unpublished there is no tab switch. Keep the close
-   control accessible without reserving an empty sticky toolbar above the cover. */
+/* Keep the fast close action in a compact, dedicated strip above the
+   artwork. It stays fixed while the detail body scrolls and never covers the cover. */
 .dialog.game-detail .dialog-toolbar:not(:has(.journey-view-switch)) {
   position:relative;
-  flex:0 0 0;
-  height:0;
-  min-height:0;
-  padding:0;
+  flex:0 0 48px;
+  height:48px;
+  min-height:48px;
+  padding:4px 16px;
   border:0;
-  background:transparent;
+  background:var(--surface);
   overflow:visible;
 }
 .dialog.game-detail .dialog-toolbar:not(:has(.journey-view-switch)) .close {
-  position:absolute;
-  top:12px;
-  right:12px;
-  z-index:4;
+  position:static;
+  width:40px;
+  height:40px;
+  z-index:auto;
+}
+.dialog.game-detail .dialog-toolbar:not(:has(.journey-view-switch)) + .dialog-body {
+  padding-top:0;
 }
 
 @media(max-width:700px) {
@@ -4117,10 +4120,10 @@ footer .dot {
   .game-cover.completion-frame::before {animation:none;opacity:0;}
 }
 
-/* Theme control sits immediately to the right of the Overview title.
+/* Theme control sits immediately after every top-level tab title.
    This is an icon-only action; the tooltip and aria-label explain its action. */
-.overview-heading-actions {display:flex;align-items:center;gap:13px;min-width:0;}
-.overview-heading-actions h1 {min-width:0;white-space:nowrap;}
+.page-heading-actions {display:flex;align-items:center;gap:13px;min-width:0;flex:0 0 auto;}
+.page-heading-actions h1 {min-width:0;white-space:nowrap;}
 .theme-toggle {
   display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;
   border-radius:50%;border:1px solid var(--border);
@@ -4132,12 +4135,12 @@ footer .dot {
 }
 .theme-toggle svg {display:block;}
 @media(max-width:700px) {
-  .overview-heading-actions {gap:9px;}
+  .page-heading-actions {gap:9px;}
   .theme-toggle {flex-basis:36px;width:36px;height:36px;}
 }
 @media(max-width:360px) {
-  .overview-heading-actions h1 {font-size:25px;letter-spacing:-.9px;}
-  .overview-heading-actions {gap:6px;}
+  .page-heading-actions h1 {font-size:25px;letter-spacing:-.9px;}
+  .page-heading-actions {gap:6px;}
   .theme-toggle {flex-basis:34px;width:34px;height:34px;}
 }
 
@@ -4728,19 +4731,19 @@ footer .dot {
 .app-page-heading h1{white-space:nowrap;min-width:0;}
 .app-page-heading .page-account{margin-left:auto;flex:0 1 auto;min-width:0;justify-content:flex-end;}
 .page-account .gamertag{min-width:0;}
-.library-page-actions,.manage-toolbar{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
+.manage-toolbar{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
 .manage-toolbar .account-lock{min-height:44px;}
 @media(max-width:700px){
  .app-page-heading{gap:8px;margin-bottom:20px;}
- .app-page-heading h1,.app-page-heading .overview-heading-actions h1{font-size:25px;letter-spacing:-.8px;}
- .app-page-heading .overview-heading-actions{gap:6px;flex-shrink:0;}
+ .app-page-heading h1,.app-page-heading .page-heading-actions h1{font-size:25px;letter-spacing:-.8px;}
+ .app-page-heading .page-heading-actions{gap:9px;flex-shrink:0;}
  .app-page-heading .page-account{gap:6px;}
  .app-page-heading .page-account .gamertag{max-width:112px;}
  .app-page-heading .theme-toggle{width:34px;height:34px;flex-basis:34px;}
- .library-page-actions .mythic-wall-entry span{display:inline;}
+
 }
 @media(max-width:360px){
- .app-page-heading h1,.app-page-heading .overview-heading-actions h1{font-size:22px;}
+ .app-page-heading h1,.app-page-heading .page-heading-actions h1{font-size:22px;}
  .app-page-heading .theme-toggle{width:30px;height:30px;flex-basis:30px;}
  .app-page-heading .page-account{gap:4px;}
 }
@@ -4786,15 +4789,17 @@ footer .dot {
 @media(max-width:700px){.stats{padding:15px 3px;}.stats .stat-value{font-size:clamp(15px,4.1vw,20px);}.stats .stat-icon svg{width:16px;height:16px;}}
 @media(max-width:360px){.stats .stat-value{font-size:14px;letter-spacing:-.45px;}.stats .stat-label{font-size:10px;}}
 
-/* Compact Nintendo filters and platform-specific progress. */
-.library-filter-row{display:flex;flex:0 0 auto;align-items:center;gap:14px;min-width:0}
+/* Compact platform, Mythic collection and game filters share one balanced row. */
+.library-filter-row{display:flex;flex:0 0 auto;align-items:center;gap:12px;min-width:0}
 .games-panel .library-icon-pills{flex:0 0 auto;gap:4px}
-.library-icon-pills button,.library-platform-pills button{display:grid;place-items:center;width:40px;height:40px;min-height:40px;padding:0;border-radius:12px;flex:0 0 40px}
-.library-platform-pills{display:flex;gap:6px;align-items:center}
+.library-icon-pills button,.library-platform-pills button{display:grid;place-items:center;width:36px;height:36px;min-height:36px;padding:0;border-radius:11px;flex:0 0 36px}
+.library-platform-pills{display:flex;gap:6px;align-items:center;flex:0 0 auto}
 .library-platform-pills button{background:var(--surface-raised);color:var(--text-muted)}
-.library-platform-pills button svg,.nintendo-inline-mark svg{width:21px;height:21px}
+.library-platform-pills button svg,.nintendo-inline-mark svg{width:20px;height:20px}
 .library-platform-pills button[data-platform=xbox][aria-pressed=true]{background:#107c10;color:#fff}
 .library-platform-pills button[data-platform=nintendo][aria-pressed=true]{background:#e60012;color:#fff}
+.library-mythic-wall-entry{flex:0 0 auto;min-height:36px;padding:6px 10px;gap:6px;font-size:12px}
+.library-mythic-wall-entry svg{width:15px;height:15px;flex:0 0 auto}
 .nintendo-progress>span,.recent-game-card[data-platform=nintendo] .recent-game-progress-track>span{background:#e60012}
 .nintendo-game-card .game-achievement{justify-content:space-between;width:100%}
 .nintendo-inline-mark{color:#e60012;display:inline-flex;vertical-align:middle;margin-right:5px}
@@ -4811,11 +4816,15 @@ footer .dot {
 :root[data-theme=light] [data-heat-source=nintendo] .ah-dot.ah-level-1{background:#f8d4d7!important;color:#9c1421!important}
 :root[data-theme=light] [data-heat-source=nintendo] .ah-dot.ah-level-2{background:#e88d95!important;color:#65111a!important}
 @media(max-width:700px){
- .games-panel .library-filter-row{width:100%;flex:1 1 100%;justify-content:space-between;gap:4px}
+ .games-panel .library-filter-row{width:100%;flex:1 1 100%;justify-content:space-between;gap:8px}
  .games-panel .library-icon-pills{flex:0 0 auto;min-width:0}
- .library-icon-pills button,.library-platform-pills button{width:36px;height:36px;min-height:36px;flex-basis:36px;padding:0}
- .library-platform-pills{gap:4px;margin-left:auto}
+ .library-icon-pills button,.library-platform-pills button{width:34px;height:34px;min-height:34px;flex-basis:34px;padding:0}
+ .library-platform-pills{gap:4px;margin-left:0}
+ .library-mythic-wall-entry{min-height:34px;padding:5px 8px;gap:5px;font-size:11px}
  .nintendo-game-card .game-achievement{justify-content:space-between}
+}
+@media(max-width:365px){
+ .library-mythic-wall-entry{width:34px;min-width:34px;min-height:34px;padding:0}
 }
 
 
