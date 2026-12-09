@@ -2070,7 +2070,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     });
     assert.ok(posterGeometry.left>=0&&posterGeometry.right<=posterGeometry.vw+1&&posterGeometry.top>=0&&posterGeometry.bottom<=posterGeometry.vh+1,
       'One vertical poster fits completely within mobile and desktop screens');
-    await posterWall.getByRole('button',{name:'下一张Mythic纪念卡'}).click();
+    await page.keyboard.press('ArrowRight');
     assert.equal(await posterWall.locator('.mythic-poster.is-active').getAttribute('data-poster-game'),'101');
     assert.equal(await posterWall.locator('canvas.mythic-wall-fireworks').count(),0,
       'Subsequent posters stop the one-off radial fireworks');
@@ -2084,7 +2084,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     }));
     assert.ok(motionDurations.star<4&&Math.abs(motionDurations.foil-4.6)<.01,
       'Gold shimmer and pinlights should return more frequently than the old 5s / 13s cadence');
-    await posterWall.getByRole('button',{name:'上一张Mythic纪念卡'}).click();
+    await page.keyboard.press('ArrowLeft');
     assert.equal(await posterWall.locator('.mythic-poster.is-active').getAttribute('data-poster-game'),'100');
     assert.equal(await posterWall.locator('canvas.mythic-wall-fireworks').count(),0,
       'Returning to the initial poster does not replay radial fireworks');
@@ -2126,9 +2126,9 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       'Second and later opens have no thumbnail flight or extra handoff');
     assert.equal(await posterWall.locator('canvas.mythic-wall-fireworks').count(),1,
       'Opening a non-first poster from the cabinet also triggers the initial fireworks');
-    await posterWall.getByRole('button',{name:'下一张Mythic纪念卡'}).click();
+    await page.keyboard.press('ArrowRight');
     assert.equal(await posterWall.locator('.mythic-poster.is-active').getAttribute('data-poster-game'),'108',
-      'A selected card still permits swiping to the next collectible');
+      'A selected card still permits keyboard navigation to the next collectible');
     assert.equal(await posterWall.locator('canvas.mythic-wall-fireworks').count(),0,
       'The celebration does not repeat during navigation');
     await posterWall.getByRole('button',{name:'返回展示柜'}).click();
