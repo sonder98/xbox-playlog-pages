@@ -1,23 +1,11 @@
 import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {
- isNestedRoute,isStaleNavigationEntry,navigationDepth,navigationScrollY,planTabNavigation,withNavigationState,
+ isNestedRoute,isStaleNavigationEntry,navigationDepth,navigationScrollY,parsePageRoute,planTabNavigation,withNavigationState,
  type PageTab
 } from './navigation-state';
 export type {PageTab} from './navigation-state';
 function createEpoch(){return Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);}
-function route(){
- const [page,section,id,subsection]=location.hash.slice(1).split('/');
- // Older #history and #settings bookmarks now open the combined fourth tab.
- const normalized=page==='history'||page==='settings'?'manage':page;
- return {tab:(['overview','library','achievements','manage','dusty'].includes(normalized)?normalized:'overview') as PageTab,
-  gameId:section==='game'?id||null:null,
-  dayId:page==='achievements'&&section==='day'&&/^\d{4}-\d{2}-\d{2}$/.test(id||'')?id:null,
-  showcase:page==='achievements'&&section==='showcase',
-  gapShowcase:page==='achievements'&&section==='gaps',
-  mythicShowcase:page==='library'&&section==='mythic',
-  mythicPosterId:page==='library'&&section==='mythic'?id||null:
-   page==='library'&&section==='game'&&subsection==='mythic'?id||null:null};
-}
+function route(){return parsePageRoute(location.hash);}
 export function usePageNavigation(){
  const [current,setCurrent]=useState(route);
  const currentRef=useRef(current);

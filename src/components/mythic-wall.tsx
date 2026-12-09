@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState,useId,type CSSProperties,type ReactNode} from 'react';
-import {ChevronLeft,ChevronRight,CircleUserRound,Sparkles,X} from 'lucide-react';
+import {CircleUserRound,Sparkles,X} from 'lucide-react';
 import type {Profile,Achievement} from '../data';
 import {completion} from '../completion';
 import type {MythicPoster} from '../mythic-posters';
@@ -252,10 +252,9 @@ export function MythicPosterWall({posters,profile,initialGameId,allowNavigation=
   aria-label={single?'Mythic纪念卡':'Mythic纪念墙'} data-display-mode={single?'single':'wall'}
   data-entry={allowNavigation?'showcase':single?'detail':'legacy'} data-transition="idle">
   <header className="mythic-wall-header">
-   <div><span className="mythic-wall-eyebrow">YOUR MYTHIC LEGACY</span>
-    <strong>{previewToolbar?(previewLabel||'Mythic 字体对比'):single?'Mythic纪念卡':allowNavigation?'Mythic纪念卡':'Mythic纪念墙'}</strong></div>
+   <div><strong>{previewToolbar?(previewLabel||'Mythic 字体对比'):single?'Mythic纪念卡':allowNavigation?'Mythic纪念卡':'Mythic纪念墙'}</strong></div>
    {!single&&<span className="mythic-wall-counter" aria-live="polite">{index+1} / {posters.length}</span>}
-   <button type="button" className="mythic-wall-close" onClick={onClose} aria-label={previewToolbar?(previewKind==='gold'?'关闭鎏金预览':previewKind==='moment'?'关闭成就布局预览':'关闭字体预览'):allowNavigation?'返回展示柜':single?'关闭Mythic纪念卡':'关闭Mythic纪念墙'}><X size={22}/></button>
+   <button type="button" className="mythic-wall-close" onClick={onClose} aria-label={previewToolbar?(previewKind==='gold'?'关闭鎏金预览':previewKind==='moment'?'关闭成就布局预览':'关闭字体预览'):allowNavigation?'返回展示柜':single?'关闭Mythic纪念卡':'关闭Mythic纪念墙'}><X size={20}/></button>
   </header>
   {previewToolbar&&<div className="mythic-font-demo-toolbar">{previewToolbar}</div>}
   <div className="mythic-wall-viewport" onTouchStart={e=>{
@@ -270,13 +269,7 @@ export function MythicPosterWall({posters,profile,initialGameId,allowNavigation=
     </div>)}
    </div>
   </div>
-  {single&&<div className="mythic-wall-bottom-spacer" aria-hidden="true"/>}
-  {!single&&<nav className="mythic-wall-controls" aria-label="切换Mythic纪念卡">
-   <button type="button" onClick={()=>{setCelebrate(false);setIndex(i=>Math.max(0,i-1));}} disabled={index===0} aria-label="上一张Mythic纪念卡"><ChevronLeft size={22}/></button>
-   <span>左右滑动，回顾每一次 Mythic</span>
-   <button type="button" onClick={()=>{setCelebrate(false);setIndex(i=>Math.min(posters.length-1,i+1));}}
-    disabled={index===posters.length-1} aria-label="下一张Mythic纪念卡"><ChevronRight size={22}/></button>
-  </nav>}
+  <div className="mythic-wall-bottom-spacer" aria-hidden="true"/>
   {celebrate&&fontReady&&index===initial&&<MythicOpeningFireworks/>}
  </div>;
 }
