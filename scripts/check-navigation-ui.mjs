@@ -2053,8 +2053,11 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     });
     assert.ok(posterGeometry.left>=0&&posterGeometry.right<=posterGeometry.vw+1&&posterGeometry.top>=0&&posterGeometry.bottom<=posterGeometry.vh+1,
       'One vertical poster fits completely within mobile and desktop screens');
-    await posterWall.getByRole('button',{name:'下一张Mythic纪念卡'}).click();
-    assert.equal(await posterWall.locator('.mythic-poster.is-active').getAttribute('data-poster-game'),'101');
+    assert.equal(await posterWall.locator('.mythic-wall-controls').count(),0,
+      'The cabinet-opened carousel has no bottom arrow controls');
+    await page.keyboard.press('ArrowRight');
+    assert.equal(await posterWall.locator('.mythic-poster.is-active').getAttribute('data-poster-game'),'101',
+      'Keyboard navigation remains available after removing the visible arrows');
     assert.equal(await posterWall.locator('canvas.mythic-wall-fireworks').count(),0,
       'Subsequent posters stop the one-off radial fireworks');
     assert.equal(await posterWall.locator('.mythic-poster.is-active .mythic-poster-backdrop').getAttribute('data-art-source'),'no-promotional-art',
@@ -2067,7 +2070,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     }));
     assert.ok(motionDurations.star<4&&Math.abs(motionDurations.foil-4.6)<.01,
       'Gold shimmer and pinlights should return more frequently than the old 5s / 13s cadence');
-    await posterWall.getByRole('button',{name:'上一张Mythic纪念卡'}).click();
+    await page.keyboard.press('ArrowLeft');
     assert.equal(await posterWall.locator('.mythic-poster.is-active').getAttribute('data-poster-game'),'100');
     assert.equal(await posterWall.locator('canvas.mythic-wall-fireworks').count(),0,
       'Returning to the initial poster does not replay radial fireworks');
