@@ -4817,11 +4817,12 @@ footer .dot {
 :root[data-theme=light] [data-heat-source=nintendo] .ah-dot.ah-level-1{background:#f8d4d7!important;color:#9c1421!important}
 :root[data-theme=light] [data-heat-source=nintendo] .ah-dot.ah-level-2{background:#e88d95!important;color:#65111a!important}
 @media(max-width:700px){
- .games-panel .library-filter-row{width:100%;flex:1 1 100%;justify-content:space-between;gap:8px}
+ .games-panel .library-filter-row{width:100%;flex:1 1 100%;justify-content:space-between;gap:6px}
  .games-panel .library-icon-pills{flex:0 0 auto;min-width:0}
- .library-icon-pills button,.library-platform-pills button{width:34px;height:34px;min-height:34px;flex-basis:34px;padding:0}
+ .library-icon-pills button,.library-platform-pills button{width:32px;height:32px;min-height:32px;flex-basis:32px;padding:0}
  .library-platform-pills{gap:4px;margin-left:0}
- .library-mythic-wall-entry{min-height:34px;padding:5px 8px;gap:5px;font-size:11px}
+ .library-mythic-wall-entry{min-height:32px;padding:4px 6px;gap:4px;font-size:10px}
+ .library-mythic-wall-entry svg{width:14px;height:14px}
  .nintendo-game-card .game-achievement{justify-content:space-between}
 }
 @media(max-width:365px){
