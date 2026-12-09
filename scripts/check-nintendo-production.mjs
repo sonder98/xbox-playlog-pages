@@ -62,6 +62,18 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.ok(metricGeometry.boxes.every((r,i,a)=>i===0||r.left>=a[i-1].right-1),'Nintendo metric values do not overlap');
   if(width===390)assert.ok(metricGeometry.boxes.every(r=>Math.abs(r.top-metricGeometry.boxes[0].top)<1),'All three mobile metric values share a baseline');
   assert.equal(await dialog.locator('[data-testid="month-recorded-hours"]').evaluate(el=>getComputedStyle(el).fontSize),width===1280?'16px':'14px');
+  const verticalSpacing=await dialog.evaluate(el=>{
+   const heading=el.querySelector('.detail-heading').getBoundingClientRect();
+   const stats=el.querySelector('.nintendo-detail-stats').getBoundingClientRect();
+   const calendar=el.querySelector('.nintendo-monthly-heatmap').getBoundingClientRect();
+   const head=el.querySelector('.nintendo-monthly-head').getBoundingClientRect();
+   const summary=el.querySelector('.nintendo-month-summary').getBoundingClientRect();
+   const grid=el.querySelector('.nintendo-calendar-grid').getBoundingClientRect();
+   return {titleToStats:stats.top-heading.bottom,statsToCalendar:calendar.top-stats.bottom,headToSummary:summary.top-head.bottom,summaryToGrid:grid.top-summary.bottom};
+  });
+  assert.ok(verticalSpacing.titleToStats>=(width===390?26:28)-1,'Nintendo title and stats have comfortable separation');
+  assert.ok(verticalSpacing.statsToCalendar>=(width===390?30:32)-1,'Nintendo stats and calendar have comfortable separation');
+  assert.ok(verticalSpacing.headToSummary>=15&&verticalSpacing.summaryToGrid>=15,'Calendar header and summary have breathing room');
   const calendarGrid=dialog.locator('.nintendo-calendar-grid');
   const decemberGridBox=await calendarGrid.boundingBox();
   const decemberDialogBox=await dialog.boundingBox();
