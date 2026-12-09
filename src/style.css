@@ -4744,6 +4744,7 @@ footer .dot {
 }
 @media(max-width:360px){
  .app-page-heading h1,.app-page-heading .page-heading-actions h1{font-size:22px;}
+ .app-page-heading .page-heading-actions{gap:6px;}
  .app-page-heading .theme-toggle{width:30px;height:30px;flex-basis:30px;}
  .app-page-heading .page-account{gap:4px;}
 }
