@@ -3452,7 +3452,6 @@ footer .dot {
  .title-row:has(.library-heading-actions) .primary{width:38px;height:38px;}
  .game-detail .achievement-progress-actions .detail-mythic-trigger{font-size:10px;min-height:26px;padding:3px 7px;}
  .mythic-wall-header{min-height:60px;}
- .mythic-wall-controls{min-height:52px;}
  .mythic-poster{width:min(408px,calc(100vw - 32px),calc((100dvh - 132px)*.563));
  max-height:calc(100dvh - 132px);}
 }
@@ -3876,7 +3875,6 @@ footer .dot {
  .mythic-showcase-toolbar{height:58px}
  .mythic-showcase-label{font-size:9px;padding:5px 8px}
  .mythic-showcase-hero{padding:27px 0 23px;gap:6px}
- .mythic-showcase-eyebrow{font-size:9px;letter-spacing:.18em}
  .mythic-showcase-hero h1{font-size:26px;margin:0}
  .mythic-showcase-hero p{font-size:11px;line-height:1.5;max-width:235px}
  .mythic-showcase-counter .mythic-showcase-count{font-size:29px}
@@ -4336,7 +4334,6 @@ footer .dot {
 :root[data-theme="light"] .mythic-showcase-meta-title {
   color:#302F25;
 }
-:root[data-theme="light"] .mythic-showcase-eyebrow,
 :root[data-theme="light"] .mythic-showcase-counter,
 :root[data-theme="light"] .mythic-showcase-section-heading strong,
 :root[data-theme="light"] .mythic-showcase-open-icon {
