@@ -2631,6 +2631,16 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       });
       assert.ok(narrow.buttonRight<=narrow.viewport&&Math.abs(narrow.rowRight-narrow.buttonRight)<2,
         'Even at 320px the right-hand Mythic button is visible without page overflow: '+JSON.stringify(narrow));
+      const narrowThemeCircle=await page.locator('.app-page-heading .theme-toggle').evaluate(el=>{
+        const r=el.getBoundingClientRect(),s=getComputedStyle(el);
+        return {width:r.width,height:r.height,borderRadius:s.borderRadius};
+      });
+      const narrowDetailCloseCircle=await page.locator('.game-detail .dialog-toolbar .close').evaluate(el=>{
+        const r=el.getBoundingClientRect(),s=getComputedStyle(el);
+        return {width:r.width,height:r.height,borderRadius:s.borderRadius};
+      });
+      assert.deepEqual(narrowDetailCloseCircle,narrowThemeCircle,
+        'At 320px the game-detail close button remains identical to the smaller theme-toggle circle');
       await page.setViewportSize(size);
     }
     await medal.click();
@@ -2654,6 +2664,21 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     });
     assert.deepEqual(detailWallCloseSize,detailCloseSize,
       'The Mythic card close button matches the game-detail close button');
+    if(mobile){
+      const currentSize=page.viewportSize();
+      await page.setViewportSize({width:320,height:currentSize.height});
+      const narrowThemeCircle=await page.locator('.app-page-heading .theme-toggle').evaluate(el=>{
+        const r=el.getBoundingClientRect(),s=getComputedStyle(el);
+        return {width:r.width,height:r.height,borderRadius:s.borderRadius};
+      });
+      const narrowMythicCloseCircle=await detailWall.locator('.mythic-wall-close').evaluate(el=>{
+        const r=el.getBoundingClientRect(),s=getComputedStyle(el);
+        return {width:r.width,height:r.height,borderRadius:s.borderRadius};
+      });
+      assert.deepEqual(narrowMythicCloseCircle,narrowThemeCircle,
+        'At 320px the Mythic card close button matches the theme-toggle circle');
+      await page.setViewportSize(currentSize);
+    }
     const detailPosterBox=await detailWall.locator('.mythic-poster.is-active').boundingBox();
     for(const dimension of ['x','y','width','height']){
       assert.ok(Math.abs(galleryPosterBox[dimension]-detailPosterBox[dimension])<2,
