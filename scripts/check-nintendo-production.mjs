@@ -29,7 +29,6 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
    const boxes=selectors.map(selector=>{const r=el.querySelector(selector).getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width};});
    return {width:el.clientWidth,scrollWidth:el.scrollWidth,boxes};
   });
-  console.log('Library filter layout '+width+': '+JSON.stringify(filterLayout));
   assert.ok(filterLayout.scrollWidth<=filterLayout.width+1,'Platform, Mythic and game filters fit without horizontal overflow: '+JSON.stringify(filterLayout));
   assert.ok(filterLayout.boxes.every(b=>Math.abs(b.top-filterLayout.boxes[0].top)<1),'All three filter groups share one row');
   assert.ok(filterLayout.boxes[0].right<filterLayout.boxes[1].left&&filterLayout.boxes[1].right<filterLayout.boxes[2].left,
