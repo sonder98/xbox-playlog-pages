@@ -1527,9 +1527,21 @@ footer .dot {
 }
 .dialog.game-detail .dialog-toolbar:not(:has(.journey-view-switch)) .close {
   position:static;
-  width:40px;
-  height:40px;
+  flex:0 0 var(--page-heading-icon-size,40px);
+  width:var(--page-heading-icon-size,40px);
+  min-width:var(--page-heading-icon-size,40px);
+  height:var(--page-heading-icon-size,40px);
+  aspect-ratio:1;
+  border-radius:50%;
+  padding:0;
+  display:grid;
+  place-items:center;
+  line-height:0;
   z-index:auto;
+}
+.dialog.game-detail .dialog-toolbar:not(:has(.journey-view-switch)) .close svg {
+  width:18px;
+  height:18px;
 }
 .dialog.game-detail .dialog-toolbar:not(:has(.journey-view-switch)) + .dialog-body {
   padding-top:0;
@@ -3298,10 +3310,12 @@ footer .dot {
  padding:12px max(16px,env(safe-area-inset-left));position:relative;z-index:7;}
 .mythic-wall-header>div{display:flex;flex-direction:column;gap:3px;text-align:center;}
 .mythic-wall-header strong{font-size:16px;letter-spacing:1px;color:#f6dfa9;}
-.mythic-wall-eyebrow{font-size:9px;letter-spacing:2px;color:#ad8e59;}
 .mythic-wall-counter{font-size:12px;color:#c5ad80;font-variant-numeric:tabular-nums;position:absolute;left:22px;bottom:12px;}
-.mythic-wall-close{position:absolute;right:16px;top:16px;z-index:9;width:42px;height:42px;border-radius:50%;
+.mythic-wall-close{position:absolute;right:16px;top:16px;z-index:9;
+ width:var(--page-heading-icon-size,40px);height:var(--page-heading-icon-size,40px);aspect-ratio:1;
+ box-sizing:border-box;padding:0;border-radius:50%;line-height:0;
  border:1px solid #5a4b38;background:#161a18dd;color:#f4e0af;display:grid;place-items:center;}
+.mythic-wall-close svg{width:18px;height:18px;}
 .mythic-wall-close:hover{border-color:#d5b476;background:#303024;}
 .mythic-wall-viewport{flex:1 1 auto;min-height:0;width:100%;display:flex;align-items:center;touch-action:pan-y;overflow:hidden;}
 .mythic-wall-track{height:100%;width:100%;display:flex;align-items:center;transition:transform .42s cubic-bezier(.2,.78,.16,1);will-change:transform;}
@@ -3620,13 +3634,7 @@ footer .dot {
 
 /* 2026-11-06: The single-game poster and gallery reserve exactly the same
    header/viewport/footer geometry, including iPhone safe-area insets. */
-.mythic-wall-bottom-spacer{
- display:flex;align-items:center;justify-content:center;flex:0 0 auto;
- min-height:56px;padding:3px 14px max(8px,env(safe-area-inset-bottom));
-}
-.mythic-wall-bottom-spacer::before{content:"";display:block;width:0;height:40px}
 @media(max-width:700px){
- .mythic-wall-bottom-spacer{min-height:52px}
  .mythic-wall-overlay[data-display-mode="single"] .mythic-poster{
   width:min(408px,calc(100vw - 32px),calc((100dvh - 132px)*.563));
   max-height:calc(100dvh - 132px);
@@ -3751,14 +3759,12 @@ footer .dot {
 .mythic-showcase-back:hover{color:#f5d99a}
 .mythic-showcase-label{color:#968866;font-size:10px;letter-spacing:.13em;border:1px solid #aa875b55;padding:6px 12px;border-radius:99px}
 .mythic-showcase-hero{padding:42px 0 28px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
-.mythic-showcase-eyebrow{font-size:10px;color:#d3b579;font-weight:650;letter-spacing:.28em}
 .mythic-showcase-hero h1{font-family:"Noto Serif SC","Songti SC",Georgia,serif;font-size:clamp(26px,3vw,36px);
  font-weight:500;letter-spacing:.06em;color:#f4e9d1;margin:0}
 .mythic-showcase-hero p{color:#9ba89f;font-size:13px;line-height:1.7;margin:0}
 .mythic-showcase-counter{text-align:right;white-space:nowrap;color:#d7b575;padding-bottom:1px}
 .mythic-showcase-count{font-family:Marcellus,Georgia,serif;font-size:43px;line-height:1}
 .mythic-showcase-unit{font-size:13px;padding-left:7px}
-.mythic-showcase-counter small{display:block;margin-top:8px;font-size:11px;color:#849487}
 .mythic-showcase-rule{height:1px;background:linear-gradient(90deg,#d6ac647a,#91764933 55%,transparent);margin-bottom:25px}
 .mythic-showcase-section-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
 .mythic-showcase-section-heading strong{display:flex;align-items:center;gap:12px;color:#cfad70;font-size:14px;font-weight:500}
@@ -3854,10 +3860,10 @@ footer .dot {
  color:#dac18d;text-align:center;letter-spacing:.08em;font:500 3.2cqw "Cormorant Garamond",Georgia,serif}
 .mythic-showcase-seat-light{display:block;height:3px;width:78%;margin:10px auto 0;border-radius:100%;
  background:linear-gradient(90deg,transparent,#b9975488,transparent);filter:blur(1px)}
-.mythic-showcase-meta{position:relative;display:block;padding:12px 26px 0 8px;min-height:46px}
-.mythic-showcase-meta-title{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+.mythic-showcase-meta{position:relative;display:block;padding:12px 26px 0;min-height:46px;text-align:center}
+.mythic-showcase-meta-title{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;
  font:700 clamp(12px,1.35vw,16px)/1.35 "Cinzel","Noto Serif SC",Georgia,serif;letter-spacing:-.012em;color:#e7ece2}
-.mythic-showcase-meta-date{display:block;margin-top:5px;font-size:11px;color:#95a899}
+.mythic-showcase-meta-date{display:block;margin-top:5px;font-size:11px;color:#95a899;text-align:center}
 .mythic-showcase-open-icon{position:absolute;top:14px;right:6px;color:#ceb37d}
 
 
@@ -4390,7 +4396,6 @@ footer .dot {
   color:#413729;
 }
 :root[data-theme="light"] .mythic-wall-header strong {color:#7B5B2E;}
-:root[data-theme="light"] .mythic-wall-eyebrow,
 :root[data-theme="light"] .mythic-wall-counter {color:#887454;}
 :root[data-theme="light"] .mythic-wall-close {
   border-color:rgba(129,105,65,.35);
