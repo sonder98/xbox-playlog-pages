@@ -1,5 +1,5 @@
 import {LayoutGrid,CircleDashed,Medal,Crown} from 'lucide-react';
-import {XBOX_SPHERE_PATH} from '../xbox-brand-path';
+import {XboxLogoMark} from './xbox-brand-mark';
 import type {GameLibraryFilter} from '../game-library-sort';
 import {togglePlatform,type PlatformFilter} from '../nintendo';
 const options=[['all','全部',LayoutGrid],['playing','未完成',CircleDashed],['mythic','Mythic',Medal],['full','Apex',Crown]] as const;
@@ -7,7 +7,7 @@ export function NintendoMark(){return <svg viewBox="0 0 24 24" aria-hidden="true
 export function PlatformFilters({filter,platform,onFilter,onPlatform,onOpenMythic,mythicDisabled}:{filter:GameLibraryFilter;platform:PlatformFilter;onFilter:(v:GameLibraryFilter)=>void;onPlatform:(v:PlatformFilter)=>void;onOpenMythic:()=>void;mythicDisabled:boolean}){
  return <div className="library-filter-row">
   <div className="library-platform-pills" role="group" aria-label="平台筛选">
-   <button type="button" data-platform="xbox" aria-label="Xbox" title="Xbox" aria-pressed={platform!=='nintendo'} onClick={()=>onPlatform(togglePlatform(platform,'xbox'))}><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d={XBOX_SPHERE_PATH}/></svg></button>
+   <button type="button" data-platform="xbox" aria-label="Xbox" title="Xbox" aria-pressed={platform!=='nintendo'} onClick={()=>onPlatform(togglePlatform(platform,'xbox'))}><XboxLogoMark/></button>
    <button type="button" data-platform="nintendo" aria-label="Nintendo Switch" title="Nintendo Switch" aria-pressed={platform!=='xbox'} onClick={()=>onPlatform(togglePlatform(platform,'nintendo'))}><NintendoMark/></button>
   </div>
   {platform!=='nintendo'&&<button type="button" className="mythic-wall-entry library-mythic-wall-entry" onClick={onOpenMythic}
