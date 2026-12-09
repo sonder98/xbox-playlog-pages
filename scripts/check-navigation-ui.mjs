@@ -1748,15 +1748,15 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(await posterWall.locator('.mythic-poster.is-active').getAttribute('data-poster-game'),'100',
       'The selected collectible is the fully rendered initial poster on the first modal frame');
     const posterBrand=await posterWall.locator('.mythic-poster.is-active .mythic-poster-brand').evaluate(el=>{
-      const mark=el.querySelector('svg.mythic-xbox-mark');
+      const mark=el.querySelector('svg.mythic-xbox-mark'),tile=mark?.querySelector('rect'),symbol=mark?.querySelector('path');
       const rect=mark?.getBoundingClientRect();
       return {text:el.textContent?.trim(),icon:!!mark,viewBox:mark?.getAttribute('viewBox'),
-        color:mark?getComputedStyle(mark).fill:null,images:el.querySelectorAll('img').length,
-        visible:!!rect&&rect.width>0&&rect.height>0};
+        tile:tile?getComputedStyle(tile).fill:null,symbol:symbol?getComputedStyle(symbol).fill:null,
+        images:el.querySelectorAll('img').length,visible:!!rect&&rect.width>0&&rect.height>0};
     });
-    assert.deepEqual(posterBrand,{text:'XBOX PLAYLOG',icon:true,viewBox:'0 0 24 24',
-      color:'rgb(155, 240, 11)',images:0,visible:true},
-      'Full Mythic poster shows bundled official Xbox mark immediately without any image fetch');
+    assert.deepEqual(posterBrand,{text:'XBOX PLAYLOG',icon:true,viewBox:'0 0 512 512',
+      tile:'rgb(255, 255, 255)',symbol:'rgb(0, 0, 0)',images:0,visible:true},
+      'Full Mythic poster shows the approved monochrome Xbox logo immediately without any image fetch');
     assert.equal(await page.locator('.mythic-flight-ghost,.mythic-showcase-poster.is-flight-source').count(),0,
       'Opening does not run a thumbnail flight, clone any art or wait for a cross-card handoff');
     assert.equal(await showcase.locator('.mythic-showcase-poster.is-primed').count(),0,
