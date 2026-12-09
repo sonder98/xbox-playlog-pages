@@ -269,7 +269,7 @@ export function MythicPosterWall({posters,profile,initialGameId,allowNavigation=
     </div>)}
    </div>
   </div>
-  {!single&&!allowNavigation&&<nav className="mythic-wall-controls" aria-label="切换Mythic纪念卡">
+  {!single&&(!allowNavigation||!!previewToolbar)&&<nav className="mythic-wall-controls" aria-label="切换Mythic纪念卡">
    <button type="button" onClick={()=>{setCelebrate(false);setIndex(i=>Math.max(0,i-1));}} disabled={index===0} aria-label="上一张Mythic纪念卡"><ChevronLeft size={22}/></button>
    <span>左右滑动，回顾每一次 Mythic</span>
    <button type="button" onClick={()=>{setCelebrate(false);setIndex(i=>Math.min(posters.length-1,i+1));}}
