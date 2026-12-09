@@ -1525,7 +1525,7 @@ footer .dot {
   background:var(--surface);
   overflow:visible;
 }
-.dialog.game-detail .dialog-toolbar:not(:has(.journey-view-switch)) .close {
+.dialog.game-detail .dialog-toolbar .close {
   position:static;
   flex:0 0 var(--page-heading-icon-size,40px);
   width:var(--page-heading-icon-size,40px);
@@ -1540,7 +1540,7 @@ footer .dot {
   line-height:0;
   z-index:auto;
 }
-.dialog.game-detail .dialog-toolbar:not(:has(.journey-view-switch)) .close svg {
+.dialog.game-detail .dialog-toolbar .close svg {
   width:18px;
   height:18px;
 }
