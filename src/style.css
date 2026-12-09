@@ -1531,6 +1531,7 @@ footer .dot {
   width:var(--page-heading-icon-size,40px);
   min-width:var(--page-heading-icon-size,40px);
   height:var(--page-heading-icon-size,40px);
+  min-height:var(--page-heading-icon-size,40px);
   aspect-ratio:1;
   border-radius:50%;
   padding:0;
