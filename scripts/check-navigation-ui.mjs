@@ -2112,9 +2112,11 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       'Second and later opens have no thumbnail flight or extra handoff');
     assert.equal(await posterWall.locator('canvas.mythic-wall-fireworks').count(),1,
       'Opening a non-first poster from the cabinet also triggers the initial fireworks');
-    await posterWall.getByRole('button',{name:'下一张Mythic纪念卡'}).click();
+    assert.equal(await posterWall.locator('.mythic-wall-controls').count(),0,
+      'Later cabinet-opened posters also keep the footer controls hidden');
+    await page.keyboard.press('ArrowRight');
     assert.equal(await posterWall.locator('.mythic-poster.is-active').getAttribute('data-poster-game'),'108',
-      'A selected card still permits swiping to the next collectible');
+      'A selected card still permits keyboard and touch navigation to the next collectible');
     assert.equal(await posterWall.locator('canvas.mythic-wall-fireworks').count(),0,
       'The celebration does not repeat during navigation');
     await posterWall.getByRole('button',{name:'返回展示柜'}).click();
