@@ -697,17 +697,18 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(await page.locator('.sync-history-panel').count(),1,'One combined sync history panel replaces the separated platform histories');
     assert.equal(await page.locator('.manage-action-panel').count(),0,'Legacy shortcut cards are removed');
     const groups=await page.locator('.manage-section').evaluateAll(sections=>sections.map(section=>{const r=section.getBoundingClientRect();return {top:r.top,left:r.left,right:r.right,bottom:r.bottom,width:r.width};}));
-    assert.equal(groups.length,4,'Management has two sync cards, a shared display entry and history');
+    assert.equal(groups.length,5,'Management has three platform cards, a shared display entry and history');
     assert.equal(await page.locator('.platform-sync-card').getByRole('button',{name:'管理展示',exact:true}).count(),0);
     if(mobile){
       assert.ok(groups[1].top>=groups[0].bottom,'Mobile platform sync cards are stacked vertically');
-      assert.ok(groups[2].top>=groups[1].bottom&&groups[3].top>=groups[2].bottom,'Shared display management and history follow both platform cards on mobile');
-      assert.ok(Math.abs(groups[0].width-groups[1].width)<2,'Mobile platform cards use the same width');
+      assert.ok(groups[2].top>=groups[1].bottom&&groups[3].top>=groups[2].bottom&&groups[4].top>=groups[3].bottom,'PlayStation, shared display management and history follow the platform cards on mobile');
+      assert.ok(Math.abs(groups[0].width-groups[1].width)<2&&Math.abs(groups[1].width-groups[2].width)<2,'Mobile platform cards use the same width');
     }else{
       assert.ok(Math.abs(groups[0].top-groups[1].top)<2&&groups[0].right<=groups[1].left,'Xbox and Nintendo sync cards sit side by side');
       assert.ok(Math.abs(groups[0].width-groups[1].width)<2,'Platform sync cards use equal-width columns');
-      assert.ok(groups[2].top>=Math.max(groups[0].bottom,groups[1].bottom)&&Math.abs(groups[2].left-groups[0].left)<2&&Math.abs(groups[2].right-groups[1].right)<2,'Shared display entry spans both columns below');
-      assert.ok(groups[3].top>=groups[2].bottom&&Math.abs(groups[3].width-groups[2].width)<2,'Sync history spans both columns');
+      assert.ok(groups[2].top>=Math.max(groups[0].bottom,groups[1].bottom)&&Math.abs(groups[2].left-groups[0].left)<2&&Math.abs(groups[2].width-groups[0].width)<2,'PlayStation card starts the second row below Xbox and Nintendo');
+      assert.ok(Math.abs(groups[2].top-groups[3].top)<2&&groups[2].right<=groups[3].left,'PlayStation and shared display entry share the second row');
+      assert.ok(groups[4].top>=Math.max(groups[2].bottom,groups[3].bottom)&&groups[4].width>groups[2].width*1.9,'Sync history spans both columns');
     }
     assert.ok(await page.locator('.platform-sync-card').evaluateAll(cards=>cards.every(card=>card.scrollWidth<=card.clientWidth+1)),'Platform sync cards do not overflow');
     for(const legacy of ['#settings','#history']){

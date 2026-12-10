@@ -196,8 +196,8 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
     const svg=el.querySelector('svg'),path=svg.querySelector('path'),style=getComputedStyle(path);
     return {color:getComputedStyle(el).color,ink:svg.getAttribute('stroke')==='currentColor'?style.stroke:style.fill,tiles:svg.querySelectorAll('rect').length};
    }));
-   assert.deepEqual(marks,[{color:expected,ink:expected,tiles:0},{color:expected,ink:expected,tiles:0}],
-    'Both management platform marks share theme foreground without nested tiles');
+   assert.deepEqual(marks,[{color:expected,ink:expected,tiles:0},{color:expected,ink:expected,tiles:0},{color:expected,ink:expected,tiles:0}],
+    'All management platform marks share theme foreground without nested tiles');
   };
   await checkSyncMarks('rgb(255, 255, 255)');
   await page.getByRole('button',{name:'切换至浅色模式'}).click();
