@@ -19,11 +19,11 @@ export function NintendoGameDetail({game,coverageDates,max,onClose}:{game:Ninten
    <GameCover game={game} wide/>
    <div className="detail-heading"><h2>{game.name}</h2></div>
    <div className="detail-summary nintendo-detail-stats" aria-label="游戏统计">
-    <span className="nintendo-detail-hours" data-testid="nintendo-detail-playtime"><span className="nintendo-detail-stat-label"><Clock3 size={16} aria-hidden="true"/><small>游玩时长</small></span><b>{hours(game.minutes)}</b></span>
     <div className="nintendo-detail-played-range">
      <span className="nintendo-detail-date nintendo-detail-first" data-testid="nintendo-first-played"><span className="nintendo-detail-stat-label"><CalendarPlus size={14} aria-hidden="true"/><small>首次游玩</small></span><b>{date(game.firstPlayed)}</b></span>
      <span className="nintendo-detail-date nintendo-detail-last" data-testid="nintendo-last-played"><span className="nintendo-detail-stat-label"><CalendarCheck size={14} aria-hidden="true"/><small>最后游玩</small></span><b>{date(game.lastPlayed)}</b></span>
     </div>
+    <span className="nintendo-detail-hours" data-testid="nintendo-detail-playtime"><span className="nintendo-detail-stat-label"><Clock3 size={16} aria-hidden="true"/><small>游玩时长</small></span><b>{hours(game.minutes)}</b></span>
    </div>
    <Progress earned={game.minutes??0} total={max} label={game.name+' 相对游玩时长'} className="nintendo-progress nintendo-detail-progress" minimumFill/>
    <NintendoMonthlyHeatmap key={game.id} activity={game.dailyActivity} coverageDates={coverageDates}/>
