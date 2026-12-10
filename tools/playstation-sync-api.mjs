@@ -101,12 +101,12 @@ async function readTrophyDetails(title, accessToken, fetchImpl, options) {
   }
   const earnedById = new Map();
   for (const trophy of earned.items) {
-    const key = String(trophy.trophyGroupId || "default") + "\0" + String(trophy.trophyId);
+    const key = String(trophy.trophyId);
     earnedById.set(key, trophy);
   }
   const trophies = definitions.items.map(definition => {
     const groupId = String(definition.trophyGroupId || "default");
-    const status = earnedById.get(groupId + "\0" + String(definition.trophyId));
+    const status = earnedById.get(String(definition.trophyId));
     return {
       ...definition,
       trophyGroupId: groupId,
