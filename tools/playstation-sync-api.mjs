@@ -104,6 +104,10 @@ async function readTrophyDetails(title, accessToken, fetchImpl, options) {
     const key = String(trophy.trophyId);
     earnedById.set(key, trophy);
   }
+  if (earnedById.size !== definitions.items.length ||
+      definitions.items.some(definition => !earnedById.has(String(definition.trophyId)))) {
+    throw new Error("PlayStation trophy definition IDs and earned-state IDs differ; existing checkpoint retained.");
+  }
   const trophies = definitions.items.map(definition => {
     const groupId = String(definition.trophyGroupId || "default");
     const status = earnedById.get(String(definition.trophyId));
