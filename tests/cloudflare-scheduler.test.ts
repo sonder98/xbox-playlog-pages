@@ -20,7 +20,7 @@ test('Cloudflare schedules match the hourly sync and daily Beijing day-boundary 
 });
 test('Worker sends one authenticated, least-privilege workflow_dispatch per tick',async()=>{
  const seen:Array<{url:string;init:RequestInit}>=[];
- const request:typeof fetch=async(url,init={})=>{seen.push({url:String(url),init});return new Response(null,{status:204});};
+ const request:typeof fetch=async(url,init={})=>{seen.push({url:String(url),init:init||{}});return new Response(null,{status:204});};
  const result=await mod.sendScheduledDispatch('42 15 * * *','github_pat_fixture_test',request);
  assert.deepEqual(result,{cron:'42 15 * * *',forceSweep:true,status:204});
  assert.equal(seen.length,1);
@@ -58,14 +58,14 @@ test('mobile Nintendo login start creates a short-lived PKCE session and only re
  assert.equal(url.origin,'https://accounts.nintendo.com');
  assert.equal(url.searchParams.get('redirect_uri'),'npf5c38e31cd085304b://auth');
  assert.equal(url.searchParams.get('response_type'),'session_token_code');
- const pending=JSON.parse(await kv.get('nintendo:pending:'+body.sessionId));
+ const pendingText=await kv.get('nintendo:pending:'+body.sessionId);assert.ok(pendingText);const pending=JSON.parse(pendingText);
  assert.equal(pending.verifier.length>30,true);assert.equal(url.searchParams.get('state'),pending.state);
  assert.ok(url.searchParams.get('session_token_code_challenge'));
  assert.equal(response.headers.get('access-control-allow-origin'),origin);
 });
 test('mobile Nintendo callback validates PKCE, reads inventory twice, encrypts the token and triggers sync',async()=>{
  const kv=fakeKv(),start=await mod.default.fetch(request('/api/nintendo/auth/start',{method:'POST'}),{NINTENDO_AUTH:kv});
- const session=await start.json(),pending=JSON.parse(await kv.get('nintendo:pending:'+session.sessionId));
+ const session=await start.json(),pendingText=await kv.get('nintendo:pending:'+session.sessionId);assert.ok(pendingText);const pending=JSON.parse(pendingText);
  const calls:Array<{url:string;init:RequestInit}>=[];
  const mocked=async(url:string,init:RequestInit={})=>{
   calls.push({url:String(url),init});
