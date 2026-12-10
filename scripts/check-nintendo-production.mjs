@@ -46,16 +46,17 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.equal(await page.locator('.game-card[data-platform="nintendo"]').count(),2);
   const xboxCard=page.locator('.game-card[data-game-id="100"]');
   const switchCard=page.locator('.game-card[data-game-id="nintendo:title:fixture"]');
-  const geometry=el=>{const box=selector=>{const n=el.querySelector(selector),r=n.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,bottom:r.bottom};};return {track:box('.game-progress .progress'),fill:box('.game-progress .progress>span'),metrics:box('.game-achievement'),metric:box('.achievement-metric'),title:box('.game-title'),last:box('.game-last'),cover:box('.game-cover'),color:getComputedStyle(el.querySelector('.progress>span')).backgroundColor};};
+  const geometry=el=>{const box=selector=>{const n=el.querySelector(selector);if(!n)return null;const r=n.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,bottom:r.bottom,right:r.right};};return {track:box('.game-progress .progress'),fill:box('.game-progress .progress>span'),metrics:box('.game-achievement'),metric:box('.achievement-metric'),title:box('.game-title'),last:box('.nintendo-game-last-played'),time:box('[data-testid="nintendo-card-playtime"]'),cover:box('.game-cover'),color:getComputedStyle(el.querySelector('.progress>span')).backgroundColor};};
   for(const theme of ['dark','light']){
    if(theme==='light')await page.getByRole('button',{name:'切换至浅色模式'}).click();
    const x=await xboxCard.evaluate(geometry),n=await switchCard.evaluate(geometry);
    assert.ok(n.track.w>50&&n.track.h===x.track.h&&n.track.h>0,'Switch track is visible and uses Xbox dimensions');
    assert.ok(Math.abs(n.track.x-x.track.x)<1&&Math.abs(n.track.w-x.track.w)<1,'Progress track start/end align across platforms');
-   assert.ok(Math.abs(n.metric.x-x.metric.x)<1&&Math.abs(n.metric.x-n.track.x)<1,'Playtime starts at the achievement count alignment');
+   assert.ok(Math.abs(n.last.x-n.track.x)<1&&Math.abs(n.time.right-n.track.right)<1,'Original Switch left date and right hours align with progress edges');
+   assert.ok(Math.abs(n.last.y+n.last.h/2-(n.time.y+n.time.h/2))<1&&n.last.right<=n.time.x,'Original Switch metrics share a row without overlap');
    assert.ok(Math.abs(n.track.y-n.metrics.bottom-(x.track.y-x.metrics.bottom))<1,'Same metric-to-progress spacing');
    assert.ok(n.fill.w>50&&n.fill.h===n.track.h&&n.color==='rgb(230, 0, 18)','Red fill is visible in '+theme);
-   assert.ok(n.last.y>=n.title.bottom,'Last played sits below title');
+   assert.ok(n.last.bottom<=n.track.y&&n.time.bottom<=n.track.y,'Both metrics sit above the bar');
   }
   await page.getByRole('button',{name:'切换至深色模式'}).click();
   await row.getByRole('button',{name:'Nintendo Switch',exact:true}).click();
@@ -87,9 +88,9 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await page.emulateMedia({reducedMotion:'no-preference'});
   const nintendoMetrics=fixtureCard.locator('.game-progress .game-achievement');
   assert.equal(await nintendoMetrics.count(),1);
-  assert.doesNotMatch(await nintendoMetrics.innerText(),/最近游玩/);
+  assert.match(await nintendoMetrics.innerText(),/最近游玩/);
   assert.match(await nintendoMetrics.innerText(),/200 小时/);
-  assert.match(await fixtureCard.locator('.game-copy .game-last').innerText(),/最近游玩/);
+  assert.equal(await fixtureCard.locator('.game-copy .game-last').count(),0,'Restore original title-only game-copy');
   assert.equal(await fixtureCard.locator('.game-progress .progress').evaluate(el=>el.previousElementSibling?.classList.contains('game-achievement')),true,'Nintendo metadata sits directly above its progress bar');
   await fixtureCard.click();
   const dialog=page.getByRole('dialog',{name:'Nintendo Fixture · 游戏详情'});
