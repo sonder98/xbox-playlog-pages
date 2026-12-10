@@ -1,5 +1,6 @@
 import {useEffect,useRef,useState} from 'react';
 import {Copy,ClipboardPaste,RefreshCw,Gamepad2} from 'lucide-react';
+import {PlayStationMark} from './platform-mark';
 import {archiveOwnerProof} from '../vault';
 const workerUrl=(import.meta.env.VITE_NINTENDO_AUTH_WORKER_URL||'').replace(/\/+$/,'');
 const NPSSO_URL='https://ca.account.sony.com/api/v1/ssocookie';
@@ -41,7 +42,7 @@ export function PlayStationManage(){
   try{
    const result=await request('sync/dispatch',{requestId:crypto.randomUUID(),forceArtwork});
    if(!active.current)return;
-   setNotice('同步任务已提交。游戏数据和封面将先保存在独立 PlayStation 档案中，不会影响 Xbox 或 Nintendo。任务编号：'+String(result.requestId||'').slice(0,8));
+   setNotice('同步任务已提交。游戏数据和封面将保存至独立加密档案，同步成功后更新游戏库。任务编号：'+String(result.requestId||'').slice(0,8));
   }catch(e){if(active.current){setError(true);setNotice(e instanceof Error?e.message:'PlayStation 同步任务提交失败。');}}
   finally{if(active.current)setBusy(false);}
  }
@@ -60,8 +61,8 @@ export function PlayStationManage(){
  const lastVerified=status?.lastVerifiedAt?formatDate(status.lastVerifiedAt):'尚未验证';
  return <section className="panel platform-sync-card" data-platform="playstation">
   <header className="platform-sync-card-header">
-   <span className="platform-sync-mark"><Gamepad2/></span>
-   <div className="platform-sync-identity"><h2>PlayStation</h2><span>PS4 / PS5 数据同步 · 独立测试</span></div>
+   <span className="platform-sync-mark"><PlayStationMark/></span>
+   <div className="platform-sync-identity"><h2>PlayStation</h2><span>PS4 / PS5 数据同步</span></div>
    <span className={'platform-sync-status'+(busy?' is-syncing':'')}>{busy?'处理中':statusLoading?'检查中':status?.connected?'已连接':statusError?'状态未知':'待连接'}</span>
   </header>
   <div className="platform-sync-meta">
@@ -112,6 +113,6 @@ export function PlayStationManage(){
    </div>
   </div>}
   {notice&&<div className={error?'inline-error':'nintendo-manage-notice'} role={error?'alert':'status'}>{notice}</div>}
-  <p className="psn-auth-note">说明：使用 PSN 非公开接口读取本人账号数据。游戏、奖杯与封面先写入独立加密档案；不会覆盖 Xbox 或 Nintendo 数据，也不会直接公开到正式游戏库。NPSSO 不会写入仓库、网页存储或日志。</p>
+  <p className="psn-auth-note">说明：使用 PSN 非公开接口读取本人账号数据。游戏、奖杯与封面先写入独立加密档案；不会覆盖 Xbox 或 Nintendo 数据，解锁档案后在统一游戏库展示。NPSSO 不会写入仓库、网页存储或日志。</p>
  </section>;
 }

@@ -1,3 +1,6 @@
+import {isPlayStationGame} from '../playstation';
+import {PlatformBadge} from './platform-mark';
+import {PlayStationTrophy,PlayStationLaurel} from './playstation-art';
 import {AchievementRarityIcon} from './achievement-rarity-icon';
 import {useEffect,useLayoutEffect,useRef,useState,useId,type ReactNode,type RefObject} from 'react';
 import {Gamepad2,Trophy,X,Lock,Check,Clock3} from 'lucide-react';
@@ -51,11 +54,11 @@ export function GameCover({game,wide=false,priority=false}:{game:Game;wide?:bool
   const candidates=[...new Set([...landscapes,...squares])];
   const [attempt,setAttempt]=useState(0);
   useEffect(()=>setAttempt(0),[game.id,game.cachedImage,game.cachedImageLarge,game.cachedDetailImage,game.detailImage,game.image3x,game.image]);
-  const source=candidates[attempt],landscape=wide&&landscapes.includes(source),state=completion(game),completed=state.mythic;
-  return <span className={'game-cover'+(wide?' detail-cover':'')+(landscape?' has-landscape':'')+(completed?' completion-frame':'')+(state.apexVisual?' full-completion':'')}>
+  const source=candidates[attempt],landscape=wide&&landscapes.includes(source),state=completion(game),completed=state.mythic,ps=isPlayStationGame(game);
+  return <span className={'game-cover'+(wide?' detail-cover':'')+(landscape?' has-landscape':'')+(completed?' completion-frame':'')+(state.apexVisual?' full-completion':'')+(ps?' playstation-cover':'')}>
     {wide&&source&&!landscape&&<img className="detail-backdrop" src={source} alt="" aria-hidden="true" decoding="async"/>}
     {source?<img className="cover-artwork" src={source} alt="" loading={wide||priority?'eager':'lazy'} fetchPriority={wide||priority?'high':'auto'} decoding="async" width={landscape?1600:1080} height={landscape?900:1080} onError={()=>setAttempt(a=>a+1)}/>:<span className="cover-fallback" role="img" aria-label="游戏封面暂不可用"><Gamepad2 size={28}/></span>}
-    {completed&&<CompletionOrnament apex={state.apexVisual}/>}
+    {completed&&(ps?<PlayStationLaurel apex={state.apexVisual}/>:<CompletionOrnament apex={state.apexVisual}/>)}
   </span>;
 }
 // One observer for the entire library: only on-screen eligible cards run the
@@ -95,9 +98,9 @@ export function GameCard({game,onOpen,priority=false,playtimeLedger}:{game:Game;
   useEffect(()=>{if(state.mythic&&cardRef.current)return observeLibraryProgress(cardRef.current);},[state.mythic]);
   const span=achievementTimeSpan(game,playtimeLedger);
   const extra=state.base?{earned:game.earned-state.base.earned,total:game.total-state.base.total}:null;
-  return <button ref={cardRef} className="game-card" data-game-id={game.id} data-mythic={state.mythic?"true":undefined} data-apex={state.apexVisual?"true":undefined} onClick={onOpen} aria-label={`查看 ${game.name} 的游戏详情${state.mythic?'，本体全成就':''}`}>
+  return <button ref={cardRef} className="game-card" data-game-id={game.id} data-platform={isPlayStationGame(game)?'playstation':undefined} data-mythic={state.mythic?"true":undefined} data-apex={state.apexVisual?"true":undefined} onClick={onOpen} aria-label={`查看 ${game.name} 的游戏详情${state.mythic?'，本体全成就':''}`}>
     <span className="game-art"><GameCover game={game} priority={priority}/></span>
-    <span className="game-copy"><span className="game-title">{game.name}</span><span className="game-last"><span className="game-last-played">最近游玩 {date(game.lastPlayed)}</span><span className="game-time-span" title={span?(span.basis==='first-play'?'首次记录游玩：'+span.firstPlayedDate+'；按上海自然日计算':'首次解锁成就：'+new Date(span.firstUnlockedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})+'；按成就解锁时间间隔计算')+'；最后解锁成就：'+new Date(span.lastUnlockedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'}):'没有可用的已解锁成就时间'}>时间跨度：{formatAchievementTimeSpan(span)}</span></span></span>
+    <span className="game-copy"><span className="game-title">{game.name}{isPlayStationGame(game)&&<PlatformBadge game={game}/>}</span><span className="game-last"><span className="game-last-played">最近游玩 {date(game.lastPlayed)}</span><span className="game-time-span" title={span?(span.basis==='first-play'?'首次记录游玩：'+span.firstPlayedDate+'；按上海自然日计算':'首次解锁成就：'+new Date(span.firstUnlockedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})+'；按成就解锁时间间隔计算')+'；最后解锁成就：'+new Date(span.lastUnlockedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'}):'没有可用的已解锁成就时间'}>时间跨度：{formatAchievementTimeSpan(span)}</span></span></span>
     <span className="game-progress"><span className="game-achievement"><span className="achievement-metric" aria-label={`${state.base?'本体':'已同步'}成就 ${state.earned}/${state.total}`} title={state.base?'本体成就':'成就总数 · 本体分组待确认'}><Trophy size={14}/><span>{state.earned}/{state.total}</span></span>{extra&&extra.total>0&&<span className="achievement-metric" aria-label={`追加内容成就 ${extra.earned}/${extra.total}`} title="DLC 与更新成就"><span className="dlc-mark">DLC</span><span>{extra.earned}/{extra.total}</span></span>}<span className="achievement-metric game-playtime" aria-label={'游玩时长 '+hours(game.minutes)}><Clock3 size={13}/>{hours(game.minutes)}</span></span><Progress earned={state.earned} total={state.total} complete={state.mythic} label={game.name+' 成就完成度'}/></span>
   </button>;
 }
@@ -120,7 +123,7 @@ export function Modal({title,onClose,children,className='',toolbarContent,bodyRe
   },[]);
   return <div className="modal-backdrop" onClick={e=>{if(e.target===e.currentTarget)onClose();}}><section ref={panel} className={'dialog '+className} role="dialog" aria-modal="true" aria-label={title}><div className="dialog-toolbar">{toolbarContent}<button className="icon-button close" aria-label="关闭详情" onClick={onClose}><X size={20}/></button></div><div className="dialog-body" ref={bodyRef}>{children}</div></section></div>;
 }
-function AchievementItem({achievement:a}:{achievement:Achievement}){
+function AchievementItem({achievement:a,ps=false}:{achievement:Achievement;ps?:boolean}){
   const rare=a.rarity!==null&&a.rarity<10;
   const tier=achievementRarityTier(a.rarity);
   const frameClass='achievement-image ah-rarity-'+tier+(tier!=='common'?' ah-rarity-gold':'');
@@ -134,7 +137,7 @@ function AchievementItem({achievement:a}:{achievement:Achievement}){
       <div className="achievement-title-row"><h4>{a.name}</h4>{(a.points??0)>0&&<span className="achievement-points" aria-label={`${a.points} 玩家积分`}><GamerscoreIcon size={14}/><span>{a.points}</span></span>}</div>
       <div className="achievement-description-row">
         {a.description&&<p className="achievement-description">{a.description}</p>}
-        {a.rarity!==null?<span className={'achievement-rarity'+(rare?' rare':'')} data-rarity-tier={rare?'rare':'common'} aria-label={`${rare?'稀有成就，':''}稀有度 ${a.rarity}%`}><AchievementRarityIcon rarity={a.rarity} size={16} commonSize={15}/>{a.rarity}%</span>:<span className="achievement-rarity unknown" aria-label="稀有度暂缺"><AchievementRarityIcon rarity={null} size={15}/>—</span>}
+        {a.rarity!==null?<span className={'achievement-rarity'+(rare?' rare':'')} data-rarity-tier={rare?'rare':'common'} aria-label={`${rare?'稀有成就，':''}稀有度 ${a.rarity}%`}>{ps?<PlayStationTrophy type={a.trophyType}/>:<AchievementRarityIcon rarity={a.rarity} size={16} commonSize={15}/>}{a.rarity}%</span>:<span className="achievement-rarity unknown" aria-label="稀有度暂缺">{ps?<PlayStationTrophy type={a.trophyType}/>:<AchievementRarityIcon rarity={null} size={15}/>}—</span>}
       </div>
       <div className="achievement-status-row">
         <small className={'achievement-unlock'+(a.unlocked?' unlocked':'')}>
@@ -180,9 +183,10 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil}:{game:Game;onCl
   const achievements=sortAchievements(filterAchievements((game.achievements||[]).filter(a=>!ids||ids.has(a.id)),unlockFilter),order);
   const earned=selectedCategory==='all'?game.earned:selectedGroups.reduce((sum,g)=>sum+g.earned,0);
   const total=selectedCategory==='all'?game.total:selectedGroups.reduce((sum,g)=>sum+g.total,0);
-  const categories=[{id:'all',name:'全部成就'},{id:'base',name:'本体成就'},{id:'dlc',name:'DLC成就'}] as const;
+  const ps=isPlayStationGame(game);
+ const categories=[{id:'all',name:ps?'全部奖杯':'全部成就'},{id:'base',name:ps?'本体奖杯':'本体成就'},{id:'dlc',name:ps?'DLC奖杯':'DLC成就'}] as const;
   const numberFormat=(value:number)=>value.toLocaleString('zh-CN');
-  return <Modal title={game.name+' · 游戏详情'} onClose={onClose} className="game-detail"
+  return <Modal title={game.name+' · 游戏详情'} onClose={onClose} className={'game-detail'+(ps?' playstation-detail':'')}
     bodyRef={scrollRef}
     toolbarContent={GAME_JOURNEY_ENABLED?<div className="journey-view-switch" role="group" aria-label="详情页面切换">
       <button type="button" aria-pressed={view==='detail'} onClick={()=>changeView('detail')}>游戏详情</button>
@@ -190,17 +194,17 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil}:{game:Game;onCl
     </div>:undefined}>
     <section className="game-detail-content" id={viewId+'-detail'} hidden={view!=='detail'}>
     <GameCover game={game} wide/>
-    <div className="detail-heading" data-title-foil={completion(game).mythic?titleFoil:undefined} data-apex={completion(game).apexVisual?"true":undefined}><h2>{game.name}</h2></div>
+    <div className="detail-heading" data-title-foil={!ps&&completion(game).mythic?titleFoil:undefined} data-apex={completion(game).apexVisual?"true":undefined}><h2>{game.name}</h2></div>
     <div className="detail-summary">
       <div className="detail-metrics" aria-label="游戏统计">
         <span className="detail-stat detail-playtime"><Clock3 size={16} aria-hidden="true"/><span>{hours(game.minutes)}</span></span>
         <span className="detail-stat detail-achievements" aria-label={`已解锁 ${game.earned} / ${game.total} 成就`}><Trophy size={16} aria-hidden="true"/><span>{game.earned}/{game.total}</span></span>
-        <span className="detail-stat detail-gamerscore" aria-label={`已获得 ${numberFormat(game.score)} / ${numberFormat(game.maxScore)} 玩家积分`}><GamerscoreIcon size={16}/><span>{numberFormat(game.score)}/{numberFormat(game.maxScore)}</span></span>
+        {!ps&&<span className="detail-stat detail-gamerscore" aria-label={`已获得 ${numberFormat(game.score)} / ${numberFormat(game.maxScore)} 玩家积分`}><GamerscoreIcon size={16}/><span>{numberFormat(game.score)}/{numberFormat(game.maxScore)}</span></span>}
       </div>
       {completion(game).mythic&&onOpenMythic&&
        <button type="button" className="detail-mythic-trigger" onClick={onOpenMythic}
-        aria-label={`打开 ${game.name} 的Mythic纪念卡`}>
-        <MythicBadgeArt compact/><span className="detail-mythic-label">Mythic</span>
+        aria-label={`打开 ${game.name} 的${ps?'Platinum':'Mythic'}纪念卡`}>
+        {ps?<PlayStationTrophy type="platinum"/>:<MythicBadgeArt compact/>}<span className="detail-mythic-label">{ps?'Platinum':'Mythic'}</span>
        </button>}
     </div>
     {!!game.achievements?.length&&<>
@@ -230,7 +234,7 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil}:{game:Game;onCl
         </div>
         <Progress earned={earned} total={total} complete={earned===total&&total>0} label="当前成就分类完成度"/>
         <div className="achievement-list" id="achievement-panel" data-unlock-filter={unlockFilter} role={categorized?'tabpanel':undefined} aria-labelledby={categorized?'achievement-tab-'+selectedCategory:undefined}>
-          {achievements.map(a=><AchievementItem key={a.id} achievement={a}/>)}
+          {achievements.map(a=><AchievementItem key={a.id} achievement={a} ps={ps}/>)}
           {!achievements.length&&<p className="achievement-filter-empty">当前筛选条件下没有成就。</p>}
         </div>
       </section>

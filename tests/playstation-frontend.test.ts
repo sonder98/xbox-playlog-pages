@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {normalizePlayStationLibrary} from '../src/playstation.ts';
+import {completion} from '../src/completion.ts';
+import {matchesPlatform} from '../src/nintendo.ts';
+import {mythicPosterWall} from '../src/mythic-posters.ts';
+const id='playstation:concept:123',at='2026-12-10T10:00:00Z';
+const state={schemaVersion:1,platform:'PlayStation',fetchedAt:at,games:[{gameId:id,title:'Example',totalPlaytimeSeconds:3600,platforms:['PS4','PS5'],trophyTitleIds:['NPWR1'],artwork:{square:'playstation-media/0123456789abcdef0123456789abcdef.webp'}}],trophyTitles:[{communicationId:'NPWR1',gameIds:[id],detailStatus:'complete',total:3,earned:2,groups:[{id:'default',name:'Base'},{id:'001',name:'DLC'}],trophies:[{id:'1',groupId:'default',name:'First',type:'bronze',earned:true,earnedAt:'2026-12-01T10:00:00Z'},{id:'2',groupId:'default',name:'Platinum',type:'platinum',earned:true,earnedAt:at},{id:'3',groupId:'001',name:'DLC',type:'gold',earned:false,rarity:4.5}]}]};
+test('PlayStation uses verified base completion independently of DLC',()=>{const g=normalizePlayStationLibrary(state,'/app/').games[0];assert.equal(g.minutes,60);assert.equal(g.achievements?.[1].trophyType,'platinum');assert.equal(completion(g).mythic,true);assert.equal(completion(g).full,false);assert.equal(matchesPlatform(g,'xbox'),false);assert.equal(matchesPlatform(g,'playstation'),true);assert.equal(mythicPosterWall([g])[0].mythicAt,Date.parse(at));});
+test('Incomplete detail never invents a platinum award',()=>{const broken=structuredClone(state);broken.trophyTitles[0].detailStatus='unavailable';broken.trophyTitles[0].earned=3;const g=normalizePlayStationLibrary(broken,'/').games[0];assert.equal(completion(g).mythic,false);assert.equal(completion(g).full,false);});

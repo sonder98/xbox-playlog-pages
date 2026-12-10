@@ -43,3 +43,7 @@ The artwork report records square, portrait and landscape coverage separately. A
 ## Manual operation
 
 After the Worker source has been deployed and the PR merged, run Actions > Sync PlayStation records manually. The workflow updates only data/playstation-live. It does not publish Pages or expose the PS library in the live app.
+
+## Production V1
+
+The display layer decrypts the independent PlayStation envelope after archive unlock. Pages stages the encrypted checkpoint and content-addressed art without changing Xbox or Nintendo snapshots. PS4/PS5 playtime merges by Sony concept; separate trophy catalogues are never summed. The display chooses a verified completed base catalogue first, then full completion and progress. Unknown group membership is not treated as Platinum or Full. The first release remains manual sync; lifetime playtime is not reconstructed into daily sessions.
