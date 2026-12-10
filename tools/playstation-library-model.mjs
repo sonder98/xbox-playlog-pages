@@ -111,8 +111,10 @@ function normalizeTrophyTitle(raw, gameIdByTitleId) {
     description: text(trophy?.trophyDetail),
     type: text(trophy?.trophyType).toLowerCase(),
     iconUrl: text(trophy?.trophyIconUrl) || null,
-    rarity: Number.isFinite(Number(trophy?.trophyEarnedRate)) && Number(trophy.trophyEarnedRate) >= 0
-      ? Number(trophy.trophyEarnedRate) : null,
+    rarity: Number.isFinite(Number.parseFloat(String(trophy?.trophyEarnedRate ?? "").replace("%", ""))) &&
+      Number.parseFloat(String(trophy?.trophyEarnedRate ?? "").replace("%", "")) >= 0
+      ? Number.parseFloat(String(trophy.trophyEarnedRate).replace("%", "")) : null,
+    rarityTier: text(trophy?.trophyRare) || null,
     hidden: trophy?.trophyHidden === true,
     earned: trophy?.earned === true,
     earnedAt: trophy?.earned === true ? iso(trophy?.earnedDateTime) : null
