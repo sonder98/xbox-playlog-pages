@@ -6,6 +6,7 @@ import {GameCard,GameCover,GameDetail,Modal} from './components/game';
 import {NintendoGameCard,NintendoGameDetail} from './components/nintendo-game';
 import {PlatformFilters} from './components/platform-filter';
 import {NintendoManage} from './components/nintendo-manage';
+import {PlayStationManage} from './components/playstation-manage';
 import {XboxManage} from './components/xbox-manage';
 import {SyncHistory} from './components/sync-history';
 import {NintendoOutlineMark,XboxOutlineMark} from './components/platform-mark';
@@ -242,6 +243,9 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
   </section>
   <section className="manage-section" aria-label="Nintendo Switch 同步设置">
    <NintendoManage library={nintendo} onRefresh={refreshNintendo}/>
+  </section>
+  <section className="manage-section" aria-label="PlayStation 数据验证">
+   <PlayStationManage/>
   </section>
   <section className="manage-section display-management-section" aria-label="跨平台展示设置">
    <button type="button" className="panel visibility-panel display-management-entry" aria-label="管理展示" disabled={loading||!officialAvailableGames.length} onClick={openDisplayManager}>

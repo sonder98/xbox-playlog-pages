@@ -183,3 +183,49 @@ test('Pages build receives the public Nintendo Worker URL as a Vite build variab
  const workflow=readFileSync('.github/workflows/pages.yml','utf8');
  assert.ok(workflow.includes('VITE_NINTENDO_AUTH_WORKER_URL: https://xbox-playlog-scheduler.sonder98-playlog-3d9eb5.workers.dev'));
 });
+
+
+test('PSN mobile verification exchanges NPSSO, probes PS4/PS5 and trophy APIs, then stores only an encrypted refresh token',async()=>{
+ const kv=fakeKv(),secret='fixture-github-token',npsso='A'.repeat(64),calls:Array<{url:string;init:RequestInit}>=[];
+ const idToken='e30.'+Buffer.from(JSON.stringify({sub:'psn-account-fixture'})).toString('base64url')+'.signature';
+ const fetchImpl=async(url:string,init:RequestInit={})=>{
+  const target=String(url);calls.push({url:target,init});
+  if(target.includes('/authorize?')){
+   assert.equal(new Headers(init.headers).get('cookie'),'npsso='+npsso);
+   assert.equal(init.redirect,'manual');
+   return new Response(null,{status:302,headers:{location:'com.scee.psxandroid.scecompcall://redirect/?code=v3-fixture-code'}});
+  }
+  if(target.endsWith('/oauth/token')){
+   const body=String(init.body||'');
+   if(body.includes('grant_type=authorization_code'))assert.ok(body.includes('code=v3-fixture-code'));
+   else assert.ok(body.includes('grant_type=refresh_token'));
+   return Response.json({access_token:'fixture-access-token',refresh_token:'fixture-refresh-token',id_token: idToken,expires_in:3600,refresh_token_expires_in:5184000});
+  }
+  if(target.includes('/gamelist/v2/users/me/titles')){
+   return Response.json({totalItemCount:2,titles:[
+    {titleId:'CUSA00001_00',name:'PS4 Test Game',localizedName:'PS4 Test Game',category:'ps4_game',playDuration:'PT10H30M0S',firstPlayedDateTime:'2022-01-01T00:00:00Z',lastPlayedDateTime:'2026-12-09T00:00:00Z',imageUrl:'https://image.example/ps4.jpg',playCount:12},
+    {titleId:'PPSA00002_00',name:'PS5 Test Game',localizedName:'PS5 Test Game',category:'ps5_native_game',playDuration:'PT2H15M0S',firstPlayedDateTime:'2024-01-01T00:00:00Z',lastPlayedDateTime:'2026-12-08T00:00:00Z',imageUrl:'https://image.example/ps5.jpg',playCount:3}
+   ]});
+  }
+  if(target.includes('/trophy/v1/users/me/trophyTitles'))return Response.json({totalItemCount:1,trophyTitles:[{npServiceName:'trophy2',npCommunicationId:'NPWR12345_00',trophyTitleName:'PS5 Test Game',trophyTitlePlatform:'PS5',hasTrophyGroups:true,definedTrophies:{bronze:2,silver:1,gold:1,platinum:1},earnedTrophies:{bronze:2,silver:1,gold:0,platinum:0}}]});
+  if(target.includes('/trophyGroups?'))return Response.json({trophyGroups:[{trophyGroupId:'default',trophyGroupName:'Main Game'},{trophyGroupId:'001',trophyGroupName:'DLC 1'}]});
+  if(target.includes('/trophyGroups/all/trophies?'))return Response.json({totalItemCount:5,trophies:[{earned:true,earnedDateTime:'2026-01-01T00:00:00Z'},{earned:true,earnedDateTime:'2026-02-01T00:00:00Z'},{earned:false}]});
+  throw Error('Unexpected PSN request: '+target);
+ };
+ const response=await mod.default.fetch(request('/api/psn/auth/verify',{method:'POST',headers:ownerHeaders,body:{npsso}}),{NINTENDO_AUTH:kv,GITHUB_ACTIONS_TOKEN:secret,__testFetch:fetchImpl});
+ const result=await response.json();
+ assert.equal(response.status,200);assert.equal(result.ok,true);
+ assert.equal(result.report.gameCount,2);assert.equal(result.report.ps4Count,1);assert.equal(result.report.ps5Count,1);
+ assert.equal(result.report.totalHours,12.8);assert.equal(result.report.trophyTitleCount,1);
+ assert.equal(result.report.sampleTrophy.groupCount,2);assert.equal(result.report.sampleTrophy.earnedWithDateCount,2);
+ const encrypted=await kv.get('psn:refresh-token');assert.ok(encrypted);assert.ok(!encrypted.includes('fixture-refresh-token'));assert.ok(!encrypted.includes(npsso));
+ const metadata=JSON.parse((await kv.get('psn:metadata'))!);assert.equal(metadata.games,2);assert.equal(metadata.subjectHash.length,64);assert.equal(metadata.subject,undefined);
+ assert.equal(calls[0].url.includes('npsso='),false,'NPSSO must not appear in request URLs');
+ const status=await mod.default.fetch(request('/api/psn/auth/status',{method:'POST',headers:ownerHeaders,body:{}}),{NINTENDO_AUTH:kv});
+ assert.equal((await status.json()).connected,true);
+});
+test('PSN validation requires the unlocked archive proof and does not call Sony for unauthorized requests',async()=>{
+ const kv=fakeKv();let calls=0;
+ const denied=await mod.default.fetch(request('/api/psn/auth/verify',{method:'POST',body:{npsso:'A'.repeat(64)}}),{NINTENDO_AUTH:kv,__testFetch:async()=>{calls++;return Response.json({});}});
+ assert.equal(denied.status,401);assert.equal(calls,0);assert.equal(await kv.get('psn:refresh-token'),null);
+});
