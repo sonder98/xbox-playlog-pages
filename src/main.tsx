@@ -151,6 +151,15 @@ root.render(<App/>);
 // The service worker caches the shell and artwork; validated encrypted history is saved separately in IndexedDB.
 if(import.meta.env.PROD&&'serviceWorker' in navigator){
  window.addEventListener('load',()=>{
-  navigator.serviceWorker.register(import.meta.env.BASE_URL+'sw.js',{scope:import.meta.env.BASE_URL}).catch(()=>{});
+  const hadController=!!navigator.serviceWorker.controller;
+  let refreshing=false;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{
+   if(!hadController||refreshing)return;
+   refreshing=true;
+   window.location.reload();
+  });
+  navigator.serviceWorker.register(import.meta.env.BASE_URL+'sw.js?v=6',{scope:import.meta.env.BASE_URL,updateViaCache:'none'})
+   .then(registration=>registration.update().catch(()=>{}))
+   .catch(()=>{});
  });
 }

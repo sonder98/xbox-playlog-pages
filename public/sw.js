@@ -1,7 +1,7 @@
 // Cache only public app-shell assets. Xbox records are encrypted but must always be fetched fresh.
 // Refresh old cache-first manifests/icons without evicting the potentially
 // large public screenshot cache; encrypted Xbox snapshots remain uncached.
-const VERSION = 'playlog-pwa-v5';
+const VERSION = 'playlog-pwa-v6';
 const SHELL = VERSION + '-shell';
 const IMAGES = 'playlog-pwa-v1-art';
 const APP = new URL(self.registration.scope);
@@ -33,7 +33,7 @@ self.addEventListener('fetch', event => {
  if (request.mode === 'navigate') {
   event.respondWith((async () => {
    try {
-    const response = await fetch(request);
+    const response = await fetch(new Request(request,{cache:'no-store'}));
     if (response.ok) event.waitUntil(store(SHELL, new Request(APP.href), response, 24));
     return response;
    } catch {
