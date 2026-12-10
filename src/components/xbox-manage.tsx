@@ -1,5 +1,5 @@
 import {Image as ImageIcon,RefreshCw} from 'lucide-react';
-import {syncMechanismLabel,type RecordData} from '../data';
+import {type RecordData} from '../data';
 import {XboxOutlineMark} from './platform-mark';
 
 type SyncPhase='idle'|'queued'|'running'|'deploying'|'ready'|'error';
@@ -16,11 +16,11 @@ export function XboxManage({record,loading,phase,onSync,onArtwork}:{
  return <section className="panel platform-sync-card xbox-sync-card" data-platform="xbox">
   <header className="platform-sync-card-header">
    <span className="platform-sync-mark"><XboxOutlineMark/></span>
-   <div className="platform-sync-identity"><h2>Xbox</h2><span>Microsoft Xbox 官方数据</span></div>
+   <div className="platform-sync-identity"><h2>Xbox</h2></div>
    <span className={'platform-sync-status'+(active?' is-syncing':'')}>{active?'同步中':record?'已连接':'待同步'}</span>
   </header>
   <div className="platform-sync-meta">
-   <div><span>最近同步</span><strong>{lastSync}</strong><small>{record?syncMechanismLabel(record.syncMechanism):'等待首次同步'}</small></div>
+   <div><span>最近同步</span><strong>{lastSync}</strong></div>
    <div><span>游戏数量</span><strong>{record?record.games.length+' 款':'—'}</strong></div>
   </div>
   <div className="platform-sync-actions">

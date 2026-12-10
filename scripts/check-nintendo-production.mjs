@@ -236,10 +236,16 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   }
   assert.equal(await page.locator('.sync-history-row[data-platform="xbox"]').count(),1);
   assert.equal(await page.locator('.sync-history-row[data-platform="nintendo"]').count(),1);
+  const historyNintendo=page.locator('.sync-history-row[data-platform="nintendo"]');
+  assert.equal(await historyNintendo.locator('.history-delta').innerText(),'2 款');
+  assert.doesNotMatch(await historyNintendo.innerText(),/Nintendo Switch|已保存游玩记录|游戏数据/);
+  assert.equal(await historyNintendo.locator('.sync-history-icon').getAttribute('aria-label'),'Nintendo Switch');
+  const historyGeometry=await historyNintendo.evaluate(el=>{const c=el.querySelector('.sync-history-copy').getBoundingClientRect(),d=el.querySelector('.history-delta').getBoundingClientRect();return {overlap:c.right>d.left+1,overflow:el.scrollWidth>el.clientWidth+1};});
+  assert.deepEqual(historyGeometry,{overlap:false,overflow:false});
   assert.deepEqual(await page.locator('.sync-history-row').evaluateAll(rows=>rows.map(row=>row.dataset.platform)),['nintendo','xbox'],
     'Xbox and Nintendo sync events share one reverse-chronological history');
   assert.equal(await page.locator('.xbox-sync-card').getByRole('button',{name:'立即同步'}).count(),1);
-  assert.equal(await page.locator('.nintendo-sync-card').getByRole('button',{name:'同步 Nintendo'}).count(),1);
+  assert.equal(await page.locator('.nintendo-sync-card').getByRole('button',{name:'立即同步'}).count(),1);
   assert.equal(await page.locator('.sync-history-panel .text-button').count(),1,'The cloud refresh action remains available in the unified history header');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth),false);
   const switchTab=async(name)=>page.locator(width===390?'.mobile-nav':'.sidebar').getByRole('button',{name,exact:true}).evaluate(el=>el.click());

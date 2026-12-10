@@ -1,5 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
-import {RefreshCw,ArrowUpRight,ShieldCheck,Image as ImageIcon} from 'lucide-react';
+import {RefreshCw,ArrowUpRight,Image as ImageIcon} from 'lucide-react';
 import {Modal} from './game';
 import {manualSyncToken,saveManualSyncToken,clearManualSyncToken,refreshCloudRecords,workflow} from '../vault';
 import {dispatchXboxSync,findWorkflowRun,newSyncRequestId,githubRunUrl,tokenSetupUrl,type ManualSyncMode} from '../manual-sync';
@@ -133,7 +133,6 @@ export function ManualSyncDialog({onClose,onUpdated,onPhase,lastAt,mode='sync',l
  if(requestArtwork&&!job&&!artworkConfirmed)return <Modal title="手动刷新游戏封面" onClose={close} className="artwork-confirm-dialog">
   <span className="artwork-confirm-icon"><ImageIcon size={26} aria-hidden="true"/></span>
   <h2>刷新游戏封面？</h2>
-  <p>将重新获取游戏封面、详情横图及 Mythic 纪念卡背景。刷新可能需要数分钟，期间不影响网站使用。</p>
   {error&&<p className="inline-error" role="alert">{error}</p>}
   <div className="artwork-confirm-actions">
    <button type="button" className="secondary" disabled={submitting} onClick={close}>取消</button>
@@ -141,20 +140,16 @@ export function ManualSyncDialog({onClose,onUpdated,onPhase,lastAt,mode='sync',l
   </div>
  </Modal>;
  return <Modal title={artworkMode?'手动刷新游戏封面':'手动同步 Xbox 游戏记录'} onClose={()=>{if(!submittingRef.current)onClose();}} className="manual-sync-dialog">
-  <span className="eyebrow">{artworkMode?'GAME ARTWORK':'XBOX LIVE SYNC'}</span>
   <h2>{artworkMode?'刷新游戏封面':'立即同步 Xbox 数据'}</h2>
-  {artworkMode&&<p className="muted">重新检查微软澳区商店的方形封面、游戏详情横图和 Mythic 背景，更新图片缓存，同时同步 Xbox 数据。</p>}
-  <p className="muted">最近记录：{lastAt?new Date(lastAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'}):'暂无'}。</p>
   {job&&<div className={'manual-sync-progress'+(job.phase==='error'?' is-error':'')} role="status"><span className="dot green"/><div>
    <strong>{artworkMode&&job.phase==='running'?'正在刷新游戏图片':artworkMode&&job.phase==='ready'?'封面刷新任务已完成':phaseLabel(job.phase)}</strong>
-   <p>{job.detail||({queued:'GitHub 已接受手动请求，正在等待任务启动。',running:artworkMode?'后台正在核对官方目录并重新获取游戏图片，网页可继续使用。':'后台正在查询 Xbox 数据，网页可继续使用。',deploying:'Xbox 同步成功，等待加密快照部署完成。',ready:'最新记录已载入。',error:'请根据 GitHub Actions 日志排查。',idle:''})[job.phase]}</p>
+   {job.detail&&<p>{job.detail}</p>}
    {job.runUrl&&<a href={job.runUrl} target="_blank" rel="noreferrer">查看同步任务 ↗</a>}{job.deployUrl&&<a href={job.deployUrl} target="_blank" rel="noreferrer">查看发布任务 ↗</a>}
   </div></div>}
   {!isActive(job)&&!loading&&(known?
    <button className="primary full" disabled={submitting} onClick={()=>{if(requestArtwork){setJob(null);setArtworkConfirmed(false);setError('');}else if(token.current)void launch(token.current);}}><RefreshCw size={17} className={submitting?'spin':''}/>{submitting?'提交中…':requestArtwork?(job?.phase==='ready'&&artworkMode?'再次刷新封面':'刷新游戏封面'):job?.phase==='ready'?'再次同步':'立即同步'}</button>:
    <div className="manual-sync-connect">
     <h3>首次授权此设备</h3>
-    <p>创建一个仅允许触发此仓库 GitHub Actions 的令牌。它会使用应用密码加密，存放在本机浏览器，不传给 Playlog 或其他服务。</p>
     <a href={tokenSetupUrl} target="_blank" rel="noreferrer">创建 GitHub fine-grained token <ArrowUpRight size={15}/></a>
     <p className="note">Repository access 选择 <strong>Only select repositories → xbox-playlog-pages</strong>；Repository permissions 仅将 <strong>Actions</strong> 设置为 <strong>Read and write</strong>。不要将令牌发送到聊天中。</p>
     <label className="field">GitHub 授权令牌<input type="password" autoComplete="off" spellCheck={false} placeholder="github_pat_…" aria-label="GitHub fine-grained token" value={tokenInput} onChange={e=>setTokenInput(e.target.value)}/></label>
@@ -166,6 +161,5 @@ export function ManualSyncDialog({onClose,onUpdated,onPhase,lastAt,mode='sync',l
     <a className="external" href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noreferrer">检查或修改现有 GitHub 令牌权限 <ArrowUpRight size={15}/></a>}</>}
   <div className="manual-sync-links"><a href={workflow} target="_blank" rel="noreferrer">在 GitHub Actions 手动运行 <ArrowUpRight size={15}/></a>
    {(known||error.includes('密码不匹配'))&&<button className="text-button" onClick={disconnect}>移除此设备授权</button>}</div>
-  <p className="note"><ShieldCheck size={14} aria-hidden="true"/> 同步可能需要数分钟。关闭弹窗不会取消 GitHub 的任务，再次打开仍可检查进度。GitHub 定时同步独立运行。</p>
  </Modal>;
 }

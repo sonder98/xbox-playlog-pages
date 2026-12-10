@@ -60,8 +60,8 @@ export function NintendoManage({library,onRefresh}:{library:NintendoLibrary|null
      if(!live)return;
      if(result.state==='success'||result.state==='failed'){
       writeNintendoAuthJob(null);setAuthJob(null);setBusy(false);
-      if(result.state==='success'){setServerConnected(true);setNotice('Nintendo 已连接，正在同步游戏记录。');void onRefresh();}
-      else{setError(true);setNotice('Nintendo 授权失败，原有授权未被覆盖。请重新连接并复制新链接。');}
+      if(result.state==='success'){setServerConnected(true);setNotice('已连接，正在同步');void onRefresh();}
+      else{setError(true);setNotice('授权失败，请重新连接');}
       return;
      }
     }catch{/* A temporary network interruption must not discard the submitted job. */}
@@ -114,7 +114,7 @@ export function NintendoManage({library,onRefresh}:{library:NintendoLibrary|null
   if(!callbackUrl.trim().startsWith('npf5c38e31cd085304b://auth')){
    setError(true);setNotice('授权链接无效，请重新复制。');return;
   }
-  setBusy(true);setNotice('正在验证授权并安全保存…');setError(false);
+  setBusy(true);setNotice('正在验证授权…');setError(false);
   try{
    const result=await workerRequest('auth/complete',{method:'POST',body:JSON.stringify({sessionId:authSession?.sessionId||null,callbackUrl:callbackUrl.trim()})});
    rememberSession(null);setManualCallback('');setManualPaste(false);setCopyFallback(false);
@@ -122,7 +122,7 @@ export function NintendoManage({library,onRefresh}:{library:NintendoLibrary|null
     const job={jobId:result.jobId,expiresAt:Date.now()+15*60_000};writeNintendoAuthJob(job);setAuthJob(job);setNotice('正在验证 Nintendo 授权…');return;
    }
    setServerConnected(true);
-   setNotice(result.syncTriggered?'Nintendo 已连接，已自动启动首次同步。':'Nintendo 已连接，但自动启动同步失败；可以稍后点击「同步 Nintendo」。');
+   setNotice(result.syncTriggered?'已连接，正在同步':'已连接，自动同步失败，请手动同步');
    void onRefresh();
   }catch(e){setError(true);setNotice(e instanceof Error?e.message:'Nintendo 授权失败，请重新尝试。');setManualCallback('');
    if(e instanceof WorkerRequestError&&e.status===410){rememberSession(null);setManualPaste(false);}
@@ -138,15 +138,15 @@ export function NintendoManage({library,onRefresh}:{library:NintendoLibrary|null
  return <section className="panel platform-sync-card nintendo-sync-card" data-platform="nintendo">
   <header className="platform-sync-card-header">
    <span className="platform-sync-mark"><NintendoOutlineMark/></span>
-   <div className="platform-sync-identity"><h2>Nintendo Switch</h2><span>Switch 与 Switch 2 游戏记录</span></div>
+   <div className="platform-sync-identity"><h2>Nintendo Switch</h2></div>
    <span className={'platform-sync-status'+(busy?' is-syncing':'')}>{busy?'处理中':serverConnected===true||library?'已连接':'待同步'}</span>
   </header>
   <div className="platform-sync-meta">
-   <div><span>最近同步</span><strong>{lastSync}</strong><small>每小时自动检查</small></div>
+   <div><span>最近同步</span><strong>{lastSync}</strong></div>
    <div><span>游戏数量</span><strong>{library?library.games.length+' 款':'—'}</strong></div>
   </div>
   <div className="platform-sync-actions">
-   <button type="button" className="primary" disabled={busy||!!authJob} onClick={()=>void dispatch(false)}><RefreshCw size={16} className={busy?'spin':''}/>同步 Nintendo</button>
+   <button type="button" className="primary" disabled={busy||!!authJob} onClick={()=>void dispatch(false)}><RefreshCw size={16} className={busy?'spin':''}/>立即同步</button>
    <button type="button" className="secondary" disabled={busy||!!authJob} onClick={()=>void dispatch(true)}><ImageIcon size={16}/>刷新封面</button>
   </div>
   <div className="nintendo-reauthorize">
