@@ -22,6 +22,9 @@ test('Nintendo mobile manual paste masks its link and keeps the iOS-safe font si
  assert.doesNotMatch(source,/recovering/);
  assert.match(source,/AbortController/);
  assert.match(source,/设备授权校验超时/);
+ assert.match(source,/text\/plain;charset=UTF-8/);
+ assert.match(source,/ownerProof:proof/);
+ assert.doesNotMatch(source,/headers\.set\('Authorization'/);
  const vault=readFileSync('src/vault.ts','utf8');assert.match(vault,/prepareNintendoOwnerProof/);assert.match(vault,/nintendoOwnerProofPromise=null/);
  assert.match(source,/<input type="password" aria-label="Nintendo 授权链接"/);
  assert.match(css,/\.nintendo-auth-manual input\{[^}]*font-size:16px/);

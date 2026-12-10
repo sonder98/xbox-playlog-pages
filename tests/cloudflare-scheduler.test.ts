@@ -61,6 +61,15 @@ test('scheduled Worker dispatch retries a transient network failure',async()=>{
  const result=await mod.sendScheduledDispatch(mod.CRON_RULES[0],'fixture-secret',request,{pause:async()=>{}});
  assert.equal(result.status,204);assert.equal(calls,2);
 });
+test('Safari-safe Nintendo authorization uses a CORS-simple text/plain request with the owner proof in its body',async()=>{
+ const kv=fakeKv(),body={ownerProof,fixture:true};
+ const req=new Request('https://worker.example/api/nintendo/auth/start',{method:'POST',headers:{Origin:origin,'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(body)});
+ assert.equal(req.headers.has('Authorization'),false);
+ const response=await mod.default.fetch(req,{NINTENDO_AUTH:kv});
+ assert.equal(response.status,200);
+ assert.equal(response.headers.get('access-control-allow-origin'),origin);
+ const payload=await response.json();assert.match(payload.sessionId,/^[0-9a-f-]{36}$/i);
+});
 test('mobile Nintendo login start creates a short-lived PKCE session and only returns its login URL',async()=>{
  const kv=fakeKv(),response=await mod.default.fetch(request('/api/nintendo/auth/start',{method:'POST',headers:ownerHeaders}),{NINTENDO_AUTH:kv});
  const body=await response.json();
