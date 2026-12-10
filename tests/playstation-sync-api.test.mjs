@@ -37,7 +37,7 @@ test("reader fetches all PS4/PS5 games and full trophy-group details", async () 
         { trophyGroupId: "001", trophyGroupName: "DLC", definedTrophies: { gold: 1 } }
       ] });
     }
-    if (target.includes("/npCommunicationIds/NPWR12345_00/trophyGroups/all/trophies?")) {
+    if (!target.includes("/users/me/") && target.includes("/npCommunicationIds/NPWR12345_00/trophyGroups/all/trophies?")) {
       return Response.json({ totalItemCount: 2, trophies: [
         { trophyId: 1, trophyGroupId: "default", trophyName: "First", trophyDetail: "First trophy", trophyType: "bronze", trophyIconUrl: "https://psnobj.prod.dl.playstation.net/first.png" },
         { trophyId: 2, trophyGroupId: "001", trophyName: "DLC Trophy", trophyDetail: "DLC trophy", trophyType: "gold", trophyIconUrl: "https://psnobj.prod.dl.playstation.net/dlc.png" }
