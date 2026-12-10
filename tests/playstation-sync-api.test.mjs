@@ -39,7 +39,7 @@ test("reader fetches all PS4/PS5 games and full trophy-group details", async () 
     }
     if (target.includes("/users/me/npCommunicationIds/NPWR12345_00/trophyGroups/all/trophies?")) {
       return Response.json({ totalItemCount: 2, trophies: [
-        { trophyId: 1, trophyGroupId: "default", trophyType: "bronze", earned: true, earnedDateTime: "2026-01-01T00:00:00Z" },
+        { trophyId: 1, trophyType: "bronze", earned: true, earnedDateTime: "2026-01-01T00:00:00Z", trophyEarnedRate: "5.5%", trophyRare: 2 },
         { trophyId: 2, trophyGroupId: "001", trophyType: "gold", earned: false }
       ] });
     }
@@ -64,6 +64,8 @@ test("reader fetches all PS4/PS5 games and full trophy-group details", async () 
   assert.equal(result.trophyTitles[0].trophies[0].trophyName, "First");
   assert.equal(result.trophyTitles[0].trophies[0].earned, true);
   assert.equal(result.trophyTitles[0].trophies[0].earnedDateTime, "2026-01-01T00:00:00Z");
+  assert.equal(result.trophyTitles[0].trophies[0].trophyEarnedRate, "5.5%");
+  assert.equal(result.trophyTitles[0].trophies[0].trophyRare, 2);
   assert.equal(result.trophyTitles[0].trophies.length, 2);
   assert.equal(result.trophyTitles[0].groups[0].earnedCount, 1);
   assert.deepEqual(result.trophyTitles[0].groups[0].earnedTrophies, { bronze: 1, silver: 0, gold: 0, platinum: 0 });
