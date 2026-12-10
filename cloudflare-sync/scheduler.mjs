@@ -3,12 +3,15 @@
 // The Nintendo session token is encrypted in KV using a key derived from that secret.
 const endpoint='https://api.github.com/repos/sonder98/xbox-playlog-pages/actions/workflows/sync.yml/dispatches';
 const nintendoDispatchEndpoint='https://api.github.com/repos/sonder98/xbox-playlog-pages/actions/workflows/nintendo-sync.yml/dispatches';
+const psnDispatchEndpoint='https://api.github.com/repos/sonder98/xbox-playlog-pages/actions/workflows/psn-sync.yml/dispatches';
 const clientId='5c38e31cd085304b';
 const redirectUri='npf'+clientId+'://auth';
 const accounts='https://accounts.nintendo.com';
 const repo='sonder98/xbox-playlog-pages';
 const workflowRef=repo+'/.github/workflows/nintendo-sync.yml@refs/heads/main';
 const oidcAudience='playlog-nintendo-sync';
+const psnWorkflowRef=repo+'/.github/workflows/psn-sync.yml@refs/heads/main';
+const psnOidcAudience='playlog-psn-sync';
 const allowedOrigins=new Set(['https://sonder98.github.io','http://localhost:5173','http://127.0.0.1:4173']);
 export const CRON_RULES=Object.freeze(['17 * * * *','42 15 * * *','2 16 * * *']);
 const LEGACY_TWO_HOUR_CRON='17 */2 * * *';
@@ -118,21 +121,27 @@ async function decryptSessionToken(envelope,env){
  const plaintext=await crypto.subtle.decrypt({name:'AES-GCM',iv:base64UrlToBytes(parsed.iv),additionalData:new TextEncoder().encode('xbox-playlog:nintendo-session:v1')},key,base64UrlToBytes(parsed.ciphertext));
  return new TextDecoder().decode(plaintext);
 }
+async function dispatchPsnSync(env,request=fetch,requestId){
+ if(!env?.GITHUB_ACTIONS_TOKEN)throw new Error('Missing GITHUB_ACTIONS_TOKEN Worker Secret');
+ const response=await request(psnDispatchEndpoint,{method:'POST',headers:{'Authorization':'Bearer '+env.GITHUB_ACTIONS_TOKEN,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'XBOX-Playlog-PlayStation-Sync','Content-Type':'application/json'},body:JSON.stringify({ref:'main',inputs:{request_id:requestId||crypto.randomUUID(),sync_mechanism:'manual'}})});
+ if(response.status!==200&&response.status!==204)throw new Error('PlayStation sync dispatch failed (HTTP '+response.status+').');
+}
 async function dispatchNintendoSync(env,request=fetch,requestId){
  if(!env?.GITHUB_ACTIONS_TOKEN)throw new Error('Missing GITHUB_ACTIONS_TOKEN Worker Secret');
  const response=await request(nintendoDispatchEndpoint,{method:'POST',headers:{'Authorization':'Bearer '+env.GITHUB_ACTIONS_TOKEN,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'XBOX-Playlog-Nintendo-Authorization','Content-Type':'application/json'},body:JSON.stringify({ref:'main',inputs:{request_id:requestId,sync_mechanism:'mobile-auth',force_artwork:'false'}})});
  if(response.status!==200&&response.status!==204)throw new Error('Nintendo sync dispatch failed (HTTP '+response.status+').');
 }
-export async function verifyGitHubActionsOidc(token,fetchImpl=fetch,now=Math.floor(Date.now()/1000)){
+export async function verifyGitHubActionsOidc(token,fetchImpl=fetch,now=Math.floor(Date.now()/1000),expected={}){
+ const audience=expected.audience||oidcAudience,expectedWorkflow=expected.workflowRef||workflowRef,platformName=expected.platform||'Nintendo';
  const parts=String(token||'').split('.');
  if(parts.length!==3)throw new Error('GitHub Actions identity token is invalid.');
  let header,claims;
  try{header=decodeJwtPart(parts[0]);claims=decodeJwtPart(parts[1]);}catch{throw new Error('GitHub Actions identity token is invalid.');}
  if(header.alg!=='RS256'||typeof header.kid!=='string')throw new Error('GitHub Actions identity token algorithm is not accepted.');
- if(claims.iss!=='https://token.actions.githubusercontent.com'||!(claims.aud===oidcAudience||(Array.isArray(claims.aud)&&claims.aud.includes(oidcAudience)))||
-  claims.repository!==repo||claims.ref!=='refs/heads/main'||claims.workflow_ref!==workflowRef||
+ if(claims.iss!=='https://token.actions.githubusercontent.com'||!(claims.aud===audience||(Array.isArray(claims.aud)&&claims.aud.includes(audience)))||
+  claims.repository!==repo||claims.ref!=='refs/heads/main'||claims.workflow_ref!==expectedWorkflow||
   !Number.isFinite(claims.exp)||claims.exp<=now||!Number.isFinite(claims.iat)||claims.iat>now+60)
-  throw new Error('GitHub Actions identity is not authorized for Nintendo sync.');
+  throw new Error('GitHub Actions identity is not authorized for '+platformName+' sync.');
  let keys=jwksCache;
  if(!keys||Date.now()-jwksCachedAt>10*60_000){
   const response=await fetchImpl('https://token.actions.githubusercontent.com/.well-known/jwks');
@@ -291,6 +300,25 @@ async function decryptPsnRefreshToken(envelope,env){
 }
 async function handlePsnRequest(request,env,path){
  const kv=requireKv(env),fetchImpl=env.__testFetch||fetch;
+ if(path==='/api/psn/internal/access-token'&&request.method==='POST'){
+  const token=(request.headers.get('Authorization')||'').match(/^Bearer\\s+(.+)$/i)?.[1]||'';
+  try{await verifyGitHubActionsOidc(token,fetchImpl,undefined,{audience:psnOidcAudience,workflowRef:psnWorkflowRef,platform:'PlayStation'});}catch{throw Object.assign(new Error('GitHub Actions identity is not authorized for PlayStation sync.'),{status:401});}
+  const envelope=await kv.get('psn:refresh-token');if(!envelope)throw Object.assign(new Error('PlayStation account has not been connected.'),{status:404});
+  const refreshToken=await decryptPsnRefreshToken(envelope,env);
+  const tokens=await refreshPsnTokens(refreshToken,fetchImpl);
+  if(typeof tokens.refresh_token==='string'&&tokens.refresh_token&&tokens.refresh_token!==refreshToken)await kv.put('psn:refresh-token',await encryptPsnRefreshToken(tokens.refresh_token,env));
+  const metadataText=await kv.get('psn:metadata');let metadata={};try{metadata=metadataText?JSON.parse(metadataText):{};}catch{}
+  const refreshTokenExpiresAt=Number.isFinite(tokens.refresh_token_expires_in)?new Date(Date.now()+tokens.refresh_token_expires_in*1000).toISOString():metadata.refreshTokenExpiresAt;
+  await kv.put('psn:metadata',JSON.stringify({...metadata,refreshTokenExpiresAt,lastTokenRefreshAt:new Date().toISOString()}));
+  return jsonResponse(request,{accessToken:tokens.access_token,expiresIn:Number(tokens.expires_in)||3600});
+ }
+ if(path==='/api/psn/sync/dispatch'&&request.method==='POST'){
+  const body=await parseJsonBody(request);await requireArchiveOwner(request,kv,body.ownerProof);
+  if(!await kv.get('psn:refresh-token'))throw Object.assign(new Error('请先连接 PlayStation 账号。'),{status:404});
+  const requestId=typeof body.requestId==='string'&&/^[a-zA-Z0-9_-]{1,100}$/.test(body.requestId)?body.requestId:'psn-'+crypto.randomUUID();
+  await dispatchPsnSync(env,fetchImpl,requestId);
+  return jsonResponse(request,{ok:true,requestId},202);
+ }
  if(path==='/api/psn/auth/status'&&request.method==='POST'){
   const body=await parseJsonBody(request);await requireArchiveOwner(request,kv,body.ownerProof);
   const [credential,metadata]=await Promise.all([kv.get('psn:refresh-token'),kv.get('psn:metadata')]);
