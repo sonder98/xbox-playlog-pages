@@ -29,10 +29,10 @@ const game = (overrides = {}) => ({
 });
 const trophy = (overrides = {}) => ({
   npCommunicationId: "NPWR12345_00",
-  npTitleId: "PPSA00002_00",
-  npServiceName: "trophy2",
+  npTitleId: "CUSA00001_00",
+  npServiceName: "trophy",
   trophyTitleName: "Game One",
-  trophyTitlePlatform: "PS5",
+  trophyTitlePlatform: "PS4",
   trophyTitleIconUrl: MASTER,
   earnedTrophies: { bronze: 2, silver: 1, gold: 0, platinum: 0 },
   definedTrophies: { bronze: 3, silver: 2, gold: 1, platinum: 1 },
