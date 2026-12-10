@@ -5070,3 +5070,12 @@ footer .dot {
  .games-panel .library-filter-row:has([data-platform=playstation]) .library-mythic-wall-entry{height:28px;min-height:28px;min-width:28px;padding:0 4px;gap:2px}
  .games-panel .library-filter-row:has([data-platform=playstation]) .library-mythic-wall-entry svg{width:17px;height:17px;flex-basis:17px}
 }
+
+@media(max-width:340px){
+ .games-panel .library-filter-row:has([data-platform=playstation]){gap:3px}
+ .games-panel .library-filter-row:has([data-platform=playstation]) .library-platform-pills,.games-panel .library-filter-row:has([data-platform=playstation]) .library-icon-pills{gap:2px}
+ .games-panel .library-filter-row:has([data-platform=playstation]) .library-platform-pills button,.games-panel .library-filter-row:has([data-platform=playstation]) .library-icon-pills button{width:24px;height:24px;min-width:24px;min-height:24px;flex-basis:24px;border-radius:8px}
+ .games-panel .library-filter-row:has([data-platform=playstation]) .library-platform-pills button svg,.games-panel .library-filter-row:has([data-platform=playstation]) .library-icon-pills button svg{width:16px;height:16px}
+ .games-panel .library-filter-row:has([data-platform=playstation]) .library-mythic-wall-entry{height:24px;min-height:24px;min-width:24px;padding:0 3px;gap:2px;border-radius:8px}
+ .games-panel .library-filter-row:has([data-platform=playstation]) .library-mythic-wall-entry svg{width:15px;height:15px;flex-basis:15px}
+}
