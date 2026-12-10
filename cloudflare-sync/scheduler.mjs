@@ -6,8 +6,6 @@ const nintendoDispatchEndpoint='https://api.github.com/repos/sonder98/xbox-playl
 const clientId='5c38e31cd085304b';
 const redirectUri='npf'+clientId+'://auth';
 const accounts='https://accounts.nintendo.com';
-const historyUrl='https://app-api.znej.nintendo.com/api/v2.0/users/me/play_histories';
-const userAgent='com.nintendo.znej/3.0.3 (iOS/26.0.1)';
 const repo='sonder98/xbox-playlog-pages';
 const workflowRef=repo+'/.github/workflows/nintendo-sync.yml@refs/heads/main';
 const oidcAudience='playlog-nintendo-sync';
@@ -102,39 +100,6 @@ async function requireNintendoOwner(request,kv){
  let difference=expected.length^actual.length;
  for(let i=0;i<actual.length;i++)difference|=actual.charCodeAt(i)^(expected.charCodeAt(i)||0);
  if(difference)throw Object.assign(new Error('档案安全校验失败，请重新解锁最新档案。'),{status:403});
-}
-class NintendoHttpError extends Error{constructor(stage,status){super(stage+' failed (HTTP '+status+').');this.status=status;}}
-async function safeNintendoJson(fetchImpl,url,init,stage){
- let response;
- try{response=await fetchImpl(url,{...init,redirect:'error',signal:AbortSignal.timeout(20000)});}
- catch{throw new Error(stage+' network failure.');}
- if(!response.ok)throw new NintendoHttpError(stage,response.status);
- const bytes=await response.arrayBuffer();
- if(bytes.byteLength>8*1024*1024)throw new Error(stage+' response too large.');
- try{return JSON.parse(new TextDecoder().decode(bytes));}catch{throw new Error(stage+' invalid JSON.');}
-}
-const nintendoHeaders={'Accept':'application/json','User-Agent':userAgent};
-async function exchangeNintendoSessionToken(code,verifier,fetchImpl){
- const result=await safeNintendoJson(fetchImpl,accounts+'/connect/1.0.0/api/session_token',{method:'POST',headers:{...nintendoHeaders,'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:clientId,session_token_code:code,session_token_code_verifier:verifier}).toString()},'Nintendo authorization');
- if(typeof result.session_token!=='string'||!result.session_token)throw new Error('Nintendo session token missing.');
- return result.session_token;
-}
-async function readNintendoHistory(sessionToken,fetchImpl){
- const derived=await safeNintendoJson(fetchImpl,accounts+'/connect/1.0.0/api/token',{method:'POST',headers:{...nintendoHeaders,'Content-Type':'application/json'},body:JSON.stringify({client_id:clientId,session_token:sessionToken,grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer-session-token'})},'Nintendo token exchange');
- const tokens=[...new Set([derived.access_token,derived.id_token].filter(value=>typeof value==='string'&&value.length))];
- if(!tokens.length)throw new Error('Nintendo short-lived token missing.');
- const get=token=>safeNintendoJson(fetchImpl,historyUrl,{method:'GET',headers:{...nintendoHeaders,Authorization:'Bearer '+token,'Gentry-Locale':'en-GB'}},'Nintendo play history');
- let history;
- try{history=await get(tokens[0]);}catch(error){
-  if(tokens.length!==2||!(error instanceof NintendoHttpError)||![401,403].includes(error.status))throw error;
-  history=await get(tokens[1]);
- }
- if(!Array.isArray(history?.playHistories)||!Array.isArray(history?.recentPlayHistories))throw new Error('Nintendo play history schema changed.');
- let subject=null;
- if(typeof derived.id_token==='string'){
-  try{const claims=decodeJwtPart(derived.id_token.split('.')[1]);if(typeof claims.sub==='string'&&claims.sub)subject=claims.sub;}catch{}
- }
- return {history,subject};
 }
 async function deriveEncryptionKey(env){
  if(typeof env?.GITHUB_ACTIONS_TOKEN!=='string'||!env.GITHUB_ACTIONS_TOKEN)throw new Error('Worker GitHub secret is not configured.');
@@ -239,20 +204,52 @@ async function handleNintendoRequest(request,env,path){
   const pending=JSON.parse(pendingText);
   if(pending.version!==2||Date.now()-Date.parse(pending.createdAt)>=900000)throw Object.assign(new Error('这次授权已过期，请重新连接账号。'),{status:410});
   const code=parseNintendoCallback(body.callbackUrl,pending.state);
+  const jobKey='nintendo:auth-job:'+sessionId;
+  // Only an opaque job ID enters Actions inputs. The one-time code and verifier
+  // are encrypted in KV and retrieved exclusively by the authorized workflow.
+  if(await kv.get(jobKey))return jsonResponse(request,{pending:true,jobId:sessionId},202);
+  const encrypted=await encryptSessionToken(JSON.stringify({code,verifier:pending.verifier}),env);
+  await kv.put(jobKey,encrypted,{expirationTtl:900});
+  try{await dispatchNintendoSync(env,fetchImpl,'mobile-auth-'+sessionId);}
+  catch{await kv.delete(jobKey);throw Object.assign(new Error('授权任务提交失败，请使用原链接重试。'),{status:503});}
   await Promise.all([kv.delete('nintendo:pending:'+sessionId),kv.delete('nintendo:pending-state:'+pending.state)]);
-  const sessionToken=await exchangeNintendoSessionToken(code,pending.verifier,fetchImpl);
-  const first=await readNintendoHistory(sessionToken,fetchImpl);
-  const second=await readNintendoHistory(sessionToken,fetchImpl);
-  if(!second.history.playHistories.length)throw Object.assign(new Error('Nintendo 登录成功，但没有读取到游戏记录；原有授权保持不变。'),{status:422});
-  const existingMetadata=await kv.get('nintendo:metadata'),existingSubject=existingMetadata?JSON.parse(existingMetadata).subject:null;
-  if((first.subject&&second.subject&&first.subject!==second.subject)||(existingSubject&&(!first.subject||!second.subject||first.subject!==existingSubject||second.subject!==existingSubject)))throw Object.assign(new Error('Nintendo 账号与原档案不一致，原有授权保持不变。'),{status:422});
-  const encrypted=await encryptSessionToken(sessionToken,env);
-  const connectedAt=new Date().toISOString();
-  await kv.put('nintendo:session',encrypted);
-  await kv.put('nintendo:metadata',JSON.stringify({connectedAt,games:second.history.playHistories.length,subject:first.subject||second.subject||null}));
-  let syncTriggered=false;
-  try{await dispatchNintendoSync(env,fetchImpl,'mobile-auth-'+crypto.randomUUID());syncTriggered=true;}catch{}
-  return jsonResponse(request,{ok:true,connected:true,connectedAt,games:second.history.playHistories.length,syncTriggered});
+  return jsonResponse(request,{pending:true,jobId:sessionId},202);
+ }
+ if(path==='/api/nintendo/auth/result'&&request.method==='POST'){
+  await requireNintendoOwner(request,kv);
+  const {jobId}=await parseJsonBody(request);
+  if(typeof jobId!=='string'||!/^[0-9a-f-]{36}$/i.test(jobId))throw Object.assign(new Error('Invalid authorization job.'),{status:400});
+  const result=await kv.get('nintendo:auth-result:'+jobId);
+  return jsonResponse(request,result?JSON.parse(result):{state:'pending'});
+ }
+ if(path==='/api/nintendo/internal/auth-job'&&request.method==='POST'){
+  const token=(request.headers.get('Authorization')||'').match(/^Bearer\s+(.+)$/i)?.[1]||'';
+  try{await verifyGitHubActionsOidc(token,fetchImpl);}catch{throw Object.assign(new Error('GitHub Actions identity is not authorized.'),{status:401});}
+  const body=await parseJsonBody(request),jobId=body.jobId;
+  if(typeof jobId!=='string'||!/^[0-9a-f-]{36}$/i.test(jobId))throw Object.assign(new Error('Invalid authorization job.'),{status:400});
+  const key='nintendo:auth-job:'+jobId,resultKey='nintendo:auth-result:'+jobId;
+  const previous=await kv.get(resultKey);
+  if(previous)return jsonResponse(request,{state:JSON.parse(previous).state,finished:true});
+  const envelope=await kv.get(key);
+  if(!envelope)throw Object.assign(new Error('Authorization job unavailable.'),{status:404});
+  if(body.action==='claim')return jsonResponse(request,JSON.parse(await decryptSessionToken(envelope,env)));
+  if(body.action==='fail'){
+   await kv.put(resultKey,JSON.stringify({state:'failed'}),{expirationTtl:3600});
+   await kv.delete(key);
+   return jsonResponse(request,{ok:true});
+  }
+  if(body.action==='finish'){
+   if(typeof body.sessionToken!=='string'||!body.sessionToken||body.sessionToken.length>8192||typeof body.subject!=='string'||!body.subject||body.subject.length>300||!Number.isSafeInteger(body.games)||body.games<=0)throw Object.assign(new Error('Invalid verified authorization.'),{status:400});
+   const metadata=await kv.get('nintendo:metadata'),existingSubject=metadata?JSON.parse(metadata).subject:null;
+   if(existingSubject&&existingSubject!==body.subject)throw Object.assign(new Error('Nintendo account mismatch.'),{status:422});
+   const connectedAt=new Date().toISOString();
+   await kv.put('nintendo:session',await encryptSessionToken(body.sessionToken,env));
+   await kv.put('nintendo:metadata',JSON.stringify({connectedAt,games:body.games,subject:body.subject}));
+   await kv.put(resultKey,JSON.stringify({state:'success',connectedAt}),{expirationTtl:3600});
+   await kv.delete(key);
+   return jsonResponse(request,{ok:true});
+  }
+  throw Object.assign(new Error('Invalid authorization action.'),{status:400});
  }
  if(path==='/api/nintendo/internal/session-token'&&request.method==='GET'){
   const authorization=request.headers.get('Authorization')||'';
