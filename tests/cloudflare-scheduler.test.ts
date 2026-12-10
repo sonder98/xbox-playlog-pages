@@ -20,7 +20,7 @@ test('Cloudflare schedules match the hourly sync and daily Beijing day-boundary 
 });
 test('Worker sends one authenticated, least-privilege workflow_dispatch per tick',async()=>{
  const seen:Array<{url:string;init:RequestInit}>=[];
- const request=async(url:string,init:RequestInit)=>{seen.push({url,init});return new Response(null,{status:204});};
+ const request:typeof fetch=async(url,init)=>{seen.push({url,init});return new Response(null,{status:204});};
  const result=await mod.sendScheduledDispatch('42 15 * * *','github_pat_fixture_test',request);
  assert.deepEqual(result,{cron:'42 15 * * *',forceSweep:true,status:204});
  assert.equal(seen.length,1);
@@ -41,12 +41,12 @@ test('GitHub sync workflow attributes legacy Worker dispatches without a sync_me
 });
 test('scheduled Worker dispatch retries transient network, 429 and 5xx failures',async()=>{
  const delays:number[]=[],statuses=[429,503,204];let calls=0;
- const request=async():Promise<Response>=>{const status=statuses[calls++];return new Response(null,{status,headers:status===429?{'retry-after':'3'}:{}});};
+ const request:typeof fetch=async()=>{const status=statuses[calls++];return new Response(null,{status,headers:status===429?{'retry-after':'3'}:{}});};
  const result=await mod.sendScheduledDispatch(mod.CRON_RULES[0],'fixture-secret',request,{pause:async(ms)=>delays.push(ms)});
  assert.equal(result.status,204);assert.equal(calls,3);assert.deepEqual(delays,[3000,2500]);
 });
 test('scheduled Worker dispatch retries a transient network failure',async()=>{
- let calls=0;const request=async():Promise<Response>=>{if(++calls===1)throw Error('offline');return new Response(null,{status:204});};
+ let calls=0;const request:typeof fetch=async()=>{if(++calls===1)throw Error('offline');return new Response(null,{status:204});};
  const result=await mod.sendScheduledDispatch(mod.CRON_RULES[0],'fixture-secret',request,{pause:async()=>{}});
  assert.equal(result.status,204);assert.equal(calls,2);
 });
