@@ -23,9 +23,12 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
    await entry.waitFor();
    assert.equal(await entry.innerText(),'');
    assert.deepEqual(await entry.locator('svg').evaluateAll(els=>els.map(el=>el.dataset.collectionMark)),['mythic','platinum']);
+   const platinum=entry.locator('svg[data-collection-mark="platinum"]');
+   assert.equal(await platinum.locator('circle').count(),1,'Only the trophy globe remains');
+   assert.equal(await platinum.locator('path').count(),1,'No controller glyphs or internal decorative lines');
    const checkEntry=async(theme)=>{
     const g=await row.evaluate(el=>{const box=s=>el.querySelector(s).getBoundingClientRect();const b=el.querySelector('.library-mythic-wall-entry'),style=getComputedStyle(b),a=box('.library-platform-pills'),m=box('.library-mythic-wall-entry'),c=box('.library-icon-pills'),p=box('.library-platform-pills button');return {ink:[...b.querySelectorAll('svg')].map(s=>getComputedStyle(s).stroke),background:style.backgroundImage,shadow:style.boxShadow,width:el.clientWidth,scrollWidth:el.scrollWidth,fit:el.scrollWidth<=el.clientWidth+1,ordered:a.right<m.left&&m.right<c.left,aligned:Math.abs(m.top-p.top)<1&&Math.abs(m.height-p.height)<1};});
-    assert.deepEqual(g.ink,Array(2).fill(theme==='light'?'rgb(0, 0, 0)':'rgb(255, 255, 255)'));
+    assert.deepEqual(g.ink,Array(2).fill(theme==='light'?'rgb(143, 107, 48)':'rgb(189, 160, 107)'));
     assert.equal(g.background,'none');assert.equal(g.shadow,'none');assert.ok(g.fit&&g.ordered&&g.aligned,JSON.stringify(g));
    };
    await checkEntry('dark');

@@ -94,6 +94,17 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await fixtureCard.click();
   const dialog=page.getByRole('dialog',{name:'Nintendo Fixture · 游戏详情'});
   await dialog.waitFor();
+  const checkDetailProgress=async(d,expected)=>{
+   const bar=d.locator('.nintendo-detail-progress');
+   assert.equal(await bar.count(),1);
+   assert.equal(await bar.getAttribute('aria-valuenow'),String(expected));
+   const geometry=await bar.evaluate(el=>{const r=el.getBoundingClientRect(),fill=el.firstElementChild.getBoundingClientRect(),stats=el.previousElementSibling.getBoundingClientRect(),calendar=el.nextElementSibling.getBoundingClientRect();return {width:r.width,height:r.height,fill:fill.width,fillHeight:fill.height,color:getComputedStyle(el.firstElementChild).backgroundColor,track:getComputedStyle(el).backgroundColor,ordered:r.top>=stats.bottom&&calendar.top>=r.bottom,aligned:Math.abs(r.left-stats.left)<1&&Math.abs(r.right-stats.right)<1};});
+   assert.ok(geometry.width>100&&geometry.height===5&&geometry.fillHeight===5&&geometry.ordered&&geometry.aligned,JSON.stringify(geometry));
+   assert.ok(Math.abs(geometry.fill/geometry.width-expected/100)<.01);
+   assert.equal(geometry.color,'rgb(230, 0, 18)');
+   assert.notEqual(geometry.track,geometry.color);
+  };
+  await checkDetailProgress(dialog,100);
   const closeLayout=await dialog.evaluate(el=>{
    const toolbar=el.querySelector('.dialog-toolbar').getBoundingClientRect();
    const cover=el.querySelector('.detail-cover').getBoundingClientRect();
@@ -167,14 +178,17 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.match(await dialog.locator('[data-testid="selected-day-detail"]').innerText(),/11月13日/);
   assert.match(await dialog.locator('[data-testid="selected-day-detail"]').innerText(),/1 小时 30 分钟/);
   await dialog.getByRole('button',{name:'关闭详情'}).click();
+  await page.getByRole('button',{name:'切换至浅色模式'}).click();
   await page.locator('.game-card[data-game-id="nintendo:title:empty"]').click();
   await page.locator('.nintendo-monthly-heatmap').waitFor();
+  await checkDetailProgress(page.getByRole('dialog',{name:'Nintendo Empty · 游戏详情'}),50);
   assert.equal(await page.locator('.nintendo-calendar-day').count(),31);
   assert.equal(await page.locator('[data-testid="month-recorded-hours"]').innerText(),'0 h',
     'An empty month always displays a numeric zero for recorded hours');
   assert.equal(await page.locator('[data-testid="month-active-days"]').innerText(),'0 天',
     'An empty month always displays zero active days');
   await page.getByRole('button',{name:'关闭详情'}).click();
+  await page.getByRole('button',{name:'切换至深色模式'}).click();
   await row.getByRole('button',{name:'Nintendo Switch',exact:true}).click();
   await row.getByRole('button',{name:'Mythic',exact:true}).click();
   assert.equal(await page.locator('.game-card[data-platform="nintendo"]').count(),0);
