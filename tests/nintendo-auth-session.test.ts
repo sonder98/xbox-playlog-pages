@@ -20,6 +20,11 @@ test('Nintendo mobile manual paste masks its link and keeps the iOS-safe font si
  const source=readFileSync('src/components/nintendo-manage.tsx','utf8'),css=readFileSync('src/style.css','utf8');
  assert.doesNotMatch(source,/已复制授权链接？继续授权/);
  assert.doesNotMatch(source,/recovering/);
+ assert.doesNotMatch(source,/打开 Nintendo 官方登录页面|从剪贴板粘贴并完成授权|无法读取剪贴板|iPhone 建议使用 Edge|pasteAndComplete|clipboard\.readText/);
+ assert.match(source,/复制链接，在 Edge 打开/);
+ assert.match(source,/手动粘贴/);
+ assert.match(source,/aria-expanded=\{manualPaste\}/);
+ assert.match(source,/aria-label="取消授权"/);
  assert.match(source,/AbortController/);
  assert.match(source,/设备授权校验超时/);
  assert.match(source,/text\/plain;charset=UTF-8/);

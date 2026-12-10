@@ -1,5 +1,5 @@
 import {useState,useEffect,useRef} from 'react';
-import {RefreshCw,Image as ImageIcon,Link2,ExternalLink,ClipboardPaste,X} from 'lucide-react';
+import {RefreshCw,Image as ImageIcon,Link2,Copy,ClipboardPaste,X} from 'lucide-react';
 import {manualSyncToken,nintendoOwnerProof} from '../vault';
 import {readNintendoAuthSession,writeNintendoAuthSession,type NintendoAuthSession,readNintendoAuthJob,writeNintendoAuthJob,type NintendoAuthJob} from '../nintendo-auth-session';
 import {NintendoOutlineMark} from './platform-mark';
@@ -38,6 +38,7 @@ export function NintendoManage({library,onRefresh}:{library:NintendoLibrary|null
  const [authSession,setAuthSession]=useState<NintendoAuthSession|null>(()=>readNintendoAuthSession());
  const [authJob,setAuthJob]=useState<NintendoAuthJob|null>(()=>readNintendoAuthJob());
  const [manualCallback,setManualCallback]=useState(''),[manualPaste,setManualPaste]=useState(false),[serverConnected,setServerConnected]=useState<boolean|null>(null);
+ const [copyFallback,setCopyFallback]=useState(false);
  const active=useRef(true);
  useEffect(()=>{active.current=true;return()=>{active.current=false;};},[]);
  function rememberSession(session:NintendoAuthSession|null){writeNintendoAuthSession(session);setAuthSession(session);}
@@ -98,25 +99,25 @@ export function NintendoManage({library,onRefresh}:{library:NintendoLibrary|null
  }
  async function beginAuthorization(){
   const existing=readNintendoAuthSession();
-  if(existing){setAuthSession(existing);setNotice('已恢复本次登录，请继续使用原登录地址。');setError(false);return;}
-  setBusy(true);setNotice('正在验证设备授权…');setError(false);setManualPaste(false);setManualCallback('');
+  if(existing){setAuthSession(existing);setNotice('');setError(false);return;}
+  setBusy(true);setNotice('正在验证设备授权…');setError(false);setManualPaste(false);setManualCallback('');setCopyFallback(false);
   try{
    const result=await workerRequest('auth/start',{method:'POST',body:JSON.stringify({})});
    if(typeof result.sessionId!=='string'||typeof result.authorizationUrl!=='string')throw Error('Nintendo 登录会话创建失败。');
    rememberSession({sessionId:result.sessionId,authorizationUrl:result.authorizationUrl,expiresAt:Date.now()+(Number(result.expiresIn)||600)*1000});
-   setNotice('登录链接已准备好。请打开 Nintendo 官方页面完成登录。');
+   setNotice('');
   }catch(e){setError(true);setNotice(e instanceof Error?e.message:'Nintendo 授权失败。');}
   finally{setBusy(false);}
  }
  async function completeAuthorization(callbackUrl:string){
   if(!callbackUrl.trim())return;
   if(!callbackUrl.trim().startsWith('npf5c38e31cd085304b://auth')){
-   setError(true);setNotice('剪贴板内容不是 Nintendo 授权链接，请复制红色按钮的链接。');return;
+   setError(true);setNotice('授权链接无效，请重新复制。');return;
   }
   setBusy(true);setNotice('正在验证授权并安全保存…');setError(false);
   try{
    const result=await workerRequest('auth/complete',{method:'POST',body:JSON.stringify({sessionId:authSession?.sessionId||null,callbackUrl:callbackUrl.trim()})});
-   rememberSession(null);setManualCallback('');setManualPaste(false);
+   rememberSession(null);setManualCallback('');setManualPaste(false);setCopyFallback(false);
    if(result.pending===true&&typeof result.jobId==='string'){
     const job={jobId:result.jobId,expiresAt:Date.now()+15*60_000};writeNintendoAuthJob(job);setAuthJob(job);setNotice('正在验证 Nintendo 授权…');return;
    }
@@ -128,24 +129,10 @@ export function NintendoManage({library,onRefresh}:{library:NintendoLibrary|null
   }
   finally{setBusy(false);}
  }
- async function pasteAndComplete(){
-  if(!navigator.clipboard?.readText){setManualPaste(true);setNotice('当前浏览器不支持直接读取剪贴板，请在下方输入框长按并粘贴。');return;}
-  try{
-   const value=await navigator.clipboard.readText();
-   if(!value.trim()){setManualPaste(true);setNotice('剪贴板为空，请先复制 Nintendo 登录完成页中红色按钮的链接。');return;}
-   await completeAuthorization(value);
-  }catch(e){
-   if(!active.current)return;
-   setManualPaste(true);
-   setError(true);
-   setNotice(e instanceof Error&&/授权链接|登录|state|过期/.test(e.message)?e.message:'浏览器未允许读取剪贴板，请在下方输入框长按并粘贴。');
-   
-  }
- }
  async function copyLoginUrl(){
   if(!authSession)return;
-  try{await navigator.clipboard.writeText(authSession.authorizationUrl);setError(false);setNotice('登录地址已复制，请在 Edge 地址栏粘贴打开。');}
-  catch{setNotice('请长按上方官方登录链接，复制地址后在 Edge 打开。');}
+  try{await navigator.clipboard.writeText(authSession.authorizationUrl);setCopyFallback(false);setError(false);setNotice('已复制登录链接');}
+  catch{setCopyFallback(true);setError(false);setNotice('');}
  }
  const lastSync=library?new Date(library.fetchedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'尚未同步';
  return <section className="panel platform-sync-card nintendo-sync-card" data-platform="nintendo">
@@ -166,15 +153,16 @@ export function NintendoManage({library,onRefresh}:{library:NintendoLibrary|null
    {!authSession&&<button type="button" className="secondary nintendo-reauthorize-trigger" disabled={busy||!!authJob||!workerUrl} onClick={()=>void beginAuthorization()}><Link2 size={16}/>重新连接账号</button>}
    {!workerUrl&&<p className="nintendo-auth-message">手机端重新授权服务尚未配置。</p>}
    {authSession&&<div className="nintendo-auth-panel">
-    {authSession&&<><div className="nintendo-auth-step"><strong>1. 登录 Nintendo Account</strong><a className="nintendo-auth-open" href={authSession.authorizationUrl} target="_blank" rel="noopener noreferrer">打开 Nintendo 官方登录页面<ExternalLink size={14}/></a><button type="button" className="text-button nintendo-auth-manual-toggle" disabled={busy||!!authJob} onClick={()=>void copyLoginUrl()}>复制登录地址，在 Edge 打开</button></div>
-    <p>iPhone 建议使用 Edge：登录后长按红色「選擇此人」，复制链接，再返回 Playlog。</p></>}
-    <div className="nintendo-auth-step"><strong>2. 粘贴授权链接</strong><button type="button" className="primary nintendo-auth-paste" disabled={busy||!!authJob} onClick={()=>void pasteAndComplete()}><ClipboardPaste size={16}/>从剪贴板粘贴并完成授权</button></div>
-    <button type="button" className="text-button nintendo-auth-manual-toggle" onClick={()=>{setManualPaste(value=>!value);setNotice('如果自动粘贴不可用，可以在输入框长按并粘贴链接。');}}>无法读取剪贴板？手动粘贴</button>
+    <div className="nintendo-auth-actions">
+     <button type="button" className="secondary nintendo-auth-copy" disabled={busy||!!authJob} onClick={()=>void copyLoginUrl()}><Copy size={16}/>复制链接，在 Edge 打开</button>
+     <button type="button" className="nintendo-auth-cancel" aria-label="取消授权" title="取消授权" disabled={busy||!!authJob} onClick={()=>{rememberSession(null);setManualCallback('');setManualPaste(false);setCopyFallback(false);setNotice('');setError(false);}}><X size={17}/></button>
+    </div>
+    {copyFallback&&<div className="nintendo-auth-manual"><input type="text" readOnly aria-label="复制 Nintendo 登录链接" value={authSession.authorizationUrl} onFocus={event=>event.currentTarget.select()}/></div>}
+    <button type="button" className="primary nintendo-auth-paste" aria-expanded={manualPaste} disabled={busy||!!authJob} onClick={()=>{setManualPaste(value=>!value);setNotice('');setError(false);}}><ClipboardPaste size={16}/>手动粘贴</button>
     {manualPaste&&<div className="nintendo-auth-manual">
-     <input type="password" aria-label="Nintendo 授权链接" autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="长按这里粘贴授权链接" value={manualCallback} onChange={event=>setManualCallback(event.target.value)}/>
-     <button type="button" className="primary" disabled={busy||!manualCallback.trim()} onClick={()=>void completeAuthorization(manualCallback)}>确认授权</button>
+     <input type="password" aria-label="Nintendo 授权链接" autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="粘贴授权链接" value={manualCallback} onChange={event=>setManualCallback(event.target.value)}/>
+     <button type="button" className="primary" disabled={busy||!!authJob||!manualCallback.trim()} onClick={()=>void completeAuthorization(manualCallback)}>确认授权</button>
     </div>}
-    <button type="button" className="text-button nintendo-auth-cancel" disabled={busy||!!authJob} onClick={()=>{rememberSession(null);setManualCallback('');setManualPaste(false);setNotice('已取消授权。');setError(false);}}><X size={14}/>取消</button>
    </div>}
   </div>
   {notice&&<div className={error?'inline-error':'nintendo-manage-notice'} role={error?'alert':'status'}>{notice}</div>}

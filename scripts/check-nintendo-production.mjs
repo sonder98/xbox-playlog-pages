@@ -226,6 +226,30 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
    await page.locator('.display-management-entry').click();
    await page.locator('.display-platform-group[data-platform="nintendo"]').waitFor();
   };
+  // Restore a short-lived mock session to exercise the actual authorization UI without a live Worker.
+  await page.evaluate(()=>{
+   localStorage.setItem('playlog-nintendo-auth-session-v2',JSON.stringify({sessionId:'fixture',authorizationUrl:'https://accounts.nintendo.com/connect/1.0.0/authorize?state=fixture',expiresAt:Date.now()+900000}));
+   Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>{window.__nintendoCopied=value;}}});
+  });
+  await switchTab('概览');await switchTab('管理');
+  const authPanel=page.locator('.nintendo-auth-panel');
+  await authPanel.waitFor();
+  assert.deepEqual((await authPanel.locator('button').allTextContents()).map(value=>value.trim()).filter(Boolean),['复制链接，在 Edge 打开','手动粘贴']);
+  assert.equal(await authPanel.locator('a,p,strong').count(),0,'No alternate links or explanatory copy in the authorization panel');
+  await authPanel.getByRole('button',{name:'复制链接，在 Edge 打开'}).click();
+  assert.equal(await page.evaluate(()=>window.__nintendoCopied),'https://accounts.nintendo.com/connect/1.0.0/authorize?state=fixture');
+  await authPanel.getByRole('button',{name:'手动粘贴',exact:true}).click();
+  const paste=authPanel.getByRole('textbox',{name:'Nintendo 授权链接'}).or(authPanel.locator('input[aria-label="Nintendo 授权链接"]'));
+  await paste.waitFor();
+  assert.equal(await paste.getAttribute('type'),'password');
+  assert.equal(await authPanel.getByRole('button',{name:'确认授权'}).isDisabled(),true);
+  await paste.fill('npf5c38e31cd085304b://auth#session_token_code=fixture');
+  assert.equal(await authPanel.getByRole('button',{name:'确认授权'}).isEnabled(),true);
+  assert.equal(await authPanel.evaluate(el=>el.scrollWidth>el.clientWidth+1),false,'Authorization panel fits the viewport');
+  await authPanel.getByRole('button',{name:'取消授权'}).click();
+  await authPanel.waitFor({state:'hidden'});
+  assert.equal(await reauthorize.count(),1,'Cancellation restores the reconnect action');
+  assert.equal(await page.evaluate(()=>localStorage.getItem('playlog-nintendo-auth-session-v2')),null);
   await switchTab('概览');
   const originalStats=await page.locator('.stats').innerText();
   await openDisplay();
