@@ -16,9 +16,16 @@ test("reader fetches all PS4/PS5 games and full trophy-group details", async () 
       assert.match(target, /categories=ps4_game%2Cps5_native_game/);
       return Response.json({ totalItemCount: 2, titles: gameRows });
     }
+    if (target.includes("/users/me/titles/trophyTitles?")) {
+      assert.match(target, /npTitleIds=PPSA00002_00/);
+      return Response.json({ titles: [{
+        npTitleId: "PPSA00002_00",
+        trophyTitles: [{ npCommunicationId: "NPWR12345_00" }]
+      }] });
+    }
     if (target.includes("/users/me/trophyTitles")) {
       return Response.json({ totalItemCount: 1, trophyTitles: [{
-        npCommunicationId: "NPWR12345_00", npTitleId: "PPSA00002_00",
+        npCommunicationId: "NPWR12345_00",
         npServiceName: "trophy2", trophyTitleName: "PS5 Game", trophyTitlePlatform: "PS5",
         definedTrophies: { bronze: 2, silver: 1, gold: 1, platinum: 1 },
         earnedTrophies: { bronze: 2, silver: 0, gold: 0, platinum: 0 }
@@ -30,7 +37,13 @@ test("reader fetches all PS4/PS5 games and full trophy-group details", async () 
         { trophyGroupId: "001", trophyGroupName: "DLC", definedTrophies: { gold: 1 } }
       ] });
     }
-    if (target.includes("/trophyGroups/all/trophies?")) {
+    if (target.includes("/npCommunicationIds/NPWR12345_00/trophyGroups/all/trophies?")) {
+      return Response.json({ totalItemCount: 2, trophies: [
+        { trophyId: 1, trophyGroupId: "default", trophyName: "First", trophyDetail: "First trophy", trophyType: "bronze", trophyIconUrl: "https://psnobj.prod.dl.playstation.net/first.png" },
+        { trophyId: 2, trophyGroupId: "001", trophyName: "DLC Trophy", trophyDetail: "DLC trophy", trophyType: "gold", trophyIconUrl: "https://psnobj.prod.dl.playstation.net/dlc.png" }
+      ] });
+    }
+    if (target.includes("/users/me/npCommunicationIds/NPWR12345_00/trophyGroups/all/trophies?")) {
       return Response.json({ totalItemCount: 2, trophies: [
         { trophyId: 1, trophyGroupId: "default", trophyType: "bronze", earned: true, earnedDateTime: "2026-01-01T00:00:00Z" },
         { trophyId: 2, trophyGroupId: "001", trophyType: "gold", earned: false }
@@ -47,6 +60,10 @@ test("reader fetches all PS4/PS5 games and full trophy-group details", async () 
   assert.equal(result.totalTrophyTitleCount, 1);
   assert.equal(result.trophyTitles[0].detailStatus, "complete");
   assert.equal(result.trophyTitles[0].groups.length, 2);
+  assert.deepEqual(result.trophyTitles[0].npTitleIds, ["PPSA00002_00"]);
+  assert.equal(result.trophyTitles[0].trophies[0].trophyName, "First");
+  assert.equal(result.trophyTitles[0].trophies[0].earned, true);
+  assert.equal(result.trophyTitles[0].trophies[0].earnedDateTime, "2026-01-01T00:00:00Z");
   assert.equal(result.trophyTitles[0].trophies.length, 2);
   assert.equal(result.trophyTitles[0].groups[0].earnedCount, 1);
   assert.deepEqual(result.trophyTitles[0].groups[0].earnedTrophies, { bronze: 1, silver: 0, gold: 0, platinum: 0 });
