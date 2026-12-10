@@ -87,13 +87,38 @@ async function readTrophyDetails(title, accessToken, fetchImpl, options) {
   groupsUrl.search = new URLSearchParams({ npServiceName: service }).toString();
   const groupsBody = await psnJson(fetchImpl, groupsUrl.href, accessToken, "trophy groups", options);
   if (!Array.isArray(groupsBody?.trophyGroups)) throw new Error("PlayStation trophy group schema changed.");
-  const trophyResult = await readPaged({
+
+  const definitions = await readPaged({
+    fetchImpl, accessToken, endpoint: trophyBase + "/v1/npCommunicationIds/" + communicationId + "/trophyGroups/all/trophies",
+    limit: 1000, stage: "trophy definitions", maxPages: 30, params: { npServiceName: service }, options
+  });
+  const earned = await readPaged({
     fetchImpl, accessToken, endpoint: trophyBase + "/v1/users/me/npCommunicationIds/" + communicationId + "/trophyGroups/all/trophies",
     limit: 1000, stage: "earned trophies", maxPages: 30, params: { npServiceName: service }, options
   });
+  if (definitions.total !== earned.total || definitions.items.length !== earned.items.length) {
+    throw new Error("PlayStation trophy definitions and earned-state counts differ; existing checkpoint retained.");
+  }
+  const earnedById = new Map();
+  for (const trophy of earned.items) {
+    const key = String(trophy.trophyGroupId || "default") + "\0" + String(trophy.trophyId);
+    earnedById.set(key, trophy);
+  }
+  const trophies = definitions.items.map(definition => {
+    const groupId = String(definition.trophyGroupId || "default");
+    const status = earnedById.get(groupId + "\0" + String(definition.trophyId));
+    return {
+      ...definition,
+      trophyGroupId: groupId,
+      earned: status?.earned === true,
+      earnedDateTime: status?.earned === true ? status.earnedDateTime || null : null,
+      trophyEarnedRate: status?.trophyEarnedRate ?? definition.trophyEarnedRate ?? null
+    };
+  });
+
   const earnedByGroup = new Map();
-  for (const trophy of trophyResult.items) {
-    if (trophy?.earned !== true) continue;
+  for (const trophy of trophies) {
+    if (trophy.earned !== true) continue;
     const groupId = String(trophy.trophyGroupId || "default");
     const tier = String(trophy.trophyType || "").toLowerCase();
     const counts = earnedByGroup.get(groupId) || { bronze: 0, silver: 0, gold: 0, platinum: 0 };
@@ -117,10 +142,49 @@ async function readTrophyDetails(title, accessToken, fetchImpl, options) {
     ...title,
     npServiceName: service,
     groups,
-    trophies: trophyResult.items,
+    trophies,
     detailStatus: "complete",
     detailError: null
   };
+}
+
+async function mapTrophyTitlesToTitleIds(gameTitles, accessToken, fetchImpl, options) {
+  const chunks = [];
+  for (let index = 0; index < gameTitles.length; index += 5) chunks.push(gameTitles.slice(index, index + 5));
+  const mapped = new Map();
+  const apply = (body, fallbackTitleIds = []) => {
+    if (!Array.isArray(body?.titles)) throw new Error("PlayStation trophy-to-game link schema changed.");
+    for (const item of body.titles) {
+      const titleId = String(item?.npTitleId || "");
+      const titleIds = titleId ? [titleId] : fallbackTitleIds;
+      for (const trophyTitle of Array.isArray(item?.trophyTitles) ? item.trophyTitles : []) {
+        const communicationId = String(trophyTitle?.npCommunicationId || "");
+        if (!communicationId) continue;
+        if (!mapped.has(communicationId)) mapped.set(communicationId, new Set());
+        for (const id of titleIds) mapped.get(communicationId).add(id);
+      }
+    }
+  };
+  await mapLimit(chunks, Math.max(1, Math.min(3, options.mappingConcurrency ?? 3)), async chunk => {
+    const url = new URL(trophyBase + "/v1/users/me/titles/trophyTitles");
+    url.search = new URLSearchParams({ npTitleIds: chunk.map(item => item.titleId).join(",") }).toString();
+    try {
+      apply(await psnJson(fetchImpl, url.href, accessToken, "trophy-to-game links", options));
+    } catch (error) {
+      if (!(error instanceof PsnApiError) || error.status !== 404 || chunk.length === 1) throw error;
+      // A single title without a trophy catalogue can make a multi-ID batch return 404.
+      // Retry the batch members individually so valid neighbouring links are retained.
+      for (const item of chunk) {
+        const single = new URL(trophyBase + "/v1/users/me/titles/trophyTitles");
+        single.search = new URLSearchParams({ npTitleIds: item.titleId }).toString();
+        try { apply(await psnJson(fetchImpl, single.href, accessToken, "trophy-to-game links", options)); }
+        catch (singleError) {
+          if (!(singleError instanceof PsnApiError) || singleError.status !== 404) throw singleError;
+        }
+      }
+    }
+  });
+  return mapped;
 }
 
 async function mapLimit(items, concurrency, task) {
@@ -154,9 +218,13 @@ export async function readPsnLibrary(accessToken, fetchImpl = fetch, options = {
     fetchImpl, accessToken, endpoint: trophyBase + "/v1/users/me/trophyTitles", limit: 800,
     stage: "trophy catalogue", maxPages: 30, options
   });
+  const trophyLinks = await mapTrophyTitlesToTitleIds(gameTitles, accessToken, fetchImpl, options);
   const supportedTitles = trophyResult.items.filter(title =>
     title && typeof title.npCommunicationId === "string" && titlePlatformSupported(title.trophyTitlePlatform)
-  );
+  ).map(title => ({
+    ...title,
+    npTitleIds: [...(trophyLinks.get(title.npCommunicationId) || new Set())].sort()
+  }));
   const concurrency = Math.max(1, Math.min(5, options.trophyConcurrency ?? 3));
   let completed = 0;
   const trophyTitles = await mapLimit(supportedTitles, concurrency, async title => {
