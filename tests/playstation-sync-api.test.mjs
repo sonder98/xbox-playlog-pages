@@ -32,8 +32,8 @@ test("reader fetches all PS4/PS5 games and full trophy-group details", async () 
     }
     if (target.includes("/trophyGroups/all/trophies?")) {
       return Response.json({ totalItemCount: 2, trophies: [
-        { trophyId: 1, trophyGroupId: "default", earned: true, earnedDateTime: "2026-01-01T00:00:00Z" },
-        { trophyId: 2, trophyGroupId: "001", earned: false }
+        { trophyId: 1, trophyGroupId: "default", trophyType: "bronze", earned: true, earnedDateTime: "2026-01-01T00:00:00Z" },
+        { trophyId: 2, trophyGroupId: "001", trophyType: "gold", earned: false }
       ] });
     }
     throw new Error("Unexpected PSN URL " + target);
@@ -49,6 +49,7 @@ test("reader fetches all PS4/PS5 games and full trophy-group details", async () 
   assert.equal(result.trophyTitles[0].groups.length, 2);
   assert.equal(result.trophyTitles[0].trophies.length, 2);
   assert.equal(result.trophyTitles[0].groups[0].earnedCount, 1);
+  assert.deepEqual(result.trophyTitles[0].groups[0].earnedTrophies, { bronze: 1, silver: 0, gold: 0, platinum: 0 });
   assert.equal(result.trophyTitles[0].groups[1].earnedCount, 0);
   assert.deepEqual(progress, [{ stage: "trophies", completed: 1, total: 1 }]);
   assert.ok(calls.every(call => new Headers(call.init.headers).get("authorization") === "Bearer fixture-access-token"));
