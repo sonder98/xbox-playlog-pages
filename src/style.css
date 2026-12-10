@@ -5051,3 +5051,22 @@ footer .dot {
 :root .mythic-wall-overlay .mythic-poster[data-platform=playstation] .mythic-poster-title{color:#e3f1ff;background:none;-webkit-text-fill-color:#e3f1ff;animation:none}
 .mythic-showcase-item[data-platform=playstation] .mythic-showcase-engraving{filter:hue-rotate(165deg) saturate(.65)}
 @media(max-width:700px){.game-detail.playstation-detail .achievement{grid-template-columns:72px minmax(0,1fr)}.detail-cover .ps-completion-ornament{width:110px;height:36px;bottom:-9px}.detail-cover .ps-completion-ornament .ps-trophy{width:36px;height:36px}.library-filter-row:has([data-platform=playstation]){gap:5px}.library-filter-row:has([data-platform=playstation]) .library-mythic-wall-entry{padding-inline:6px}.library-filter-row:has([data-platform=playstation]) .library-icon-pills button,.library-filter-row:has([data-platform=playstation]) .library-platform-pills button{width:30px;height:30px;min-height:30px;flex-basis:30px}}
+
+/* Collection is one action, not another status filter. Neutral outline marks
+   deliberately avoid the gold decoration of the poster itself. */
+.games-panel .library-mythic-wall-entry{height:36px;min-height:36px;min-width:36px;width:auto;flex:0 0 auto;gap:4px;padding:0 8px;border:0;border-radius:11px;background:var(--surface-raised);color:#fff;box-shadow:none}
+:root[data-theme=light] .games-panel .library-mythic-wall-entry{color:#000}
+.games-panel .library-mythic-wall-entry:hover:not(:disabled){background:var(--surface-hover);box-shadow:none}
+.games-panel .library-mythic-wall-entry svg{color:inherit;width:20px;height:20px;flex:0 0 20px}
+@media(max-width:700px){
+ .games-panel .library-mythic-wall-entry{height:32px;min-height:32px;min-width:32px;padding:0 6px;gap:3px}
+ .games-panel .library-mythic-wall-entry svg{width:18px;height:18px;flex-basis:18px}
+ .games-panel .library-filter-row:has([data-platform=playstation]) .library-mythic-wall-entry{height:30px;min-height:30px;min-width:30px;padding:0 5px}
+}
+@media(max-width:365px){
+ .games-panel .library-filter-row:has([data-platform=playstation]){gap:4px}
+ .games-panel .library-filter-row:has([data-platform=playstation]) .library-platform-pills,.games-panel .library-filter-row:has([data-platform=playstation]) .library-icon-pills{gap:3px}
+ .games-panel .library-filter-row:has([data-platform=playstation]) .library-icon-pills button,.games-panel .library-filter-row:has([data-platform=playstation]) .library-platform-pills button{width:28px;height:28px;min-height:28px;flex-basis:28px}
+ .games-panel .library-filter-row:has([data-platform=playstation]) .library-mythic-wall-entry{height:28px;min-height:28px;min-width:28px;padding:0 4px;gap:2px}
+ .games-panel .library-filter-row:has([data-platform=playstation]) .library-mythic-wall-entry svg{width:17px;height:17px;flex-basis:17px}
+}
