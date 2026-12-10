@@ -205,7 +205,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await page.getByRole('button',{name:'切换至深色模式'}).click();
   await checkSyncMarks('rgb(255, 255, 255)');
   if(width===390){
-   for(const card of await page.locator('.platform-sync-card').all()){
+   for(const card of await page.locator('.xbox-sync-card,.nintendo-sync-card').all()){
     const bounds=await card.locator('.platform-sync-actions button').evaluateAll(buttons=>buttons.map(b=>{const r=b.getBoundingClientRect();return {top:r.top,width:r.width,height:r.height,left:r.left,right:r.right};}));
     assert.equal(bounds.length,2);
     assert.ok(Math.abs(bounds[0].top-bounds[1].top)<1&&Math.abs(bounds[0].width-bounds[1].width)<1&&bounds[0].right<=bounds[1].left&&bounds.every(b=>b.height>=44),'Both platforms use equal-width side-by-side mobile actions');
