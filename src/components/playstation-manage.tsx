@@ -48,7 +48,7 @@ export function PlayStationManage(){
    <span className={'platform-sync-status'+(busy?' is-syncing':'')}>{busy?'验证中':status?.connected?'已连接':'待连接'}</span>
   </header>
   <div className="platform-sync-meta">
-   <div><span>最近验证</span><strong>{lastVerified}</strong><small>仅读取账号数据，不写入游戏档案</small></div>
+   <div><span>最近验证</span><strong>{lastVerified}</strong><small>{status?.refreshTokenExpiresAt?'凭证有效期至 '+formatDate(status.refreshTokenExpiresAt):'仅读取账号数据，不写入游戏档案'}</small></div>
    <div><span>游戏数量</span><strong>{status?.connected?status.games+' 款':'—'}</strong></div>
   </div>
   {!status?.connected&&<div className="psn-auth-panel">

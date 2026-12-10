@@ -241,10 +241,16 @@ async function readPsnReport(accessToken,fetchImpl,now=new Date().toISOString())
   if(games.length>=totalGames||data.titles.length===0||data.titles.length<limit)break;
  }
  if(!games.length)throw Object.assign(new Error('PSN 未返回 PS4 / PS5 游戏记录，授权未保存。请检查游戏历史隐私设置。'),{status:422});
- const trophyUrl=new URL(psnTrophyBase+'/v1/users/me/trophyTitles');trophyUrl.search=new URLSearchParams({limit:'800',offset:'0'}).toString();
- const trophyData=await psnApiJson(fetchImpl,trophyUrl.href,accessToken,'奖杯目录');
- if(!Array.isArray(trophyData.trophyTitles))throw Object.assign(new Error('PSN 奖杯目录结构发生变化，暂不保存授权。'),{status:502});
- const trophyTitles=trophyData.trophyTitles;
+ const trophyTitlesRaw=[];let totalTrophyTitles=0;
+ for(let offset=0,page=0;page<5;page++,offset+=800){
+  const trophyUrl=new URL(psnTrophyBase+'/v1/users/me/trophyTitles');trophyUrl.search=new URLSearchParams({limit:'800',offset:String(offset)}).toString();
+  const trophyData=await psnApiJson(fetchImpl,trophyUrl.href,accessToken,'奖杯目录');
+  if(!Array.isArray(trophyData.trophyTitles))throw Object.assign(new Error('PSN 奖杯目录结构发生变化，暂不保存授权。'),{status:502});
+  totalTrophyTitles=Number(trophyData.totalItemCount)||trophyTitlesRaw.length+trophyData.trophyTitles.length;
+  trophyTitlesRaw.push(...trophyData.trophyTitles);
+  if(trophyTitlesRaw.length>=totalTrophyTitles||trophyData.trophyTitles.length===0||trophyData.trophyTitles.length<800)break;
+ }
+ const trophyTitles=trophyTitlesRaw.filter(t=>/PS4|PS5/i.test(String(t?.trophyTitlePlatform||'')));
  const sample=trophyTitles.find(t=>t?.hasTrophyGroups&&t?.npCommunicationId)||trophyTitles.find(t=>t?.npCommunicationId);
  let sampleReport=null;
  if(sample){
@@ -264,7 +270,7 @@ async function readPsnReport(accessToken,fetchImpl,now=new Date().toISOString())
  const topGames=[...games].sort((a,b)=>b.seconds-a.seconds).slice(0,12).map(g=>({titleId:g.titleId,name:g.name,category:g.category,hours:Math.round(g.seconds/360)/10,firstPlayedDateTime:g.firstPlayedDateTime,lastPlayedDateTime:g.lastPlayedDateTime,imageUrl:g.imageUrl}));
  const earnedTotals=trophyTitles.reduce((sum,t)=>sum+['bronze','silver','gold','platinum'].reduce((n,k)=>n+(Number(t?.earnedTrophies?.[k])||0),0),0);
  const definedTotals=trophyTitles.reduce((sum,t)=>sum+['bronze','silver','gold','platinum'].reduce((n,k)=>n+(Number(t?.definedTrophies?.[k])||0),0),0);
- return {fetchedAt:now,gameCount:games.length,totalGameCount:totalGames,ps4Count,ps5Count,totalHours:Math.round(totalSeconds/360)/10,earliestFirstPlayed:firstDates[0]||null,latestLastPlayed:lastDates.at(-1)||null,trophyTitleCount:trophyTitles.length,totalTrophyTitles:Number(trophyData.totalItemCount)||trophyTitles.length,earnedTrophies:earnedTotals,definedTrophies:definedTotals,sampleTrophy:sampleReport,topGames};
+ return {fetchedAt:now,gameCount:games.length,totalGameCount:totalGames,ps4Count,ps5Count,totalHours:Math.round(totalSeconds/360)/10,earliestFirstPlayed:firstDates[0]||null,latestLastPlayed:lastDates.at(-1)||null,trophyTitleCount:trophyTitles.length,totalTrophyTitles:trophyTitles.length,earnedTrophies:earnedTotals,definedTrophies:definedTotals,sampleTrophy:sampleReport,topGames};
 }
 async function derivePsnEncryptionKey(env){
  if(typeof env?.GITHUB_ACTIONS_TOKEN!=='string'||!env.GITHUB_ACTIONS_TOKEN)throw new Error('Worker encryption secret is not configured.');
@@ -301,7 +307,7 @@ async function handlePsnRequest(request,env,path){
   const report=await readPsnReport(tokens.access_token,fetchImpl);
   const previousText=await kv.get('psn:metadata');let previous={};try{previous=previousText?JSON.parse(previousText):{};}catch{}
   const subjectHash=await psnSubjectDigest(subject);
-  if(previous.subjectHash&&previous.subjectHash!==subjectHash)throw Object.assign(new Error('当前 PSN 账号与已连接账号不同。请先在管理中心解除旧账号连接。'),{status:409});
+  if(previous.subjectHash&&previous.subjectHash!==subjectHash)throw Object.assign(new Error('当前 PSN 账号与已连接账号不同。为避免覆盖旧凭证，本次未保存。'),{status:409});
   const connectedAt=previous.connectedAt||new Date().toISOString();
   const refreshTokenExpiresAt=Number.isFinite(tokens.refresh_token_expires_in)?new Date(Date.now()+tokens.refresh_token_expires_in*1000).toISOString():null;
   await kv.put('psn:refresh-token',await encryptPsnRefreshToken(tokens.refresh_token,env));
@@ -315,7 +321,9 @@ async function handlePsnRequest(request,env,path){
   const tokens=await refreshPsnTokens(refreshToken,fetchImpl);
   const report=await readPsnReport(tokens.access_token,fetchImpl);
   const metadataText=await kv.get('psn:metadata');let metadata={};try{metadata=metadataText?JSON.parse(metadataText):{};}catch{}
-  await kv.put('psn:metadata',JSON.stringify({...metadata,lastVerifiedAt:report.fetchedAt,games:report.gameCount,trophyTitles:report.trophyTitleCount}));
+  if(typeof tokens.refresh_token==='string'&&tokens.refresh_token&&tokens.refresh_token!==refreshToken)await kv.put('psn:refresh-token',await encryptPsnRefreshToken(tokens.refresh_token,env));
+  const refreshTokenExpiresAt=Number.isFinite(tokens.refresh_token_expires_in)?new Date(Date.now()+tokens.refresh_token_expires_in*1000).toISOString():metadata.refreshTokenExpiresAt;
+  await kv.put('psn:metadata',JSON.stringify({...metadata,lastVerifiedAt:report.fetchedAt,games:report.gameCount,trophyTitles:report.trophyTitleCount,refreshTokenExpiresAt}));
   return jsonResponse(request,{ok:true,report});
  }
  throw Object.assign(new Error('Not found.'),{status:404});
