@@ -301,7 +301,7 @@ async function decryptPsnRefreshToken(envelope,env){
 async function handlePsnRequest(request,env,path){
  const kv=requireKv(env),fetchImpl=env.__testFetch||fetch;
  if(path==='/api/psn/internal/access-token'&&request.method==='POST'){
-  const token=(request.headers.get('Authorization')||'').match(/^Bearer\\s+(.+)$/i)?.[1]||'';
+  const token=(request.headers.get('Authorization')||'').match(/^Bearer\s+(.+)$/i)?.[1]||'';
   try{await verifyGitHubActionsOidc(token,fetchImpl,undefined,{audience:psnOidcAudience,workflowRef:psnWorkflowRef,platform:'PlayStation'});}catch{throw Object.assign(new Error('GitHub Actions identity is not authorized for PlayStation sync.'),{status:401});}
   const envelope=await kv.get('psn:refresh-token');if(!envelope)throw Object.assign(new Error('PlayStation account has not been connected.'),{status:404});
   const refreshToken=await decryptPsnRefreshToken(envelope,env);
