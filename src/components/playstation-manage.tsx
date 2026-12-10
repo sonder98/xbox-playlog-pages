@@ -24,9 +24,17 @@ export function PlayStationManage(){
  const [status,setStatus]=useState<PsnStatus|null>(null),[report,setReport]=useState<PsnReport|null>(null);
  const [npsso,setNpsso]=useState(''),[pasteOpen,setPasteOpen]=useState(false),[copyFallback,setCopyFallback]=useState(false);
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState(false);
+ const [statusLoading,setStatusLoading]=useState(!!workerUrl),[statusError,setStatusError]=useState('');
  const active=useRef(true);
  useEffect(()=>{active.current=true;return()=>{active.current=false;};},[]);
- useEffect(()=>{if(!workerUrl)return;let live=true;void request('auth/status').then(data=>{if(live)setStatus(data as PsnStatus);}).catch(()=>{});return()=>{live=false;};},[]);
+ async function loadStatus(){
+  if(!workerUrl){setStatusLoading(false);setStatusError('PlayStation 授权服务地址未配置。');return;}
+  setStatusLoading(true);setStatusError('');
+  try{const data=await request('auth/status');if(active.current)setStatus(data as PsnStatus);}
+  catch(e){if(active.current)setStatusError(e instanceof Error?e.message:'无法读取 PSN 连接状态，请重试。');}
+  finally{if(active.current)setStatusLoading(false);}
+ }
+ useEffect(()=>{void loadStatus();},[]);
  async function copyUrl(){try{await navigator.clipboard.writeText(NPSSO_URL);setCopyFallback(false);setNotice('已复制 NPSSO 地址');setError(false);}catch{setCopyFallback(true);setNotice('');setError(false);}}
  async function syncLibrary(forceArtwork=false){
   setBusy(true);setNotice('正在提交 PlayStation 游戏、奖杯与封面同步任务…');setError(false);
@@ -54,13 +62,21 @@ export function PlayStationManage(){
   <header className="platform-sync-card-header">
    <span className="platform-sync-mark"><Gamepad2/></span>
    <div className="platform-sync-identity"><h2>PlayStation</h2><span>PS4 / PS5 数据同步 · 独立测试</span></div>
-   <span className={'platform-sync-status'+(busy?' is-syncing':'')}>{busy?'验证中':status?.connected?'已连接':'待连接'}</span>
+   <span className={'platform-sync-status'+(busy?' is-syncing':'')}>{busy?'处理中':statusLoading?'检查中':status?.connected?'已连接':statusError?'状态未知':'待连接'}</span>
   </header>
   <div className="platform-sync-meta">
    <div><span>最近验证</span><strong>{lastVerified}</strong><small>{status?.refreshTokenExpiresAt?'凭证有效期至 '+formatDate(status.refreshTokenExpiresAt):'仅读取账号数据，不写入游戏档案'}</small></div>
    <div><span>游戏数量</span><strong>{status?.connected?status.games+' 款':'—'}</strong></div>
   </div>
-  {!status?.connected&&<div className="psn-auth-panel">
+  {status===null&&<div className="psn-auth-panel">
+   <p className="psn-auth-note">{statusLoading?'正在读取已保存的 PSN 授权状态…':'PSN 授权状态暂时无法读取。为避免重复授权，暂不要求重新粘贴 NPSSO。'}</p>
+   {statusError&&<p className="inline-error" role="alert">{statusError}</p>}
+   <div className="platform-sync-actions">
+    <button type="button" className="secondary" disabled={busy||statusLoading} onClick={()=>void loadStatus()}><RefreshCw size={16}/>重新检查连接</button>
+    {!statusLoading&&<button type="button" className="primary" disabled={busy} onClick={()=>void syncLibrary(false)}><RefreshCw size={16} className={busy?'spin':''}/>尝试同步游戏、奖杯与封面</button>}
+   </div>
+  </div>}
+  {status!==null&&!status.connected&&<div className="psn-auth-panel">
    <button type="button" className="secondary psn-copy-url" disabled={busy} onClick={()=>void copyUrl()}><Copy size={16}/>复制 NPSSO 地址，在 Edge 打开</button>
    {copyFallback&&<input type="text" readOnly aria-label="NPSSO 地址" value={NPSSO_URL} onFocus={event=>event.currentTarget.select()}/>}
    <p className="psn-auth-note">在 Edge 登录 PlayStation，打开上方地址，复制 JSON 中的 npsso 值，再返回这里粘贴。</p>
