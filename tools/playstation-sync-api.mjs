@@ -116,7 +116,8 @@ async function readTrophyDetails(title, accessToken, fetchImpl, options) {
       trophyGroupId: groupId,
       earned: status?.earned === true,
       earnedDateTime: status?.earned === true ? status.earnedDateTime || null : null,
-      trophyEarnedRate: status?.trophyEarnedRate ?? definition.trophyEarnedRate ?? null
+      trophyEarnedRate: status?.trophyEarnedRate ?? definition.trophyEarnedRate ?? null,
+      trophyRare: status?.trophyRare ?? definition.trophyRare ?? null
     };
   });
 
