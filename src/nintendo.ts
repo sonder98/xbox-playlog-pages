@@ -1,15 +1,16 @@
 import type {Game} from './data.ts';
 import {emptyPlaytimeLedger,type DailyPlaytimeLedger} from './playtime-ledger.ts';
 import type {NintendoDailyActivity} from './nintendo-monthly-heatmap.ts';
+import {isPlayStationGame,type PlayStationGame,type PlayStationPlatformFilter} from './playstation.ts';
 
 export type NintendoGame=Game&{platform:'nintendo';firstPlayed:string|null;dailyActivity:NintendoDailyActivity[]};
 export type NintendoSyncEntry={at:string;games:number;minutes:number;mechanism:'manual'|'schedule'|'code-update'};
 export type NintendoLibrary={fetchedAt:string;games:NintendoGame[];coverageDates:string[];history:NintendoSyncEntry[]};
-export type PlatformFilter='all'|'xbox'|'nintendo';
+export type PlatformFilter=PlayStationPlatformFilter;
 export const isNintendoId=(id:string)=>/^nintendo:(?:title|game):[A-Za-z0-9_-]{1,100}$/.test(id);
 export function isNintendoGame(g:Game):g is NintendoGame{return isNintendoId(g.id);}
 export function togglePlatform(current:PlatformFilter,next:Exclude<PlatformFilter,'all'>):PlatformFilter{return current===next?'all':next;}
-export function matchesPlatform(game:Game,platform:PlatformFilter){return platform==='all'||(platform==='nintendo')===isNintendoGame(game);}
+export function matchesPlatform(game:Game,platform:PlatformFilter){return platform==='all'||(platform==='nintendo'?isNintendoGame(game):platform==='playstation'?isPlayStationGame(game):!isNintendoGame(game)&&!isPlayStationGame(game));}
 export function nintendoPercent(game:Game,max:number){return max>0?Math.min(100,Math.max(0,Math.round((game.minutes??0)/max*100))):0;}
 const validDate=(x:unknown):x is string=>typeof x==='string'&&Number.isFinite(Date.parse(x));
 const day=(x:unknown):x is string=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&validDate(x)&&new Date(x+'T00:00:00Z').toISOString().slice(0,10)===x&&x>='2026-01-01';
@@ -37,11 +38,11 @@ export function normalizeNintendoLibrary(value:unknown,base:string):NintendoLibr
  return {fetchedAt:v.fetchedAt,games,coverageDates:[...new Set<string>(v.dailyCoverageDates.filter(day))].sort(),history};
 }
 /** Display-only overlay. Never write Nintendo IDs into the Xbox ledger or its history. */
-export function combinedPlaytimeLedger(xbox:DailyPlaytimeLedger|null|undefined,games:NintendoGame[]):DailyPlaytimeLedger|null{
- if(!games.length)return xbox??null;
+export function combinedPlaytimeLedger(xbox:DailyPlaytimeLedger|null|undefined,games:NintendoGame[],playstation:PlayStationGame[]=[]):DailyPlaytimeLedger|null{
+ if(!games.length&&!playstation.length)return xbox??null;
  const result:DailyPlaytimeLedger={...(xbox??emptyPlaytimeLedger()),days:{...xbox?.days}};
  const copied=new Set<string>();
- for(const game of games)for(const entry of game.dailyActivity){
+ for(const game of [...games,...playstation])for(const entry of game.dailyActivity){
   if(!copied.has(entry.date)){result.days[entry.date]={...result.days[entry.date]};copied.add(entry.date);}
   result.days[entry.date][game.id]=entry.minutes;
  }
