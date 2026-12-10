@@ -74,7 +74,7 @@ export function PlayStationManage(){
    <div className="psn-report-note">
     <strong>奖杯接口验证</strong>
     <p className="psn-auth-note">读取 {report.earnedTrophies} / {report.definedTrophies} 个已解锁 / 总奖杯；抽样游戏：{report.sampleTrophy?.name||'暂无'}，包含 {report.sampleTrophy?.groupCount??0} 个奖杯分组，读取到 {report.sampleTrophy?.earnedWithDateCount??0} 条带解锁时间的记录。</p>
-    {report.sampleTrophy?.groupNames?.length>0&&<p className="psn-auth-note">分组：{report.sampleTrophy.groupNames.join(' · ')}</p>}
+    {report.sampleTrophy&&report.sampleTrophy.groupNames.length>0&&<p className="psn-auth-note">分组：{report.sampleTrophy.groupNames.join(' · ')}</p>}
    </div>
    <div className="psn-report-list">
     <strong>累计时长最多的游戏</strong>
