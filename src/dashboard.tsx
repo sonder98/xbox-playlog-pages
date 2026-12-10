@@ -9,9 +9,10 @@ import {NintendoManage} from './components/nintendo-manage';
 import {PlayStationManage} from './components/playstation-manage';
 import {XboxManage} from './components/xbox-manage';
 import {SyncHistory} from './components/sync-history';
-import {NintendoOutlineMark,XboxOutlineMark} from './components/platform-mark';
+import {NintendoOutlineMark,PlayStationOutlineMark,XboxOutlineMark} from './components/platform-mark';
 import {XboxLogoMark} from './components/xbox-brand-mark';
 import {combinedPlaytimeLedger,isNintendoGame,matchesPlatform,type NintendoLibrary,type PlatformFilter} from './nintendo';
+import {isPlayStationGame,type PlayStationLibrary} from './playstation';
 import {MythicPosterWall} from './components/mythic-wall';
 import {MythicFontDemo} from './components/mythic-font-demo';
 import {MythicGoldDemo} from './components/mythic-gold-demo';
@@ -27,7 +28,7 @@ import {AchievementPreview,AchievementJourney,AchievementShowcases} from './comp
 import {completion} from './completion';
 import {achievementTimeSpan,compareAchievementTimeSpans} from './achievement-time-span';
 import {compareGameCompletionDates} from './game-completion-date';
-import {api,playtimeLedgerForBackup,pcMetascoresForDisplay,refreshCloudRecords,needsFullCloudCheckOnOpen,refreshNintendoLibrary} from './vault';
+import {api,playtimeLedgerForBackup,pcMetascoresForDisplay,refreshCloudRecords,needsFullCloudCheckOnOpen,refreshNintendoLibrary,refreshPlayStationLibrary} from './vault';
 import {ManualSyncDialog} from './components/manual-sync';
 import {GameLibrarySortControl,GameLibrarySearchControl} from './components/achievement-sort-control';
 import {normalizeGameLibrarySort,type GameLibraryFilter,type GameLibrarySort} from './game-library-sort';
@@ -41,7 +42,7 @@ const MOBILE_NAV_IDLE_MS=2000;
 const MOBILE_NAV_TAP_MS=2500;
 export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:boolean}){
  const [records,setRecords]=useState<RecordData[]>([]),[modal,setModal]=useState<'sync'|'artwork'|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[loading,setLoading]=useState(true),[query,setQuery]=useState(''),[sort,setSort]=useState<GameLibrarySort>('recent'),[filter,setFilter]=useState<GameLibraryFilter>('all');
- const [nintendo,setNintendo]=useState<NintendoLibrary|null>(null),[platform,setPlatform]=useState<PlatformFilter>('all');
+ const [nintendo,setNintendo]=useState<NintendoLibrary|null>(null),[playstation,setPlayStation]=useState<PlayStationLibrary|null>(null),[platform,setPlatform]=useState<PlatformFilter>('all');
  const [manualPhase,setManualPhase]=useState<'idle'|'queued'|'running'|'deploying'|'ready'|'error'>('idle');
  const [theme,setTheme]=useState<PlaylogTheme>(()=>readThemePreference());
  const mythicRotationDay=useMythicRotationDay();
@@ -110,7 +111,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
   setMobileNavVisible(false);
   window.clearTimeout(mobileNavHideTimer.current);
  },[tab,gameId,dayId,showcase,gapShowcase]);
- const current=records[0],games=current?.games||[];const allGames=useMemo(()=>[...games,...(nintendo?.games||[])],[current,nintendo]);const playtimeLedger=playtimeLedgerForBackup();const combinedLedger=useMemo(()=>combinedPlaytimeLedger(playtimeLedger,nintendo?.games||[]),[playtimeLedger,nintendo]);const nintendoMax=Math.max(0,...(nintendo?.games||[]).map(g=>g.minutes||0));const pcScores=pcMetascoresForDisplay();const dusty=useMemo(()=>rankDustyGames(games,pcScores,Date.now(),current?.source||''),[current,pcScores]);const dustyIds=new Set(dusty.map(item=>item.game.id));const selected=allGames.find(g=>g.id===gameId&&(tab==='achievements'||dustyIds.has(g.id)||((isNintendoGame(g)||officialGameVisible(g,current?.source||''))&&!hiddenIds.includes(g.id))));
+ const current=records[0],games=current?.games||[];const allGames=useMemo(()=>[...games,...(nintendo?.games||[]),...(playstation?.games||[])],[current,nintendo,playstation]);const playtimeLedger=playtimeLedgerForBackup();const combinedLedger=useMemo(()=>combinedPlaytimeLedger(playtimeLedger,nintendo?.games||[],playstation?.games||[]),[playtimeLedger,nintendo,playstation]);const nintendoMax=Math.max(0,...(nintendo?.games||[]).map(g=>g.minutes||0));const pcScores=pcMetascoresForDisplay();const dusty=useMemo(()=>rankDustyGames(games,pcScores,Date.now(),current?.source||''),[current,pcScores]);const dustyIds=new Set(dusty.map(item=>item.game.id));const selected=allGames.find(g=>g.id===gameId&&(tab==='achievements'||dustyIds.has(g.id)||((isNintendoGame(g)||isPlayStationGame(g)||officialGameVisible(g,current?.source||''))&&!hiddenIds.includes(g.id))));
  useEffect(()=>{api('/api/records').then(async d=>{
   try{const preferences=await api('/api/display-preferences');setHiddenIds(preferences.hiddenGameIds);}
   catch(e){setError((e as Error).message);}
@@ -130,8 +131,10 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  const activeRef=useRef(true);
  useEffect(()=>{activeRef.current=true;return()=>{activeRef.current=false;};},[]);
  const nintendoSeenAt=useRef('');
+ const playstationSeenAt=useRef('');
  const refreshNintendo=useCallback(async()=>{const next=await refreshNintendoLibrary();if(!next||!activeRef.current)return false;const changed=next.fetchedAt!==nintendoSeenAt.current;nintendoSeenAt.current=next.fetchedAt;setNintendo(next);return changed;},[]);
- useEffect(()=>{if(!current)return;void refreshNintendo();const timer=window.setInterval(()=>{if(document.visibilityState==='visible'&&!hasPendingNintendoAuthorization())void refreshNintendo();},60000);const resume=()=>{if(document.visibilityState==='visible'&&!hasPendingNintendoAuthorization())void refreshNintendo();};window.addEventListener('focus',resume);document.addEventListener('visibilitychange',resume);return()=>{window.clearInterval(timer);window.removeEventListener('focus',resume);document.removeEventListener('visibilitychange',resume);};},[current?.profile.xuid,refreshNintendo]);
+ const refreshPlayStation=useCallback(async()=>{const next=await refreshPlayStationLibrary();if(!next||!activeRef.current)return false;const changed=next.fetchedAt!==playstationSeenAt.current;playstationSeenAt.current=next.fetchedAt;setPlayStation(next);return changed;},[]);
+ useEffect(()=>{if(!current)return;void refreshNintendo();void refreshPlayStation();const timer=window.setInterval(()=>{if(document.visibilityState==='visible'&&!hasPendingNintendoAuthorization()){void refreshNintendo();void refreshPlayStation();}},60000);const resume=()=>{if(document.visibilityState==='visible'&&!hasPendingNintendoAuthorization()){void refreshNintendo();void refreshPlayStation();}};window.addEventListener('focus',resume);document.addEventListener('visibilitychange',resume);return()=>{window.clearInterval(timer);window.removeEventListener('focus',resume);document.removeEventListener('visibilitychange',resume);};},[current?.profile.xuid,refreshNintendo,refreshPlayStation]);
  const refreshLatest=useCallback((minIntervalMs=15_000,force=false):Promise<boolean>=>{
   if(autoRefreshPromise.current){
    if(force&&!autoRefreshForced.current)return autoRefreshPromise.current.catch(()=>false).then(()=>refreshLatest(0,true));
@@ -149,7 +152,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
   return task;
  },[]);
  // Startup and manual pull share the same in-flight data check and visual feedback.
- const checkRefreshRecords=useCallback(async(startup:boolean)=>{void refreshNintendo();return refreshLatest(0,startup&&refreshFromCache&&needsFullCloudCheckOnOpen());},[refreshFromCache,refreshLatest,refreshNintendo]);
+ const checkRefreshRecords=useCallback(async(startup:boolean)=>{void refreshNintendo();void refreshPlayStation();return refreshLatest(0,startup&&refreshFromCache&&needsFullCloudCheckOnOpen());},[refreshFromCache,refreshLatest,refreshNintendo,refreshPlayStation]);
  useEffect(()=>{
   if(tab!=='manage'||hasPendingNintendoAuthorization())return;
   void refreshLatest(0,Date.now()-lastForcedCloudCheckAt.current>=5*60_000).catch(()=>{});
@@ -174,7 +177,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
   };
  },[refreshLatest]);
  const hiddenSet=new Set(hiddenIds);
- const officialAvailableGames=allGames.filter(g=>isNintendoGame(g)||officialGameVisible(g,current?.source||''));
+ const officialAvailableGames=allGames.filter(g=>isNintendoGame(g)||isPlayStationGame(g)||officialGameVisible(g,current?.source||''));
  const officialAvailableIds=new Set(officialAvailableGames.map(g=>g.id));
  const displayGames=officialAvailableGames.filter(g=>!hiddenSet.has(g.id));
  const hiddenCount=officialAvailableGames.length-displayGames.length;
@@ -195,7 +198,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  function openDisplayManager(){setDisplayError('');setDraftHidden([...hiddenIds]);setDisplayQuery('');setDisplayPlatform('all');setOnlyHidden(false);setManageDisplay(true);}
  async function saveDisplay(){setSavingDisplay(true);setDisplayError('');try{const saved=await api('/api/display-preferences',{hiddenGameIds:draftHidden});setHiddenIds(saved.hiddenGameIds);setManageDisplay(false);setNotice('游戏库显示设置已保存。');}catch(e){setDisplayError('显示设置保存失败：'+(e as Error).message);}finally{setSavingDisplay(false);}}
 
- const known=allGames.filter(g=>g.minutes!==null);const totalMinutes=known.reduce((a,g)=>a+(g.minutes||0),0),totalEarned=games.reduce((a,g)=>a+g.earned,0),completed=games.filter(g=>completion(g).mythic).length;
+ const known=allGames.filter(g=>g.minutes!==null);const totalMinutes=known.reduce((a,g)=>a+(g.minutes||0),0),totalEarned=allGames.reduce((a,g)=>a+g.earned,0),completed=allGames.filter(g=>completion(g).mythic).length;
  const achievementSpans=useMemo(()=>new Map((current?.games||[]).map(g=>[g.id,achievementTimeSpan(g,playtimeLedger)])),[current,playtimeLedger]);
  const visible=displayGames.filter(g=>matchesPlatform(g,platform)&&g.name.toLowerCase().includes(query.toLowerCase())&&(filter==='all'||!isNintendoGame(g)&&(filter==='mythic'&&completion(g).mythic||filter==='full'&&completion(g).full||filter==='playing'&&!completion(g).mythic))).sort((a,b)=>{
   if(sort==='span-desc'||sort==='span-asc'){
@@ -245,7 +248,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
    <NintendoManage library={nintendo} onRefresh={refreshNintendo}/>
   </section>
   <section className="manage-section" aria-label="PlayStation 数据验证">
-   <PlayStationManage/>
+   <PlayStationManage library={playstation} onRefresh={refreshPlayStation}/>
   </section>
   <section className="manage-section display-management-section" aria-label="跨平台展示设置">
    <button type="button" className="panel visibility-panel display-management-entry" aria-label="管理展示" disabled={loading||!officialAvailableGames.length} onClick={openDisplayManager}>
@@ -266,11 +269,11 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
    <label className="search"><Search size={17}/><input aria-label="搜索展示管理中的游戏" placeholder="搜索游戏名称…" value={displayQuery} onChange={e=>setDisplayQuery(e.target.value)}/></label>
    <div className="display-manager-actions"><label><input type="checkbox" checked={onlyHidden} onChange={e=>setOnlyHidden(e.target.checked)}/>仅看已隐藏</label><button className="text-button" disabled={savingDisplay} onClick={()=>setDraftHidden(ids=>ids.filter(id=>!officialAvailableIds.has(id)))}>{displayPlatform==='all'?'全部展示':'全部平台展示'}</button></div>
    <p className="display-manager-count" role="status">展示 {managementPlatformGames.filter(g=>!draftHidden.includes(g.id)).length} · 隐藏 {managementPlatformGames.filter(g=>draftHidden.includes(g.id)).length}</p>
-   <div className="display-manager-list" key={displayPlatform}>{managementGames.length?(['xbox','nintendo'] as const).map(p=>{
+   <div className="display-manager-list" key={displayPlatform}>{managementGames.length?(['xbox','nintendo','playstation'] as const).map(p=>{
     const group=managementGames.filter(g=>matchesPlatform(g,p));
     if(!group.length)return null;
-    return <section key={p} className="display-platform-group" data-platform={p} aria-label={p==='xbox'?'Xbox':'Nintendo Switch'}>
-     <h3 className="display-platform-heading">{p==='xbox'?<XboxOutlineMark/>:<NintendoOutlineMark/>}<span>{p==='xbox'?'Xbox':'Nintendo Switch'}</span><small>{group.length} 款</small></h3>
+    return <section key={p} className="display-platform-group" data-platform={p} aria-label={p==='xbox'?'Xbox':p==='nintendo'?'Nintendo Switch':'PlayStation'}>
+     <h3 className="display-platform-heading">{p==='xbox'?<XboxOutlineMark/>:p==='nintendo'?<NintendoOutlineMark/>:<PlayStationOutlineMark/>}<span>{p==='xbox'?'Xbox':p==='nintendo'?'Nintendo Switch':'PlayStation'}</span><small>{group.length} 款</small></h3>
      {group.map(g=><label key={g.id} className={'display-game-choice'+(draftHidden.includes(g.id)?' is-hidden':'')}><input type="checkbox" aria-label={'显示 '+g.name} checked={!draftHidden.includes(g.id)} disabled={savingDisplay} onChange={e=>setDraftHidden(ids=>e.target.checked?ids.filter(id=>id!==g.id):[...ids,g.id])}/><span className="display-game-cover"><GameCover game={g}/></span><span className="display-game-name">{g.name}</span>{draftHidden.includes(g.id)&&<EyeOff size={16} aria-label="已隐藏"/>}</label>)}
     </section>;
    }):<p className="small-empty">{onlyHidden?'没有符合条件的已隐藏游戏':'没有匹配的游戏'}</p>}</div>
@@ -279,7 +282,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  </Modal>}
  {mythicShowcase&&tab==='library'&&current&&<MythicShowcase posters={mythicPosters} profile={current.profile}
    onClose={back} onOpen={openMythicPoster}/>}
- {selected&&!mythicPosterId&&!mythicShowcase&&!fontDemoOpen&&!goldDemoOpen&&!momentDemoOpen&&!particleLabOpen&&(isNintendoGame(selected)?<NintendoGameDetail key={selected.id} game={selected} coverageDates={nintendo?.coverageDates||[]} onClose={back}/>:<GameDetail game={selected} onClose={back}
+ {selected&&!mythicPosterId&&!mythicShowcase&&!fontDemoOpen&&!goldDemoOpen&&!momentDemoOpen&&!particleLabOpen&&(isNintendoGame(selected)?<NintendoGameDetail key={selected.id} game={selected} coverageDates={nintendo?.coverageDates||[]} onClose={back}/>:<GameDetail game={selected} playtimeCoverageDates={isPlayStationGame(selected)?playstation?.coverageDates||[]:[]} onClose={back}
    titleFoil={mythicTitleFoil(mythicRotationDay)}
    onOpenMythic={mythicPosters.some(p=>p.game.id===selected.id)?
     ()=>openMythicPoster(selected.id):undefined}/>)}
