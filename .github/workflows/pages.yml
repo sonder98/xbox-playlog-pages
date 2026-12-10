@@ -117,6 +117,9 @@ jobs:
       - name: Stage independent Nintendo data and artwork
         continue-on-error: true
         run: node scripts/publish-nintendo-assets.mjs
+      - name: Stage independent PlayStation data and artwork
+        continue-on-error: true
+        run: node scripts/publish-playstation-assets.mjs
       - uses: actions/configure-pages@v5
         with:
           enablement: true
@@ -174,6 +177,20 @@ jobs:
           fi
           echo "Published Nintendo preview verified: $js_path and $css_path contain no heatmap legend"
 
+      - name: Verify independent PlayStation data publication
+        continue-on-error: true
+        run: |
+          if [ ! -f dist/playstation-vault.json ]; then echo "PlayStation archive not staged yet"; exit 0; fi
+          expected=$(sha256sum dist/playstation-vault.json | cut -d' ' -f1)
+          for attempt in $(seq 1 8); do
+            actual=$(curl -fsS --max-time 10 "https://sonder98.github.io/xbox-playlog-pages/playstation-vault.json?verify=$GITHUB_RUN_ID-$attempt" | sha256sum | cut -d' ' -f1) || actual=''
+            if [ "$actual" = "$expected" ]; then echo "Published PlayStation encrypted checkpoint verified"; break; fi
+            sleep 3
+          done
+          if [ -d dist/psn-media ]; then
+            asset=$(find dist/psn-media -maxdepth 1 -type f -name '*.webp' | head -n 1)
+            if [ -n "$asset" ]; then curl -fsS --max-time 12 "https://sonder98.github.io/xbox-playlog-pages/$asset?verify=$GITHUB_RUN_ID" -o /dev/null; fi
+          fi
       - name: Verify published snapshot
         run: |
           expected=$(jq -r .vaultSha256 dist/status.json)

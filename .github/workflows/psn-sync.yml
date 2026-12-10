@@ -1,0 +1,102 @@
+name: Sync PlayStation records
+run-name: PlayStation sync (${{ github.event_name }} · ${{ inputs.request_id }})
+on:
+  workflow_dispatch:
+    inputs:
+      request_id:
+        description: 'Optional sync request ID'
+        required: false
+        type: string
+      sync_mechanism:
+        description: 'Source: schedule or manual'
+        required: false
+        default: 'schedule'
+        type: string
+      force_artwork:
+        description: 'Force refresh Sony cover and wide artwork'
+        required: false
+        default: 'false'
+        type: string
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: playlog-psn-sync
+  cancel-in-progress: false
+  queue: max
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+      actions: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install artwork encoder
+        run: npm ci --ignore-scripts
+      - name: Resolve short-lived PSN access token through the protected Worker
+        id: authorization
+        env:
+          PSN_AUTH_WORKER_URL: https://xbox-playlog-scheduler.sonder98-playlog-3d9eb5.workers.dev
+          MANUAL_REQUEST_ID: ${{ inputs.request_id }}
+        run: |
+          OIDC_RESPONSE=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=playlog-psn-sync")
+          OIDC_TOKEN=$(printf '%s' "$OIDC_RESPONSE" | jq -er '.value')
+          WORKER_URL="${PSN_AUTH_WORKER_URL%/}"
+          HTTP_CODE=$(curl -sS -o "$RUNNER_TEMP/psn-token-response.json" -w '%{http_code}' -X POST -H "Authorization: Bearer $OIDC_TOKEN" -H "Content-Type: text/plain;charset=UTF-8" --data '{}' "$WORKER_URL/api/psn/internal/access-token")
+          if [ "$HTTP_CODE" = "404" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            if [ -n "$MANUAL_REQUEST_ID" ]; then
+              echo "::error::PlayStation authorization is not configured."
+              exit 1
+            fi
+            echo "PlayStation is not connected; scheduled sync skipped."
+            exit 0
+          fi
+          if [ "$HTTP_CODE" != "200" ]; then
+            echo "::error::Could not retrieve a short-lived PlayStation access token (HTTP $HTTP_CODE)."
+            cat "$RUNNER_TEMP/psn-token-response.json" | jq -r '.error // empty' || true
+            exit 1
+          fi
+          ACCESS_TOKEN=$(jq -er '.accessToken' "$RUNNER_TEMP/psn-token-response.json")
+          echo "::add-mask::$ACCESS_TOKEN"
+          echo "PSN_ACCESS_TOKEN=$ACCESS_TOKEN" >> "$GITHUB_ENV"
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+      - name: Restore independent encrypted PlayStation checkpoint
+        if: steps.authorization.outputs.configured == 'true'
+        run: |
+          git fetch --no-tags origin refs/heads/data/psn-live
+          git worktree add --detach "$RUNNER_TEMP/psn-state" FETCH_HEAD
+      - name: Import PS4/PS5 library, trophies and cache Sony artwork
+        if: steps.authorization.outputs.configured == 'true'
+        env:
+          APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+          NEW_APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD }}
+          PSN_SYNC_MECHANISM: ${{ inputs.sync_mechanism }}
+          PSN_FORCE_ARTWORK: ${{ inputs.force_artwork }}
+        run: node --experimental-strip-types tools/psn-sync.mjs "$RUNNER_TEMP/psn-state/playstation-vault.json"
+      - name: Commit encrypted PlayStation checkpoint and cached artwork
+        if: steps.authorization.outputs.configured == 'true'
+        working-directory: ${{ runner.temp }}/psn-state
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- playstation-vault.json
+          if [ -d psn-media ]; then git add -- psn-media; fi
+          if git diff --cached --quiet; then
+            echo "PlayStation checkpoint and artwork are unchanged."
+          else
+            git commit -m "Update encrypted PlayStation checkpoint"
+            git push origin HEAD:refs/heads/data/psn-live
+          fi
+      - name: Publish independent PlayStation checkpoint through Pages
+        if: steps.authorization.outputs.configured == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main -f data_only=true -f request_id="psn-${GITHUB_RUN_ID}"
