@@ -160,7 +160,17 @@ export async function verifyGitHubActionsOidc(token,fetchImpl=fetch,now=Math.flo
   if(!Array.isArray(body.keys))throw new Error('GitHub identity verification response is invalid.');
   keys=body.keys;jwksCache=keys;jwksCachedAt=Date.now();
  }
- const jwk=keys.find(key=>key.kid===header.kid&&key.kty==='RSA');
+ let jwk=keys.find(key=>key.kid===header.kid&&key.kty==='RSA');
+ // GitHub may rotate signing keys while this Worker still has a cached JWKS.
+ // Refresh once when the token's key ID is unknown before rejecting it.
+ if(!jwk){
+  const response=await fetchImpl('https://token.actions.githubusercontent.com/.well-known/jwks');
+  if(!response.ok)throw new Error('GitHub identity verification is temporarily unavailable.');
+  const body=await response.json();
+  if(!Array.isArray(body.keys))throw new Error('GitHub identity verification response is invalid.');
+  keys=body.keys;jwksCache=keys;jwksCachedAt=Date.now();
+  jwk=keys.find(key=>key.kid===header.kid&&key.kty==='RSA');
+ }
  if(!jwk)throw new Error('GitHub Actions signing key is not recognized.');
  const key=await crypto.subtle.importKey('jwk',jwk,{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
  const valid=await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,base64UrlToBytes(parts[2]),new TextEncoder().encode(parts[0]+'.'+parts[1]));
