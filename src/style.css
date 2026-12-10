@@ -5054,8 +5054,8 @@ footer .dot {
 
 /* Collection is one action, not another status filter. Neutral outline marks
    deliberately avoid the gold decoration of the poster itself. */
-.games-panel .library-mythic-wall-entry{height:36px;min-height:36px;min-width:36px;width:auto;flex:0 0 auto;gap:4px;padding:0 8px;border:0;border-radius:11px;background:var(--surface-raised);color:#fff;box-shadow:none}
-:root[data-theme=light] .games-panel .library-mythic-wall-entry{color:#000}
+.games-panel .library-mythic-wall-entry{height:36px;min-height:36px;min-width:36px;width:auto;flex:0 0 auto;gap:4px;padding:0 8px;border:0;border-radius:11px;background:var(--surface-raised);color:#bda06b;box-shadow:none}
+:root[data-theme=light] .games-panel .library-mythic-wall-entry{color:#8f6b30}
 .games-panel .library-mythic-wall-entry:hover:not(:disabled){background:var(--surface-hover);box-shadow:none}
 .games-panel .library-mythic-wall-entry svg{color:inherit;width:20px;height:20px;flex:0 0 20px}
 @media(max-width:700px){
@@ -5079,3 +5079,7 @@ footer .dot {
  .games-panel .library-filter-row:has([data-platform=playstation]) .library-mythic-wall-entry{height:24px;min-height:24px;min-width:24px;padding:0 3px;gap:2px;border-radius:8px}
  .games-panel .library-filter-row:has([data-platform=playstation]) .library-mythic-wall-entry svg{width:15px;height:15px;flex-basis:15px}
 }
+
+/* Relative lifetime playtime, not completion: share the library denominator. */
+.game-detail.nintendo-game-detail .nintendo-detail-progress{display:block;width:100%;height:5px;margin:14px 0 0;background:var(--surface-hover);flex:none}
+.game-detail.nintendo-game-detail .nintendo-detail-progress>span{display:block;height:100%;background:#e60012}
