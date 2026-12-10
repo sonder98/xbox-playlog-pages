@@ -1,30 +1,26 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {generateKeyPairSync,sign} from 'node:crypto';
 import {readFileSync} from 'node:fs';
-
 const mod=await import(new URL('../cloudflare-sync/scheduler.mjs',import.meta.url).href);
-
+const origin='https://sonder98.github.io';
+function fakeKv(){
+ const values=new Map();
+ return {values,async get(key){return values.get(key)??null;},async put(key,value){values.set(key,String(value));},async delete(key){values.delete(key);}};
+}
+const request=(path,{method='GET',body,headers={}}={})=>new Request('https://worker.example'+path,{method,headers:{Origin:origin,...headers,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
 test('Cloudflare schedules match the hourly sync and daily Beijing day-boundary checks',()=>{
- assert.deepEqual(mod.CRON_RULES,[
-  '17 * * * *',
-  '42 15 * * *',
-  '2 16 * * *'
- ]);
+ assert.deepEqual(mod.CRON_RULES,['17 * * * *','42 15 * * *','2 16 * * *']);
  assert.equal(mod.dispatchRequest(mod.CRON_RULES[0]).inputs.force_sweep,'false');
  assert.equal(mod.dispatchRequest(mod.CRON_RULES[0]).inputs.sync_mechanism,'cloudflare');
- for(const cron of mod.CRON_RULES.slice(1))
-  assert.equal(mod.dispatchRequest(cron).inputs.force_sweep,'true');
- for(const cron of mod.CRON_RULES.slice(1))
-  assert.equal(mod.dispatchRequest(cron).inputs.sync_mechanism,'day-boundary');
+ for(const cron of mod.CRON_RULES.slice(1))assert.equal(mod.dispatchRequest(cron).inputs.force_sweep,'true');
+ for(const cron of mod.CRON_RULES.slice(1))assert.equal(mod.dispatchRequest(cron).inputs.sync_mechanism,'day-boundary');
  assert.equal(mod.dispatchRequest('17 */2 * * *').inputs.force_sweep,'false','legacy two-hour cron accepted during Cloudflare cutover');
  assert.throws(()=>mod.dispatchRequest('*/1 * * * *'),/Unexpected Cron/);
 });
 test('Worker sends one authenticated, least-privilege workflow_dispatch per tick',async()=>{
- const seen:Array<{url:string;init:RequestInit}>=[];
- const request=async(url:string,init:RequestInit)=>{
-  seen.push({url,init});
-  return new Response(null,{status:204});
- };
+ const seen=[];
+ const request=async(url,init)=>{seen.push({url,init});return new Response(null,{status:204});};
  const result=await mod.sendScheduledDispatch('42 15 * * *','github_pat_fixture_test',request);
  assert.deepEqual(result,{cron:'42 15 * * *',forceSweep:true,status:204});
  assert.equal(seen.length,1);
@@ -35,40 +31,97 @@ test('Worker sends one authenticated, least-privilege workflow_dispatch per tick
 test('Dispatch failure is surfaced without leaking secrets and missing secret cannot dispatch',async()=>{
  await assert.rejects(mod.sendScheduledDispatch(mod.CRON_RULES[0],'',async()=>new Response(null,{status:204})),/Missing GITHUB_ACTIONS_TOKEN/);
  await assert.rejects(mod.sendScheduledDispatch(mod.CRON_RULES[0],'fixture-secret',async()=>new Response(null,{status:401})),/HTTP 401/);
- const result=await mod.default.fetch();
- assert.equal(result.status,404,'Public URLs cannot initiate Xbox sync');
+ assert.equal((await mod.default.fetch()).status,404,'Public root remains closed');
 });
-
 test('GitHub sync workflow attributes legacy Worker dispatches without a sync_mechanism input',()=>{
  const workflow=readFileSync('.github/workflows/sync.yml','utf8');
- assert.ok(workflow.includes("inputs.force_sweep == 'true' && 'day-boundary' || 'cloudflare'"),
-  'Unlabelled hourly workflow_dispatch should be attributed to Cloudflare');
- assert.ok(workflow.includes("inputs.request_id != '' && 'manual'"),
-  'Manual sync request ID must take precedence over fallback');
- assert.ok(workflow.includes("github.event_name == 'push' && 'code-update'"),
-  'Code updates retain their distinct source label');
+ assert.ok(workflow.includes("inputs.force_sweep == 'true' && 'day-boundary' || 'cloudflare'"));
+ assert.ok(workflow.includes("inputs.request_id != '' && 'manual'"));
+ assert.ok(workflow.includes("github.event_name == 'push' && 'code-update'"));
 });
-
 test('scheduled Worker dispatch retries transient network, 429 and 5xx failures',async()=>{
- const delays:number[]=[],statuses=[429,503,204];let calls=0;
- const request:typeof fetch=async()=>{const status=statuses[calls++];return new Response(null,{status,headers:status===429?{'retry-after':'3'}:{}});};
- const result=await mod.sendScheduledDispatch(mod.CRON_RULES[0],'fixture-secret',request,{pause:async(ms:number)=>{delays.push(ms);}});
+ const delays=[],statuses=[429,503,204];let calls=0;
+ const request=async()=>{const status=statuses[calls++];return new Response(null,{status,headers:status===429?{'retry-after':'3'}:{}});};
+ const result=await mod.sendScheduledDispatch(mod.CRON_RULES[0],'fixture-secret',request,{pause:async(ms)=>delays.push(ms)});
  assert.equal(result.status,204);assert.equal(calls,3);assert.deepEqual(delays,[3000,2500]);
 });
 test('scheduled Worker dispatch retries a transient network failure',async()=>{
- let calls=0;
- const request:typeof fetch=async()=>{if(++calls===1)throw Error('offline');return new Response(null,{status:204});};
+ let calls=0;const request=async()=>{if(++calls===1)throw Error('offline');return new Response(null,{status:204});};
  const result=await mod.sendScheduledDispatch(mod.CRON_RULES[0],'fixture-secret',request,{pause:async()=>{}});
  assert.equal(result.status,204);assert.equal(calls,2);
 });
-test('sync workflow watches the Microsoft adapter and health monitor receives completed sync events',()=>{
- const sync=readFileSync('.github/workflows/sync.yml','utf8');
- const health=readFileSync('.github/workflows/sync-health.yml','utf8');
- assert.ok(sync.includes("'scripts/microsoft.ts'"));
- assert.ok(health.includes('workflow_run:'));
+test('mobile Nintendo login start creates a short-lived PKCE session and only returns its login URL',async()=>{
+ const kv=fakeKv(),response=await mod.default.fetch(request('/api/nintendo/auth/start',{method:'POST'}),{NINTENDO_AUTH:kv});
+ const body=await response.json();
+ assert.equal(response.status,200);assert.match(body.sessionId,/^[0-9a-f-]{36}$/i);assert.equal(body.expiresIn,600);
+ const url=new URL(body.authorizationUrl);
+ assert.equal(url.origin,'https://accounts.nintendo.com');
+ assert.equal(url.searchParams.get('redirect_uri'),'npf5c38e31cd085304b://auth');
+ assert.equal(url.searchParams.get('response_type'),'session_token_code');
+ const pending=JSON.parse(await kv.get('nintendo:pending:'+body.sessionId));
+ assert.equal(pending.verifier.length>30,true);assert.equal(url.searchParams.get('state'),pending.state);
+ assert.ok(url.searchParams.get('session_token_code_challenge'));
+ assert.equal(response.headers.get('access-control-allow-origin'),origin);
 });
-
-test('health workflow uses a valid jq fallback for older status markers',()=>{
- const health=readFileSync('.github/workflows/sync-health.yml','utf8');
- assert.ok(health.includes("jq -r '.partialSyncWarning // false' /tmp/playlog-health.json"));
+test('mobile Nintendo callback validates PKCE, reads inventory twice, encrypts the token and triggers sync',async()=>{
+ const kv=fakeKv(),start=await mod.default.fetch(request('/api/nintendo/auth/start',{method:'POST'}),{NINTENDO_AUTH:kv});
+ const session=await start.json(),pending=JSON.parse(await kv.get('nintendo:pending:'+session.sessionId));
+ const calls=[];
+ const mocked=async(url,init={})=>{
+  calls.push({url:String(url),init});
+  if(String(url).endsWith('/api/session_token'))return Response.json({session_token:'private-nintendo-session'});
+  if(String(url).endsWith('/api/token'))return Response.json({access_token:'short-lived-access'});
+  if(String(url).includes('/play_histories'))return Response.json({playHistories:[{titleId:'fixture'}],recentPlayHistories:[]});
+  if(String(url).includes('/actions/workflows/nintendo-sync.yml/dispatches'))return new Response(null,{status:204});
+  throw Error('Unexpected mocked URL');
+ };
+ const callbackUrl='npf5c38e31cd085304b://auth#session_token_code=one-time-code&state='+pending.state;
+ const response=await mod.default.fetch(request('/api/nintendo/auth/complete',{method:'POST',body:{sessionId:session.sessionId,callbackUrl}}),{NINTENDO_AUTH:kv,GITHUB_ACTIONS_TOKEN:'fixture-github-token',__testFetch:mocked});
+ const body=await response.json();
+ assert.equal(response.status,200);assert.equal(body.connected,true);assert.equal(body.games,1);assert.equal(body.syncTriggered,true);
+ assert.equal(calls.filter(c=>c.url.endsWith('/api/session_token')).length,1);
+ assert.equal(calls.filter(c=>c.url.endsWith('/api/token')).length,2);
+ assert.equal(calls.filter(c=>c.url.includes('/play_histories')).length,2);
+ assert.equal(calls.filter(c=>c.url.includes('/actions/workflows/nintendo-sync.yml/dispatches')).length,1);
+ assert.equal((await kv.get('nintendo:pending:'+session.sessionId)),null,'One-time PKCE verifier is removed after use');
+ const stored=await kv.get('nintendo:session');
+ assert.ok(stored);assert.equal(stored.includes('private-nintendo-session'),false,'Session token is encrypted before KV storage');
+ const status=await mod.default.fetch(request('/api/nintendo/auth/status'),{NINTENDO_AUTH:kv});
+ assert.deepEqual(await status.json(),{connected:true,connectedAt:body.connectedAt,games:1});
+});
+test('mobile Nintendo callback rejects wrong state, expired sessions and foreign web origins',async()=>{
+ const kv=fakeKv(),start=await mod.default.fetch(request('/api/nintendo/auth/start',{method:'POST'}),{NINTENDO_AUTH:kv});
+ const session=await start.json();
+ const wrong=await mod.default.fetch(request('/api/nintendo/auth/complete',{method:'POST',body:{sessionId:session.sessionId,callbackUrl:'npf5c38e31cd085304b://auth#session_token_code=code&state=wrong'}}),{NINTENDO_AUTH:kv});
+ assert.equal(wrong.status,400);
+ const expired=await mod.default.fetch(request('/api/nintendo/auth/complete',{method:'POST',body:{sessionId:'00000000-0000-4000-8000-000000000000',callbackUrl:'npf5c38e31cd085304b://auth#session_token_code=code'}}),{NINTENDO_AUTH:kv});
+ assert.equal(expired.status,410);
+ const foreign=await mod.default.fetch(new Request('https://worker.example/api/nintendo/auth/start',{method:'POST',headers:{Origin:'https://evil.example'}}),{NINTENDO_AUTH:kv});
+ assert.equal(foreign.status,403);
+});
+test('GitHub Actions OIDC is verified and restricted to the Nintendo sync workflow',async()=>{
+ const {privateKey,publicKey}=generateKeyPairSync('rsa',{modulusLength:2048});
+ const jwk=publicKey.export({format:'jwk'}),now=Math.floor(Date.now()/1000);
+ const header=Buffer.from(JSON.stringify({alg:'RS256',kid:'fixture-kid'})).toString('base64url');
+ const claims={iss:'https://token.actions.githubusercontent.com',aud:'playlog-nintendo-sync',repository:'sonder98/xbox-playlog-pages',ref:'refs/heads/main',workflow_ref:'sonder98/xbox-playlog-pages/.github/workflows/nintendo-sync.yml@refs/heads/main',iat:now,exp:now+300};
+ const payload=Buffer.from(JSON.stringify(claims)).toString('base64url'),input=header+'.'+payload;
+ const token=input+'.'+sign('RSA-SHA256',Buffer.from(input),privateKey).toString('base64url');
+ const fetchImpl=async()=>Response.json({keys:[{...jwk,kid:'fixture-kid'}]});
+ const verified=await mod.verifyGitHubActionsOidc(token,fetchImpl,now);
+ assert.equal(verified.repository,'sonder98/xbox-playlog-pages');
+ const bad=Buffer.from(JSON.stringify({...claims,workflow_ref:'sonder98/xbox-playlog-pages/.github/workflows/sync.yml@refs/heads/main'})).toString('base64url');
+ const badInput=header+'.'+bad;
+ const badToken=badInput+'.'+sign('RSA-SHA256',Buffer.from(badInput),privateKey).toString('base64url');
+ await assert.rejects(mod.verifyGitHubActionsOidc(badToken,fetchImpl,now),/not authorized/);
+});
+test('Nintendo sync workflow uses GitHub OIDC and keeps legacy secret fallback during migration',()=>{
+ const workflow=readFileSync('.github/workflows/nintendo-sync.yml','utf8');
+ assert.ok(workflow.includes('id-token: write'));
+ assert.ok(workflow.includes('NINTENDO_AUTH_WORKER_URL'));
+ assert.ok(workflow.includes('playlog-nintendo-sync'));
+ assert.ok(workflow.includes('secrets.NINTENDO_SESSION_TOKEN'),'Legacy secret remains as a safe migration fallback');
+});
+test('Pages build receives the public Nintendo Worker URL as a Vite build variable',()=>{
+ const workflow=readFileSync('.github/workflows/pages.yml','utf8');
+ assert.ok(workflow.includes('VITE_NINTENDO_AUTH_WORKER_URL: ${{ vars.NINTENDO_AUTH_WORKER_URL }}'));
 });

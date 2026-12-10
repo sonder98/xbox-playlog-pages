@@ -4918,6 +4918,22 @@ footer .dot {
 .platform-sync-actions button svg{flex:none}
 .platform-sync-actions .overview-refresh{display:inline-flex;width:auto;min-width:112px;height:40px;padding:0 15px}
 .nintendo-manage-notice{margin:0;font-size:12px;color:var(--text-secondary)}
+.nintendo-reauthorize{display:flex;flex-direction:column;gap:9px;min-width:0}
+.nintendo-reauthorize-trigger{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:44px}
+.nintendo-auth-message{margin:0;font-size:11px;color:var(--text-muted)}
+.nintendo-auth-panel{display:flex;flex-direction:column;gap:12px;min-width:0;padding:14px;border:1px solid var(--border);border-radius:13px;background:var(--surface-raised)}
+.nintendo-auth-step{display:flex;flex-direction:column;gap:8px;min-width:0}
+.nintendo-auth-step>strong{font-size:12px;font-weight:650;color:var(--text-primary)}
+.nintendo-auth-panel>p{margin:0;font-size:11px;line-height:1.6;color:var(--text-secondary)}
+.nintendo-auth-open{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 12px;border:1px solid var(--border);border-radius:9px;color:var(--text-primary);font-size:12px;font-weight:600;text-decoration:none}
+.nintendo-auth-open:hover{background:var(--surface-hover)}
+.nintendo-auth-paste{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;min-height:44px}
+.nintendo-auth-manual{display:flex;flex-direction:column;gap:8px;min-width:0}
+.nintendo-auth-manual textarea{width:100%;min-height:88px;resize:vertical;padding:11px 12px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text-primary);font:inherit;font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+.nintendo-auth-manual textarea:focus{outline:2px solid color-mix(in srgb,var(--accent-text) 55%,transparent);outline-offset:1px}
+.nintendo-auth-manual>button{min-height:44px}
+.nintendo-auth-manual-toggle,.nintendo-auth-cancel{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:32px;align-self:center;font-size:11px}
+.nintendo-auth-cancel{color:var(--text-muted)}
 .sync-history-panel{min-width:0}
 .sync-history-title>div{display:flex;align-items:baseline;gap:10px;min-width:0}
 .sync-history-title>div>span{font-size:11px;color:var(--text-muted)}

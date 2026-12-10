@@ -101,6 +101,7 @@ jobs:
         if: inputs.data_only != true
         env:
           GH_TOKEN: ${{ github.token }}
+          VITE_NINTENDO_AUTH_WORKER_URL: ${{ vars.NINTENDO_AUTH_WORKER_URL }}
         run: |
           npm test
           npm run build
