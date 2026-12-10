@@ -69,7 +69,7 @@ test("PS4 and PS5 variants group by exact Sony concept ID and sum their distinct
       firstPlayedDateTime: "2024-01-01T00:00:00Z",
       lastPlayedDateTime: "2026-12-10T00:00:00Z", playCount: 4
     })
-  ]), { accountHash: "a".repeat(64), now: new Date("2026-12-10T10:00:00Z") });
+  ]), [trophy({ npTitleId: undefined, npTitleIds: ["CUSA00001_00", "PPSA00002_00"] })]), { accountHash: "a".repeat(64), now: new Date("2026-12-10T10:00:00Z") });
 
   assert.equal(state.totalGames, 1);
   assert.equal(state.totalTitleIds, 2);
@@ -80,6 +80,8 @@ test("PS4 and PS5 variants group by exact Sony concept ID and sum their distinct
   assert.equal(state.games[0].lastPlayedAt, "2026-12-10T00:00:00.000Z");
   assert.deepEqual(state.games[0].titleIds, ["CUSA00001_00", "PPSA00002_00"]);
   assert.equal(state.games[0].trophyTitleIds[0], "NPWR12345_00");
+  assert.deepEqual(state.trophyTitles[0].titleIds, ["CUSA00001_00", "PPSA00002_00"]);
+  assert.deepEqual(state.trophyTitles[0].gameIds, ["playstation:concept:12345"]);
   assert.equal(state.playtimeSnapshots.length, 2);
   assert.equal(state.playtimeSnapshots[0].sampleDate, "2026-12-10");
 });
