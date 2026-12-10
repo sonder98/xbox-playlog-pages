@@ -43,7 +43,7 @@ const trophy = (overrides = {}) => ({
   ],
   trophies: [
     { trophyId: 0, trophyGroupId: "default", trophyName: "Platinum", trophyType: "platinum", earned: false },
-    { trophyId: 1, trophyGroupId: "default", trophyName: "First", trophyType: "bronze", earned: true, earnedDateTime: "2026-02-01T10:00:00Z" }
+    { trophyId: 1, trophyGroupId: "default", trophyName: "First", trophyType: "bronze", earned: true, earnedDateTime: "2026-02-01T10:00:00Z", trophyEarnedRate: "5.5%", trophyRare: 2 }
   ],
   ...overrides
 });
@@ -116,6 +116,8 @@ test("trophy sets retain exact game links, group identity, earned timestamps and
   assert.equal(title.total, 7);
   assert.deepEqual(title.groups.map(group => group.kind), ["base", "additional"]);
   assert.equal(title.trophies[1].earnedAt, "2026-02-01T10:00:00.000Z");
+  assert.equal(title.trophies[1].rarity, 5.5);
+  assert.equal(title.trophies[1].rarityTier, 2);
   assert.equal(title.platinumEarnedAt, null);
 });
 
