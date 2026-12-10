@@ -171,7 +171,7 @@ export function mergePlaystationState(previous, source, { accountHash, now = new
     if (!variantGroups.has(variant.titleId)) variantGroups.set(variant.titleId, []);
     variantGroups.get(variant.titleId).push(variant);
   }
-  if (invalidGameRows || variantGroups.size === 0 || variantGroups.size !== source.gameTitles.length) {
+  if (invalidGameRows || variantGroups.size === 0) {
     throw new Error("PSN game inventory contains invalid or duplicate Title IDs; existing data retained.");
   }
   const variants = [...variantGroups.values()].map(mergeDuplicateVariants);

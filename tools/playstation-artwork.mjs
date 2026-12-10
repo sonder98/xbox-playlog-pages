@@ -108,18 +108,19 @@ export async function cachePlaystationArtwork(state, previous, root, options = {
         stats.reused++;
         continue;
       }
-      if (oldExists && candidate && oldSource === candidate.url && !force) {
-        next[kind] = oldPath;
-        next[kind + "Source"] = oldSource;
-        next[kind + "Role"] = oldArt[kind + "Role"] || candidate.role;
-        stats.reused++;
-        continue;
-      }
       if (!candidate) {
-        if (!oldExists) stats.missing++;
+        if (!oldExists) {
+          delete next[kind];
+          delete next[kind + "Source"];
+          delete next[kind + "Role"];
+          stats.missing++;
+        }
         continue;
       }
       if (!canRetry && !oldExists) {
+        delete next[kind];
+        delete next[kind + "Source"];
+        delete next[kind + "Role"];
         stats.missing++;
         continue;
       }

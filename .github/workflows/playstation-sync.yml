@@ -1,5 +1,5 @@
 name: Sync PlayStation records
-run-name: PlayStation sync (\${{ github.event_name }} · \${{ inputs.request_id }})
+run-name: PlayStation sync (${{ github.event_name }} · ${{ inputs.request_id }})
 on:
   workflow_dispatch:
     inputs:
@@ -36,11 +36,9 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Obtain short-lived PSN access token from the protected Worker vault
         env:
-          ACTIONS_ID_TOKEN_REQUEST_URL: \${{ env.ACTIONS_ID_TOKEN_REQUEST_URL }}
-          ACTIONS_ID_TOKEN_REQUEST_TOKEN: \${{ env.ACTIONS_ID_TOKEN_REQUEST_TOKEN }}
           WORKER_URL: https://xbox-playlog-scheduler.sonder98-playlog-3d9eb5.workers.dev
         run: |
-          OIDC_RESPONSE=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "\${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=playlog-psn-sync")
+          OIDC_RESPONSE=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=playlog-psn-sync")
           OIDC_TOKEN=$(printf '%s' "$OIDC_RESPONSE" | jq -er '.value')
           HTTP_CODE=$(curl -sS -o "$RUNNER_TEMP/psn-token-response.json" -w '%{http_code}' -H "Authorization: Bearer $OIDC_TOKEN" "$WORKER_URL/api/psn/internal/access-token")
           if [ "$HTTP_CODE" != "200" ]; then
@@ -62,16 +60,17 @@ jobs:
           fi
       - name: Build encrypted PlayStation snapshot and cache artwork
         env:
-          APP_PASSWORD: \${{ secrets.APP_PASSWORD }}
-          NEW_APP_PASSWORD: \${{ secrets.NEW_APP_PASSWORD }}
-          PLAYSTATION_FORCE_ARTWORK: \${{ inputs.force_artwork }}
+          APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+          NEW_APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD }}
+          PLAYSTATION_FORCE_ARTWORK: ${{ inputs.force_artwork }}
         run: node --experimental-strip-types tools/playstation-sync.mjs "$RUNNER_TEMP/playstation-state/playstation-vault.json"
       - name: Commit only the isolated encrypted checkpoint and artwork
-        working-directory: \${{ runner.temp }}/playstation-state
+        working-directory: ${{ runner.temp }}/playstation-state
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- playstation-vault.json playstation-media
+          git add -- playstation-vault.json
+          if [ -d playstation-media ]; then git add -- playstation-media; fi
           if git diff --cached --quiet; then
             echo "PlayStation checkpoint and artwork are unchanged."
             exit 0

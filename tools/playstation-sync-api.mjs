@@ -68,7 +68,10 @@ async function readPaged({ fetchImpl, accessToken, endpoint, limit, stage, maxPa
     if (Number.isSafeInteger(body.totalItemCount) && body.totalItemCount >= 0) total = body.totalItemCount;
     items.push(...rows);
     if (total !== null && items.length >= total) return { items: items.slice(0, total), total };
-    if (rows.length < limit) return { items, total: total ?? items.length };
+    if (rows.length < limit) {
+      if (total !== null && items.length < total) throw new Error("PlayStation " + stage + " pagination incomplete; existing checkpoint retained.");
+      return { items, total: total ?? items.length };
+    }
   }
   if (total !== null && items.length < total) throw new Error("PlayStation " + stage + " pagination incomplete; existing checkpoint retained.");
   throw new Error("PlayStation " + stage + " exceeded the pagination safety limit.");
@@ -155,7 +158,7 @@ export async function readPsnLibrary(accessToken, fetchImpl = fetch, options = {
       options.onProgress?.({ stage: "trophies", completed, total: supportedTitles.length });
       return result;
     } catch (error) {
-      if (error instanceof PsnApiError && [401, 403, 404].includes(error.status)) {
+      if (error instanceof PsnApiError && [403, 404].includes(error.status)) {
         completed++;
         options.onProgress?.({ stage: "trophies", completed, total: supportedTitles.length });
         return { ...title, detailStatus: "unavailable", detailError: "http-" + error.status, groups: [], trophies: [] };
