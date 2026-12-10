@@ -31,7 +31,7 @@ test('PWA never caches encrypted private snapshots or authorization state',()=>{
  assert.ok(worker.includes('request.mode === \'navigate\''));
  assert.ok(worker.includes("const IMAGES = 'playlog-pwa-v1-art'"));
  const entry=readFileSync('src/main.tsx','utf8');
- assert.ok(entry.includes("navigator.serviceWorker.register(import.meta.env.BASE_URL+'sw.js?v=6'"));
+ assert.ok(entry.includes("navigator.serviceWorker.register(import.meta.env.BASE_URL+'sw.js?v=7'"));
  assert.ok(entry.includes("updateViaCache:'none'"));
  assert.ok(entry.includes('registration.update()'));
  assert.ok(entry.includes("addEventListener('controllerchange'"));
@@ -60,8 +60,9 @@ test('PWA icons are generated from local SVG via existing Sharp dependency',()=>
  const dashboard=readFileSync('src/dashboard.tsx','utf8');
  assert.ok(dashboard.includes('<span className="brand-icon"><XboxLogoMark className="brand-xbox-mark"/></span>'));
  const worker=readFileSync('public/sw.js','utf8');
- assert.ok(worker.includes("const VERSION = 'playlog-pwa-v6'"));
+ assert.ok(worker.includes("const VERSION = 'playlog-pwa-v7'"));
  assert.ok(worker.includes("fetch(new Request(request,{cache:'no-store'}))"));
+ assert.ok(worker.includes("client.navigate(client.url).catch(()=>null)"));
  const sphere=readFileSync('src/xbox-brand-path.ts','utf8');
  assert.ok(sphere.includes("export const XBOX_SPHERE_PATH="));
 });
