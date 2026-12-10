@@ -144,5 +144,5 @@ test('Nintendo sync workflow uses GitHub OIDC and keeps legacy secret fallback d
 });
 test('Pages build receives the public Nintendo Worker URL as a Vite build variable',()=>{
  const workflow=readFileSync('.github/workflows/pages.yml','utf8');
- assert.ok(workflow.includes('VITE_NINTENDO_AUTH_WORKER_URL: ${{ vars.NINTENDO_AUTH_WORKER_URL }}'));
+ assert.ok(workflow.includes('VITE_NINTENDO_AUTH_WORKER_URL: https://xbox-playlog-scheduler.sonder98-playlog-3d9eb5.workers.dev'));
 });
