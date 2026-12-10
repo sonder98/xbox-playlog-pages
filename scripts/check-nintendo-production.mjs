@@ -53,7 +53,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
    assert.ok(n.track.w>50&&n.track.h===x.track.h&&n.track.h>0,'Switch track is visible and uses Xbox dimensions');
    assert.ok(Math.abs(n.track.x-x.track.x)<1&&Math.abs(n.track.w-x.track.w)<1,'Progress track start/end align across platforms');
    assert.ok(Math.abs(n.last.x-n.track.x)<1&&Math.abs(n.time.right-n.track.right)<1,'Original Switch left date and right hours align with progress edges');
-   assert.ok(Math.abs(n.last.y+n.last.h/2-(n.time.y+n.time.h/2))<1&&n.last.right<=n.time.x,'Original Switch metrics share a row without overlap');
+   assert.ok(Math.abs(n.last.y+n.last.h/2-(n.time.y+n.time.h/2))<1&&n.last.right<=n.time.x,'Original Switch metrics share a row without overlap: '+JSON.stringify(n));
    assert.ok(Math.abs(n.track.y-n.metrics.bottom-(x.track.y-x.metrics.bottom))<1,'Same metric-to-progress spacing');
    assert.ok(n.fill.w>50&&n.fill.h===n.track.h&&n.color==='rgb(230, 0, 18)','Red fill is visible in '+theme);
    assert.ok(n.last.bottom<=n.track.y&&n.time.bottom<=n.track.y,'Both metrics sit above the bar');
@@ -88,7 +88,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await page.emulateMedia({reducedMotion:'no-preference'});
   const nintendoMetrics=fixtureCard.locator('.game-progress .game-achievement');
   assert.equal(await nintendoMetrics.count(),1);
-  assert.match(await nintendoMetrics.innerText(),/最近游玩/);
+  assert.match(await nintendoMetrics.locator('.nintendo-game-last-played').getAttribute('aria-label'),/最近游玩/);
   assert.match(await nintendoMetrics.innerText(),/200 小时/);
   assert.equal(await fixtureCard.locator('.game-copy .game-last').count(),0,'Restore original title-only game-copy');
   assert.equal(await fixtureCard.locator('.game-progress .progress').evaluate(el=>el.previousElementSibling?.classList.contains('game-achievement')),true,'Nintendo metadata sits directly above its progress bar');
