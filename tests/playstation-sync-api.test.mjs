@@ -17,7 +17,7 @@ test("reader fetches all PS4/PS5 games and full trophy-group details", async () 
       return Response.json({ totalItemCount: 2, titles: gameRows });
     }
     if (target.includes("/users/me/titles/trophyTitles?")) {
-      assert.match(target, /npTitleIds=PPSA00002_00/);
+      assert.match(target, /npTitleIds=CUSA00001_00%2CPPSA00002_00/);
       return Response.json({ titles: [{
         npTitleId: "PPSA00002_00",
         trophyTitles: [{ npCommunicationId: "NPWR12345_00" }]
