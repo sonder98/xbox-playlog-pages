@@ -78,14 +78,30 @@ export async function createNintendoLoginRequest(){
  url.search=new URLSearchParams({client_id:clientId,redirect_uri:redirectUri,response_type:'session_token_code',scope:'openid user user.mii user.email user.links[].id',session_token_code_challenge:challenge,session_token_code_challenge_method:'S256',state,theme:'login_form'}).toString();
  return {url:url.href,state,verifier};
 }
-export function parseNintendoCallback(input,state){
+function readNintendoCallback(input){
  let url;
- try{url=new URL(String(input).trim());}catch{throw Object.assign(new Error('授权链接无效，请重新复制 Nintendo 登录完成页中红色按钮的链接。'),{status:400});}
- const params=new URLSearchParams((url.hash||'').replace(/^#/,'')||url.search.replace(/^\?/,''));
- const code=params.get('session_token_code');
- if(url.protocol!=='npf'+clientId+':'||url.hostname!=='auth'||!code||(params.has('state')&&params.get('state')!==state))
-  throw Object.assign(new Error('Nintendo 授权链接或安全校验无效，请重新登录并复制链接。'),{status:400});
- return code;
+ try{url=new URL(String(input).trim());}catch{throw Object.assign(new Error('授权链接无效，请复制 Nintendo 红色按钮的完整链接。'),{status:400});}
+ if(url.protocol!=='npf'+clientId+':'||url.hostname!=='auth')throw Object.assign(new Error('请复制 Nintendo 红色按钮的链接，而不是网页地址。'),{status:400});
+ const params=new URLSearchParams((url.hash||'').replace(/^#/,'')||url.search.replace(/^\?/,'')),code=params.get('session_token_code'),state=params.get('state');
+ if(!code||params.getAll('session_token_code').length!==1||params.getAll('state').length>1)throw Object.assign(new Error('授权链接不完整，请在 Edge 重新复制完整链接。'),{status:400});
+ if(state!==null&&!/^[A-Za-z0-9_-]{48}$/.test(state))throw Object.assign(new Error('授权会话校验值不正确，请使用本次登录返回的链接。'),{status:400});
+ return {code,state};
+}
+export function parseNintendoCallback(input,state){
+ const callback=readNintendoCallback(input);
+ if(callback.state!==null&&callback.state!==state)throw Object.assign(new Error('授权链接属于另一场登录，请使用原登录地址重新获取链接。'),{status:400});
+ return callback.code;
+}
+async function requireNintendoOwner(request,kv){
+ const expected=await kv.get('nintendo:owner-proof-digest');
+ if(!expected)throw Object.assign(new Error('授权安全校验尚未初始化，请稍后重试。'),{status:503});
+ const proof=(request.headers.get('Authorization')||'').match(/^Bearer ([0-9a-f]{64})$/i)?.[1];
+ if(!proof)throw Object.assign(new Error('请重新解锁游戏档案后再授权。'),{status:401});
+ const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(proof)));
+ const actual=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+ let difference=expected.length^actual.length;
+ for(let i=0;i<actual.length;i++)difference|=actual.charCodeAt(i)^(expected.charCodeAt(i)||0);
+ if(difference)throw Object.assign(new Error('档案安全校验失败，请重新解锁最新档案。'),{status:403});
 }
 class NintendoHttpError extends Error{constructor(stage,status){super(stage+' failed (HTTP '+status+').');this.status=status;}}
 async function safeNintendoJson(fetchImpl,url,init,stage){
@@ -184,10 +200,22 @@ async function parseJsonBody(request){
 }
 async function handleNintendoRequest(request,env,path){
  const kv=requireKv(env),fetchImpl=env.__testFetch||fetch;
+ if(path==='/api/nintendo/internal/owner'&&request.method==='POST'){
+  const token=(request.headers.get('Authorization')||'').match(/^Bearer\s+(.+)$/i)?.[1]||'';
+  try{await verifyGitHubActionsOidc(token,fetchImpl);}catch{throw Object.assign(new Error('GitHub Actions identity is not authorized.'),{status:401});}
+  const body=await parseJsonBody(request);
+  if(typeof body.digest!=='string'||!/^[0-9a-f]{64}$/.test(body.digest))throw Object.assign(new Error('Invalid owner verifier.'),{status:400});
+  if(await kv.get('nintendo:owner-proof-digest')!==body.digest)await kv.put('nintendo:owner-proof-digest',body.digest);
+  return jsonResponse(request,{ok:true});
+ }
  if(path==='/api/nintendo/auth/start'&&request.method==='POST'){
-  const login=await createNintendoLoginRequest(),sessionId=crypto.randomUUID();
-  await kv.put('nintendo:pending:'+sessionId,JSON.stringify({state:login.state,verifier:login.verifier,createdAt:new Date().toISOString()}),{expirationTtl:600});
-  return jsonResponse(request,{sessionId,authorizationUrl:login.url,expiresIn:600});
+  await requireNintendoOwner(request,kv);
+  const login=await createNintendoLoginRequest(),sessionId=crypto.randomUUID(),ttl=900;
+  await Promise.all([
+   kv.put('nintendo:pending:'+sessionId,JSON.stringify({version:2,state:login.state,verifier:login.verifier,createdAt:new Date().toISOString()}),{expirationTtl:ttl}),
+   kv.put('nintendo:pending-state:'+login.state,sessionId,{expirationTtl:ttl})
+  ]);
+  return jsonResponse(request,{sessionId,authorizationUrl:login.url,expiresIn:ttl});
  }
  if(path==='/api/nintendo/auth/status'&&request.method==='GET'){
   const metadata=await kv.get('nintendo:metadata');
@@ -196,19 +224,28 @@ async function handleNintendoRequest(request,env,path){
   return jsonResponse(request,{connected:!!session,connectedAt:details.connectedAt||null,games:details.games||0});
  }
  if(path==='/api/nintendo/auth/complete'&&request.method==='POST'){
+  await requireNintendoOwner(request,kv);
   const body=await parseJsonBody(request);
-  if(typeof body.sessionId!=='string'||!/^[0-9a-f-]{36}$/i.test(body.sessionId)||typeof body.callbackUrl!=='string'||body.callbackUrl.length>8192)
+  if((body.sessionId!=null&&(typeof body.sessionId!=='string'||!/^[0-9a-f-]{36}$/i.test(body.sessionId)))||typeof body.callbackUrl!=='string'||body.callbackUrl.length>8192)
    throw Object.assign(new Error('授权信息不完整，请重新开始授权。'),{status:400});
-  const key='nintendo:pending:'+body.sessionId,pendingText=await kv.get(key);
-  if(!pendingText)throw Object.assign(new Error('授权步骤已过期，请重新开始。'),{status:410});
+  const callback=readNintendoCallback(body.callbackUrl);
+  // Match the exact PKCE session even when iOS discarded the original page.
+  let sessionId=body.sessionId,pendingText=sessionId?await kv.get('nintendo:pending:'+sessionId):null;
+  if(callback.state&&(!pendingText||JSON.parse(pendingText).state!==callback.state)){
+   sessionId=await kv.get('nintendo:pending-state:'+callback.state);
+   pendingText=sessionId?await kv.get('nintendo:pending:'+sessionId):null;
+  }
+  if(!pendingText)throw Object.assign(new Error('这次授权已过期或已使用，请重新连接账号并复制新的链接。'),{status:410});
   const pending=JSON.parse(pendingText);
+  if(pending.version!==2||Date.now()-Date.parse(pending.createdAt)>=900000)throw Object.assign(new Error('这次授权已过期，请重新连接账号。'),{status:410});
   const code=parseNintendoCallback(body.callbackUrl,pending.state);
-  // Remove the one-time verifier before exchanging the code, preventing replay.
-  await kv.delete(key);
+  await Promise.all([kv.delete('nintendo:pending:'+sessionId),kv.delete('nintendo:pending-state:'+pending.state)]);
   const sessionToken=await exchangeNintendoSessionToken(code,pending.verifier,fetchImpl);
   const first=await readNintendoHistory(sessionToken,fetchImpl);
   const second=await readNintendoHistory(sessionToken,fetchImpl);
   if(!second.history.playHistories.length)throw Object.assign(new Error('Nintendo 登录成功，但没有读取到游戏记录；原有授权保持不变。'),{status:422});
+  const existingMetadata=await kv.get('nintendo:metadata'),existingSubject=existingMetadata?JSON.parse(existingMetadata).subject:null;
+  if((first.subject&&second.subject&&first.subject!==second.subject)||(existingSubject&&(!first.subject||!second.subject||first.subject!==existingSubject||second.subject!==existingSubject)))throw Object.assign(new Error('Nintendo 账号与原档案不一致，原有授权保持不变。'),{status:422});
   const encrypted=await encryptSessionToken(sessionToken,env);
   const connectedAt=new Date().toISOString();
   await kv.put('nintendo:session',encrypted);

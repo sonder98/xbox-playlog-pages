@@ -32,6 +32,7 @@ import {GameLibrarySortControl,GameLibrarySearchControl} from './components/achi
 import {normalizeGameLibrarySort,type GameLibraryFilter,type GameLibrarySort} from './game-library-sort';
 import {usePageNavigation} from './navigation';
 import {PullToRefresh} from './pull-to-refresh';
+import {hasPendingNintendoAuthorization} from './nintendo-auth-session';
 import {applyTheme,readThemePreference,saveThemePreference,type PlaylogTheme} from './theme';
 const dt=(s:string|null)=>s?new Date(s).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'尚未同步';
 const ParticleLab=lazy(()=>import('./components/mythic-particle-lab'));
@@ -129,7 +130,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  useEffect(()=>{activeRef.current=true;return()=>{activeRef.current=false;};},[]);
  const nintendoSeenAt=useRef('');
  const refreshNintendo=useCallback(async()=>{const next=await refreshNintendoLibrary();if(!next||!activeRef.current)return false;const changed=next.fetchedAt!==nintendoSeenAt.current;nintendoSeenAt.current=next.fetchedAt;setNintendo(next);return changed;},[]);
- useEffect(()=>{if(!current)return;void refreshNintendo();const timer=window.setInterval(()=>{if(document.visibilityState==='visible')void refreshNintendo();},60000);const resume=()=>{if(document.visibilityState==='visible')void refreshNintendo();};window.addEventListener('focus',resume);document.addEventListener('visibilitychange',resume);return()=>{window.clearInterval(timer);window.removeEventListener('focus',resume);document.removeEventListener('visibilitychange',resume);};},[current?.profile.xuid,refreshNintendo]);
+ useEffect(()=>{if(!current)return;void refreshNintendo();const timer=window.setInterval(()=>{if(document.visibilityState==='visible'&&!hasPendingNintendoAuthorization())void refreshNintendo();},60000);const resume=()=>{if(document.visibilityState==='visible'&&!hasPendingNintendoAuthorization())void refreshNintendo();};window.addEventListener('focus',resume);document.addEventListener('visibilitychange',resume);return()=>{window.clearInterval(timer);window.removeEventListener('focus',resume);document.removeEventListener('visibilitychange',resume);};},[current?.profile.xuid,refreshNintendo]);
  const refreshLatest=useCallback((minIntervalMs=15_000,force=false):Promise<boolean>=>{
   if(autoRefreshPromise.current){
    if(force&&!autoRefreshForced.current)return autoRefreshPromise.current.catch(()=>false).then(()=>refreshLatest(0,true));
@@ -149,18 +150,18 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  // Startup and manual pull share the same in-flight data check and visual feedback.
  const checkRefreshRecords=useCallback(async(startup:boolean)=>{void refreshNintendo();return refreshLatest(0,startup&&refreshFromCache&&needsFullCloudCheckOnOpen());},[refreshFromCache,refreshLatest,refreshNintendo]);
  useEffect(()=>{
-  if(tab!=='manage')return;
+  if(tab!=='manage'||hasPendingNintendoAuthorization())return;
   void refreshLatest(0,Date.now()-lastForcedCloudCheckAt.current>=5*60_000).catch(()=>{});
  },[tab,refreshLatest]);
  useEffect(()=>{
   const interval=window.setInterval(()=>{
-   if(document.visibilityState==='visible')void refreshLatest().catch(()=>{});
+   if(document.visibilityState==='visible'&&!hasPendingNintendoAuthorization())void refreshLatest().catch(()=>{});
   },60_000);
   return()=>window.clearInterval(interval);
  },[refreshLatest]);
  useEffect(()=>{
   const onResume=()=>{
-   if(document.visibilityState==='visible')void refreshLatest(0,Date.now()-lastForcedCloudCheckAt.current>=5*60_000).catch(()=>{});
+   if(document.visibilityState==='visible'&&!hasPendingNintendoAuthorization())void refreshLatest(0,Date.now()-lastForcedCloudCheckAt.current>=5*60_000).catch(()=>{});
   };
   document.addEventListener('visibilitychange',onResume);
   window.addEventListener('focus',onResume);

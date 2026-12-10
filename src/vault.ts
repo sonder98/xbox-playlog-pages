@@ -1,4 +1,5 @@
 import {decryptVault,encryptVault} from './crypto';
+import {deriveNintendoOwnerProof} from './nintendo-auth-session';
 import {normalizeNintendoLibrary,type NintendoLibrary} from './nintendo';
 import {saveEncryptedHistory} from './encrypted-history';
 import {readDisplayPreferences,saveDisplayPreferences,normalizeDisplayPreferences,type DisplayPreferences} from './display-preferences';
@@ -49,6 +50,7 @@ export async function saveManualSyncToken(token:string):Promise<void>{
  localStorage.setItem(syncTokenKey,JSON.stringify(await encryptVault({token:token.trim()},password)));
 }
 export function clearManualSyncToken(){localStorage.removeItem(syncTokenKey);}
+export async function nintendoOwnerProof(){if(!password)throw Error('请先解锁游戏档案。');return deriveNintendoOwnerProof(password);}
 /** Fetch the newly deployed encrypted archive; leave the old view untouched until validated. */
 export async function refreshCloudRecords({force=false}:{force?:boolean}={}):Promise<RecordData[]|null>{
  if(!password)throw Error('请先解锁档案。');
