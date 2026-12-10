@@ -1,6 +1,7 @@
 import type {Game} from '../data';
 import {isNintendoGame} from '../nintendo';
 import {XboxLogoMark} from './xbox-brand-mark';
+import {isPlayStationGame} from '../playstation';
 
 export function XboxOutlineMark({className}:{className?:string}){
  return <XboxLogoMark className={className}/>;
@@ -15,9 +16,13 @@ export function NintendoOutlineMark({className}:{className?:string}){
  </svg>;
 }
 
+export function PlayStationOutlineMark({className}:{className?:string}){
+ return <span className={'playstation-wordmark'+(className?' '+className:'')} aria-hidden="true">PS</span>;
+}
+
 export function PlatformBadge({game}:{game:Game}){
- const nintendo=isNintendoGame(game);
- return <span className="platform-badge" data-platform={nintendo?'nintendo':'xbox'} role="img" aria-label={nintendo?'Nintendo Switch':'Xbox'}>
-  {nintendo?<NintendoOutlineMark/>:<XboxOutlineMark/>}
+ const nintendo=isNintendoGame(game),playstation=isPlayStationGame(game);
+ return <span className="platform-badge" data-platform={nintendo?'nintendo':playstation?'playstation':'xbox'} role="img" aria-label={nintendo?'Nintendo Switch':playstation?'PlayStation':'Xbox'}>
+  {nintendo?<NintendoOutlineMark/>:playstation?<PlayStationOutlineMark/>:<XboxOutlineMark/>}
  </span>;
 }

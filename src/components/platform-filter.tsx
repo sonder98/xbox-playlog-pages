@@ -1,5 +1,6 @@
 import {LayoutGrid,CircleDashed,Medal,Crown} from 'lucide-react';
 import {XboxLogoMark} from './xbox-brand-mark';
+import {PlayStationOutlineMark} from './platform-mark';
 import type {GameLibraryFilter} from '../game-library-sort';
 import {togglePlatform,type PlatformFilter} from '../nintendo';
 const options=[['all','全部',LayoutGrid],['playing','未完成',CircleDashed],['mythic','Mythic',Medal],['full','Apex',Crown]] as const;
@@ -9,8 +10,9 @@ export function PlatformFilters({filter,platform,onFilter,onPlatform,onOpenMythi
   <div className="library-platform-pills" role="group" aria-label="平台筛选">
    <button type="button" data-platform="xbox" aria-label="Xbox" title="Xbox" aria-pressed={platform!=='nintendo'} onClick={()=>onPlatform(togglePlatform(platform,'xbox'))}><XboxLogoMark/></button>
    <button type="button" data-platform="nintendo" aria-label="Nintendo Switch" title="Nintendo Switch" aria-pressed={platform!=='xbox'} onClick={()=>onPlatform(togglePlatform(platform,'nintendo'))}><NintendoMark/></button>
+   <button type="button" data-platform="playstation" aria-label="PlayStation" title="PlayStation" aria-pressed={platform==='all'||platform==='playstation'} onClick={()=>onPlatform(togglePlatform(platform,'playstation'))}><PlayStationOutlineMark/></button>
   </div>
-  {platform!=='nintendo'&&<button type="button" className="mythic-wall-entry library-mythic-wall-entry" onClick={onOpenMythic}
+  {platform!=='nintendo'&&platform!=='playstation'&&<button type="button" className="mythic-wall-entry library-mythic-wall-entry" onClick={onOpenMythic}
    disabled={mythicDisabled} aria-label="打开Mythic纪念墙" title="打开Mythic纪念墙">
    <Medal size={15} aria-hidden="true"/><span>Mythic纪念墙</span>
   </button>}
