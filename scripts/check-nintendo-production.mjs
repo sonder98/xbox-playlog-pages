@@ -94,6 +94,10 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await fixtureCard.click();
   const dialog=page.getByRole('dialog',{name:'Nintendo Fixture · 游戏详情'});
   await dialog.waitFor();
+  const detailProgress=dialog.locator('.nintendo-detail-progress');
+  assert.equal(await detailProgress.getAttribute('aria-valuenow'),'100');
+  const progressGeometry=await detailProgress.evaluate(el=>{const r=el.getBoundingClientRect(),stats=el.previousElementSibling.getBoundingClientRect(),cal=el.nextElementSibling.getBoundingClientRect(),fill=el.firstElementChild.getBoundingClientRect();return {w:r.width,h:r.height,fill:fill.width,between:r.top>=stats.bottom&&r.bottom<=cal.top,color:getComputedStyle(el.firstElementChild).backgroundColor};});
+  assert.ok(progressGeometry.w>100&&progressGeometry.h===4&&progressGeometry.between&&Math.abs(progressGeometry.fill-progressGeometry.w)<1&&progressGeometry.color==='rgb(230, 0, 18)',JSON.stringify(progressGeometry));
   const closeLayout=await dialog.evaluate(el=>{
    const toolbar=el.querySelector('.dialog-toolbar').getBoundingClientRect();
    const cover=el.querySelector('.detail-cover').getBoundingClientRect();
@@ -169,6 +173,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await dialog.getByRole('button',{name:'关闭详情'}).click();
   await page.locator('.game-card[data-game-id="nintendo:title:empty"]').click();
   await page.locator('.nintendo-monthly-heatmap').waitFor();
+  assert.equal(await page.locator('.nintendo-detail-progress').getAttribute('aria-valuenow'),'50');
   assert.equal(await page.locator('.nintendo-calendar-day').count(),31);
   assert.equal(await page.locator('[data-testid="month-recorded-hours"]').innerText(),'0 h',
     'An empty month always displays a numeric zero for recorded hours');
