@@ -120,9 +120,10 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.equal(titleTypography.fontStyle,'normal');
   assert.equal(titleTypography.fontFamily,await dialog.evaluate(el=>getComputedStyle(el).fontFamily),'Nintendo detail title uses the app font family');
   const metrics=dialog.locator('.nintendo-detail-stats');
+  assert.deepEqual(await metrics.locator('[data-testid]').evaluateAll(els=>els.map(el=>el.dataset.testid)),['nintendo-first-played','nintendo-last-played','nintendo-detail-playtime'],'Switch detail stats follow the requested order');
   const metricGeometry=await metrics.evaluate(el=>{
    const hours=el.querySelector('.nintendo-detail-hours b'),first=el.querySelector('.nintendo-detail-first b'),last=el.querySelector('.nintendo-detail-last b');
-   const boxes=[hours,first,last].map(n=>n.getBoundingClientRect());
+   const boxes=[first,last,hours].map(n=>n.getBoundingClientRect());
    return {size:getComputedStyle(hours).fontSize,color:getComputedStyle(hours).color,secondary:getComputedStyle(el).color,boxes:boxes.map(r=>({left:r.left,right:r.right,top:r.top})),overflow:el.scrollWidth>el.clientWidth+1};
   });
   assert.equal(metricGeometry.size,width===1280?'17px':'13px','Nintendo hours share the Xbox metric size');
