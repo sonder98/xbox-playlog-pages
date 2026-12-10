@@ -3,7 +3,7 @@ import type {TrophyType} from '../playstation';
 const names={bronze:'铜杯',silver:'银杯',gold:'金杯',platinum:'白金杯'};
 export function PlayStationTrophy({type}:{type?:TrophyType}){
  if(!type)return null;
- return <img className="ps-trophy" src={import.meta.env.BASE_URL+'ps-trophy-'+type+'.webp'} alt={names[type]} draggable={false}/>;
+ return <img className="ps-trophy" src={import.meta.env.BASE_URL+'ps-trophy-'+type+'-hd.png'} alt={names[type]} draggable={false}/>;
 }
 export function PlayStationLaurel({apex=false}:{apex?:boolean}){
  const id=useId(),leaf=useId();

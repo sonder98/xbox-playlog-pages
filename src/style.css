@@ -507,11 +507,15 @@ header {
  .library-games-panel .nintendo-game-card[data-playtime-flow="true"] .nintendo-progress>span{
   position:relative;overflow:hidden;
  }
- .library-games-panel .game-card[data-mythic="true"][data-progress-visible="true"] .progress.complete>span::after,
+ .library-games-panel .game-card[data-mythic="true"]:where(:not([data-platform="playstation"]))[data-progress-visible="true"] .progress.complete>span::after,
+ .library-games-panel .game-card[data-mythic="true"][data-platform="playstation"][data-progress-visible="true"] .progress.complete>span::after,
  .library-games-panel .nintendo-game-card[data-playtime-flow="true"][data-progress-visible="true"] .nintendo-progress>span::after{
   content:"";position:absolute;inset:0 auto 0 0;width:200%;pointer-events:none;
   background:repeating-linear-gradient(90deg,#107c10 0%,#18982a 10%,#42c460 20%,#99e9a7 25%,#3db750 32%,#168b20 42%,#107c10 50%);
   animation:mythic-progress-green-flow 4s linear infinite;
+ }
+ .library-games-panel .game-card[data-platform="playstation"][data-mythic="true"][data-progress-visible="true"] .progress.complete>span::after{
+  background:repeating-linear-gradient(90deg,#285dc0 0%,#3673d1 10%,#5597e5 20%,#a4d2ff 25%,#5597e5 32%,#3673d1 42%,#285dc0 50%);
  }
  .library-games-panel .nintendo-game-card[data-playtime-flow="true"][data-progress-visible="true"] .nintendo-progress>span::after{
   background:repeating-linear-gradient(90deg,#e60012 0%,#ef2535 10%,#fa6570 20%,#ffc1c5 25%,#f65b67 32%,#ed2030 42%,#e60012 50%);
@@ -4524,8 +4528,8 @@ footer .dot {
 
 /* Mythic posters, library names, and detail titles share the approved A/D foil,
    Beijing-day rotation, and uninterrupted 2.6 / 4.5-second sweep. */
-:is(.mythic-wall-overlay[data-title-foil] .mythic-poster-title,
-    .library-games-panel[data-title-foil] .game-card[data-mythic="true"] .game-title,
+:is(.mythic-wall-overlay[data-title-foil] :where(.mythic-poster:not([data-platform="playstation"])) .mythic-poster-title,
+    .library-games-panel[data-title-foil] .game-card[data-mythic="true"]:where(:not([data-platform="playstation"])) .game-title,
     .game-detail .detail-heading[data-title-foil] h2){
  background-repeat:no-repeat;
  background-size:280% 100%;
@@ -4535,16 +4539,16 @@ footer .dot {
  color:transparent;
  will-change:background-position;
 }
-:is(.mythic-wall-overlay[data-title-foil="satin"] .mythic-poster-title,
-    .library-games-panel[data-title-foil="satin"] .game-card[data-mythic="true"] .game-title,
+:is(.mythic-wall-overlay[data-title-foil="satin"] :where(.mythic-poster:not([data-platform="playstation"])) .mythic-poster-title,
+    .library-games-panel[data-title-foil="satin"] .game-card[data-mythic="true"]:where(:not([data-platform="playstation"])) .game-title,
     .game-detail .detail-heading[data-title-foil="satin"] h2){
  background-image:linear-gradient(105deg,
   #fcf5e8 0%,#f8eedb 35%,#d9aa5d 44%,#fffcee 48.5%,
   #f9d88a 51.5%,#d4a158 55%,#fcf2e1 64%,#fff7eb 100%);
  animation:mythic-title-continuous-satin 2.6s linear infinite alternate;
 }
-:is(.mythic-wall-overlay[data-title-foil="ember"] .mythic-poster-title,
-    .library-games-panel[data-title-foil="ember"] .game-card[data-mythic="true"] .game-title,
+:is(.mythic-wall-overlay[data-title-foil="ember"] :where(.mythic-poster:not([data-platform="playstation"])) .mythic-poster-title,
+    .library-games-panel[data-title-foil="ember"] .game-card[data-mythic="true"]:where(:not([data-platform="playstation"])) .game-title,
     .game-detail .detail-heading[data-title-foil="ember"] h2){
  background-image:linear-gradient(115deg,
   #c58b41 0%,#f7ce77 29%,#8f5f28 39%,
@@ -4564,16 +4568,16 @@ footer .dot {
 .mythic-wall-overlay[data-title-foil] .mythic-poster.is-type-loading .mythic-poster-title{
  animation-play-state:paused;
 }
-:root[data-theme="light"] :is(.mythic-wall-overlay[data-title-foil="satin"] .mythic-poster-title,
-    .library-games-panel[data-title-foil="satin"] .game-card[data-mythic="true"] .game-title,
+:root[data-theme="light"] :is(.mythic-wall-overlay[data-title-foil="satin"] :where(.mythic-poster:not([data-platform="playstation"])) .mythic-poster-title,
+    .library-games-panel[data-title-foil="satin"] .game-card[data-mythic="true"]:where(:not([data-platform="playstation"])) .game-title,
     .game-detail .detail-heading[data-title-foil="satin"] h2){
  background-image:linear-gradient(105deg,
   #805224 0%,#895b28 35%,#93612a 44%,#b37b31 47.8%,
   #d3a352 49%,#d3a352 50.2%,#b17c32 51.5%,#91612a 54%,
   #805224 64%,#895b28 100%);
 }
-:root[data-theme="light"] :is(.mythic-wall-overlay[data-title-foil="ember"] .mythic-poster-title,
-    .library-games-panel[data-title-foil="ember"] .game-card[data-mythic="true"] .game-title,
+:root[data-theme="light"] :is(.mythic-wall-overlay[data-title-foil="ember"] :where(.mythic-poster:not([data-platform="playstation"])) .mythic-poster-title,
+    .library-games-panel[data-title-foil="ember"] .game-card[data-mythic="true"]:where(:not([data-platform="playstation"])) .game-title,
     .game-detail .detail-heading[data-title-foil="ember"] h2){
  background-image:linear-gradient(115deg,
   #805224 0%,#98652b 29%,#74491f 39%,#93612a 45%,
@@ -4584,8 +4588,8 @@ footer .dot {
    No pale-white stop or extra brightness filter. Keep the original dark theme
    and both daily A/D timings. */
 @media(prefers-reduced-motion:no-preference){
- :root[data-theme="light"] :is(.mythic-wall-overlay[data-title-foil="ember"] .mythic-poster-title,
-     .library-games-panel[data-title-foil="ember"] .game-card[data-mythic="true"] .game-title,
+ :root[data-theme="light"] :is(.mythic-wall-overlay[data-title-foil="ember"] :where(.mythic-poster:not([data-platform="playstation"])) .mythic-poster-title,
+     .library-games-panel[data-title-foil="ember"] .game-card[data-mythic="true"]:where(:not([data-platform="playstation"])) .game-title,
      .game-detail .detail-heading[data-title-foil="ember"] h2){
   animation-name:mythic-title-continuous-ember-light;
   filter:none;
@@ -4596,8 +4600,8 @@ footer .dot {
  to{background-position:0% 50%}
 }
 @media(prefers-reduced-motion:reduce){
- :is(.mythic-wall-overlay[data-title-foil] .mythic-poster-title,
-     .library-games-panel[data-title-foil] .game-card[data-mythic="true"] .game-title,
+ :is(.mythic-wall-overlay[data-title-foil] :where(.mythic-poster:not([data-platform="playstation"])) .mythic-poster-title,
+     .library-games-panel[data-title-foil] .game-card[data-mythic="true"]:where(:not([data-platform="playstation"])) .game-title,
     .game-detail .detail-heading[data-title-foil] h2){
   animation:none;filter:none;background-position:50% 50%;will-change:auto;
  }
@@ -4670,15 +4674,15 @@ footer .dot {
 /* Keep the previously approved A/D animation unchanged for Apex.
    Mythic-only names retain a static metallic gold gradient, with no bright
    traveling highlight. The existing reduced-motion rules still apply to Apex. */
-:root :is(.mythic-wall-overlay[data-title-foil] .mythic-poster:not([data-apex="true"]) .mythic-poster-title,
- .library-games-panel[data-title-foil] .game-card[data-mythic="true"]:not([data-apex="true"]) .game-title,
+:root :is(.mythic-wall-overlay[data-title-foil] .mythic-poster:where(:not([data-platform="playstation"])):not([data-apex="true"]) .mythic-poster-title,
+ .library-games-panel[data-title-foil] .game-card[data-mythic="true"]:where(:not([data-platform="playstation"])):not([data-apex="true"]) .game-title,
  .game-detail .detail-heading[data-title-foil]:not([data-apex="true"]) h2){
  background-image:linear-gradient(115deg,#f0d7a4 0%,#d3a45e 42%,#eacb8e 70%,#c89c55 100%);
  background-size:100% 100%;background-position:50% 50%;
  animation:none;filter:none;will-change:auto;
 }
-:root[data-theme="light"] :is(.mythic-wall-overlay[data-title-foil] .mythic-poster:not([data-apex="true"]) .mythic-poster-title,
- .library-games-panel[data-title-foil] .game-card[data-mythic="true"]:not([data-apex="true"]) .game-title,
+:root[data-theme="light"] :is(.mythic-wall-overlay[data-title-foil] .mythic-poster:where(:not([data-platform="playstation"])):not([data-apex="true"]) .mythic-poster-title,
+ .library-games-panel[data-title-foil] .game-card[data-mythic="true"]:where(:not([data-platform="playstation"])):not([data-apex="true"]) .game-title,
  .game-detail .detail-heading[data-title-foil]:not([data-apex="true"]) h2){
  background-image:linear-gradient(115deg,#805224 0%,#98652b 42%,#895b28 70%,#805224 100%);
  animation:none;filter:none;
@@ -5017,7 +5021,6 @@ footer .dot {
 
 /* PlayStation V2: the existing layout and rare artwork foil stay unchanged. */
 .library-platform-pills button[data-platform=playstation][aria-pressed=true]{background:#285dc0;color:#fff}
-.game-card[data-platform=playstation] .game-title .platform-badge{vertical-align:middle;margin-left:7px}
 .game-cover.playstation-cover.completion-frame{border-color:#c8dfef;box-shadow:0 0 0 1px #e3f4ff44,0 0 9px #7bb8e866,0 0 16px #4d94d02b}
 .game-cover.playstation-cover.full-completion{border-color:#e3f4ff;box-shadow:0 0 0 1px #c2d8ef77,0 0 9px #a9ddff88,0 0 18px #4d94d04d}
 :root[data-theme=light] .game-cover.playstation-cover.completion-frame{border-color:#719bbb;box-shadow:0 0 0 1px #a6c7df77,0 0 7px #4d94d055}
@@ -5028,7 +5031,7 @@ footer .dot {
 .detail-cover .ps-completion-ornament .ps-trophy{width:42px;height:42px}
 :root .game-card[data-platform=playstation] .progress>span,:root .game-detail.playstation-detail .progress>span,.recent-game-card[data-platform=playstation] .recent-game-progress-track>span{background:#285dc0}
 :root .library-games-panel .game-card[data-platform=playstation] .progress.complete>span{background:#285dc0}
-:root .game-card[data-platform=playstation] .game-title,:root[data-theme=light] .game-card[data-platform=playstation] .game-title{color:var(--text-primary);background:none;-webkit-text-fill-color:currentColor;animation:none}
+:root .game-card[data-platform=playstation] .game-title,:root[data-theme=light] .game-card[data-platform=playstation] .game-title{color:var(--text-primary);background:none;background-clip:border-box;-webkit-text-fill-color:currentColor;animation:none;filter:none;will-change:auto}
 .game-detail.playstation-detail .achievement{grid-template-columns:84px minmax(0,1fr)}
 .game-detail.playstation-detail .achievement-image{aspect-ratio:1/1}
 .game-detail.playstation-detail .achievement-description-row{flex-wrap:wrap}
