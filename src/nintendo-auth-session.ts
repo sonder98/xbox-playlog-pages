@@ -25,3 +25,13 @@ export async function deriveNintendoOwnerProof(password:string){
  return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt:new TextEncoder().encode('sonder98/xbox-playlog-pages:nintendo-owner:v1')},material,256));
 }
 export async function nintendoOwnerProofDigest(proof:string){return hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(proof)));}
+
+const JOB_KEY='playlog-nintendo-auth-job-v1';
+export type NintendoAuthJob={jobId:string;expiresAt:number};
+export function readNintendoAuthJob():NintendoAuthJob|null{
+ for(const store of stores()){try{const v=JSON.parse(store.getItem(JOB_KEY)||'null');if(v&&typeof v.jobId==='string'&&/^[0-9a-f-]{36}$/i.test(v.jobId)&&Number.isFinite(v.expiresAt)&&v.expiresAt>Date.now())return v;store.removeItem(JOB_KEY);}catch{}}
+ return null;
+}
+export function writeNintendoAuthJob(job:NintendoAuthJob|null){
+ for(const store of stores()){try{if(job)store.setItem(JOB_KEY,JSON.stringify(job));else store.removeItem(JOB_KEY);}catch{}}
+}

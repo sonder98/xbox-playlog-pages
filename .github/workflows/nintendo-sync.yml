@@ -29,6 +29,7 @@ permissions:
 concurrency:
   group: playlog-nintendo-sync
   cancel-in-progress: false
+  queue: max
 jobs:
   sync:
     if: github.ref == 'refs/heads/main'
@@ -46,11 +47,19 @@ jobs:
       - name: Resolve Nintendo authorization
         id: authorization
         env:
+          MOBILE_AUTH_REQUEST_ID: ${{ inputs.request_id }}
           LEGACY_NINTENDO_SESSION_TOKEN: ${{ secrets.NINTENDO_SESSION_TOKEN }}
           APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
           NEW_APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD }}
           NINTENDO_AUTH_WORKER_URL: https://xbox-playlog-scheduler.sonder98-playlog-3d9eb5.workers.dev
         run: |
+          if [[ "$MOBILE_AUTH_REQUEST_ID" =~ ^mobile-auth-[0-9a-fA-F-]{36}$ ]]; then
+            umask 077
+            git fetch --no-tags origin refs/heads/data/nintendo-live
+            git show FETCH_HEAD:nintendo-vault.json > "$RUNNER_TEMP/nintendo-auth-baseline.json"
+            node --experimental-strip-types tools/nintendo-sync-mobile-auth.mjs "$RUNNER_TEMP/nintendo-auth-baseline.json"
+            exit $?
+          fi
           if [ -n "$NINTENDO_AUTH_WORKER_URL" ]; then
             OIDC_RESPONSE=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=playlog-nintendo-sync")
             OIDC_TOKEN=$(printf '%s' "$OIDC_RESPONSE" | jq -er '.value')

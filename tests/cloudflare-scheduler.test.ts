@@ -74,33 +74,41 @@ test('mobile Nintendo login start creates a short-lived PKCE session and only re
  assert.ok(url.searchParams.get('session_token_code_challenge'));
  assert.equal(response.headers.get('access-control-allow-origin'),origin);
 });
-test('mobile Nintendo callback validates PKCE, reads inventory twice, encrypts the token and triggers sync',async()=>{
- const kv=fakeKv(),start=await mod.default.fetch(request('/api/nintendo/auth/start',{method:'POST',headers:ownerHeaders}),{NINTENDO_AUTH:kv});
- const session=await start.json(),pendingText=await kv.get('nintendo:pending:'+session.sessionId);if(!pendingText)throw new Error('Missing PKCE fixture.');const pending=JSON.parse(pendingText);
+test('mobile Nintendo callback queues only an opaque job and retains the old credential until OIDC completion',async()=>{
+ const kv=fakeKv(),secret='fixture-github-token';
+ kv.values.set('nintendo:session',await encryptFixtureSessionToken(secret,'old-token'));
+ const original=await kv.get('nintendo:session');
+ const session=await (await mod.default.fetch(request('/api/nintendo/auth/start',{method:'POST',headers:ownerHeaders}),{NINTENDO_AUTH:kv})).json();
+ const pending=JSON.parse((await kv.get('nintendo:pending:'+session.sessionId))!);
  const calls:Array<{url:string;init:RequestInit}>=[];
+ const {privateKey,publicKey}=generateKeyPairSync('rsa',{modulusLength:2048});
+ const jwk=publicKey.export({format:'jwk'}),now=Math.floor(Date.now()/1000);
+ const h=Buffer.from(JSON.stringify({alg:'RS256',kid:'fixture-mobile-job'})).toString('base64url');
+ const claims={iss:'https://token.actions.githubusercontent.com',aud:'playlog-nintendo-sync',repository:'sonder98/xbox-playlog-pages',ref:'refs/heads/main',workflow_ref:'sonder98/xbox-playlog-pages/.github/workflows/nintendo-sync.yml@refs/heads/main',iat:now,exp:now+300};
+ const p=Buffer.from(JSON.stringify(claims)).toString('base64url'),input=h+'.'+p;
+ const token=input+'.'+sign('RSA-SHA256',Buffer.from(input),privateKey).toString('base64url');
  const mocked=async(url:string,init:RequestInit={})=>{
   calls.push({url:String(url),init});
-  if(String(url).endsWith('/api/session_token'))return Response.json({session_token:'private-nintendo-session'});
-  if(String(url).endsWith('/api/token'))return Response.json({access_token:'short-lived-access'});
-  if(String(url).includes('/play_histories'))return Response.json({playHistories:[{titleId:'fixture'}],recentPlayHistories:[]});
-  if(String(url).includes('/actions/workflows/nintendo-sync.yml/dispatches'))return new Response(null,{status:204});
-  throw Error('Unexpected mocked URL');
+  if(String(url).includes('/dispatches'))return new Response(null,{status:204});
+  if(String(url).includes('/jwks'))return Response.json({keys:[{...jwk,kid:'fixture-mobile-job'}]});
+  throw Error('Worker must not call Nintendo');
  };
+ const env={NINTENDO_AUTH:kv,GITHUB_ACTIONS_TOKEN:secret,__testFetch:mocked};
  const callbackUrl='npf5c38e31cd085304b://auth#session_token_code=one-time-code&state='+pending.state;
- // The original page/session ID was lost after switching apps.
- const response=await mod.default.fetch(request('/api/nintendo/auth/complete',{method:'POST',headers:ownerHeaders,body:{sessionId:null,callbackUrl}}),{NINTENDO_AUTH:kv,GITHUB_ACTIONS_TOKEN:'fixture-github-token',__testFetch:mocked});
- const body=await response.json();
- assert.equal(response.status,200);assert.equal(body.connected,true);assert.equal(body.games,1);assert.equal(body.syncTriggered,true);
- assert.equal(calls.filter(c=>c.url.endsWith('/api/session_token')).length,1);
- assert.equal(calls.filter(c=>c.url.endsWith('/api/token')).length,2);
- assert.equal(calls.filter(c=>c.url.includes('/play_histories')).length,2);
- assert.equal(calls.filter(c=>c.url.includes('/actions/workflows/nintendo-sync.yml/dispatches')).length,1);
- assert.equal((await kv.get('nintendo:pending:'+session.sessionId)),null,'One-time PKCE verifier is removed after use');
- assert.equal(await kv.get('nintendo:pending-state:'+pending.state),null);
- const stored=await kv.get('nintendo:session');
- assert.ok(stored);assert.equal(stored.includes('private-nintendo-session'),false,'Session token is encrypted before KV storage');
- const status=await mod.default.fetch(request('/api/nintendo/auth/status'),{NINTENDO_AUTH:kv});
- assert.deepEqual(await status.json(),{connected:true,connectedAt:body.connectedAt,games:1});
+ const response=await mod.default.fetch(request('/api/nintendo/auth/complete',{method:'POST',headers:ownerHeaders,body:{sessionId:null,callbackUrl}}),env);
+ const body=await response.json();assert.equal(response.status,202);assert.equal(body.pending,true);assert.equal(body.jobId,session.sessionId);
+ assert.equal(calls.length,1);assert.ok(!String(calls[0].init.body).includes('one-time-code'));
+ assert.equal(await kv.get('nintendo:session'),original);
+ const encrypted=await kv.get('nintendo:auth-job:'+body.jobId);assert.ok(encrypted);assert.ok(!encrypted.includes('one-time-code'));
+ const invoke=(action:string,extra:Record<string,unknown>={})=>mod.default.fetch(request('/api/nintendo/internal/auth-job',{method:'POST',headers:{Authorization:'Bearer '+token},body:{jobId:body.jobId,action,...extra}}),env);
+ const denied=await mod.default.fetch(request('/api/nintendo/internal/auth-job',{method:'POST',body:{jobId:body.jobId,action:'claim'}}),env);assert.equal(denied.status,401);
+ const claim=await invoke('claim');assert.equal(claim.status,200);assert.deepEqual(await claim.json(),{code:'one-time-code',verifier:pending.verifier});
+ assert.equal((await invoke('finish',{sessionToken:'new-token',subject:'owner',games:2})).status,200);
+ assert.notEqual(await kv.get('nintendo:session'),original);
+ assert.equal(await kv.get('nintendo:auth-job:'+body.jobId),null);
+ const status=await mod.default.fetch(request('/api/nintendo/auth/result',{method:'POST',headers:ownerHeaders,body:{jobId:body.jobId}}),env);
+ assert.equal((await status.json()).state,'success');
+ assert.equal((await (await invoke('claim')).json()).finished,true);
 });
 test('mobile Nintendo callback rejects wrong state, expired sessions and foreign web origins',async()=>{
  const kv=fakeKv(),start=await mod.default.fetch(request('/api/nintendo/auth/start',{method:'POST',headers:ownerHeaders}),{NINTENDO_AUTH:kv});
