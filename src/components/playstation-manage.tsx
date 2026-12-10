@@ -28,6 +28,15 @@ export function PlayStationManage(){
  useEffect(()=>{active.current=true;return()=>{active.current=false;};},[]);
  useEffect(()=>{if(!workerUrl)return;let live=true;void request('auth/status').then(data=>{if(live)setStatus(data as PsnStatus);}).catch(()=>{});return()=>{live=false;};},[]);
  async function copyUrl(){try{await navigator.clipboard.writeText(NPSSO_URL);setCopyFallback(false);setNotice('已复制 NPSSO 地址');setError(false);}catch{setCopyFallback(true);setNotice('');setError(false);}}
+ async function syncLibrary(forceArtwork=false){
+  setBusy(true);setNotice('正在提交 PlayStation 游戏、奖杯与封面同步任务…');setError(false);
+  try{
+   const result=await request('sync/dispatch',{requestId:crypto.randomUUID(),forceArtwork});
+   if(!active.current)return;
+   setNotice('同步任务已提交。游戏数据和封面将先保存在独立 PlayStation 档案中，不会影响 Xbox 或 Nintendo。任务编号：'+String(result.requestId||'').slice(0,8));
+  }catch(e){if(active.current){setError(true);setNotice(e instanceof Error?e.message:'PlayStation 同步任务提交失败。');}}
+  finally{if(active.current)setBusy(false);}
+ }
  async function verify(useSaved=false){
   if(!useSaved&&!npsso.trim())return;
   setBusy(true);setNotice(useSaved?'正在重新读取 PlayStation 数据…':'正在验证 PSN 账号并读取游戏数据…');setError(false);
@@ -44,7 +53,7 @@ export function PlayStationManage(){
  return <section className="panel platform-sync-card" data-platform="playstation">
   <header className="platform-sync-card-header">
    <span className="platform-sync-mark"><Gamepad2/></span>
-   <div className="platform-sync-identity"><h2>PlayStation</h2><span>PS4 / PS5 数据验证 · 独立测试</span></div>
+   <div className="platform-sync-identity"><h2>PlayStation</h2><span>PS4 / PS5 数据同步 · 独立测试</span></div>
    <span className={'platform-sync-status'+(busy?' is-syncing':'')}>{busy?'验证中':status?.connected?'已连接':'待连接'}</span>
   </header>
   <div className="platform-sync-meta">
@@ -62,7 +71,8 @@ export function PlayStationManage(){
    </div>}
   </div>}
   {status?.connected&&<div className="platform-sync-actions">
-   <button type="button" className="primary" disabled={busy} onClick={()=>void verify(true)}><RefreshCw size={16} className={busy?'spin':''}/>重新读取 PSN 数据</button>
+   <button type="button" className="primary" disabled={busy} onClick={()=>void syncLibrary(false)}><RefreshCw size={16} className={busy?'spin':''}/>同步游戏、奖杯与封面</button>
+   <button type="button" className="secondary" disabled={busy} onClick={()=>void verify(true)}><RefreshCw size={16}/>重新验证 PSN 账号</button>
   </div>}
   {report&&<div className="psn-report">
    <div className="psn-report-grid">
@@ -86,6 +96,6 @@ export function PlayStationManage(){
    </div>
   </div>}
   {notice&&<div className={error?'inline-error':'nintendo-manage-notice'} role={error?'alert':'status'}>{notice}</div>}
-  <p className="psn-auth-note">说明：此验证使用 PSN 非公开接口，仅限本人账号只读测试；NPSSO 不会写入仓库、网页存储或日志，仅用于换取加密保存的续期凭证。</p>
+  <p className="psn-auth-note">说明：使用 PSN 非公开接口读取本人账号数据。游戏、奖杯与封面先写入独立加密档案；不会覆盖 Xbox 或 Nintendo 数据，也不会直接公开到正式游戏库。NPSSO 不会写入仓库、网页存储或日志。</p>
  </section>;
 }
