@@ -158,7 +158,7 @@ if(import.meta.env.PROD&&'serviceWorker' in navigator){
    refreshing=true;
    window.location.reload();
   });
-  navigator.serviceWorker.register(import.meta.env.BASE_URL+'sw.js?v=6',{scope:import.meta.env.BASE_URL,updateViaCache:'none'})
+  navigator.serviceWorker.register(import.meta.env.BASE_URL+'sw.js?v=8',{scope:import.meta.env.BASE_URL,updateViaCache:'none'})
    .then(registration=>registration.update().catch(()=>{}))
    .catch(()=>{});
  });
