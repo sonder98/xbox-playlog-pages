@@ -13,7 +13,7 @@ export function NintendoGameCard({game,onOpen,priority,max}:{game:NintendoGame;o
   <span className="game-progress"><span className="game-achievement nintendo-game-metrics"><span className="achievement-metric nintendo-card-playtime" data-testid="nintendo-card-playtime" aria-label={'游玩时长 '+hours(game.minutes)}><Clock3 size={13}/>{hours(game.minutes)}</span></span><Progress earned={game.minutes??0} total={max} label={game.name+' 相对游玩时长'} className="nintendo-progress" minimumFill/></span>
  </button>;
 }
-export function NintendoGameDetail({game,coverageDates,onClose}:{game:NintendoGame;coverageDates:string[];onClose:()=>void}){
+export function NintendoGameDetail({game,coverageDates,max,onClose}:{game:NintendoGame;coverageDates:string[];max:number;onClose:()=>void}){
  return <Modal title={game.name+' · 游戏详情'} onClose={onClose} className="game-detail nintendo-game-detail">
   <section className="game-detail-content">
    <GameCover game={game} wide/>
@@ -25,6 +25,7 @@ export function NintendoGameDetail({game,coverageDates,onClose}:{game:NintendoGa
      <span className="nintendo-detail-date nintendo-detail-last" data-testid="nintendo-last-played"><span className="nintendo-detail-stat-label"><CalendarCheck size={14} aria-hidden="true"/><small>最后游玩</small></span><b>{date(game.lastPlayed)}</b></span>
     </div>
    </div>
+   <Progress earned={game.minutes??0} total={max} label={game.name+' 相对游玩时长'} className="nintendo-progress nintendo-detail-progress" minimumFill/>
    <NintendoMonthlyHeatmap key={game.id} activity={game.dailyActivity} coverageDates={coverageDates}/>
   </section>
  </Modal>;
