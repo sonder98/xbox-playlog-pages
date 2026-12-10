@@ -7,11 +7,20 @@ import type {NintendoLibrary} from '../nintendo';
 const endpoint='https://api.github.com/repos/sonder98/xbox-playlog-pages/actions/workflows/nintendo-sync.yml';
 const workerUrl=(import.meta.env.VITE_NINTENDO_AUTH_WORKER_URL||'').replace(/\/+$/,'');
 class WorkerRequestError extends Error{constructor(message:string,readonly status:number){super(message);}}
+async function withTimeout<T>(task:Promise<T>,milliseconds:number,message:string):Promise<T>{
+ let timer:number|undefined;
+ try{return await Promise.race([task,new Promise<T>((_,reject)=>{timer=window.setTimeout(()=>reject(new Error(message)),milliseconds);})]);}
+ finally{if(timer!==undefined)window.clearTimeout(timer);}
+}
 async function workerRequest(path:string,init:RequestInit={}){
  if(!workerUrl)throw Error('手机端授权服务尚未配置。');
  const headers=new Headers(init.headers);headers.set('Content-Type','application/json');
- if(path==='auth/start'||path==='auth/complete'||path==='auth/result')headers.set('Authorization','Bearer '+await nintendoOwnerProof());
- const response=await fetch(workerUrl+'/api/nintendo/'+path,{...init,headers,cache:'no-store'});
+ if(path==='auth/start'||path==='auth/complete'||path==='auth/result')headers.set('Authorization','Bearer '+await withTimeout(nintendoOwnerProof(),15000,'设备授权校验超时，请刷新页面后重试。'));
+ const controller=new AbortController(),timer=window.setTimeout(()=>controller.abort(),12000);
+ let response:Response;
+ try{response=await fetch(workerUrl+'/api/nintendo/'+path,{...init,headers,cache:'no-store',signal:controller.signal});}
+ catch(e){if(controller.signal.aborted)throw Error('Nintendo 授权服务连接超时，请检查网络后重试。');throw e;}
+ finally{window.clearTimeout(timer);}
  const body=await response.json().catch(()=>({}));
  if(!response.ok)throw new WorkerRequestError(typeof body.error==='string'?body.error:'Nintendo 授权服务暂时不可用。',response.status);
  return body;
@@ -19,7 +28,6 @@ async function workerRequest(path:string,init:RequestInit={}){
 export function NintendoManage({library,onRefresh}:{library:NintendoLibrary|null;onRefresh:()=>Promise<boolean>}){
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState(false);
  const [authSession,setAuthSession]=useState<NintendoAuthSession|null>(()=>readNintendoAuthSession());
- const [recovering,setRecovering]=useState(false);
  const [authJob,setAuthJob]=useState<NintendoAuthJob|null>(()=>readNintendoAuthJob());
  const [manualCallback,setManualCallback]=useState(''),[manualPaste,setManualPaste]=useState(false),[serverConnected,setServerConnected]=useState<boolean|null>(null);
  const active=useRef(true);
@@ -83,7 +91,7 @@ export function NintendoManage({library,onRefresh}:{library:NintendoLibrary|null
  async function beginAuthorization(){
   const existing=readNintendoAuthSession();
   if(existing){setAuthSession(existing);setNotice('已恢复本次登录，请继续使用原登录地址。');setError(false);return;}
-  setBusy(true);setNotice('正在准备 Nintendo 登录…');setError(false);setManualPaste(false);setManualCallback('');setRecovering(false);
+  setBusy(true);setNotice('正在验证设备授权…');setError(false);setManualPaste(false);setManualCallback('');
   try{
    const result=await workerRequest('auth/start',{method:'POST',body:JSON.stringify({})});
    if(typeof result.sessionId!=='string'||typeof result.authorizationUrl!=='string')throw Error('Nintendo 登录会话创建失败。');
@@ -100,7 +108,7 @@ export function NintendoManage({library,onRefresh}:{library:NintendoLibrary|null
   setBusy(true);setNotice('正在验证授权并安全保存…');setError(false);
   try{
    const result=await workerRequest('auth/complete',{method:'POST',body:JSON.stringify({sessionId:authSession?.sessionId||null,callbackUrl:callbackUrl.trim()})});
-   rememberSession(null);setRecovering(false);setManualCallback('');setManualPaste(false);
+   rememberSession(null);setManualCallback('');setManualPaste(false);
    if(result.pending===true&&typeof result.jobId==='string'){
     const job={jobId:result.jobId,expiresAt:Date.now()+15*60_000};writeNintendoAuthJob(job);setAuthJob(job);setNotice('正在验证 Nintendo 授权…');return;
    }
@@ -108,7 +116,7 @@ export function NintendoManage({library,onRefresh}:{library:NintendoLibrary|null
    setNotice(result.syncTriggered?'Nintendo 已连接，已自动启动首次同步。':'Nintendo 已连接，但自动启动同步失败；可以稍后点击「同步 Nintendo」。');
    void onRefresh();
   }catch(e){setError(true);setNotice(e instanceof Error?e.message:'Nintendo 授权失败，请重新尝试。');setManualCallback('');
-   if(e instanceof WorkerRequestError&&e.status===410){rememberSession(null);setRecovering(false);setManualPaste(false);}
+   if(e instanceof WorkerRequestError&&e.status===410){rememberSession(null);setManualPaste(false);}
   }
   finally{setBusy(false);}
  }
@@ -147,10 +155,9 @@ export function NintendoManage({library,onRefresh}:{library:NintendoLibrary|null
    <button type="button" className="secondary" disabled={busy||!!authJob} onClick={()=>void dispatch(true)}><ImageIcon size={16}/>刷新封面</button>
   </div>
   <div className="nintendo-reauthorize">
-   {!authSession&&!recovering&&<button type="button" className="secondary nintendo-reauthorize-trigger" disabled={busy||!!authJob||!workerUrl} onClick={()=>void beginAuthorization()}><Link2 size={16}/>重新连接账号</button>}
-   {!authSession&&!recovering&&workerUrl&&<button type="button" className="text-button nintendo-auth-manual-toggle" disabled={busy||!!authJob} onClick={()=>{setRecovering(true);setError(false);setNotice('');}}>已复制授权链接？继续授权</button>}
+   {!authSession&&<button type="button" className="secondary nintendo-reauthorize-trigger" disabled={busy||!!authJob||!workerUrl} onClick={()=>void beginAuthorization()}><Link2 size={16}/>重新连接账号</button>}
    {!workerUrl&&<p className="nintendo-auth-message">手机端重新授权服务尚未配置。</p>}
-   {(authSession||recovering)&&<div className="nintendo-auth-panel">
+   {authSession&&<div className="nintendo-auth-panel">
     {authSession&&<><div className="nintendo-auth-step"><strong>1. 登录 Nintendo Account</strong><a className="nintendo-auth-open" href={authSession.authorizationUrl} target="_blank" rel="noopener noreferrer">打开 Nintendo 官方登录页面<ExternalLink size={14}/></a><button type="button" className="text-button nintendo-auth-manual-toggle" disabled={busy||!!authJob} onClick={()=>void copyLoginUrl()}>复制登录地址，在 Edge 打开</button></div>
     <p>iPhone 建议使用 Edge：登录后长按红色「選擇此人」，复制链接，再返回 Playlog。</p></>}
     <div className="nintendo-auth-step"><strong>2. 粘贴授权链接</strong><button type="button" className="primary nintendo-auth-paste" disabled={busy||!!authJob} onClick={()=>void pasteAndComplete()}><ClipboardPaste size={16}/>从剪贴板粘贴并完成授权</button></div>
@@ -159,7 +166,7 @@ export function NintendoManage({library,onRefresh}:{library:NintendoLibrary|null
      <input type="password" aria-label="Nintendo 授权链接" autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="长按这里粘贴授权链接" value={manualCallback} onChange={event=>setManualCallback(event.target.value)}/>
      <button type="button" className="primary" disabled={busy||!manualCallback.trim()} onClick={()=>void completeAuthorization(manualCallback)}>确认授权</button>
     </div>}
-    <button type="button" className="text-button nintendo-auth-cancel" disabled={busy||!!authJob} onClick={()=>{rememberSession(null);setRecovering(false);setManualCallback('');setManualPaste(false);setNotice('已取消授权。');setError(false);}}><X size={14}/>取消</button>
+    <button type="button" className="text-button nintendo-auth-cancel" disabled={busy||!!authJob} onClick={()=>{rememberSession(null);setManualCallback('');setManualPaste(false);setNotice('已取消授权。');setError(false);}}><X size={14}/>取消</button>
    </div>}
   </div>
   {notice&&<div className={error?'inline-error':'nintendo-manage-notice'} role={error?'alert':'status'}>{notice}</div>}

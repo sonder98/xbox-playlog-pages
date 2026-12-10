@@ -18,6 +18,11 @@ test('Nintendo owner verification is deterministic and distinct from the proof',
 });
 test('Nintendo mobile manual paste masks its link and keeps the iOS-safe font size',()=>{
  const source=readFileSync('src/components/nintendo-manage.tsx','utf8'),css=readFileSync('src/style.css','utf8');
+ assert.doesNotMatch(source,/已复制授权链接？继续授权/);
+ assert.doesNotMatch(source,/recovering/);
+ assert.match(source,/AbortController/);
+ assert.match(source,/设备授权校验超时/);
+ const vault=readFileSync('src/vault.ts','utf8');assert.match(vault,/prepareNintendoOwnerProof/);assert.match(vault,/nintendoOwnerProofPromise=null/);
  assert.match(source,/<input type="password" aria-label="Nintendo 授权链接"/);
  assert.match(css,/\.nintendo-auth-manual input\{[^}]*font-size:16px/);
  assert.doesNotMatch(source,/playlog-nintendo-auth-session'\)/);
