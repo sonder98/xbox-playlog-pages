@@ -44,7 +44,7 @@ jobs:
         id: authorization
         env:
           LEGACY_NINTENDO_SESSION_TOKEN: ${{ secrets.NINTENDO_SESSION_TOKEN }}
-          NINTENDO_AUTH_WORKER_URL: ${{ vars.NINTENDO_AUTH_WORKER_URL }}
+          NINTENDO_AUTH_WORKER_URL: https://xbox-playlog-scheduler.sonder98-playlog-3d9eb5.workers.dev
         run: |
           if [ -n "$NINTENDO_AUTH_WORKER_URL" ]; then
             OIDC_RESPONSE=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=playlog-nintendo-sync")
