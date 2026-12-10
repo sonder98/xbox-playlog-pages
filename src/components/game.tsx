@@ -40,9 +40,9 @@ function CompletionOrnament({apex=false}:{apex?:boolean}){
     <path d="M70 8L73 14L80 16L73 19L70 25L67 19L60 16L67 14Z" fill={apex?"#fff3bf":"#f0fff5"}/>
   </svg>;
 }
-export function Progress({earned,total,label,complete=false}:{earned:number;total:number;label:string;complete?:boolean}){
+export function Progress({earned,total,label,complete=false,className='',minimumFill=false}:{earned:number;total:number;label:string;complete?:boolean;className?:string;minimumFill?:boolean}){
   const percent=total?Math.min(100,Math.round(earned/total*100)):0;
-  return <span className={'progress'+(complete?' complete':'')} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><span style={{width:percent+'%'}}/></span>;
+  return <span className={'progress'+(complete?' complete':'')+(className?' '+className:'')} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><span style={{width:percent+'%',...(minimumFill&&earned>0&&total>0?{minWidth:2}:{})}}/></span>;
 }
 export function GameCover({game,wide=false,priority=false}:{game:Game;wide?:boolean;priority?:boolean}){
   const override=wide?detailArtworkOverride(game):null;
@@ -193,7 +193,7 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil}:{game:Game;onCl
     </div>:undefined}>
     <section className="game-detail-content" id={viewId+'-detail'} hidden={view!=='detail'}>
     <GameCover game={game} wide/>
-    <div className="detail-heading" data-title-foil={!ps&&completion(game).mythic?titleFoil:undefined} data-apex={completion(game).apexVisual?"true":undefined}><h2>{game.name}</h2></div>
+    <div className="detail-heading" data-title-foil={completion(game).mythic?titleFoil:undefined} data-apex={completion(game).apexVisual?"true":undefined}><h2>{game.name}</h2></div>
     <div className="detail-summary">
       <div className="detail-metrics" aria-label="游戏统计">
         <span className="detail-stat detail-playtime"><Clock3 size={16} aria-hidden="true"/><span>{hours(game.minutes)}</span></span>

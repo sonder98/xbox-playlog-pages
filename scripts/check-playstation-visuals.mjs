@@ -23,16 +23,35 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
    const card=cards.filter({hasText:'PS Fixture base'});
    const complete=cards.filter({hasText:'PS Fixture full'});
    const unfinished=cards.filter({hasText:'PS Fixture unfinished'});
-   const readTitle=el=>{const s=getComputedStyle(el);return {background:s.backgroundImage,fill:s.webkitTextFillColor,color:s.color,animation:s.animationName};};
+   const readTitle=el=>{const s=getComputedStyle(el);return {background:s.backgroundImage,fill:s.webkitTextFillColor,color:s.color,animation:s.animationName,clip:s.webkitBackgroundClip,duration:s.animationDuration};};
    for(const theme of ['dark','light']){
     if(await page.locator('html').getAttribute('data-theme')!==theme)await page.getByRole('button',{name:theme==='light'?'切换至浅色模式':'切换至深色模式'}).click();
     for(const c of [card,complete,unfinished]){
      const title=c.locator('.game-title'),t=await title.evaluate(readTitle);
-     assert.equal(t.background,'none','No Xbox gold rectangle in '+theme);
-     assert.equal(t.animation,'none');assert.equal(t.fill,t.color);
+     if(c===unfinished){
+      assert.equal(t.background,'none','Incomplete games keep ordinary text in '+theme);
+      assert.equal(t.animation,'none');assert.equal(t.fill,t.color);
+     }else{
+      assert.match(t.background,/linear-gradient/,'Platinum reuses Xbox gold foil in '+theme);
+      assert.equal(t.clip,'text','Gold is clipped to glyphs, never a rectangular background');
+      assert.equal(t.fill,'rgba(0, 0, 0, 0)');
+      if(c===card)assert.equal(t.animation,'none','Base-only Platinum uses the same static foil as Mythic');
+      else assert.match(t.animation,/^mythic-title-continuous-/,'Full completion uses the existing Apex sweep');
+     }
      assert.equal(await title.locator('.platform-badge,svg').count(),0);
      assert.equal(await c.locator('.progress>span').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(40, 93, 192)');
     }
+    const panel=page.locator('.library-games-panel');
+    const saved=await panel.getAttribute('data-title-foil');
+    for(const foil of ['satin','ember']){
+     await panel.evaluate((el,foil)=>el.setAttribute('data-title-foil',foil),foil);
+     for(const c of [card,complete]){
+      const t=await c.locator('.game-title').evaluate(readTitle);
+      assert.equal(t.clip,'text');assert.equal(t.fill,'rgba(0, 0, 0, 0)');assert.match(t.background,/linear-gradient/);
+      if(c===complete)assert.equal(t.duration,foil==='satin'?'2.6s':'4.5s');
+     }
+    }
+    await panel.evaluate((el,value)=>el.setAttribute('data-title-foil',value),saved);
     await card.scrollIntoViewIfNeeded();
     await page.waitForFunction(()=>document.querySelector('.game-card[data-game-id="playstation:concept:base"]')?.getAttribute('data-progress-visible')==='true');
     const flow=await card.locator('.progress>span').evaluate(el=>getComputedStyle(el,'::after').backgroundImage);
@@ -43,6 +62,8 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
    assert.equal(await card.locator('.progress>span').evaluate(el=>getComputedStyle(el,'::after').animationName),'none');
    await card.click();const dialog=page.getByRole('dialog',{name:'PS Fixture base · 游戏详情'});await dialog.waitFor();
    assert.equal(await dialog.locator('.progress>span').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(40, 93, 192)');
+   const detailTitle=await dialog.locator('.detail-heading h2').evaluate(readTitle);
+   assert.match(detailTitle.background,/linear-gradient/);assert.equal(detailTitle.clip,'text');assert.equal(detailTitle.fill,'rgba(0, 0, 0, 0)');
    await dialog.getByRole('button',{name:/打开 PS Fixture base 的Platinum纪念卡/}).click();
    const emblem=page.locator('.mythic-poster.is-active .ps-poster-emblem img');await emblem.waitFor();
    await emblem.evaluate(img=>img.decode());
