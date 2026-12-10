@@ -163,6 +163,164 @@ async function parseJsonBody(request){
  if(text.length>12000)throw Object.assign(new Error('Request is too large.'),{status:413});
  try{return JSON.parse(text||'{}');}catch{throw Object.assign(new Error('Request body is invalid.'),{status:400});}
 }
+
+const psnAuthBase='https://ca.account.sony.com/api/authz/v3/oauth';
+const psnClientId='09515159-7237-4370-9b40-3806e67c0891';
+const psnBasic='Basic MDk1MTUxNTktNzIzNy00MzcwLTliNDAtMzgwNmU2N2MwODkxOnVjUGprYTV0bnRCMktxc1A=';
+const psnRedirect='com.scee.psxandroid.scecompcall://redirect';
+const psnGamesBase='https://m.np.playstation.com/api/gamelist/v2/users';
+const psnTrophyBase='https://m.np.playstation.com/api/trophy';
+async function requireArchiveOwner(request,kv,providedProof){
+ const expected=await kv.get('nintendo:owner-proof-digest');
+ if(!expected)throw Object.assign(new Error('档案安全校验尚未初始化，请先打开并解锁 Playlog。'),{status:503});
+ const proof=(typeof providedProof==='string'&&/^[0-9a-f]{64}$/i.test(providedProof)?providedProof:null)||(request.headers.get('Authorization')||'').match(/^Bearer ([0-9a-f]{64})$/i)?.[1];
+ if(!proof)throw Object.assign(new Error('请先解锁游戏档案，再连接 PlayStation。'),{status:401});
+ const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(proof)));
+ const actual=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+ let difference=expected.length^actual.length;
+ for(let i=0;i<actual.length;i++)difference|=actual.charCodeAt(i)^(expected.charCodeAt(i)||0);
+ if(difference)throw Object.assign(new Error('档案安全校验失败，请重新解锁最新档案。'),{status:403});
+}
+async function psnFetch(fetchImpl,url,init,stage){
+ let response;
+ try{response=await fetchImpl(url,{...init,signal:AbortSignal.timeout(20000)});}
+ catch{throw Object.assign(new Error('PlayStation '+stage+' 网络连接失败，请检查网络或 VPN。'),{status:502});}
+ if(!response.ok)throw Object.assign(new Error('PlayStation '+stage+' 请求失败（HTTP '+response.status+'）。'),{status:502});
+ const bytes=await response.arrayBuffer();
+ if(bytes.byteLength>12*1024*1024)throw Object.assign(new Error('PlayStation '+stage+' 返回数据超出安全限制。'),{status:502});
+ try{return JSON.parse(new TextDecoder().decode(bytes));}
+ catch{throw Object.assign(new Error('PlayStation '+stage+' 返回了无法识别的数据。'),{status:502});}
+}
+async function exchangePsnNpsso(npsso,fetchImpl){
+ const url=new URL(psnAuthBase+'/authorize');
+ url.search=new URLSearchParams({access_type:'offline',client_id:psnClientId,redirect_uri:psnRedirect,response_type:'code',scope:'psn:mobile.v2.core psn:clientapp'}).toString();
+ let response;
+ try{response=await fetchImpl(url.href,{headers:{Cookie:'npsso='+npsso},redirect:'manual',signal:AbortSignal.timeout(20000)});}
+ catch{throw Object.assign(new Error('无法连接 Sony 授权服务，请检查网络或 VPN。'),{status:502});}
+ const location=response.headers.get('location')||'';
+ let code='';
+ try{code=new URL(location).searchParams.get('code')||'';}catch{code=location.match(/[?&]code=([^&]+)/)?.[1]||'';try{code=decodeURIComponent(code);}catch{}}
+ if(!code)throw Object.assign(new Error(response.status===401||response.status===403?'NPSSO 无效或已过期，请重新获取。':'Sony 未返回授权码，请重新登录后获取 NPSSO。'),{status:401});
+ const token=await psnFetch(fetchImpl,psnAuthBase+'/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded',Authorization:psnBasic},body:new URLSearchParams({code,redirect_uri:psnRedirect,grant_type:'authorization_code',token_format:'jwt'}).toString()},'令牌交换');
+ if(typeof token.access_token!=='string'||typeof token.refresh_token!=='string'||typeof token.id_token!=='string')throw Object.assign(new Error('Sony 授权响应缺少必要凭证。'),{status:502});
+ return token;
+}
+async function refreshPsnTokens(refreshToken,fetchImpl){
+ const token=await psnFetch(fetchImpl,psnAuthBase+'/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded',Authorization:psnBasic},body:new URLSearchParams({refresh_token:refreshToken,grant_type:'refresh_token',token_format:'jwt',scope:'psn:mobile.v2.core psn:clientapp'}).toString()},'令牌续期');
+ if(typeof token.access_token!=='string')throw Object.assign(new Error('Sony 令牌续期失败，请重新连接账号。'),{status:401});
+ return token;
+}
+function psnSubject(idToken){
+ try{const payload=JSON.parse(new TextDecoder().decode(base64UrlToBytes(idToken.split('.')[1])));return typeof payload.sub==='string'&&payload.sub?payload.sub:null;}catch{return null;}
+}
+async function psnSubjectDigest(subject){
+ const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(subject)));
+ return Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+}
+function parsePsnDuration(value){
+ if(typeof value!=='string')return 0;
+ const match=value.match(/^P(?:(\d+(?:\.\d+)?)D)?T(?:(\d+(?:\.\d+)?)H)?(?:(\d+(?:\.\d+)?)M)?(?:(\d+(?:\.\d+)?)S)?$/);
+ if(!match)return 0;
+ return Math.max(0,Math.round((Number(match[1]||0)*86400+Number(match[2]||0)*3600+Number(match[3]||0)*60+Number(match[4]||0))));
+}
+async function psnApiJson(fetchImpl,url,accessToken,stage){
+ return psnFetch(fetchImpl,url,{headers:{Authorization:'Bearer '+accessToken,'Content-Type':'application/json'}},stage);
+}
+async function readPsnReport(accessToken,fetchImpl,now=new Date().toISOString()){
+ const games=[],limit=200;let totalGames=0;
+ for(let offset=0,page=0;page<8;page++,offset+=limit){
+  const url=new URL(psnGamesBase+'/me/titles');url.search=new URLSearchParams({limit:String(limit),offset:String(offset),categories:'ps4_game,ps5_native_game'}).toString();
+  const data=await psnApiJson(fetchImpl,url.href,accessToken,'游戏列表');
+  if(!Array.isArray(data.titles))throw Object.assign(new Error('PSN 游戏列表结构发生变化，暂不保存授权。'),{status:502});
+  totalGames=Number.isSafeInteger(data.totalItemCount)?data.totalItemCount:games.length+data.titles.length;
+  for(const item of data.titles){
+   if(!item||typeof item.titleId!=='string'||typeof item.name!=='string'||!['ps4_game','ps5_native_game'].includes(item.category))continue;
+   const seconds=parsePsnDuration(item.playDuration);
+   games.push({titleId:item.titleId,name:item.localizedName||item.name,category:item.category,seconds,firstPlayedDateTime:typeof item.firstPlayedDateTime==='string'?item.firstPlayedDateTime:null,lastPlayedDateTime:typeof item.lastPlayedDateTime==='string'?item.lastPlayedDateTime:null,imageUrl:typeof item.localizedImageUrl==='string'?item.localizedImageUrl:typeof item.imageUrl==='string'?item.imageUrl:null,playCount:Number.isFinite(item.playCount)?item.playCount:0});
+  }
+  if(games.length>=totalGames||data.titles.length===0||data.titles.length<limit)break;
+ }
+ if(!games.length)throw Object.assign(new Error('PSN 未返回 PS4 / PS5 游戏记录，授权未保存。请检查游戏历史隐私设置。'),{status:422});
+ const trophyUrl=new URL(psnTrophyBase+'/v1/users/me/trophyTitles');trophyUrl.search=new URLSearchParams({limit:'800',offset:'0'}).toString();
+ const trophyData=await psnApiJson(fetchImpl,trophyUrl.href,accessToken,'奖杯目录');
+ if(!Array.isArray(trophyData.trophyTitles))throw Object.assign(new Error('PSN 奖杯目录结构发生变化，暂不保存授权。'),{status:502});
+ const trophyTitles=trophyData.trophyTitles;
+ const sample=trophyTitles.find(t=>t?.hasTrophyGroups&&t?.npCommunicationId)||trophyTitles.find(t=>t?.npCommunicationId);
+ let sampleReport=null;
+ if(sample){
+  const service=sample.npServiceName==='trophy2'?'trophy2':'trophy';
+  const groupsUrl=new URL(psnTrophyBase+'/v1/npCommunicationIds/'+encodeURIComponent(sample.npCommunicationId)+'/trophyGroups');
+  groupsUrl.search=new URLSearchParams({npServiceName:service}).toString();
+  const groups=await psnApiJson(fetchImpl,groupsUrl.href,accessToken,'奖杯分组');
+  const earnedUrl=new URL(psnTrophyBase+'/v1/users/me/npCommunicationIds/'+encodeURIComponent(sample.npCommunicationId)+'/trophyGroups/all/trophies');
+  earnedUrl.search=new URLSearchParams({npServiceName:service,limit:'1000',offset:'0'}).toString();
+  const earned=await psnApiJson(fetchImpl,earnedUrl.href,accessToken,'奖杯解锁记录');
+  const earnedTrophies=Array.isArray(earned.trophies)?earned.trophies:[];
+  sampleReport={name:sample.trophyTitleName||'未知游戏',platform:sample.trophyTitlePlatform||'',service,groupCount:Array.isArray(groups.trophyGroups)?groups.trophyGroups.length:0,groupNames:Array.isArray(groups.trophyGroups)?groups.trophyGroups.slice(0,12).map(g=>g.trophyGroupName||g.trophyGroupId):[],earnedCount:earnedTrophies.filter(t=>t?.earned===true).length,earnedWithDateCount:earnedTrophies.filter(t=>t?.earned===true&&typeof t.earnedDateTime==='string'&&t.earnedDateTime).length,totalTrophies:Number(earned.totalItemCount)||earnedTrophies.length};
+ }
+ const totalSeconds=games.reduce((sum,g)=>sum+g.seconds,0);
+ const ps4Count=games.filter(g=>g.category==='ps4_game').length,ps5Count=games.filter(g=>g.category==='ps5_native_game').length;
+ const firstDates=games.map(g=>g.firstPlayedDateTime).filter(Boolean).sort(),lastDates=games.map(g=>g.lastPlayedDateTime).filter(Boolean).sort();
+ const topGames=[...games].sort((a,b)=>b.seconds-a.seconds).slice(0,12).map(g=>({titleId:g.titleId,name:g.name,category:g.category,hours:Math.round(g.seconds/360)/10,firstPlayedDateTime:g.firstPlayedDateTime,lastPlayedDateTime:g.lastPlayedDateTime,imageUrl:g.imageUrl}));
+ const earnedTotals=trophyTitles.reduce((sum,t)=>sum+['bronze','silver','gold','platinum'].reduce((n,k)=>n+(Number(t?.earnedTrophies?.[k])||0),0),0);
+ const definedTotals=trophyTitles.reduce((sum,t)=>sum+['bronze','silver','gold','platinum'].reduce((n,k)=>n+(Number(t?.definedTrophies?.[k])||0),0),0);
+ return {fetchedAt:now,gameCount:games.length,totalGameCount:totalGames,ps4Count,ps5Count,totalHours:Math.round(totalSeconds/360)/10,earliestFirstPlayed:firstDates[0]||null,latestLastPlayed:lastDates.at(-1)||null,trophyTitleCount:trophyTitles.length,totalTrophyTitles:Number(trophyData.totalItemCount)||trophyTitles.length,earnedTrophies:earnedTotals,definedTrophies:definedTotals,sampleTrophy:sampleReport,topGames};
+}
+async function derivePsnEncryptionKey(env){
+ if(typeof env?.GITHUB_ACTIONS_TOKEN!=='string'||!env.GITHUB_ACTIONS_TOKEN)throw new Error('Worker encryption secret is not configured.');
+ const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(env.GITHUB_ACTIONS_TOKEN),'HKDF',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:new TextEncoder().encode('xbox-playlog-psn-auth-v1'),info:new TextEncoder().encode('psn-refresh-token')},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+}
+async function encryptPsnRefreshToken(token,env){
+ const key=await derivePsnEncryptionKey(env),iv=crypto.getRandomValues(new Uint8Array(12));
+ const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:new TextEncoder().encode('xbox-playlog:psn-refresh-token:v1')},key,new TextEncoder().encode(token));
+ return JSON.stringify({version:1,iv:bytesToBase64Url(iv),ciphertext:bytesToBase64Url(new Uint8Array(ciphertext))});
+}
+async function decryptPsnRefreshToken(envelope,env){
+ const value=typeof envelope==='string'?JSON.parse(envelope):envelope;
+ if(value?.version!==1||typeof value.iv!=='string'||typeof value.ciphertext!=='string')throw new Error('PlayStation credential record is invalid.');
+ const key=await derivePsnEncryptionKey(env);
+ const plaintext=await crypto.subtle.decrypt({name:'AES-GCM',iv:base64UrlToBytes(value.iv),additionalData:new TextEncoder().encode('xbox-playlog:psn-refresh-token:v1')},key,base64UrlToBytes(value.ciphertext));
+ return new TextDecoder().decode(plaintext);
+}
+async function handlePsnRequest(request,env,path){
+ const kv=requireKv(env),fetchImpl=env.__testFetch||fetch;
+ if(path==='/api/psn/auth/status'&&request.method==='POST'){
+  const body=await parseJsonBody(request);await requireArchiveOwner(request,kv,body.ownerProof);
+  const [credential,metadata]=await Promise.all([kv.get('psn:refresh-token'),kv.get('psn:metadata')]);
+  let details={};try{details=metadata?JSON.parse(metadata):{};}catch{}
+  return jsonResponse(request,{connected:!!credential,connectedAt:details.connectedAt||null,lastVerifiedAt:details.lastVerifiedAt||null,games:details.games||0,trophyTitles:details.trophyTitles||0,refreshTokenExpiresAt:details.refreshTokenExpiresAt||null});
+ }
+ if(path==='/api/psn/auth/verify'&&request.method==='POST'){
+  const body=await parseJsonBody(request);await requireArchiveOwner(request,kv,body.ownerProof);
+  const npsso=typeof body.npsso==='string'?body.npsso.trim():'';
+  if(!/^[A-Za-z0-9_-]{64}$/.test(npsso))throw Object.assign(new Error('NPSSO 格式不正确，请重新复制 64 位授权值。'),{status:400});
+  const tokens=await exchangePsnNpsso(npsso,fetchImpl);
+  const subject=psnSubject(tokens.id_token);
+  if(!subject)throw Object.assign(new Error('Sony 账号身份校验失败，授权未保存。'),{status:502});
+  const report=await readPsnReport(tokens.access_token,fetchImpl);
+  const previousText=await kv.get('psn:metadata');let previous={};try{previous=previousText?JSON.parse(previousText):{};}catch{}
+  const subjectHash=await psnSubjectDigest(subject);
+  if(previous.subjectHash&&previous.subjectHash!==subjectHash)throw Object.assign(new Error('当前 PSN 账号与已连接账号不同。请先在管理中心解除旧账号连接。'),{status:409});
+  const connectedAt=previous.connectedAt||new Date().toISOString();
+  const refreshTokenExpiresAt=Number.isFinite(tokens.refresh_token_expires_in)?new Date(Date.now()+tokens.refresh_token_expires_in*1000).toISOString():null;
+  await kv.put('psn:refresh-token',await encryptPsnRefreshToken(tokens.refresh_token,env));
+  await kv.put('psn:metadata',JSON.stringify({subjectHash,connectedAt,lastVerifiedAt:report.fetchedAt,games:report.gameCount,trophyTitles:report.trophyTitleCount,refreshTokenExpiresAt}));
+  return jsonResponse(request,{ok:true,report});
+ }
+ if(path==='/api/psn/auth/probe'&&request.method==='POST'){
+  const body=await parseJsonBody(request);await requireArchiveOwner(request,kv,body.ownerProof);
+  const envelope=await kv.get('psn:refresh-token');if(!envelope)throw Object.assign(new Error('PlayStation 尚未连接。'),{status:404});
+  const refreshToken=await decryptPsnRefreshToken(envelope,env);
+  const tokens=await refreshPsnTokens(refreshToken,fetchImpl);
+  const report=await readPsnReport(tokens.access_token,fetchImpl);
+  const metadataText=await kv.get('psn:metadata');let metadata={};try{metadata=metadataText?JSON.parse(metadataText):{};}catch{}
+  await kv.put('psn:metadata',JSON.stringify({...metadata,lastVerifiedAt:report.fetchedAt,games:report.gameCount,trophyTitles:report.trophyTitleCount}));
+  return jsonResponse(request,{ok:true,report});
+ }
+ throw Object.assign(new Error('Not found.'),{status:404});
+}
+
 async function handleNintendoRequest(request,env,path){
  const kv=requireKv(env),fetchImpl=env.__testFetch||fetch;
  if(path==='/api/nintendo/internal/owner'&&request.method==='POST'){
@@ -268,10 +426,10 @@ export default {
  async fetch(request,env={}){
   if(!request)return new Response('Not found.',{status:404});
   const url=new URL(request.url);
-  if(!url.pathname.startsWith('/api/nintendo/'))return new Response('Not found.',{status:404});
+  if(!url.pathname.startsWith('/api/nintendo/')&&!url.pathname.startsWith('/api/psn/'))return new Response('Not found.',{status:404});
   if(!requestOriginAllowed(request))return new Response('Forbidden.',{status:403});
   if(request.method==='OPTIONS'){const response=jsonResponse(request,{});return new Response(null,{status:204,headers:response.headers});}
-  try{return await handleNintendoRequest(request,env,url.pathname);}
+  try{return url.pathname.startsWith('/api/psn/')?await handlePsnRequest(request,env,url.pathname):await handleNintendoRequest(request,env,url.pathname);}
   catch(error){
    const status=Number.isInteger(error?.status)?error.status:502;
    const message=error instanceof Error?error.message:'Nintendo authorization failed.';

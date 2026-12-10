@@ -58,7 +58,8 @@ export async function saveManualSyncToken(token:string):Promise<void>{
  localStorage.setItem(syncTokenKey,JSON.stringify(await encryptVault({token:token.trim()},password)));
 }
 export function clearManualSyncToken(){localStorage.removeItem(syncTokenKey);}
-export function nintendoOwnerProof():Promise<string>{if(!password)return Promise.reject(Error('请先解锁游戏档案。'));return prepareNintendoOwnerProof(password);}
+export function archiveOwnerProof():Promise<string>{if(!password)return Promise.reject(Error('请先解锁游戏档案。'));return prepareNintendoOwnerProof(password);}
+export const nintendoOwnerProof=archiveOwnerProof;
 /** Fetch the newly deployed encrypted archive; leave the old view untouched until validated. */
 export async function refreshCloudRecords({force=false}:{force?:boolean}={}):Promise<RecordData[]|null>{
  if(!password)throw Error('请先解锁档案。');
