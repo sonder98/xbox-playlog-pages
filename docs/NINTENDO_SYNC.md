@@ -9,7 +9,7 @@
 - GitHub Actions 使用 OIDC（audience `playlog-nintendo-sync`）向 Worker 取回 Session Token。Worker 只接受仓库 `sonder98/xbox-playlog-pages`、`refs/heads/main` 上的 `nintendo-sync.yml` 工作流身份。Session Token 只在该 Job 的内存/环境中用于本轮同步，日志中通过 GitHub mask 保护。
 - 迁移期间仍兼容旧 GitHub Secret `NINTENDO_SESSION_TOKEN`，优先使用它。确认新 Worker 链路至少成功完成一次同步后，才可手动删除旧 Secret；未完成迁移前不要删除。
 - Cloudflare Worker 当前已承担 Cron 调度。仓库合并不会自动更新 Cloudflare 已部署代码；需在现有 Worker 部署最新版 `cloudflare-sync/scheduler.mjs`，并新增 KV namespace binding `NINTENDO_AUTH`。保留原 `GITHUB_ACTIONS_TOKEN` Secret 与三条 Cron，不需要新增 Cron。
-- GitHub Repository Variable `NINTENDO_AUTH_WORKER_URL` 由 `.github/workflows/configure-nintendo-auth-worker.yml` 自动创建/更新，指向现有 Worker 的 HTTPS origin；同一变量供 Pages 前端和 Nintendo Actions 使用。该地址不是秘密，无需手动进入 GitHub Settings。
+- Worker 的公开 HTTPS origin `https://xbox-playlog-scheduler.sonder98-playlog-3d9eb5.workers.dev` 直接配置在 `.github/workflows/nintendo-sync.yml` 和 `.github/workflows/pages.yml`，不依赖 GitHub Repository Variable 或 Secret。
 - `GITHUB_ACTIONS_TOKEN` 必须继续具有该仓库 Actions: read/write 权限，以便 Worker 派发 Xbox/Nintendo 工作流。Worker OIDC 验证使用 GitHub 公钥，不需额外的 GitHub Token。
 - Worker KV 数据由 Cloudflare 加密静态存储；Session Token 还会使用 HKDF 派生 AES-GCM 密钥进行应用层加密。轮换 Worker 的 `GITHUB_ACTIONS_TOKEN` 后，旧密文将无法解密，因此轮换前先完成 Nintendo 重新授权或备份迁移。
 - Nintendo API 未公开文档化；真实长期 Session Token 寿命和调度可靠性仍需持续观察。授权失效时重新在手机端登录即可，不绕过账号限制。
