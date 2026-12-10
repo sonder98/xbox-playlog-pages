@@ -707,8 +707,8 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       assert.ok(Math.abs(groups[0].top-groups[1].top)<2&&groups[0].right<=groups[1].left,'Xbox and Nintendo sync cards sit side by side');
       assert.ok(Math.abs(groups[0].width-groups[1].width)<2,'Platform sync cards use equal-width columns');
       assert.ok(groups[2].top>=Math.max(groups[0].bottom,groups[1].bottom)&&Math.abs(groups[2].left-groups[0].left)<2&&Math.abs(groups[2].width-groups[0].width)<2,'PlayStation card starts the second row below Xbox and Nintendo');
-      assert.ok(Math.abs(groups[2].top-groups[3].top)<2&&groups[2].right<=groups[3].left,'PlayStation and shared display entry share the second row');
-      assert.ok(groups[4].top>=Math.max(groups[2].bottom,groups[3].bottom)&&groups[4].width>groups[2].width*1.9,'Sync history spans both columns');
+      assert.ok(groups[3].top>=groups[2].bottom&&Math.abs(groups[3].left-groups[0].left)<2&&Math.abs(groups[3].right-groups[1].right)<2,'Shared display entry spans both columns below the platform cards');
+      assert.ok(groups[4].top>=groups[3].bottom&&Math.abs(groups[4].width-groups[3].width)<2,'Sync history spans both columns');
     }
     assert.ok(await page.locator('.platform-sync-card').evaluateAll(cards=>cards.every(card=>card.scrollWidth<=card.clientWidth+1)),'Platform sync cards do not overflow');
     for(const legacy of ['#settings','#history']){
