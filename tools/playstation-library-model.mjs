@@ -114,7 +114,7 @@ function normalizeTrophyTitle(raw, gameIdByTitleId) {
     rarity: Number.isFinite(Number.parseFloat(String(trophy?.trophyEarnedRate ?? "").replace("%", ""))) &&
       Number.parseFloat(String(trophy?.trophyEarnedRate ?? "").replace("%", "")) >= 0
       ? Number.parseFloat(String(trophy.trophyEarnedRate).replace("%", "")) : null,
-    rarityTier: text(trophy?.trophyRare) || null,
+    rarityTier: Number.isInteger(trophy?.trophyRare) && trophy.trophyRare >= 0 && trophy.trophyRare <= 3 ? trophy.trophyRare : null,
     hidden: trophy?.trophyHidden === true,
     earned: trophy?.earned === true,
     earnedAt: trophy?.earned === true ? iso(trophy?.earnedDateTime) : null
