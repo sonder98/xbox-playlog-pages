@@ -172,3 +172,44 @@ test("Worker rejects the wrong workflow, missing credentials and account changes
   assert.equal(mismatchResponse.status, 409);
   assert.equal((await mismatchResponse.json()).error.includes("identity changed"), true);
 });
+
+test("PlayStation sync dispatch requires the unlocked archive proof and targets only the isolated manual workflow", async () => {
+  const ownerProof = "a".repeat(64);
+  const ownerDigest = createHash("sha256").update(ownerProof).digest("hex");
+  const kv = fakeKv(new Map([
+    ["nintendo:owner-proof-digest", ownerDigest],
+    ["psn:refresh-token", "encrypted-psn-refresh-envelope"]
+  ]));
+  const calls = [];
+  const fetchImpl = async (url, init = {}) => {
+    calls.push({ url: String(url), init });
+    return new Response(null, { status: 204 });
+  };
+  const requestId = "12345678-1234-4234-8234-123456789abc";
+  const request = new Request("https://worker.example/api/psn/sync/dispatch", {
+    method: "POST",
+    headers: { Origin: "https://sonder98.github.io", "Content-Type": "application/json" },
+    body: JSON.stringify({ ownerProof, requestId })
+  });
+  const response = await worker.fetch(request, {
+    NINTENDO_AUTH: kv, GITHUB_ACTIONS_TOKEN: secret, __testFetch: fetchImpl
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), { ok: true, requestId });
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].url, "https://api.github.com/repos/sonder98/xbox-playlog-pages/actions/workflows/playstation-sync.yml/dispatches");
+  const payload = JSON.parse(calls[0].init.body);
+  assert.equal(payload.ref, "main");
+  assert.equal(payload.inputs.request_id, requestId);
+  assert.equal(payload.inputs.force_artwork, "false");
+
+  const denied = await worker.fetch(new Request("https://worker.example/api/psn/sync/dispatch", {
+    method: "POST",
+    headers: { Origin: "https://sonder98.github.io", "Content-Type": "application/json" },
+    body: JSON.stringify({ requestId })
+  }), {
+    NINTENDO_AUTH: kv, GITHUB_ACTIONS_TOKEN: secret, __testFetch: fetchImpl
+  });
+  assert.equal(denied.status, 401);
+  assert.equal(calls.length, 1);
+});
