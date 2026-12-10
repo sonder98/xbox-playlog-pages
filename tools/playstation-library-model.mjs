@@ -88,7 +88,11 @@ function mergeDuplicateVariants(rows) {
 function normalizeTrophyTitle(raw, gameIdByTitleId) {
   const communicationId = text(raw?.npCommunicationId);
   if (!communicationId) return null;
-  const titleId = text(raw?.npTitleId || raw?.titleId) || null;
+  const titleIds = [...new Set([
+    ...(Array.isArray(raw?.npTitleIds) ? raw.npTitleIds.map(text) : []),
+    text(raw?.npTitleId || raw?.titleId)
+  ].filter(Boolean))].sort();
+  const gameIds = [...new Set(titleIds.map(titleId => gameIdByTitleId.get(titleId)).filter(Boolean))].sort();
   const groups = Array.isArray(raw?.groups) ? raw.groups.map(group => ({
     id: text(group?.id),
     name: text(group?.name) || text(group?.id) || "未命名分组",
@@ -107,6 +111,8 @@ function normalizeTrophyTitle(raw, gameIdByTitleId) {
     description: text(trophy?.trophyDetail),
     type: text(trophy?.trophyType).toLowerCase(),
     iconUrl: text(trophy?.trophyIconUrl) || null,
+    rarity: Number.isFinite(Number(trophy?.trophyEarnedRate)) && Number(trophy.trophyEarnedRate) >= 0
+      ? Number(trophy.trophyEarnedRate) : null,
     hidden: trophy?.trophyHidden === true,
     earned: trophy?.earned === true,
     earnedAt: trophy?.earned === true ? iso(trophy?.earnedDateTime) : null
@@ -117,8 +123,10 @@ function normalizeTrophyTitle(raw, gameIdByTitleId) {
   return {
     communicationId,
     service: text(raw?.npServiceName) || "trophy",
-    titleId,
-    gameId: titleId ? gameIdByTitleId.get(titleId) || null : null,
+    titleId: titleIds[0] || null,
+    titleIds,
+    gameIds,
+    gameId: gameIds.length === 1 ? gameIds[0] : null,
     name: text(raw?.trophyTitleName) || "未命名奖杯列表",
     platform: text(raw?.trophyTitlePlatform),
     iconUrl: text(raw?.trophyTitleIconUrl) || null,
@@ -227,9 +235,9 @@ export function mergePlaystationState(previous, source, { accountHash, now = new
     return fresh;
   });
   const trophyByGame = new Map();
-  for (const title of trophyTitles) if (title.gameId) {
-    if (!trophyByGame.has(title.gameId)) trophyByGame.set(title.gameId, []);
-    trophyByGame.get(title.gameId).push(title.communicationId);
+  for (const title of trophyTitles) for (const gameId of title.gameIds) {
+    if (!trophyByGame.has(gameId)) trophyByGame.set(gameId, []);
+    trophyByGame.get(gameId).push(title.communicationId);
   }
   for (const game of games) game.trophyTitleIds = (trophyByGame.get(game.gameId) || []).sort();
 
