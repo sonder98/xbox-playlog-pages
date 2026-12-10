@@ -1,5 +1,3 @@
-import {createHash} from 'node:crypto';
-
 const validDate=value=>typeof value==='string'&&Number.isFinite(Date.parse(value));
 const shanghaiDay=value=>new Date(Date.parse(value)+8*3600_000).toISOString().slice(0,10);
 const cleanName=value=>String(value||'').normalize('NFKC').toLocaleLowerCase().replace(/[®™©]/g,'').replace(/\s+trophy\s+set$/i,'').replace(/[^\p{L}\p{N}]+/gu,'');
@@ -31,13 +29,14 @@ function dailySample(game,previous,at,seconds,coverage){
 function makeTrophyData(details){
  if(!details||!Array.isArray(details.definitions)||!details.definitions.length)return null;
  const earned=new Map((details.earned||[]).map(row=>[trophyKey(row.trophyGroupId,row.trophyId),row]));
+ const earnedById=new Map((details.earned||[]).map(row=>[String(row.trophyId),row]));
  const groupRows=Array.isArray(details.groups)?details.groups:[];
  const groupNames=new Map(groupRows.map(row=>[String(row.trophyGroupId||'default'),String(row.trophyGroupName||row.trophyGroupId||'')]));
  const byGroup=new Map();
  for(const row of details.definitions){
   const groupId=String(row.trophyGroupId||'default');
   if(!byGroup.has(groupId))byGroup.set(groupId,[]);
-  const status=earned.get(trophyKey(groupId,row.trophyId))||earned.get(trophyKey('default',row.trophyId));
+  const status=earned.get(trophyKey(groupId,row.trophyId))||earned.get(trophyKey('default',row.trophyId))||earnedById.get(String(row.trophyId));
   const unlocked=status?.earned===true;
   const hidden=row.trophyHidden===true&&!unlocked;
   const id=String(row.trophyId);
@@ -49,8 +48,7 @@ function makeTrophyData(details){
    unlocked,
    unlockedAt:unlocked?safeIso(status?.earnedDateTime):null,
    rarity:null,
-   points:0,
-   progressPercent:Number.isFinite(Number(row.trophyProgressTargetValue))?undefined:undefined
+   points:0
   });
  }
  const groups=[];
@@ -98,7 +96,13 @@ export async function buildPlayStationLibrary({games,trophyTitles,previous=null,
      } else throw error;
     }
    }
-  }else unmatchedTrophyGames++;
+  }else{
+   unmatchedTrophyGames++;
+   if(previousGame?.trophy&&Array.isArray(previousGame.achievements)&&previousGame.achievements.length){
+    trophyData={achievements:previousGame.achievements,groups:previousGame.groups,total:previousGame.total,earned:previousGame.earned,groupStatus:previousGame.groupStatus};
+    trophyMeta=previousGame.trophy;
+   }
+  }
   const at=new Date(fetchedAt).toISOString(),seconds=Math.max(0,count(source.seconds)),daily=dailySample(source,previousGame,at,seconds,coverage);
   const minutes=Math.round(seconds/60*10)/10;
   output.push({
@@ -108,6 +112,7 @@ export async function buildPlayStationLibrary({games,trophyTitles,previous=null,
    firstPlayed:validDate(source.firstPlayedDateTime)?new Date(source.firstPlayedDateTime).toISOString():null,
    lastPlayed:validDate(source.lastPlayedDateTime)?new Date(source.lastPlayedDateTime).toISOString():null,
    imageUrl:source.localizedImageUrl||source.imageUrl||'',
+   trophyTitleIconUrl:match.title?.trophyTitleIconUrl||previousGame?.trophyTitleIconUrl||'',
    conceptId:source.conceptId||null,conceptName:source.conceptName||null,
    conceptImages:Array.isArray(source.conceptImages)?source.conceptImages:[],
    dailyActivity:daily.dailyActivity,playtimeSample:daily.playtimeSample,
