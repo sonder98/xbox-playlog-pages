@@ -19,13 +19,28 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
    await page.getByRole('button',{name:'解锁我的游戏档案'}).click();
    const cards=page.locator('.game-card[data-platform="playstation"]');
    await cards.first().waitFor();assert.equal(await cards.count(),3);
-   await page.locator('.library-platform-pills button[data-platform="playstation"]').click();
+   const row=page.locator('.library-filter-row'),entry=row.getByRole('button',{name:'打开纪念墙',exact:true});
+   await entry.waitFor();
+   assert.equal(await entry.innerText(),'');
+   assert.deepEqual(await entry.locator('svg').evaluateAll(els=>els.map(el=>el.dataset.collectionMark)),['mythic','platinum']);
+   const checkEntry=async(theme)=>{
+    const g=await row.evaluate(el=>{const box=s=>el.querySelector(s).getBoundingClientRect();const b=el.querySelector('.library-mythic-wall-entry'),style=getComputedStyle(b),a=box('.library-platform-pills'),m=box('.library-mythic-wall-entry'),c=box('.library-icon-pills'),p=box('.library-platform-pills button');return {ink:[...b.querySelectorAll('svg')].map(s=>getComputedStyle(s).stroke),background:style.backgroundImage,shadow:style.boxShadow,width:el.clientWidth,scrollWidth:el.scrollWidth,fit:el.scrollWidth<=el.clientWidth+1,ordered:a.right<m.left&&m.right<c.left,aligned:Math.abs(m.top-p.top)<1&&Math.abs(m.height-p.height)<1};});
+    assert.deepEqual(g.ink,Array(2).fill(theme==='light'?'rgb(0, 0, 0)':'rgb(255, 255, 255)'));
+    assert.equal(g.background,'none');assert.equal(g.shadow,'none');assert.ok(g.fit&&g.ordered&&g.aligned,JSON.stringify(g));
+   };
+   await checkEntry('dark');
+   if(width===390){await page.setViewportSize({width:320,height:844});await checkEntry('dark');await page.setViewportSize({width,height:844});}
+   await entry.click();await page.waitForFunction(()=>location.hash==='#library/mythic');
+   await page.evaluate(()=>history.back());await page.waitForFunction(()=>location.hash==='#library');
+   await row.getByRole('button',{name:'Nintendo Switch',exact:true}).click();assert.equal(await entry.count(),0);
+   await row.getByRole('button',{name:'PlayStation',exact:true}).click();await entry.waitFor();
    const card=cards.filter({hasText:'PS Fixture base'});
    const complete=cards.filter({hasText:'PS Fixture full'});
    const unfinished=cards.filter({hasText:'PS Fixture unfinished'});
    const readTitle=el=>{const s=getComputedStyle(el);return {background:s.backgroundImage,fill:s.webkitTextFillColor,color:s.color,animation:s.animationName,clip:s.webkitBackgroundClip,duration:s.animationDuration};};
    for(const theme of ['dark','light']){
     if(await page.locator('html').getAttribute('data-theme')!==theme)await page.getByRole('button',{name:theme==='light'?'切换至浅色模式':'切换至深色模式'}).click();
+    await checkEntry(theme);
     for(const c of [card,complete,unfinished]){
      const title=c.locator('.game-title'),t=await title.evaluate(readTitle);
      if(c===unfinished){

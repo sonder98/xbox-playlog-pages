@@ -23,6 +23,9 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   const row=page.locator('.library-filter-row');
   await row.waitFor();
   assert.equal(await row.locator('.library-mythic-wall-entry').count(),1,'Mythic wall entry shares the filter row');
+  const entry=row.locator('.library-mythic-wall-entry');
+  assert.equal(await entry.innerText(),'');
+  assert.equal(await entry.locator('svg[data-collection-mark="mythic"]').count(),1);
   const xboxPill=row.locator('button[data-platform="xbox"]');
   assert.equal(await xboxPill.locator('svg rect').count(),0,'Xbox filter has no nested white tile');
   assert.equal(await xboxPill.locator('svg path').evaluate(el=>getComputedStyle(el).fill),'rgb(255, 255, 255)','Selected Xbox filter has white ink on its green control');
