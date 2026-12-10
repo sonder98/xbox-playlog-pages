@@ -4,7 +4,7 @@ import {manualSyncToken} from '../vault';
 import {NintendoOutlineMark} from './platform-mark';
 import type {NintendoLibrary} from '../nintendo';
 const endpoint='https://api.github.com/repos/sonder98/xbox-playlog-pages/actions/workflows/nintendo-sync.yml';
-const workerUrl=(import.meta.env.VITE_NINTENDO_AUTH_WORKER_URL||'').replace(/\\/+$/,'');
+const workerUrl=(import.meta.env.VITE_NINTENDO_AUTH_WORKER_URL||'').replace(/\/+$/,'');
 type AuthSession={sessionId:string;authorizationUrl:string};
 async function workerRequest(path:string,init:RequestInit={}){
  if(!workerUrl)throw Error('手机端授权服务尚未配置。');
@@ -64,6 +64,9 @@ export function NintendoManage({library,onRefresh}:{library:NintendoLibrary|null
  }
  async function completeAuthorization(callbackUrl:string){
   if(!authSession||!callbackUrl.trim())return;
+  if(!callbackUrl.trim().startsWith('npf5c38e31cd085304b://auth')){
+   setError(true);setNotice('剪贴板内容不是 Nintendo 授权链接，请复制红色按钮的链接。');return;
+  }
   setBusy(true);setNotice('正在验证授权并安全保存…');setError(false);
   try{
    const result=await workerRequest('auth/complete',{method:'POST',body:JSON.stringify({sessionId:authSession.sessionId,callbackUrl:callbackUrl.trim()})});

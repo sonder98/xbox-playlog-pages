@@ -42,7 +42,7 @@ export async function sendScheduledDispatch(cron,token,request=fetch,options={})
 }
 function bytesToBase64Url(bytes){
  let binary='';for(let i=0;i<bytes.length;i++)binary+=String.fromCharCode(bytes[i]);
- return btoa(binary).replace(/=/g,'').replace(/\\+/g,'-').replace(/\\//g,'_');
+ return btoa(binary).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
 }
 function base64UrlToBytes(value){
  const normalized=String(value).replace(/-/g,'+').replace(/_/g,'/');
@@ -81,7 +81,7 @@ export async function createNintendoLoginRequest(){
 export function parseNintendoCallback(input,state){
  let url;
  try{url=new URL(String(input).trim());}catch{throw Object.assign(new Error('授权链接无效，请重新复制 Nintendo 登录完成页中红色按钮的链接。'),{status:400});}
- const params=new URLSearchParams((url.hash||'').replace(/^#/,'')||url.search.replace(/^\\?/,''));
+ const params=new URLSearchParams((url.hash||'').replace(/^#/,'')||url.search.replace(/^\?/,''));
  const code=params.get('session_token_code');
  if(url.protocol!=='npf'+clientId+':'||url.hostname!=='auth'||!code||(params.has('state')&&params.get('state')!==state))
   throw Object.assign(new Error('Nintendo 授权链接或安全校验无效，请重新登录并复制链接。'),{status:400});
@@ -224,7 +224,7 @@ export default {
   const url=new URL(request.url);
   if(!url.pathname.startsWith('/api/nintendo/'))return new Response('Not found.',{status:404});
   if(!requestOriginAllowed(request))return new Response('Forbidden.',{status:403});
-  if(request.method==='OPTIONS')return jsonResponse(request,{},204);
+  if(request.method==='OPTIONS'){const response=jsonResponse(request,{});return new Response(null,{status:204,headers:response.headers});}
   try{return await handleNintendoRequest(request,env,url.pathname);}
   catch(error){
    const status=Number.isInteger(error?.status)?error.status:502;
