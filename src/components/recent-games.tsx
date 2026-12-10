@@ -1,4 +1,5 @@
 import type {Game} from '../data';
+import {isPlayStationGame} from '../playstation';
 import {GameCover} from './game';
 import {isNintendoGame,nintendoPercent} from '../nintendo';
 import {overallAchievementPercent} from '../overall-achievement-progress';
@@ -9,7 +10,7 @@ export function RecentGamesRail({games,onGame,nintendoMax=0}:{games:Game[];onGam
  return games.length?<div className="recent-games-rail" role="region" aria-label="最近游玩的游戏，横向滑动" tabIndex={0}>
   {games.map((game,index)=>{
    const nintendo=isNintendoGame(game),pct=nintendo?nintendoPercent(game,nintendoMax):overallAchievementPercent(game);
-   return <button type="button" className="recent-game-card" data-platform={nintendo?"nintendo":"xbox"} data-game-id={game.id} key={game.id}
+   return <button type="button" className="recent-game-card" data-platform={nintendo?"nintendo":isPlayStationGame(game)?"playstation":"xbox"} data-game-id={game.id} key={game.id}
     onClick={()=>onGame(game.id)}
     aria-label={nintendo?'查看 '+game.name+'，累计游玩 '+totalGameHours(game.minutes):`查看 ${game.name}，全部成就完成度 ${pct===null?'暂无数据':pct+'%'}，累计游玩 ${totalGameHours(game.minutes)}`}>
     <span className="recent-game-cover"><GameCover game={game} priority={index<3}/></span>
