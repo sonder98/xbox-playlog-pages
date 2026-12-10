@@ -1,13 +1,31 @@
 import {useState,useEffect,useRef} from 'react';
-import {RefreshCw,Image as ImageIcon} from 'lucide-react';
+import {RefreshCw,Image as ImageIcon,Link2,ExternalLink,ClipboardPaste,X} from 'lucide-react';
 import {manualSyncToken} from '../vault';
 import {NintendoOutlineMark} from './platform-mark';
 import type {NintendoLibrary} from '../nintendo';
 const endpoint='https://api.github.com/repos/sonder98/xbox-playlog-pages/actions/workflows/nintendo-sync.yml';
+const workerUrl=(import.meta.env.VITE_NINTENDO_AUTH_WORKER_URL||'').replace(/\/+$/,'');
+type AuthSession={sessionId:string;authorizationUrl:string};
+async function workerRequest(path:string,init:RequestInit={}){
+ if(!workerUrl)throw Error('手机端授权服务尚未配置。');
+ const response=await fetch(workerUrl+'/api/nintendo/'+path,{...init,headers:{'Content-Type':'application/json',...(init.headers||{})},cache:'no-store'});
+ const body=await response.json().catch(()=>({}));
+ if(!response.ok)throw Error(typeof body.error==='string'?body.error:'Nintendo 授权服务暂时不可用。');
+ return body;
+}
 export function NintendoManage({library,onRefresh}:{library:NintendoLibrary|null;onRefresh:()=>Promise<boolean>}){
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState(false);
- const active=useRef(true);
+ const [authSession,setAuthSession]=useState<AuthSession|null>(()=>{try{return JSON.parse(sessionStorage.getItem('playlog-nintendo-auth-session')||'null');}catch{return null;}});
+ const [manualCallback,setManualCallback]=useState(''),[manualPaste,setManualPaste]=useState(false),[serverConnected,setServerConnected]=useState<boolean|null>(null);
+ const active=useRef(true),pasteRef=useRef<HTMLTextAreaElement>(null);
  useEffect(()=>{active.current=true;return()=>{active.current=false;};},[]);
+ useEffect(()=>{if(authSession)sessionStorage.setItem('playlog-nintendo-auth-session',JSON.stringify(authSession));else sessionStorage.removeItem('playlog-nintendo-auth-session');},[authSession]);
+ useEffect(()=>{
+  if(!workerUrl)return;
+  let live=true;
+  void workerRequest('auth/status').then(result=>{if(live)setServerConnected(result.connected===true);}).catch(()=>{if(live)setServerConnected(null);});
+  return()=>{live=false;};
+ },[]);
  async function dispatch(force:boolean){
   setBusy(true);setNotice('');setError(false);
   try{
@@ -34,12 +52,50 @@ export function NintendoManage({library,onRefresh}:{library:NintendoLibrary|null
   }catch(e){if(active.current){setError(true);setNotice(e instanceof Error?e.message:'同步失败');}}
   finally{if(active.current)setBusy(false);}
  }
+ async function beginAuthorization(){
+  setBusy(true);setNotice('正在准备 Nintendo 登录…');setError(false);setManualPaste(false);setManualCallback('');
+  try{
+   const result=await workerRequest('auth/start',{method:'POST',body:JSON.stringify({})});
+   if(typeof result.sessionId!=='string'||typeof result.authorizationUrl!=='string')throw Error('Nintendo 登录会话创建失败。');
+   setAuthSession({sessionId:result.sessionId,authorizationUrl:result.authorizationUrl});
+   setNotice('登录链接已准备好。请打开 Nintendo 官方页面完成登录。');
+  }catch(e){setError(true);setNotice(e instanceof Error?e.message:'Nintendo 授权失败。');}
+  finally{setBusy(false);}
+ }
+ async function completeAuthorization(callbackUrl:string){
+  if(!authSession||!callbackUrl.trim())return;
+  if(!callbackUrl.trim().startsWith('npf5c38e31cd085304b://auth')){
+   setError(true);setNotice('剪贴板内容不是 Nintendo 授权链接，请复制红色按钮的链接。');return;
+  }
+  setBusy(true);setNotice('正在验证授权并安全保存…');setError(false);
+  try{
+   const result=await workerRequest('auth/complete',{method:'POST',body:JSON.stringify({sessionId:authSession.sessionId,callbackUrl:callbackUrl.trim()})});
+   setAuthSession(null);setManualCallback('');setManualPaste(false);setServerConnected(true);
+   setNotice(result.syncTriggered?'Nintendo 已连接，已自动启动首次同步。':'Nintendo 已连接，但自动启动同步失败；可以稍后点击「同步 Nintendo」。');
+   void onRefresh();
+  }catch(e){setError(true);setNotice(e instanceof Error?e.message:'Nintendo 授权失败，请重新尝试。');}
+  finally{setBusy(false);}
+ }
+ async function pasteAndComplete(){
+  if(!navigator.clipboard?.readText){setManualPaste(true);setNotice('当前浏览器不支持直接读取剪贴板，请在下方输入框长按并粘贴。');requestAnimationFrame(()=>pasteRef.current?.focus());return;}
+  try{
+   const value=await navigator.clipboard.readText();
+   if(!value.trim()){setManualPaste(true);setNotice('剪贴板为空，请先复制 Nintendo 登录完成页中红色按钮的链接。');requestAnimationFrame(()=>pasteRef.current?.focus());return;}
+   await completeAuthorization(value);
+  }catch(e){
+   if(!active.current)return;
+   setManualPaste(true);
+   setError(true);
+   setNotice(e instanceof Error&&/授权链接|登录|state|过期/.test(e.message)?e.message:'浏览器未允许读取剪贴板，请在下方输入框长按并粘贴。');
+   requestAnimationFrame(()=>pasteRef.current?.focus());
+  }
+ }
  const lastSync=library?new Date(library.fetchedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'尚未同步';
  return <section className="panel platform-sync-card nintendo-sync-card" data-platform="nintendo">
   <header className="platform-sync-card-header">
    <span className="platform-sync-mark"><NintendoOutlineMark/></span>
    <div className="platform-sync-identity"><h2>Nintendo Switch</h2><span>Switch 与 Switch 2 游戏记录</span></div>
-   <span className={'platform-sync-status'+(busy?' is-syncing':'')}>{busy?'同步中':library?'已连接':'待同步'}</span>
+   <span className={'platform-sync-status'+(busy?' is-syncing':'')}>{busy?'处理中':serverConnected===true||library?'已连接':'待同步'}</span>
   </header>
   <div className="platform-sync-meta">
    <div><span>最近同步</span><strong>{lastSync}</strong><small>每小时自动检查</small></div>
@@ -49,6 +105,21 @@ export function NintendoManage({library,onRefresh}:{library:NintendoLibrary|null
    <button type="button" className="primary" disabled={busy} onClick={()=>void dispatch(false)}><RefreshCw size={16} className={busy?'spin':''}/>同步 Nintendo</button>
    <button type="button" className="secondary" disabled={busy} onClick={()=>void dispatch(true)}><ImageIcon size={16}/>刷新封面</button>
   </div>
-  {notice&&<div className={error?'inline-error':'nintendo-manage-notice'} role="status">{notice}</div>}
+  <div className="nintendo-reauthorize">
+   <button type="button" className="secondary nintendo-reauthorize-trigger" disabled={busy||!workerUrl} onClick={()=>void beginAuthorization()}><Link2 size={16}/>重新连接账号</button>
+   {!workerUrl&&<p className="nintendo-auth-message">手机端重新授权服务尚未配置。</p>}
+   {authSession&&<div className="nintendo-auth-panel">
+    <div className="nintendo-auth-step"><strong>1. 登录 Nintendo Account</strong><a className="nintendo-auth-open" href={authSession.authorizationUrl} target="_blank" rel="noopener noreferrer">打开 Nintendo 官方登录页面<ExternalLink size={14}/></a></div>
+    <p>登录完成后，在 Nintendo 页面长按红色「Select this person」按钮，选择「复制链接」。然后切回这里。</p>
+    <div className="nintendo-auth-step"><strong>2. 粘贴授权链接</strong><button type="button" className="primary nintendo-auth-paste" disabled={busy} onClick={()=>void pasteAndComplete()}><ClipboardPaste size={16}/>从剪贴板粘贴并完成授权</button></div>
+    <button type="button" className="text-button nintendo-auth-manual-toggle" onClick={()=>{setManualPaste(value=>!value);setNotice('如果自动粘贴不可用，可以在输入框长按并粘贴链接。');}}>无法读取剪贴板？手动粘贴</button>
+    {manualPaste&&<div className="nintendo-auth-manual">
+     <textarea ref={pasteRef} aria-label="Nintendo 授权链接" autoComplete="off" autoCapitalize="off" spellCheck={false} placeholder="长按这里，选择粘贴 Nintendo 授权链接" value={manualCallback} onChange={event=>setManualCallback(event.target.value)}/>
+     <button type="button" className="primary" disabled={busy||!manualCallback.trim()} onClick={()=>void completeAuthorization(manualCallback)}>确认授权</button>
+    </div>}
+    <button type="button" className="text-button nintendo-auth-cancel" disabled={busy} onClick={()=>{setAuthSession(null);setManualCallback('');setManualPaste(false);setNotice('已取消授权。');setError(false);}}><X size={14}/>取消</button>
+   </div>}
+  </div>
+  {notice&&<div className={error?'inline-error':'nintendo-manage-notice'} role={error?'alert':'status'}>{notice}</div>}
  </section>;
 }

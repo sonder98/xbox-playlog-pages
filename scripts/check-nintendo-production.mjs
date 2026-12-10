@@ -186,6 +186,10 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await page.locator(width===390?'.mobile-nav':'.sidebar').getByRole('button',{name:'管理',exact:true}).evaluate(el=>el.click());
   await page.locator('.xbox-sync-card').waitFor();
   assert.equal(await page.locator('.manage-page .platform-sync-card').count(),2);
+  const reauthorize=page.getByRole('button',{name:'重新连接账号'});
+  assert.equal(await reauthorize.count(),1,'Nintendo account reauthorization is available from Management');
+  assert.equal(await reauthorize.isDisabled(),true,'Isolated browser tests do not configure a live Cloudflare Worker URL');
+  assert.match(await page.locator('.nintendo-auth-message').innerText(),/尚未配置/);
   const checkSyncMarks=async(expected)=>{
    const marks=await page.locator('.platform-sync-mark').evaluateAll(els=>els.map(el=>{
     const svg=el.querySelector('svg'),path=svg.querySelector('path'),style=getComputedStyle(path);

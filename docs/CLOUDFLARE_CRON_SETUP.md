@@ -30,7 +30,7 @@
 
 进入 **Edit code**，用 [scheduler.mjs](../cloudflare-sync/scheduler.mjs) 的**最新版完整代码**替换现有 Worker 并 **Deploy**。 **2026-11-07 来源标记兼容修复：**最新版 Worker 会明确传入 `sync_mechanism`（`cloudflare` 或 `day-boundary`）。GitHub Actions 也兼容已经部署的旧版 Worker：没有 `request_id` 的普通定时派发默认为 `cloudflare`，跨天 `force_sweep` 默认为 `day-boundary`，所以**无需立即重新部署 Worker 也能正确记录新的自动同步来源**。仍建议有空将 Worker 更新到最新源码，避免依赖回退规则。通过 GitHub 网页手动运行同步时，需显式选择 `sync_mechanism=manual`，否则没有请求 ID 的派发会被当作定时任务。已经创建 Worker 的用户无需再次创建；**先部署代码，再修改 Cron**，因为旧线上代码不接受新表达式。
 
-它只有 `scheduled()` 能发起同步；公开 `workers.dev` 地址只返回 HTTP 404，避免别人通过网页点击乱触发。
+定时同步仍只由 `scheduled()` 触发；Worker 根路径公开访问仍返回 HTTP 404。新增的 `/api/nintendo/*` 仅用于 Nintendo 授权，浏览器请求限制为 Playlog 来源，读取 Session Token 的内部接口还会校验 GitHub Actions OIDC 身份。
 
 ### 3. 存储访问凭据
 
@@ -79,3 +79,26 @@ GitHub 同步工作流已删除 `on.schedule`，但保留 `workflow_dispatch`、
 - 本项目的 `request_id` 手动同步和 GitHub Pages/PWA 地址均不受影响。
 
 参考：[Cloudflare Cron](https://developers.cloudflare.com/workers/configuration/cron-triggers/)、[Cloudflare Secrets](https://developers.cloudflare.com/workers/configuration/secrets/)、[GitHub workflow_dispatch API](https://docs.github.com/en/rest/actions/workflows#create-a-workflow-dispatch-event)。
+
+
+## Nintendo 手机端重新授权（新增）
+
+现有 Worker 在保留原 Cron 调度的同时提供 Nintendo 授权 API。**仓库合并不会自动更新 Cloudflare 已部署的 Worker**，需要在同一个 Worker 上完成一次配置：
+
+1. 在 Cloudflare Dashboard → **Workers & Pages → KV** 创建一个 KV namespace，例如 `xbox-playlog-nintendo-auth`。
+2. 打开现有 `xbox-playlog-scheduler` Worker → **Settings → Bindings → Add → KV namespace**，变量名称填写 `NINTENDO_AUTH`，选择刚创建的 namespace，保存并 Deploy。
+3. 在 Worker 的 **Edit code** 中用仓库最新版 `cloudflare-sync/scheduler.mjs` 完整替换代码并 Deploy。保留已有 Secret `GITHUB_ACTIONS_TOKEN`，不要更改三条 Cron。
+4. 复制 Worker 的完整 HTTPS 地址（Workers & Pages → Worker → Overview 中的 `workers.dev` URL）。
+5. 在 GitHub 仓库 **Settings → Secrets and variables → Actions → Variables** 新建 Repository Variable：名称 `NINTENDO_AUTH_WORKER_URL`，值填写上一步 Worker origin，例如 `https://xbox-playlog-scheduler.<account-subdomain>.workers.dev`，不要添加路径或末尾斜杠。
+6. 保存后，重新运行一次 `Deploy Playlog`（普通部署，不选 data-only），让前端构建读入该变量。随后管理中心 Nintendo 卡片的「重新连接账号」即可使用。
+7. 新链路首次成功后，检查 `Sync Nintendo records` 的 `Resolve Nintendo authorization` 步骤显示从 protected Worker vault 取回凭证，并确认 Nintendo 同步成功。**在此之前保留原 GitHub Secret `NINTENDO_SESSION_TOKEN`**；确认成功后再考虑删除它。
+
+### 手机端使用
+
+- Playlog 管理 → Nintendo Switch → **重新连接账号**。
+- 点「打开 Nintendo 官方登录页面」，在官方页面正常登录。
+- 登录成功后，长按红色 **Select this person** 按钮，选「复制链接」（不是复制当前页面地址）。
+- 切回 Playlog，点「从剪贴板粘贴并完成授权」。Safari 若弹出粘贴确认，点允许。
+- 若剪贴板 API 不可用，点「无法读取剪贴板？手动粘贴」，在文本框长按并选择「粘贴」，再点「确认授权」。
+
+授权会话 10 分钟过期。Worker 在保存新 Session Token 前会验证两次 Play Activity；成功后自动派发 Nintendo 同步。整个流程不需要 Codespace、终端或手动编辑 GitHub Secrets。
