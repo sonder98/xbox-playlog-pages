@@ -69,7 +69,7 @@ test("PS4 and PS5 variants group by exact Sony concept ID and sum their distinct
       firstPlayedDateTime: "2024-01-01T00:00:00Z",
       lastPlayedDateTime: "2026-12-10T00:00:00Z", playCount: 4
     })
-  ]), [trophy({ npTitleId: undefined, npTitleIds: ["CUSA00001_00", "PPSA00002_00"] })]), { accountHash: "a".repeat(64), now: new Date("2026-12-10T10:00:00Z") });
+  ], [trophy({ npTitleId: undefined, npTitleIds: ["CUSA00001_00", "PPSA00002_00"] })]), { accountHash: "a".repeat(64), now: new Date("2026-12-10T10:00:00Z") });
 
   assert.equal(state.totalGames, 1);
   assert.equal(state.totalTitleIds, 2);
