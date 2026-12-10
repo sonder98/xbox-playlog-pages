@@ -117,6 +117,8 @@ jobs:
       - name: Stage independent Nintendo data and artwork
         continue-on-error: true
         run: node scripts/publish-nintendo-assets.mjs
+      - name: Stage independent PlayStation data and artwork
+        run: node scripts/publish-playstation-assets.mjs
       - uses: actions/configure-pages@v5
         with:
           enablement: true
@@ -205,4 +207,16 @@ jobs:
             sleep 3
           done
           echo "::error::Nintendo checkpoint did not match deployed data"
+          exit 1
+
+      - name: Verify independent PlayStation data publication
+        run: |
+          if [ ! -f dist/playstation-vault.json ]; then echo "::warning::PlayStation snapshot not staged"; exit 0; fi
+          expected=$(sha256sum dist/playstation-vault.json | cut -d' ' -f1)
+          for attempt in $(seq 1 12); do
+            actual=$(curl -fsS --max-time 10 "https://sonder98.github.io/xbox-playlog-pages/playstation-vault.json?verify=$GITHUB_RUN_ID-$attempt" | sha256sum | cut -d' ' -f1) || actual=''
+            if [ "$actual" = "$expected" ]; then echo "Published PlayStation encrypted checkpoint verified"; exit 0; fi
+            sleep 5
+          done
+          echo "::error::PlayStation checkpoint did not match deployed data"
           exit 1

@@ -26,6 +26,7 @@ jobs:
     timeout-minutes: 35
     permissions:
       contents: write
+      actions: write
       id-token: write
     steps:
       - uses: actions/checkout@v4
@@ -78,3 +79,9 @@ jobs:
           fi
           git commit -m "Update isolated encrypted PlayStation checkpoint"
           git push origin HEAD:refs/heads/data/playstation-live
+
+      - name: Publish independent PlayStation checkpoint through Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REQUEST_ID: ${{ inputs.request_id }}
+        run: gh workflow run pages.yml --ref main -f data_only=true -f request_id="$REQUEST_ID"

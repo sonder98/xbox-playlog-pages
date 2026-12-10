@@ -1,12 +1,12 @@
 // Cache only public app-shell assets. Xbox records are encrypted but must always be fetched fresh.
 // Refresh old cache-first manifests/icons without evicting the potentially
 // large public screenshot cache; encrypted Xbox snapshots remain uncached.
-const VERSION = 'playlog-pwa-v8';
+const VERSION = 'playlog-pwa-v9';
 const SHELL = VERSION + '-shell';
 const IMAGES = 'playlog-pwa-v1-art';
 const APP = new URL(self.registration.scope);
 const withinApp = url => url.origin === APP.origin && url.pathname.startsWith(APP.pathname);
-const isRecord = url => /\/(?:vault|status|nintendo-vault)\.json$/.test(url.pathname);
+const isRecord = url => /\/(?:vault|status|nintendo-vault|playstation-vault)\.json$/.test(url.pathname);
 self.addEventListener('install', event => {
  event.waitUntil(self.skipWaiting());
 });
@@ -56,7 +56,7 @@ self.addEventListener('fetch', event => {
   })());
   return;
  }
- if ((url.pathname.includes('/media/') || url.pathname.includes('/nintendo-media/')) && /\.(?:webp|png|jpe?g)$/.test(url.pathname)) {
+ if ((url.pathname.includes('/media/') || url.pathname.includes('/nintendo-media/') || url.pathname.includes('/playstation-media/')) && /\.(?:webp|png|jpe?g)$/.test(url.pathname)) {
   event.respondWith((async () => {
    const cached = await caches.match(request);
    if (cached) return cached;

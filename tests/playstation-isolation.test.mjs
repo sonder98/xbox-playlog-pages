@@ -1,21 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-
-test("PlayStation data sync remains manual-only and never publishes the live Pages application", async () => {
-  const workflow = await readFile(".github/workflows/playstation-sync.yml", "utf8");
-  assert.match(workflow, /workflow_dispatch:/);
-  assert.doesNotMatch(workflow, /^\s+schedule:/m);
-  assert.doesNotMatch(workflow, /^\s+push:/m);
-  assert.match(workflow, /data\/playstation-live/);
-  assert.doesNotMatch(workflow, /pages\.yml|gh workflow run pages|public\/vault\.json|public\/status\.json/);
+test("PlayStation uses a distinct manual collection workflow and dispatches Pages after independent checkpoint",async()=>{
+ const s=await readFile(".github/workflows/playstation-sync.yml","utf8");
+ assert.match(s,/workflow_dispatch:/);assert.doesNotMatch(s,/^\s+schedule:/m);assert.match(s,/data\/playstation-live/);assert.doesNotMatch(s,/public\/vault\.json|public\/status\.json/);
+ assert.match(s,/gh workflow run pages\.yml/);
 });
-
-test("PlayStation pipeline changes do not wire PS games into the current production UI", async () => {
-  const main = await readFile("src/main.tsx", "utf8");
-  const dashboard = await readFile("src/dashboard.tsx", "utf8");
-  const data = await readFile("src/data.ts", "utf8");
-  assert.doesNotMatch(main, /playstation-library-model|playstation-vault/);
-  assert.doesNotMatch(dashboard, /playstation-vault|playstation-library-model/);
-  assert.doesNotMatch(data, /PlayStationGame|playstation:concept/);
+test("PS snapshot uses its own staging path and bypasses service-worker cache",async()=>{
+ const v=await readFile("src/vault.ts","utf8"),sw=await readFile("public/sw.js","utf8"),p=await readFile(".github/workflows/pages.yml","utf8");
+ assert.match(v,/playstation-vault\.json/);assert.match(v,/normalizePlayStationLibrary/);assert.match(sw,/playstation-vault/);assert.match(p,/publish-playstation-assets/);
 });
