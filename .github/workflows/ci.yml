@@ -22,7 +22,8 @@ jobs:
       fail-fast: false
       matrix:
         suite: [aux, mobile, desktop]
-    runs-on: ubuntu-latest
+    # Pin a runner with supported Playwright system packages.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
