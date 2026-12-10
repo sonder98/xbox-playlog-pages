@@ -40,16 +40,28 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Resolve Nintendo authorization
         id: authorization
         env:
           LEGACY_NINTENDO_SESSION_TOKEN: ${{ secrets.NINTENDO_SESSION_TOKEN }}
+          APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+          NEW_APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD }}
           NINTENDO_AUTH_WORKER_URL: https://xbox-playlog-scheduler.sonder98-playlog-3d9eb5.workers.dev
         run: |
           if [ -n "$NINTENDO_AUTH_WORKER_URL" ]; then
             OIDC_RESPONSE=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=playlog-nintendo-sync")
             OIDC_TOKEN=$(printf '%s' "$OIDC_RESPONSE" | jq -er '.value')
             WORKER_URL="${NINTENDO_AUTH_WORKER_URL%/}"
+            OWNER_DIGEST=$(node --experimental-strip-types --input-type=module -e 'import {deriveNintendoOwnerProof,nintendoOwnerProofDigest} from "./src/nintendo-auth-session.ts"; const password=process.env.NEW_APP_PASSWORD||process.env.APP_PASSWORD; if(!password||password.length<8)process.exit(1); console.log(await nintendoOwnerProofDigest(await deriveNintendoOwnerProof(password)));')
+            echo "::add-mask::$OWNER_DIGEST"
+            if printf '{"digest":"%s"}' "$OWNER_DIGEST" | curl -fsS -o /dev/null -X POST -H "Content-Type: application/json" -H "Authorization: Bearer $OIDC_TOKEN" --data-binary @- "$WORKER_URL/api/nintendo/internal/owner"; then
+              echo "Nintendo owner verification configured."
+            else
+              echo "::warning::Nintendo mobile owner verification is temporarily unavailable; existing sync continues."
+            fi
             HTTP_CODE=$(curl -sS -o "$RUNNER_TEMP/nintendo-auth-response.json" -w '%{http_code}' -H "Authorization: Bearer $OIDC_TOKEN" "$WORKER_URL/api/nintendo/internal/session-token")
             if [ "$HTTP_CODE" = "200" ]; then
               SESSION_TOKEN=$(jq -er '.sessionToken' "$RUNNER_TEMP/nintendo-auth-response.json")
@@ -79,10 +91,6 @@ jobs:
           echo "::add-mask::$SESSION_TOKEN"
           echo "NINTENDO_SESSION_TOKEN=$SESSION_TOKEN" >> "$GITHUB_ENV"
           echo "configured=true" >> "$GITHUB_OUTPUT"
-      - uses: actions/setup-node@v4
-        if: steps.authorization.outputs.configured == 'true'
-        with:
-          node-version: '22'
       - name: Install artwork encoder
         if: steps.authorization.outputs.configured == 'true'
         continue-on-error: true

@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {ArrowDown,Check,RefreshCw,RotateCw} from 'lucide-react';
 import {recalledPassword} from './device';
+import {hasPendingNintendoAuthorization} from './nintendo-auth-session';
 
 declare const __PLAYLOG_BUILD_ID__:string;
 const DISTANCE=82;
@@ -30,7 +31,7 @@ export function PullToRefresh({checkRecords}:{checkRecords:(startup:boolean)=>Pr
   if(!window.matchMedia('(max-width:700px)').matches)return;
   const reset=()=>{state.current.tracking=false;state.current.decided=false;state.current.pull=0;setDistance(0);};
   const begin=(event:TouchEvent)=>{
-   if(running.current||event.touches.length!==1||window.scrollY>1)return;
+   if(running.current||hasPendingNintendoAuthorization()||event.touches.length!==1||window.scrollY>1)return;
    const target=event.target;
    if(target instanceof Element&&target.closest('input,textarea,select,[role="dialog"],.mobile-nav'))return;
    const finger=event.touches[0];
@@ -74,7 +75,7 @@ export function PullToRefresh({checkRecords}:{checkRecords:(startup:boolean)=>Pr
   void runRefresh(true);
  },[]);
  async function runRefresh(startup=false){
-  if(running.current)return;
+  if(running.current||hasPendingNintendoAuthorization())return;
   running.current=true;
   window.clearTimeout(feedbackTimer.current);
   setFeedback('refreshing');setMessage('正在检查数据和新版本…');
@@ -82,6 +83,7 @@ export function PullToRefresh({checkRecords}:{checkRecords:(startup:boolean)=>Pr
    // Reloads lose in-memory passwords, so only automatically reload app code if
    // the user already opted into the existing remembered-device mechanism.
    const [version,updatedRecords]=await Promise.all([detectSiteUpdate(),checkRecordsRef.current(startup)]);
+   if(hasPendingNintendoAuthorization()){setFeedback('idle');setMessage('');return;}
    if(version==='updated'){
     const saved=await recalledPassword();
     // A stale cached shell must not enter a startup reload loop.
@@ -90,6 +92,7 @@ export function PullToRefresh({checkRecords}:{checkRecords:(startup:boolean)=>Pr
     if(saved&&(!startup||!alreadyReloaded)){
      try{sessionStorage.setItem(autoReloadKey,__PLAYLOG_BUILD_ID__);}catch{}
      await navigator.serviceWorker?.getRegistration(import.meta.env.BASE_URL).then(reg=>reg?.update()).catch(()=>{});
+     if(hasPendingNintendoAuthorization()){setFeedback('idle');setMessage('');return;}
      window.location.reload();return;
     }
     setFeedback('update');setMessage(saved?'新版本已上线，点击更新':'新版本已上线，点击更新（需重新解锁）');return;
