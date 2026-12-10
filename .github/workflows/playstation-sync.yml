@@ -1,0 +1,80 @@
+name: Sync PlayStation records
+run-name: PlayStation sync (${{ github.event_name }} · ${{ inputs.request_id }})
+on:
+  workflow_dispatch:
+    inputs:
+      request_id:
+        description: Optional manual request identifier
+        required: false
+        type: string
+      force_artwork:
+        description: Force refresh of cached PlayStation artwork
+        required: false
+        default: 'false'
+        type: string
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: playlog-playstation-sync
+  cancel-in-progress: false
+  queue: max
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Obtain short-lived PSN access token from the protected Worker vault
+        env:
+          WORKER_URL: https://xbox-playlog-scheduler.sonder98-playlog-3d9eb5.workers.dev
+        run: |
+          OIDC_RESPONSE=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=playlog-psn-sync")
+          OIDC_TOKEN=$(printf '%s' "$OIDC_RESPONSE" | jq -er '.value')
+          HTTP_CODE=$(curl -sS -o "$RUNNER_TEMP/psn-token-response.json" -w '%{http_code}' -H "Authorization: Bearer $OIDC_TOKEN" "$WORKER_URL/api/psn/internal/access-token")
+          if [ "$HTTP_CODE" != "200" ]; then
+            echo "::error::Protected PSN credential retrieval failed (HTTP $HTTP_CODE)."
+            exit 1
+          fi
+          ACCESS_TOKEN=$(jq -er '.accessToken' "$RUNNER_TEMP/psn-token-response.json")
+          ACCOUNT_HASH=$(jq -er '.accountHash' "$RUNNER_TEMP/psn-token-response.json")
+          echo "::add-mask::$ACCESS_TOKEN"
+          echo "PSN_ACCESS_TOKEN=$ACCESS_TOKEN" >> "$GITHUB_ENV"
+          echo "PSN_ACCOUNT_HASH=$ACCOUNT_HASH" >> "$GITHUB_ENV"
+          rm -f "$RUNNER_TEMP/psn-token-response.json"
+      - name: Restore isolated PlayStation data branch
+        run: |
+          if git ls-remote --exit-code origin refs/heads/data/playstation-live >/dev/null 2>&1; then
+            git fetch --no-tags origin refs/heads/data/playstation-live
+            git worktree add --detach "$RUNNER_TEMP/playstation-state" FETCH_HEAD
+          else
+            git worktree add --orphan -b data/playstation-live "$RUNNER_TEMP/playstation-state"
+          fi
+      - name: Build encrypted PlayStation snapshot and cache artwork
+        env:
+          APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+          NEW_APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD }}
+          PLAYSTATION_FORCE_ARTWORK: ${{ inputs.force_artwork }}
+        run: node --experimental-strip-types tools/playstation-sync.mjs "$RUNNER_TEMP/playstation-state/playstation-vault.json"
+      - name: Commit only the isolated encrypted checkpoint and artwork
+        working-directory: ${{ runner.temp }}/playstation-state
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- playstation-vault.json
+          if [ -d playstation-media ]; then git add -- playstation-media; fi
+          if git diff --cached --quiet; then
+            echo "PlayStation checkpoint and artwork are unchanged."
+            exit 0
+          fi
+          git commit -m "Update isolated encrypted PlayStation checkpoint"
+          git push origin HEAD:refs/heads/data/playstation-live
