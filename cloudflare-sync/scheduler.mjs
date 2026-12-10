@@ -209,7 +209,7 @@ async function handleNintendoRequest(request,env,path){
  }
  if(path==='/api/nintendo/internal/session-token'&&request.method==='GET'){
   const authorization=request.headers.get('Authorization')||'';
-  const token=authorization.match(/^Bearer\\s+(.+)$/i)?.[1]||'';
+  const token=authorization.match(/^Bearer\s+(.+)$/i)?.[1]||'';
   try{await verifyGitHubActionsOidc(token,fetchImpl);}catch{throw Object.assign(new Error('GitHub Actions identity is not authorized.'),{status:401});}
   const envelope=await kv.get('nintendo:session');
   if(!envelope)throw Object.assign(new Error('Nintendo account has not been connected.'),{status:404});
