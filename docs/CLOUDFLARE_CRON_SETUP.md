@@ -88,9 +88,9 @@ GitHub 同步工作流已删除 `on.schedule`，但保留 `workflow_dispatch`、
 1. 在 Cloudflare Dashboard → **Workers & Pages → KV** 创建一个 KV namespace，例如 `xbox-playlog-nintendo-auth`。
 2. 打开现有 `xbox-playlog-scheduler` Worker → **Settings → Bindings → Add → KV namespace**，变量名称填写 `NINTENDO_AUTH`，选择刚创建的 namespace，保存并 Deploy。
 3. 在 Worker 的 **Edit code** 中用仓库最新版 `cloudflare-sync/scheduler.mjs` 完整替换代码并 Deploy。保留已有 Secret `GITHUB_ACTIONS_TOKEN`，不要更改三条 Cron。
-4. 复制 Worker 的完整 HTTPS 地址（Workers & Pages → Worker → Overview 中的 `workers.dev` URL）。
-5. 在 GitHub 仓库 **Settings → Secrets and variables → Actions → Variables** 新建 Repository Variable：名称 `NINTENDO_AUTH_WORKER_URL`，值填写上一步 Worker origin，例如 `https://xbox-playlog-scheduler.<account-subdomain>.workers.dev`，不要添加路径或末尾斜杠。
-6. 保存后，重新运行一次 `Deploy Playlog`（普通部署，不选 data-only），让前端构建读入该变量。随后管理中心 Nintendo 卡片的「重新连接账号」即可使用。
+4. Worker 的完整 HTTPS origin 固定为现有地址：`https://xbox-playlog-scheduler.sonder98-playlog-3d9eb5.workers.dev`。
+5. GitHub Repository Variable `NINTENDO_AUTH_WORKER_URL` 由仓库工作流 `.github/workflows/configure-nintendo-auth-worker.yml` 自动创建/更新。该地址不是秘密，不需要手动配置 GitHub Settings。
+6. 自动配置工作流会在变量写入后触发一次完整的 `Deploy Playlog`，让前端构建读入 Worker 地址。随后管理中心 Nintendo 卡片的「重新连接账号」即可使用。
 7. 新链路首次成功后，检查 `Sync Nintendo records` 的 `Resolve Nintendo authorization` 步骤显示从 protected Worker vault 取回凭证，并确认 Nintendo 同步成功。**在此之前保留原 GitHub Secret `NINTENDO_SESSION_TOKEN`**；确认成功后再考虑删除它。
 
 ### 手机端使用

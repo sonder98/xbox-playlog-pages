@@ -1,12 +1,19 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {generateKeyPairSync,sign} from 'node:crypto';
+import {generateKeyPairSync,sign,webcrypto} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 const mod=await import(new URL('../cloudflare-sync/scheduler.mjs',import.meta.url).href);
 const origin='https://sonder98.github.io';
 function fakeKv(){
  const values=new Map<string,string>();
  return {values,async get(key:string):Promise<string|null>{return values.get(key)??null;},async put(key:string,value:string,_options?:{expirationTtl?:number}):Promise<void>{values.set(key,String(value));},async delete(key:string):Promise<void>{values.delete(key);}};
+}
+async function encryptFixtureSessionToken(secret:string,sessionToken:string):Promise<string>{
+ const material=await webcrypto.subtle.importKey('raw',new TextEncoder().encode(secret),'HKDF',false,['deriveKey']);
+ const key=await webcrypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:new TextEncoder().encode('xbox-playlog-nintendo-auth-v1'),info:new TextEncoder().encode('nintendo-session-token')},material,{name:'AES-GCM',length:256},false,['encrypt']);
+ const iv=webcrypto.getRandomValues(new Uint8Array(12));
+ const ciphertext=await webcrypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:new TextEncoder().encode('xbox-playlog:nintendo-session:v1')},key,new TextEncoder().encode(sessionToken));
+ return JSON.stringify({version:1,iv:Buffer.from(iv).toString('base64url'),ciphertext:Buffer.from(ciphertext).toString('base64url')});
 }
 const request=(path:string,{method='GET',body,headers={}}:{method?:string;body?:Record<string,unknown>;headers?:Record<string,string>}={})=>new Request('https://worker.example'+path,{method,headers:{Origin:origin,...headers,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
 test('Cloudflare schedules match the hourly sync and daily Beijing day-boundary checks',()=>{
@@ -113,6 +120,20 @@ test('GitHub Actions OIDC is verified and restricted to the Nintendo sync workfl
  const badInput=header+'.'+bad;
  const badToken=badInput+'.'+sign('RSA-SHA256',Buffer.from(badInput),privateKey).toString('base64url');
  await assert.rejects(mod.verifyGitHubActionsOidc(badToken,fetchImpl,now),/not authorized/);
+});
+test('protected Nintendo session endpoint accepts a standard Bearer header and decrypts the stored token',async()=>{
+ const {privateKey,publicKey}=generateKeyPairSync('rsa',{modulusLength:2048});
+ const jwk=publicKey.export({format:'jwk'}),now=Math.floor(Date.now()/1000);
+ const header=Buffer.from(JSON.stringify({alg:'RS256',kid:'fixture-endpoint-kid'})).toString('base64url');
+ const claims={iss:'https://token.actions.githubusercontent.com',aud:'playlog-nintendo-sync',repository:'sonder98/xbox-playlog-pages',ref:'refs/heads/main',workflow_ref:'sonder98/xbox-playlog-pages/.github/workflows/nintendo-sync.yml@refs/heads/main',iat:now,exp:now+300};
+ const payload=Buffer.from(JSON.stringify(claims)).toString('base64url'),input=header+'.'+payload;
+ const token=input+'.'+sign('RSA-SHA256',Buffer.from(input),privateKey).toString('base64url');
+ const kv=fakeKv(),secret='fixture-github-token';
+ kv.values.set('nintendo:session',await encryptFixtureSessionToken(secret,'fixture-nintendo-session'));
+ const fetchImpl=async(_url:string)=>Response.json({keys:[{...jwk,kid:'fixture-endpoint-kid'}]});
+ const response=await mod.default.fetch(request('/api/nintendo/internal/session-token',{headers:{Authorization:'Bearer '+token}}),{NINTENDO_AUTH:kv,GITHUB_ACTIONS_TOKEN:secret,__testFetch:fetchImpl});
+ assert.equal(response.status,200);
+ assert.deepEqual(await response.json(),{sessionToken:'fixture-nintendo-session'});
 });
 test('Nintendo sync workflow uses GitHub OIDC and keeps legacy secret fallback during migration',()=>{
  const workflow=readFileSync('.github/workflows/nintendo-sync.yml','utf8');

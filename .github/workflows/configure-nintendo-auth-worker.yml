@@ -1,0 +1,32 @@
+name: Configure Nintendo authorization Worker
+run-name: Configure Nintendo Worker URL (${{ github.event_name }})
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/configure-nintendo-auth-worker.yml'
+  workflow_dispatch:
+permissions:
+  actions: write
+jobs:
+  configure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Create or update the public Worker URL repository variable
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WORKER_URL: https://xbox-playlog-scheduler.sonder98-playlog-3d9eb5.workers.dev
+        run: |
+          set -euo pipefail
+          payload="$(jq -n --arg name "NINTENDO_AUTH_WORKER_URL" --arg value "$WORKER_URL" '{name:$name,value:$value}')"
+          if gh api "repos/$GITHUB_REPOSITORY/actions/variables/NINTENDO_AUTH_WORKER_URL" >/dev/null 2>&1; then
+            printf '%s' "$payload" | gh api --method PATCH "repos/$GITHUB_REPOSITORY/actions/variables/NINTENDO_AUTH_WORKER_URL" --input -
+          else
+            printf '%s' "$payload" | gh api --method POST "repos/$GITHUB_REPOSITORY/actions/variables" --input -
+          fi
+          echo "Nintendo Worker URL repository variable configured."
+      - name: Trigger a full Pages deployment with the configured Worker URL
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main -f data_only=false -f request_id=nintendo-worker-config
