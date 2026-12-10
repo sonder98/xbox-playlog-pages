@@ -65,7 +65,7 @@ function requestOriginAllowed(request){
  return !origin||allowedOrigins.has(origin);
 }
 function requireKv(env){
- if(!env?.NINTENDO_AUTH||typeof env.NINTENDO_AUTH.get!=='function'||typeof env.NINTENDO_AUTH.put!=='function')throw Object.assign(new Error('Nintendo authorization storage is not configured.'),{status:503});
+ if(!env?.NINTENDO_AUTH||typeof env.NINTENDO_AUTH.get!=='function'||typeof env.NINTENDO_AUTH.put!=='function')throw Object.assign(new Error('Platform authorization storage is not configured.'),{status:503});
  return env.NINTENDO_AUTH;
 }
 function randomBase64Url(size){return bytesToBase64Url(crypto.getRandomValues(new Uint8Array(size)));}
