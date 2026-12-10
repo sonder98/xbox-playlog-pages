@@ -688,8 +688,9 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       'Xbox snapshot provenance remains visible in the combined history');
     assert.equal(await page.locator('#sync-history .history-row').count(),1,
       'The combined history retains the Xbox snapshot');
-    assert.equal(await page.locator('.manage-page .platform-sync-card').count(),2,
-      'Xbox and Nintendo have separate, consistently structured sync cards');
+    assert.equal(await page.locator('.manage-page .platform-sync-card').count(),3,
+      'Xbox, Nintendo and PlayStation have separate, consistently structured sync cards');
+    assert.equal(await page.locator('[data-platform="playstation"]').count(),1);
     assert.equal(await page.locator('.xbox-sync-card').getByRole('button',{name:'立即同步'}).count(),1);
     assert.equal(await page.locator('.xbox-sync-card').getByRole('button',{name:'刷新游戏封面'}).count(),1);
     assert.equal(await page.locator('.nintendo-sync-card').getByRole('button',{name:'同步 Nintendo'}).count(),1);
