@@ -75,7 +75,7 @@ export function AchievementUnlockFilterControl({filter,onChange}:{
 
 /** The library uses the same custom menu, selection treatment and keyboard behavior as detail sorting. */
 export function GameLibrarySortControl({sort,filter,onChange,platform='all'}:{
- sort:GameLibrarySort;filter:GameLibraryFilter;platform?:'all'|'xbox'|'nintendo';onChange:(next:GameLibrarySort)=>void;
+ sort:GameLibrarySort;filter:GameLibraryFilter;platform?:'all'|'xbox'|'nintendo'|'playstation';onChange:(next:GameLibrarySort)=>void;
 }){
  return <div className="game-library-sort">
   <AchievementDropdown title="排序" label="游戏排序" menuLabel="游戏排序方式"

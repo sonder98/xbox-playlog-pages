@@ -2,7 +2,7 @@ import type {Game,AchievementGroup} from './data.ts';
 
 /** Unknown grouping stays unknown: totals alone cannot identify original achievements. */
 export function completion(game:Game){
-  const full=game.total>0&&game.earned>=game.total;
+  const full=game.total>0&&game.earned>=game.total&&(!game.id.startsWith('playstation:')||game.groupStatus==='verified');
   const base=game.groupStatus==='verified'?game.groups?.find(g=>g.kind==='base'):undefined;
   const mythic=base?base.total>0&&base.earned===base.total:full;
   // Apex membership is independent of premium artwork. Only a verified DLC-bearing game with every achievement unlocked earns the extra treatment.
