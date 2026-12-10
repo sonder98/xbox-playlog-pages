@@ -24,7 +24,7 @@ The Worker source change in this branch is not deployed automatically. The inter
 - Exact Sony concept IDs group different Title IDs for the same game; games without a concept ID remain keyed by Title ID.
 - Distinct Title IDs within a concept retain their individual cumulative playtime and are summed. Duplicate rows for the same Title ID are deduplicated by the maximum cumulative value.
 - First-played and last-played timestamps are retained per variant and game.
-- Trophy-title catalogues are retained separately, with exact Title ID links only when Sony provides an npTitleId. Trophy groups retain their source IDs and names; the default group is marked base, other groups additional, without guessing a final DLC classification.
+- Trophy-title catalogues are retained separately. Exact Title ID links are collected from Sony's title-to-trophy mapping endpoint; no name-based fuzzy matching is used. Full trophy definitions are joined to the authenticated account's earned-state response by group ID and trophy ID, preserving names, descriptions, icons, rarity, hidden state and unlock timestamps. Trophy groups retain their source IDs and names; the default group is marked base, other groups additional, without guessing a final DLC classification.
 - Trophy definitions, hidden state, earned state and earned timestamps are stored. Incomplete detail fetches retain the previous successful detail set.
 - Lifetime cumulative playtime snapshots are stored per Title ID and Beijing calendar day. This stage does not invent historical daily playtime from lifetime totals.
 
@@ -32,7 +32,7 @@ The Worker source change in this branch is not deployed automatically. The inter
 
 The played-game endpoint includes concept media. The artwork resolver uses role/type metadata rather than relying only on the small game icon:
 
-1. Square: MASTER, then game icon, then GAMEHUB_TILE, EDITION_KEY_ART or FOUR_BY_THREE_BANNER.
+1. Square: MASTER, then GAMEHUB_TILE, EDITION_KEY_ART or FOUR_BY_THREE_BANNER, then the game icon as a final fallback.
 2. Portrait: PORTRAIT_BANNER, then EDITION_KEY_ART or MASTER.
 3. Landscape: GAMEHUB_COVER_ART, then BACKGROUND, BACKGROUND_LAYER_ART, SIXTEEN_BY_NINE_BANNER or FOUR_BY_THREE_BANNER.
 
