@@ -8,9 +8,9 @@ type HistoryItem={
  platform:'xbox'|'nintendo';
  at:string;
  mechanism:string;
- summary:string;
+ warning?:string;
  result:string;
- resultDetail:string;
+ resultDetail?:string;
 };
 
 const hours=(minutes:number|null)=>minutes===null?'基线记录':(minutes/60).toLocaleString('zh-CN',{maximumFractionDigits:1})+' 小时';
@@ -30,35 +30,33 @@ export function SyncHistory({records,nintendoHistory,checking,onCheckCloud}:{
    const delta=compareRecords(record,records[index+1]);
    return {
     key:'xbox:'+record.id,platform:'xbox' as const,at:record.at,
-    mechanism:syncMechanismLabel(record.syncMechanism)+(record.syncReusedFromAt?' · 复用先前手动同步数据（未重新扫描）':''),
-    summary:record.source+' · '+record.games.length+' 个游戏'+(record.warnings.length?' · '+record.warnings.join('；'):''),
+    mechanism:syncMechanismLabel(record.syncMechanism)+(record.syncReusedFromAt?' · 复用快照':''),
+    warning:record.warnings.join('；'),
     result:delta.minutes===null?'基线记录':'+'+hours(delta.minutes),
-    resultDetail:(delta.achievements===null?'从此刻开始':'+'+delta.achievements+' 个成就')+(delta.corrections>0?' · 存在时长修正':'')
+    resultDetail:[delta.achievements===null?'':'+'+delta.achievements+' 个成就',delta.corrections>0?'时长修正':''].filter(Boolean).join(' · ')
    };
   });
   const nintendo:HistoryItem[]=nintendoHistory.map((entry,index)=>({
    key:'nintendo:'+entry.at+':'+index,platform:'nintendo' as const,at:entry.at,
    mechanism:nintendoMechanism(entry.mechanism),
-   summary:'Nintendo Switch 游戏数据',
-   result:entry.games+' 款游戏',
-   resultDetail:'已保存游玩记录'
+   result:entry.games+' 款'
   }));
   return [...xbox,...nintendo].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)||a.key.localeCompare(b.key));
  },[records,nintendoHistory]);
  return <section className="panel sync-history-panel">
   <div className="section-title sync-history-title">
-   <div><h2>全部记录</h2><span>{items.length} 次</span></div>
+   <div><h2>{items.length} 次</h2></div>
    <button type="button" className="text-button" disabled={checking} onClick={onCheckCloud}>{checking?'检查中…':'检查云端更新'}</button>
   </div>
   {items.length?<div className="sync-history-list">
    {items.map(item=><div className="history-row sync-history-row" key={item.key} data-platform={item.platform}>
-    <span className="history-icon sync-history-icon">{item.platform==='nintendo'?<NintendoOutlineMark/>:<XboxOutlineMark/>}</span>
+    <span className="history-icon sync-history-icon" role="img" aria-label={item.platform==='nintendo'?'Nintendo Switch':'Xbox'} title={item.platform==='nintendo'?'Nintendo Switch':'Xbox'}>{item.platform==='nintendo'?<NintendoOutlineMark/>:<XboxOutlineMark/>}</span>
     <div className="sync-history-copy">
-     <div className="sync-history-heading"><strong>{item.platform==='nintendo'?'Nintendo Switch':'Xbox'}</strong><span className="history-sync-mechanism">{item.mechanism}</span></div>
+     <div className="sync-history-heading"><span className="history-sync-mechanism">{item.mechanism}</span></div>
      <time dateTime={item.at}>{timestamp(item.at)}</time>
-     <small>{item.summary}</small>
+     {item.warning&&<small className="sync-history-warning">{item.warning}</small>}
     </div>
-    <div className="history-delta"><b>{item.result}</b><small>{item.resultDetail}</small></div>
+    <div className="history-delta"><b>{item.result}</b>{item.resultDetail&&<small>{item.resultDetail}</small>}</div>
    </div>)}
   </div>:<p className="sync-history-empty">暂无同步记录</p>}
  </section>;

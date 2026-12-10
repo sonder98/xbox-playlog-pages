@@ -5096,3 +5096,13 @@ footer .dot {
 @container (max-width:218px){.library-games-panel .nintendo-game-card .nintendo-game-metrics{font-size:11px;gap:4px}.library-games-panel .nintendo-game-card .nintendo-game-last-played{gap:2px}}
 @container (max-width:190px){.library-games-panel .nintendo-game-card .nintendo-last-played-label{display:none}}
 @container (max-width:145px){.library-games-panel .nintendo-game-card .nintendo-game-metrics{font-size:10px;gap:2px}.library-games-panel .nintendo-game-card .nintendo-game-last-played svg{display:none}}
+
+/* Management: retain actions and actual data, remove permanent commentary. */
+.manage-page .platform-sync-card-header{padding:0}
+.manage-page .platform-sync-meta>div:last-child{align-items:flex-end;text-align:right}
+.sync-history-list .sync-history-row{display:flex;flex-wrap:nowrap;align-items:center;padding:14px 0;gap:12px}
+.sync-history-row .history-sync-mechanism{font-size:13px;font-weight:650;color:var(--text-primary);margin:0}
+.sync-history-list .sync-history-row .history-delta{width:auto;max-width:none;padding:0;margin-left:auto;text-align:right;white-space:nowrap;flex:0 0 auto}
+.sync-history-list .sync-history-row .history-delta small{white-space:nowrap;overflow-wrap:normal}
+.sync-history-warning{overflow-wrap:anywhere}
+@media(max-width:700px){.sync-history-list .sync-history-row{padding:12px 0;gap:10px}.sync-history-row .history-sync-mechanism{font-size:12px}.sync-history-list .sync-history-row .history-delta small{white-space:normal;max-width:110px}}

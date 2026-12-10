@@ -693,8 +693,12 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(await page.locator('[data-platform="playstation"]').count(),1);
     assert.equal(await page.locator('.xbox-sync-card').getByRole('button',{name:'立即同步'}).count(),1);
     assert.equal(await page.locator('.xbox-sync-card').getByRole('button',{name:'刷新游戏封面'}).count(),1);
-    assert.equal(await page.locator('.nintendo-sync-card').getByRole('button',{name:'同步 Nintendo'}).count(),1);
+    assert.equal(await page.locator('.nintendo-sync-card').getByRole('button',{name:'立即同步'}).count(),1);
     assert.equal(await page.locator('.sync-history-panel').count(),1,'One combined sync history panel replaces the separated platform histories');
+    assert.equal(await page.locator('.platform-sync-identity>span,.xbox-sync-card .platform-sync-meta small,.nintendo-sync-card .platform-sync-meta small,.manage-section-heading .eyebrow,.manage-page .psn-report,.sync-history-heading>strong').count(),0,'No redundant captions or debug report');
+    assert.doesNotMatch(await page.locator('.manage-page').innerText(),/说明：|非公开接口|独立加密档案|Nintendo Switch 游戏数据|Microsoft Xbox 官方数据|每小时自动检查|已保存游玩记录/);
+    assert.equal(await page.locator('.sync-history-row .sync-history-icon[aria-label="Xbox"]').count(),1);
+    assert.equal(await page.locator('.sync-history-copy>small:not(.sync-history-warning)').count(),0);
     assert.equal(await page.locator('.manage-action-panel').count(),0,'Legacy shortcut cards are removed');
     const groups=await page.locator('.manage-section').evaluateAll(sections=>sections.map(section=>{const r=section.getBoundingClientRect();return {top:r.top,left:r.left,right:r.right,bottom:r.bottom,width:r.width};}));
     assert.equal(groups.length,5,'Management has three platform cards, a shared display entry and history');
