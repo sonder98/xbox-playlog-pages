@@ -50,13 +50,14 @@ jobs:
           echo "::add-mask::$ACCESS_TOKEN"
           echo "PSN_ACCESS_TOKEN=$ACCESS_TOKEN" >> "$GITHUB_ENV"
           echo "PSN_ACCOUNT_HASH=$ACCOUNT_HASH" >> "$GITHUB_ENV"
+          rm -f "$RUNNER_TEMP/psn-token-response.json"
       - name: Restore isolated PlayStation data branch
         run: |
           if git ls-remote --exit-code origin refs/heads/data/playstation-live >/dev/null 2>&1; then
             git fetch --no-tags origin refs/heads/data/playstation-live
             git worktree add --detach "$RUNNER_TEMP/playstation-state" FETCH_HEAD
           else
-            git worktree add --orphan data/playstation-live "$RUNNER_TEMP/playstation-state"
+            git worktree add --orphan -b data/playstation-live "$RUNNER_TEMP/playstation-state"
           fi
       - name: Build encrypted PlayStation snapshot and cache artwork
         env:
