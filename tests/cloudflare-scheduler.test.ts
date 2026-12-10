@@ -5,10 +5,10 @@ import {readFileSync} from 'node:fs';
 const mod=await import(new URL('../cloudflare-sync/scheduler.mjs',import.meta.url).href);
 const origin='https://sonder98.github.io';
 function fakeKv(){
- const values=new Map();
- return {values,async get(key){return values.get(key)??null;},async put(key,value){values.set(key,String(value));},async delete(key){values.delete(key);}};
+ const values=new Map<string,string>();
+ return {values,async get(key:string):Promise<string|null>{return values.get(key)??null;},async put(key:string,value:string,_options?:{expirationTtl?:number}):Promise<void>{values.set(key,String(value));},async delete(key:string):Promise<void>{values.delete(key);}};
 }
-const request=(path,{method='GET',body,headers={}}={})=>new Request('https://worker.example'+path,{method,headers:{Origin:origin,...headers,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
+const request=(path:string,{method='GET',body,headers={}}:{method?:string;body?:Record<string,unknown>;headers?:Record<string,string>}={})=>new Request('https://worker.example'+path,{method,headers:{Origin:origin,...headers,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
 test('Cloudflare schedules match the hourly sync and daily Beijing day-boundary checks',()=>{
  assert.deepEqual(mod.CRON_RULES,['17 * * * *','42 15 * * *','2 16 * * *']);
  assert.equal(mod.dispatchRequest(mod.CRON_RULES[0]).inputs.force_sweep,'false');
@@ -19,8 +19,8 @@ test('Cloudflare schedules match the hourly sync and daily Beijing day-boundary 
  assert.throws(()=>mod.dispatchRequest('*/1 * * * *'),/Unexpected Cron/);
 });
 test('Worker sends one authenticated, least-privilege workflow_dispatch per tick',async()=>{
- const seen=[];
- const request=async(url,init)=>{seen.push({url,init});return new Response(null,{status:204});};
+ const seen:Array<{url:string;init:RequestInit}>=[];
+ const request=async(url:string,init:RequestInit)=>{seen.push({url,init});return new Response(null,{status:204});};
  const result=await mod.sendScheduledDispatch('42 15 * * *','github_pat_fixture_test',request);
  assert.deepEqual(result,{cron:'42 15 * * *',forceSweep:true,status:204});
  assert.equal(seen.length,1);
@@ -40,13 +40,13 @@ test('GitHub sync workflow attributes legacy Worker dispatches without a sync_me
  assert.ok(workflow.includes("github.event_name == 'push' && 'code-update'"));
 });
 test('scheduled Worker dispatch retries transient network, 429 and 5xx failures',async()=>{
- const delays=[],statuses=[429,503,204];let calls=0;
- const request=async()=>{const status=statuses[calls++];return new Response(null,{status,headers:status===429?{'retry-after':'3'}:{}});};
+ const delays:number[]=[],statuses=[429,503,204];let calls=0;
+ const request=async():Promise<Response>=>{const status=statuses[calls++];return new Response(null,{status,headers:status===429?{'retry-after':'3'}:{}});};
  const result=await mod.sendScheduledDispatch(mod.CRON_RULES[0],'fixture-secret',request,{pause:async(ms)=>delays.push(ms)});
  assert.equal(result.status,204);assert.equal(calls,3);assert.deepEqual(delays,[3000,2500]);
 });
 test('scheduled Worker dispatch retries a transient network failure',async()=>{
- let calls=0;const request=async()=>{if(++calls===1)throw Error('offline');return new Response(null,{status:204});};
+ let calls=0;const request=async():Promise<Response>=>{if(++calls===1)throw Error('offline');return new Response(null,{status:204});};
  const result=await mod.sendScheduledDispatch(mod.CRON_RULES[0],'fixture-secret',request,{pause:async()=>{}});
  assert.equal(result.status,204);assert.equal(calls,2);
 });
@@ -66,8 +66,8 @@ test('mobile Nintendo login start creates a short-lived PKCE session and only re
 test('mobile Nintendo callback validates PKCE, reads inventory twice, encrypts the token and triggers sync',async()=>{
  const kv=fakeKv(),start=await mod.default.fetch(request('/api/nintendo/auth/start',{method:'POST'}),{NINTENDO_AUTH:kv});
  const session=await start.json(),pending=JSON.parse(await kv.get('nintendo:pending:'+session.sessionId));
- const calls=[];
- const mocked=async(url,init={})=>{
+ const calls:Array<{url:string;init:RequestInit}>=[];
+ const mocked=async(url:string,init:RequestInit={})=>{
   calls.push({url:String(url),init});
   if(String(url).endsWith('/api/session_token'))return Response.json({session_token:'private-nintendo-session'});
   if(String(url).endsWith('/api/token'))return Response.json({access_token:'short-lived-access'});
@@ -106,7 +106,7 @@ test('GitHub Actions OIDC is verified and restricted to the Nintendo sync workfl
  const claims={iss:'https://token.actions.githubusercontent.com',aud:'playlog-nintendo-sync',repository:'sonder98/xbox-playlog-pages',ref:'refs/heads/main',workflow_ref:'sonder98/xbox-playlog-pages/.github/workflows/nintendo-sync.yml@refs/heads/main',iat:now,exp:now+300};
  const payload=Buffer.from(JSON.stringify(claims)).toString('base64url'),input=header+'.'+payload;
  const token=input+'.'+sign('RSA-SHA256',Buffer.from(input),privateKey).toString('base64url');
- const fetchImpl=async()=>Response.json({keys:[{...jwk,kid:'fixture-kid'}]});
+ const fetchImpl=async(_url:string)=>Response.json({keys:[{...jwk,kid:'fixture-kid'}]});
  const verified=await mod.verifyGitHubActionsOidc(token,fetchImpl,now);
  assert.equal(verified.repository,'sonder98/xbox-playlog-pages');
  const bad=Buffer.from(JSON.stringify({...claims,workflow_ref:'sonder98/xbox-playlog-pages/.github/workflows/sync.yml@refs/heads/main'})).toString('base64url');
