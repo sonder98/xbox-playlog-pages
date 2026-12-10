@@ -95,16 +95,24 @@ async function readTrophyDetails(title, accessToken, fetchImpl, options) {
   for (const trophy of trophyResult.items) {
     if (trophy?.earned !== true) continue;
     const groupId = String(trophy.trophyGroupId || "default");
-    earnedByGroup.set(groupId, (earnedByGroup.get(groupId) || 0) + 1);
+    const tier = String(trophy.trophyType || "").toLowerCase();
+    const counts = earnedByGroup.get(groupId) || { bronze: 0, silver: 0, gold: 0, platinum: 0 };
+    if (Object.hasOwn(counts, tier)) counts[tier]++;
+    earnedByGroup.set(groupId, counts);
   }
-  const groups = groupsBody.trophyGroups.map(group => ({
-    id: String(group.trophyGroupId || "default"),
-    name: String(group.trophyGroupName || group.trophyGroupDetail || group.trophyGroupId || "Unknown group"),
-    detail: String(group.trophyGroupDetail || ""),
-    iconUrl: typeof group.trophyGroupIconUrl === "string" ? group.trophyGroupIconUrl : null,
-    definedTrophies: group.definedTrophies || {},
-    earnedCount: earnedByGroup.get(String(group.trophyGroupId || "default")) || 0
-  }));
+  const groups = groupsBody.trophyGroups.map(group => {
+    const id = String(group.trophyGroupId || "default");
+    const earnedTrophies = earnedByGroup.get(id) || { bronze: 0, silver: 0, gold: 0, platinum: 0 };
+    return {
+      id,
+      name: String(group.trophyGroupName || group.trophyGroupDetail || group.trophyGroupId || "Unknown group"),
+      detail: String(group.trophyGroupDetail || ""),
+      iconUrl: typeof group.trophyGroupIconUrl === "string" ? group.trophyGroupIconUrl : null,
+      definedTrophies: group.definedTrophies || {},
+      earnedTrophies,
+      earnedCount: Object.values(earnedTrophies).reduce((sum, value) => sum + value, 0)
+    };
+  });
   return {
     ...title,
     npServiceName: service,
