@@ -30,7 +30,7 @@
 
 进入 **Edit code**，用 [scheduler.mjs](../cloudflare-sync/scheduler.mjs) 的**最新版完整代码**替换现有 Worker 并 **Deploy**。 **2026-11-07 来源标记兼容修复：**最新版 Worker 会明确传入 `sync_mechanism`（`cloudflare` 或 `day-boundary`）。GitHub Actions 也兼容已经部署的旧版 Worker：没有 `request_id` 的普通定时派发默认为 `cloudflare`，跨天 `force_sweep` 默认为 `day-boundary`，所以**无需立即重新部署 Worker 也能正确记录新的自动同步来源**。仍建议有空将 Worker 更新到最新源码，避免依赖回退规则。通过 GitHub 网页手动运行同步时，需显式选择 `sync_mechanism=manual`，否则没有请求 ID 的派发会被当作定时任务。已经创建 Worker 的用户无需再次创建；**先部署代码，再修改 Cron**，因为旧线上代码不接受新表达式。
 
-它只有 `scheduled()` 能发起同步；公开 `workers.dev` 地址只返回 HTTP 404，避免别人通过网页点击乱触发。
+定时同步仍只由 `scheduled()` 触发；Worker 根路径公开访问仍返回 HTTP 404。新增的 `/api/nintendo/*` 仅用于 Nintendo 授权，浏览器请求限制为 Playlog 来源，读取 Session Token 的内部接口还会校验 GitHub Actions OIDC 身份。
 
 ### 3. 存储访问凭据
 

@@ -1,5 +1,5 @@
 import {useState,useEffect,useRef} from 'react';
-import {RefreshCw,Image as ImageIcon,Link2,ExternalLink,ClipboardPaste,ShieldCheck,X} from 'lucide-react';
+import {RefreshCw,Image as ImageIcon,Link2,ExternalLink,ClipboardPaste,X} from 'lucide-react';
 import {manualSyncToken} from '../vault';
 import {NintendoOutlineMark} from './platform-mark';
 import type {NintendoLibrary} from '../nintendo';
