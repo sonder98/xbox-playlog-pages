@@ -14,16 +14,24 @@ async function withTimeout<T>(task:Promise<T>,milliseconds:number,message:string
 }
 async function workerRequest(path:string,init:RequestInit={}){
  if(!workerUrl)throw Error('手机端授权服务尚未配置。');
- const headers=new Headers(init.headers);headers.set('Content-Type','application/json');
- if(path==='auth/start'||path==='auth/complete'||path==='auth/result')headers.set('Authorization','Bearer '+await withTimeout(nintendoOwnerProof(),15000,'设备授权校验超时，请刷新页面后重试。'));
- const controller=new AbortController(),timer=window.setTimeout(()=>controller.abort(),12000);
+ const headers=new Headers(init.headers),method=(init.method||'GET').toUpperCase();
+ let requestBody=init.body;
+ if(method==='POST'){
+  headers.set('Content-Type','text/plain;charset=UTF-8');
+  if(path==='auth/start'||path==='auth/complete'||path==='auth/result'){
+   const proof=await withTimeout(nintendoOwnerProof(),15000,'设备授权校验超时，请刷新页面后重试。');
+   let payload:Record<string,unknown>={};try{payload=requestBody?JSON.parse(String(requestBody)):{};}catch{throw Error('Nintendo 授权请求内容无效，请重试。');}
+   requestBody=JSON.stringify({...payload,ownerProof:proof});
+  }
+ }
+ const controller=new AbortController(),timer=window.setTimeout(()=>controller.abort(),20000);
  let response:Response;
- try{response=await fetch(workerUrl+'/api/nintendo/'+path,{...init,headers,cache:'no-store',signal:controller.signal});}
+ try{response=await fetch(workerUrl+'/api/nintendo/'+path,{...init,body:requestBody,headers,cache:'no-store',signal:controller.signal});}
  catch(e){if(controller.signal.aborted)throw Error('Nintendo 授权服务连接超时，请检查网络后重试。');throw e;}
  finally{window.clearTimeout(timer);}
- const body=await response.json().catch(()=>({}));
- if(!response.ok)throw new WorkerRequestError(typeof body.error==='string'?body.error:'Nintendo 授权服务暂时不可用。',response.status);
- return body;
+ const responseBody=await response.json().catch(()=>({}));
+ if(!response.ok)throw new WorkerRequestError(typeof responseBody.error==='string'?responseBody.error:'Nintendo 授权服务暂时不可用。',response.status);
+ return responseBody;
 }
 export function NintendoManage({library,onRefresh}:{library:NintendoLibrary|null;onRefresh:()=>Promise<boolean>}){
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState(false);
