@@ -147,4 +147,28 @@ test("Worker rejects the wrong workflow, missing credentials and account changes
   });
   const emptyKv = fakeKv();
   assert.equal((await worker.fetch(noCredential, { NINTENDO_AUTH: emptyKv, GITHUB_ACTIONS_TOKEN: secret, __testFetch: fetchImpl })).status, 404);
+
+  const mismatchedIdToken = "e30." + Buffer.from(JSON.stringify({ sub: "different-psn-account" })).toString("base64url") + ".signature";
+  const mismatchFetch = async (url, init = {}) => {
+    if (String(url).includes("/.well-known/jwks")) return Response.json({ keys: [{ ...jwk, kid }] });
+    if (String(url).endsWith("/oauth/token")) return Response.json({
+      access_token: "must-not-be-issued",
+      refresh_token: "rotated-but-wrong-account",
+      id_token: mismatchedIdToken,
+      refresh_token_expires_in: 5184000
+    });
+    throw new Error("Unexpected request");
+  };
+  const mismatchKv = fakeKv(new Map([
+    ["psn:refresh-token", await encryptRefreshToken("fixture-refresh-token")],
+    ["psn:metadata", JSON.stringify({ subjectHash: accountHash })]
+  ]));
+  const validRequest = new Request("https://worker.example/api/psn/internal/access-token", {
+    headers: { Authorization: "Bearer " + makeOidc(privateKey, kid) }
+  });
+  const mismatchResponse = await worker.fetch(validRequest, {
+    NINTENDO_AUTH: mismatchKv, GITHUB_ACTIONS_TOKEN: secret, __testFetch: mismatchFetch
+  });
+  assert.equal(mismatchResponse.status, 409);
+  assert.equal((await mismatchResponse.json()).error.includes("identity changed"), true);
 });
