@@ -1,8 +1,13 @@
 name: Sync PlayStation records
-run-name: PlayStation sync (${{ github.event_name }} · ${{ inputs.request_id }})
+run-name: PlayStation ${{ inputs.language_diagnostic && 'language diagnostic' || 'sync' }} (${{ github.event_name }} · ${{ inputs.request_id }})
 on:
   workflow_dispatch:
     inputs:
+      language_diagnostic:
+        description: Run a read-only trophy localization check for one title; do not sync or publish
+        required: false
+        default: false
+        type: boolean
       request_id:
         description: Optional manual request identifier
         required: false
@@ -58,10 +63,16 @@ jobs:
           echo "PSN_ACCESS_TOKEN=$ACCESS_TOKEN" >> "$GITHUB_ENV"
           echo "PSN_ACCOUNT_HASH=$ACCOUNT_HASH" >> "$GITHUB_ENV"
           rm -f "$RUNNER_TEMP/psn-token-response.json"
+      - name: Diagnose trophy localization without syncing or publishing
+        if: inputs.language_diagnostic == true
+        env:
+          PSN_ACCESS_TOKEN: ${{ env.PSN_ACCESS_TOKEN }}
+        run: node tools/playstation-language-diagnostic.mjs
       - name: Record confirmed platform authorization rejection
         if: failure() && steps.psn_authorization.outputs.auth_rejected == 'true'
         run: echo 'Platform authorization rejected or missing.'
       - name: Restore isolated PlayStation data branch
+        if: inputs.language_diagnostic != true
         run: |
           if git ls-remote --exit-code origin refs/heads/data/playstation-live >/dev/null 2>&1; then
             git fetch --no-tags origin refs/heads/data/playstation-live
@@ -70,6 +81,7 @@ jobs:
             git worktree add --orphan -b data/playstation-live "$RUNNER_TEMP/playstation-state"
           fi
       - name: Build encrypted PlayStation snapshot and cache artwork
+        if: inputs.language_diagnostic != true
         env:
           APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
           NEW_APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD }}
@@ -77,6 +89,7 @@ jobs:
           PLAYSTATION_SYNC_MECHANISM: ${{ startsWith(inputs.request_id, 'playstation-cloudflare-') && 'schedule' || 'manual' }}
         run: node --experimental-strip-types tools/playstation-sync.mjs "$RUNNER_TEMP/playstation-state/playstation-vault.json"
       - name: Commit only the isolated encrypted checkpoint and artwork
+        if: inputs.language_diagnostic != true
         working-directory: ${{ runner.temp }}/playstation-state
         run: |
           git config user.name 'github-actions[bot]'
@@ -91,6 +104,7 @@ jobs:
           git push origin HEAD:refs/heads/data/playstation-live
 
       - name: Publish independent PlayStation checkpoint through Pages
+        if: inputs.language_diagnostic != true
         env:
           GH_TOKEN: ${{ github.token }}
           REQUEST_ID: ${{ inputs.request_id }}
