@@ -1,4 +1,4 @@
-# XBOX Playlog → EdgeOne Makers 迁移（预览阶段）
+# GameTime → EdgeOne Makers 迁移（预览阶段）
 
 更新：2026-11-03。**GitHub Pages 仍是正式站点和回滚入口；EdgeOne 当前只部署预览，不切换公开网址。**
 
@@ -38,7 +38,7 @@
 
 用户完成上述配置后，在 GitHub 仓库：
 
-1. 打开 **Actions → Deploy XBOX Playlog to EdgeOne preview**。
+1. 打开 **Actions → Deploy GameTime to EdgeOne preview**。
 2. 点击 **Run workflow**。
 3. 等待任务成功，查看日志末尾的 EdgeOne Preview URL。
 4. 在中国大陆手机网络（关闭 VPN）打开预览链接，验证：

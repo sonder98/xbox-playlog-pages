@@ -1,7 +1,7 @@
 {
-  "name": "XBOX Playlog",
-  "short_name": "XBOX Playlog",
-  "description": "XBOX Playlog · Xbox 个人游戏记录与成就档案",
+  "name": "GameTime",
+  "short_name": "GameTime",
+  "description": "GameTime · Xbox、Nintendo Switch 与 PlayStation 游戏记录、游玩时长与成就／奖杯档案",
   "lang": "zh-CN",
   "id": "./",
   "start_url": "./",

@@ -1,4 +1,4 @@
-# XBOX Playlog 开发与维护交接
+# GameTime 开发与维护交接
 
 更新：2026-12-11。以最新 main、实际源码、GitHub Actions 及正式站校验为准。本文件替代早期 Xbox 单平台交接；历史细节可从 Git 历史与各专题文档查阅。
 

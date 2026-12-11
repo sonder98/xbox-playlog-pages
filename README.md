@@ -1,4 +1,4 @@
-# XBOX Playlog / Xbox Playlog
+# GameTime
 
 个人 Xbox、Nintendo Switch（含 Switch 2）及 PlayStation 游戏记录、成就／奖杯、游玩时长与热力图。站点：<https://sonder98.github.io/xbox-playlog-pages/>。
 

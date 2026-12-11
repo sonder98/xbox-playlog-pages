@@ -102,8 +102,8 @@ function App(){
  </>;
 
  return <div className="overlay entry-screen"><section className="dialog">
-  <span className="eyebrow">XBOX PLAYLOG</span>
-  <h2>{initialized?'欢迎回到 XBOX Playlog':waitingFirstSync?'XBOX Playlog 正在等待首次同步':'暂时无法连接游戏档案'}</h2>
+  <span className="eyebrow">GameTime</span>
+  <h2>{initialized?'欢迎回到 GameTime':waitingFirstSync?'GameTime 正在等待首次同步':'暂时无法连接游戏档案'}</h2>
   {initialized?
    <form onSubmit={async e=>{
     e.preventDefault();
@@ -158,7 +158,7 @@ if(import.meta.env.PROD&&'serviceWorker' in navigator){
    refreshing=true;
    window.location.reload();
   });
-  navigator.serviceWorker.register(import.meta.env.BASE_URL+'sw.js?v=9',{scope:import.meta.env.BASE_URL,updateViaCache:'none'})
+  navigator.serviceWorker.register(import.meta.env.BASE_URL+'sw.js?v=10',{scope:import.meta.env.BASE_URL,updateViaCache:'none'})
    .then(registration=>registration.update().catch(()=>{}))
    .catch(()=>{});
  });

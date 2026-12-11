@@ -238,7 +238,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  function loadAchievements(g:Game){openGame(g.id);}
  const nav=[['overview','概览',LayoutDashboard],['library','游戏库',Library],['achievements','成就',CalendarDays],['manage','管理',Settings]] as const;
  const recent=[...displayGames].filter(g=>g.lastPlayed).sort((a,b)=>Date.parse(b.lastPlayed!)-Date.parse(a.lastPlayed!)||a.name.localeCompare(b.name)).slice(0,10);
- return <div className="shell"><PullToRefresh checkRecords={checkRefreshRecords}/><aside className="sidebar"><a className="brand" href={import.meta.env.BASE_URL}><span className="brand-icon"><XboxLogoMark className="brand-xbox-mark"/></span><span>XBOX Playlog</span></a><nav>{nav.map(([id,label,Icon])=><button key={id} onClick={()=>setTab(id)} className={tab===id?'active':''}><Icon size={19}/>{label}{tab===id&&<span className="nav-dot"/>}</button>)}</nav></aside><main><div className="content">
+ return <div className="shell"><PullToRefresh checkRecords={checkRefreshRecords}/><aside className="sidebar"><a className="brand" href={import.meta.env.BASE_URL}><span className="brand-icon"><XboxLogoMark className="brand-xbox-mark"/></span><span>GameTime</span></a><nav>{nav.map(([id,label,Icon])=><button key={id} onClick={()=>setTab(id)} className={tab===id?'active':''}><Icon size={19}/>{label}{tab===id&&<span className="nav-dot"/>}</button>)}</nav></aside><main><div className="content">
  {tab!=='dusty'&&(tab!=='achievements'||(!dayId&&!showcase&&!gapShowcase))&&<div className="title-row app-page-heading">
   <div className="page-heading-actions"><h1>{tab==='overview'?'我的游戏档案':tab==='library'?'全部游戏':tab==='achievements'?'成就热力图':'管理中心'}</h1><button className="theme-toggle" type="button" aria-label={theme==='dark'?'切换至浅色模式':'切换至深色模式'} title={theme==='dark'?'切换至浅色模式':'切换至深色模式'} onClick={toggleTheme}>{theme==='dark'?<Sun size={19} aria-hidden="true"/>:<Moon size={19} aria-hidden="true"/>}</button></div>
   <div className="account page-account"><span className="gamertag">{current?.profile.gamertag||'Xbox 尚未连接'}</span><span className="avatar">{current?.profile.avatar&&<img src={current.profile.avatar} alt="玩家头像" onError={e=>{e.currentTarget.style.display='none';}}/>}<Gamepad2 size={18} aria-hidden="true"/></span></div>
@@ -277,7 +277,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
     onCheckCloud={()=>void checkAllCloud()}/>
   </section>
  </div>}
- {tab!=='manage'&&<footer><span><span className="dot green"/>XBOX Playlog</span><span>{current?'最后记录 '+dt(current.at):'连接账号后开始记录'} · 时间显示为北京时间</span></footer>}</div></main>
+ {tab!=='manage'&&<footer><span><span className="dot green"/>GameTime</span><span>{current?'最后记录 '+dt(current.at):'连接账号后开始记录'} · 时间显示为北京时间</span></footer>}</div></main>
  {modal&&<ManualSyncDialog onClose={()=>setModal(null)} mode={modal} lastArtworkRefresh={current?.artworkRefresh} lastAt={current?.at||null} onUpdated={setRecords} onPhase={setManualPhase}/>}
  {manageDisplay&&<Modal title="游戏库显示管理" onClose={()=>{if(!savingDisplay)setManageDisplay(false);}} className="display-manager">
    <h2>管理展示</h2>

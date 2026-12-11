@@ -4,8 +4,8 @@ import {readFileSync} from 'node:fs';
 
 test('PWA installs as a standalone app at both GitHub subpath and hosting root',()=>{
  const manifest=JSON.parse(readFileSync('public/manifest.webmanifest','utf8'));
- assert.equal(manifest.name,'XBOX Playlog');
- assert.equal(manifest.short_name,'XBOX Playlog');
+ assert.equal(manifest.name,'GameTime');
+ assert.equal(manifest.short_name,'GameTime');
  assert.deepEqual(manifest.icons.map((icon:any)=>icon.src),[
   'pwa-192-v4.png','pwa-512-v4.png','pwa-maskable-192-v4.png','pwa-maskable-512-v4.png'
  ]);
@@ -18,8 +18,8 @@ test('PWA installs as a standalone app at both GitHub subpath and hosting root',
  const html=readFileSync('index.html','utf8');
  assert.ok(html.includes('%BASE_URL%manifest.webmanifest'));
  assert.ok(html.includes('%BASE_URL%apple-touch-icon-v4.png'));
- assert.ok(html.includes('apple-mobile-web-app-title" content="XBOX Playlog"'));
- assert.ok(html.includes('<title>XBOX Playlog</title>'));
+ assert.ok(html.includes('apple-mobile-web-app-title" content="GameTime"'));
+ assert.ok(html.includes('<title>GameTime</title>'));
  const vite=readFileSync('vite.config.ts','utf8');
  assert.ok(vite.includes("process.env.PLAYLOG_BASE||'/xbox-playlog-pages/'"));
 });
@@ -31,7 +31,7 @@ test('PWA never caches encrypted private snapshots or authorization state',()=>{
  assert.ok(worker.includes('request.mode === \'navigate\''));
  assert.ok(worker.includes("const IMAGES = 'playlog-pwa-v1-art'"));
  const entry=readFileSync('src/main.tsx','utf8');
- assert.ok(entry.includes("navigator.serviceWorker.register(import.meta.env.BASE_URL+'sw.js?v=9'"));
+ assert.ok(entry.includes("navigator.serviceWorker.register(import.meta.env.BASE_URL+'sw.js?v=10'"));
  assert.ok(entry.includes("updateViaCache:'none'"));
  assert.ok(entry.includes('registration.update()'));
  assert.ok(entry.includes("addEventListener('controllerchange'"));
@@ -60,7 +60,7 @@ test('PWA icons are generated from local SVG via existing Sharp dependency',()=>
  const dashboard=readFileSync('src/dashboard.tsx','utf8');
  assert.ok(dashboard.includes('<span className="brand-icon"><XboxLogoMark className="brand-xbox-mark"/></span>'));
  const worker=readFileSync('public/sw.js','utf8');
- assert.ok(worker.includes("const VERSION = 'playlog-pwa-v9'"));
+ assert.ok(worker.includes("const VERSION = 'playlog-pwa-v10'"));
  assert.ok(worker.includes("fetch(new Request(request,{cache:'no-store'}))"));
  assert.ok(worker.includes("if(APP.hostname==='sonder98.github.io')"));
  const sphere=readFileSync('src/xbox-brand-path.ts','utf8');

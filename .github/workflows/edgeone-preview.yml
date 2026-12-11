@@ -1,4 +1,4 @@
-name: Deploy XBOX Playlog to EdgeOne preview
+name: Deploy GameTime to EdgeOne preview
 run-name: EdgeOne preview deployment
 on:
   workflow_dispatch:
