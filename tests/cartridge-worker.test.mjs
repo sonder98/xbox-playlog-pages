@@ -1,0 +1,16 @@
+import test from 'node:test';import assert from 'node:assert/strict';import worker from '../cloudflare-sync/cartridge-preferences.mjs';
+const proof='a'.repeat(64),id='nintendo:title:fixture',second='nintendo:title:other';
+const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(proof))),x=>x.toString(16).padStart(2,'0')).join('');
+const memory=new Map(),env={OWNER_VERIFIER:{get:async k=>k==='nintendo:owner-proof-digest'?digest:null},CARTRIDGE_PREFS:{get:async k=>memory.get(k)||null,put:async(k,v)=>{memory.set(k,v);}}};
+const request=(path,body,origin='https://sonder98.github.io')=>worker.fetch(new Request('https://worker.test/api/cartridges/'+path,{method:'POST',headers:{Origin:origin},body:JSON.stringify(body)}),env);
+test('owner checks, isolated encrypted per-game persistence and explicit unknown',async()=>{
+ assert.equal((await request('read',{ids:[id]})).status,401);
+ assert.equal((await request('write',{id,kind:'digital1',ownerProof:'b'.repeat(64)})).status,403);
+ assert.equal((await request('read',{ids:[id],ownerProof:proof},'https://evil.test')).status,403);
+ assert.equal((await request('write',{id:'100',kind:'digital1',ownerProof:proof})).status,400);
+ const saved=await (await request('write',{id,kind:'digital1',ownerProof:proof})).json();
+ assert.equal(saved.choice.kind,'digital1');assert.ok([...memory].every(([k,v])=>!k.includes(id)&&!v.includes('digital1')));
+ await request('write',{id:second,kind:'physical2',ownerProof:proof});await request('write',{id,kind:'unknown',ownerProof:proof});
+ const read=await (await request('read',{ids:[id,second],ownerProof:proof})).json();
+ assert.equal(read.preferences[id].kind,'unknown');assert.equal(read.preferences[second].kind,'physical2');
+});
