@@ -15,6 +15,8 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await page.clock.install({time:new Date('2026-12-08T12:00:00Z')});
   await page.route('**/status.json*',r=>r.fulfill({json:{initialized:true,latestAt:'2026-10-30T00:00:00Z'}}));
   await page.route('**/vault.json*',r=>r.fulfill({json:xboxEnvelope}));
+  await page.route('**/actions/runs?branch=main&per_page=50',r=>r.fulfill({json:{workflow_runs:[]}}));
+  await page.route('https://playlog-worker.example.test/**',r=>r.fulfill({json:{connected:true},headers:{'Access-Control-Allow-Origin':'*'}}));
   await page.route('**/nintendo-vault.json*',r=>r.fulfill({json:nintendo}));
   await page.route('https://covers.example.test/**',r=>r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#222"/></svg>'}));
   await page.goto('http://127.0.0.1:4173/xbox-playlog-pages/#library');
@@ -213,8 +215,13 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.equal(await page.locator('[data-platform="playstation"]').count(),1,'PlayStation validation card is available from Management');
   const reauthorize=page.getByRole('button',{name:'重新连接账号'});
   assert.equal(await reauthorize.count(),1,'Nintendo account reauthorization is available from Management');
-  assert.equal(await reauthorize.isDisabled(),true,'Isolated browser tests do not configure a live Cloudflare Worker URL');
-  assert.match(await page.locator('.nintendo-auth-message').innerText(),/尚未配置/);
+  if(process.env.VITE_NINTENDO_AUTH_WORKER_URL){
+   assert.equal(await reauthorize.isEnabled(),true,'Fixture Worker enables the reconnect action');
+   assert.equal(await page.locator('.nintendo-auth-message').count(),0);
+  }else{
+   assert.equal(await reauthorize.isDisabled(),true,'Unconfigured Worker disables reconnect');
+   assert.match(await page.locator('.nintendo-auth-message').innerText(),/尚未配置/);
+  }
   const checkSyncMarks=async(expected)=>{
    const marks=await page.locator('.platform-sync-mark').evaluateAll(els=>els.map(el=>{
     const svg=el.querySelector('svg'),path=svg.querySelector('path'),style=getComputedStyle(path);
