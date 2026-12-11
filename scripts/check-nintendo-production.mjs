@@ -66,11 +66,11 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await xboxDialog.waitFor();
   const xboxTitle=xboxDialog.locator('.detail-heading h2');
   const xboxTitleTypography=await xboxTitle.evaluate(el=>{const s=getComputedStyle(el);return {fontFamily:s.fontFamily,fontSize:s.fontSize,fontWeight:s.fontWeight,fontStyle:s.fontStyle,lineHeight:s.lineHeight};});
-  const xboxMark=xboxDialog.locator('.detail-platform-mark[data-platform="xbox"]');
-  assert.equal(await xboxMark.count(),1);
-  assert.equal(await xboxMark.evaluate(el=>getComputedStyle(el).color),'rgb(16, 124, 16)');
-  assert.equal(await xboxMark.evaluate(el=>getComputedStyle(el).display),'inline-flex');
-  assert.equal(await xboxMark.evaluate(el=>el.parentElement.tagName),'H2','Xbox mark is an inline child of the game title');
+  const xboxTitleMark=xboxDialog.locator('.detail-platform-mark[data-platform="xbox"]');
+  assert.equal(await xboxTitleMark.count(),1);
+  assert.equal(await xboxTitleMark.evaluate(el=>getComputedStyle(el).color),'rgb(16, 124, 16)');
+  assert.equal(await xboxTitleMark.evaluate(el=>getComputedStyle(el).display),'inline-flex');
+  assert.equal(await xboxTitleMark.evaluate(el=>el.parentElement.tagName),'H2','Xbox mark is an inline child of the game title');
   const xboxDialogGeometry=await xboxDialog.evaluate(el=>{
    const r=el.getBoundingClientRect(),body=el.querySelector('.dialog-body'),cover=el.querySelector('.detail-cover'),close=el.querySelector('button.close');
    const b=body.getBoundingClientRect(),c=cover.getBoundingClientRect(),x=close.getBoundingClientRect();
