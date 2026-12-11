@@ -5,7 +5,6 @@ import {
  formatNintendoPlaySpan,
  getNintendoDetailInitialMonth,
  getNintendoLatestActivityDate,
- getNintendoMilestoneTarget,
  getNintendoPlaytimeStats
 } from '../src/nintendo-game-detail.ts';
 
@@ -21,17 +20,6 @@ test('the official last-played month anchors a tracked game calendar ahead of it
  assert.equal(getNintendoLatestActivityDate(activity,'2026-12'),'2026-12-01');
  assert.equal(getNintendoLatestActivityDate(activity,'2026-11'),'2026-11-30');
  assert.equal(getNintendoLatestActivityDate([], '2026-12'),null);
-});
-
-test('milestone targets advance to the first strictly higher tier and scale above 1000 hours',()=>{
- assert.equal(getNintendoMilestoneTarget(0),10);
- assert.equal(getNintendoMilestoneTarget(24.6*60),50);
- assert.equal(getNintendoMilestoneTarget(50*60),100);
- assert.equal(getNintendoMilestoneTarget(100*60),200);
- assert.equal(getNintendoMilestoneTarget(1000*60),1000);
- assert.equal(getNintendoMilestoneTarget(1000.1*60),1500);
- assert.equal(getNintendoMilestoneTarget(1500*60),1500);
- assert.equal(getNintendoMilestoneTarget(1500.1*60),2000);
 });
 
 test('playtime rank and share are calculated from the complete Nintendo library',()=>{

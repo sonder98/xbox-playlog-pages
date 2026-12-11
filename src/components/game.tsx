@@ -7,6 +7,7 @@ import {completion} from '../completion';
 import {GamerscoreIcon} from './gamerscore-icon';
 import {GameJourney} from './game-journey';
 import {MythicBadgeArt} from './mythic-badge';
+import {PlatformTitleMark} from './platform-mark';
 
 // Temporarily unpublished: retain the journey implementation for a future redesign.
 // Flip this flag only when the redesigned experience is approved for release.
@@ -193,7 +194,7 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil}:{game:Game;onCl
     </div>:undefined}>
     <section className="game-detail-content" id={viewId+'-detail'} hidden={view!=='detail'}>
     <GameCover game={game} wide/>
-    <div className="detail-heading" data-title-foil={completion(game).mythic?titleFoil:undefined} data-apex={completion(game).apexVisual?"true":undefined}><h2>{game.name}</h2></div>
+    <div className="detail-heading" data-title-foil={completion(game).mythic?titleFoil:undefined} data-apex={completion(game).apexVisual?"true":undefined}><h2>{game.name+'\u00a0'}<PlatformTitleMark game={game}/></h2></div>
     <div className="detail-summary">
       <div className="detail-metrics" aria-label="游戏统计">
         <span className="detail-stat detail-playtime"><Clock3 size={16} aria-hidden="true"/><span>{hours(game.minutes)}</span></span>
