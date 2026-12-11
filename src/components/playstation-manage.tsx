@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {Copy,ClipboardPaste,RefreshCw} from 'lucide-react';
 import {PlayStationMark} from './platform-mark';
 import {archiveOwnerProof} from '../vault';
+import type {PlayStationLibrary} from '../playstation';
 const workerUrl=(import.meta.env.VITE_NINTENDO_AUTH_WORKER_URL||'').replace(/\/+$/,'');
 const NPSSO_URL='https://ca.account.sony.com/api/v1/ssocookie';
 type PsnStatus={connected:boolean;connectedAt:string|null;lastVerifiedAt:string|null;games:number;trophyTitles:number;refreshTokenExpiresAt:string|null};
@@ -19,7 +20,7 @@ async function request(path:string,body?:Record<string,unknown>){
  return data;
 }
 const formatDate=(value:string|null)=>value?new Date(value).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
-export function PlayStationManage(){
+export function PlayStationManage({library}:{library:PlayStationLibrary|null}){
  const [status,setStatus]=useState<PsnStatus|null>(null);
  const [npsso,setNpsso]=useState(''),[pasteOpen,setPasteOpen]=useState(false),[copyFallback,setCopyFallback]=useState(false);
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState(false);
@@ -33,7 +34,8 @@ export function PlayStationManage(){
   catch(e){if(active.current)setStatusError(e instanceof Error?e.message:'无法读取 PSN 连接状态，请重试。');}
   finally{if(active.current)setStatusLoading(false);}
  }
- useEffect(()=>{void loadStatus();},[]);
+ // Refresh authorization expiry when a newly published sync arrives, without re-verifying the account.
+ useEffect(()=>{void loadStatus();},[library?.fetchedAt]);
  async function copyUrl(){try{await navigator.clipboard.writeText(NPSSO_URL);setCopyFallback(false);setNotice('已复制 NPSSO 地址');setError(false);}catch{setCopyFallback(true);setNotice('');setError(false);}}
  async function syncLibrary(forceArtwork=false){
   setBusy(true);setNotice('提交中…');setError(false);
@@ -56,7 +58,7 @@ export function PlayStationManage(){
   }catch(e){if(active.current){setError(true);setNotice(e instanceof Error?e.message:'PlayStation 数据验证失败。');setNpsso('');}}
   finally{if(active.current)setBusy(false);}
  }
- const lastVerified=status?.lastVerifiedAt?formatDate(status.lastVerifiedAt):'尚未验证';
+ const lastSync=library?formatDate(library.fetchedAt):'尚未同步';
  return <section className="panel platform-sync-card" data-platform="playstation">
   <header className="platform-sync-card-header">
    <span className="platform-sync-mark"><PlayStationMark/></span>
@@ -64,8 +66,8 @@ export function PlayStationManage(){
    <span className={'platform-sync-status'+(busy?' is-syncing':'')}>{busy?'处理中':statusLoading?'检查中':status?.connected?'已连接':statusError?'状态未知':'待连接'}</span>
   </header>
   <div className="platform-sync-meta">
-   <div><span>最近验证</span><strong>{lastVerified}</strong>{status?.refreshTokenExpiresAt&&<small>授权有效期至 {formatDate(status.refreshTokenExpiresAt)}</small>}</div>
-   <div><span>游戏数量</span><strong>{status?.connected?status.games+' 款':'—'}</strong></div>
+   <div><span>最近同步</span><strong>{lastSync}</strong>{status?.refreshTokenExpiresAt&&<small>授权有效期至 {formatDate(status.refreshTokenExpiresAt)}</small>}</div>
+   <div><span>游戏数量</span><strong>{library?library.games.length+' 款':'—'}</strong></div>
   </div>
   {status===null&&<div className="psn-auth-panel">
    {statusError&&<p className="inline-error" role="alert">{statusError}</p>}

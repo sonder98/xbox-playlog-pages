@@ -155,7 +155,7 @@ function beijingDate(value) {
   return fields.year + "-" + fields.month + "-" + fields.day;
 }
 
-export function mergePlaystationState(previous, source, { accountHash, now = new Date() } = {}) {
+export function mergePlaystationState(previous, source, { accountHash, now = new Date(), mechanism = 'unknown' } = {}) {
   if (previous && (previous.schemaVersion !== 1 || previous.platform !== PLAYSTATION_PLATFORM ||
       !Array.isArray(previous.games) || !Array.isArray(previous.trophyTitles) ||
       !Array.isArray(previous.playtimeSnapshots))) {
@@ -267,6 +267,7 @@ export function mergePlaystationState(previous, source, { accountHash, now = new
   const fetchedAt = now.toISOString();
   const syncHistory = [{
     at: fetchedAt, games: games.length, titleIds: variants.length,
+    mechanism: ['manual','schedule'].includes(mechanism) ? mechanism : 'unknown',
     totalPlaytimeSeconds, trophyTitles: trophyTitles.length,
     earnedTrophies, definedTrophies
   }, ...(previous?.syncHistory || [])].slice(0, 90);

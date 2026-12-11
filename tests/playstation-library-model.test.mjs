@@ -148,3 +148,12 @@ test("incomplete inventory and account mismatch never replace a prior checkpoint
     accountHash: "0".repeat(64), now: new Date("2026-12-11T10:00:00Z")
   }), /account differs/);
 });
+
+test("PSN sync records explicit mechanism without rewriting old history",()=>{
+ const first=mergePlaystationState(null,source(),{now:new Date("2026-12-10T10:00:00Z"),mechanism:"manual"});
+ const second=mergePlaystationState(first,source(),{now:new Date("2026-12-11T10:00:00Z"),mechanism:"schedule"});
+ assert.equal(second.syncHistory[0].mechanism,"schedule");
+ assert.deepEqual(second.syncHistory[1],first.syncHistory[0]);
+ const third=mergePlaystationState(second,source(),{now:new Date("2026-12-12T10:00:00Z"),mechanism:"invalid"});
+ assert.equal(third.syncHistory[0].mechanism,"unknown");
+});

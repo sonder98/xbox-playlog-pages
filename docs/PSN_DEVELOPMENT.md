@@ -47,3 +47,7 @@ Run Actions > Sync PlayStation records manually, or use the PlayStation Manage c
 ## Production V1
 
 The display layer decrypts the independent PlayStation envelope after archive unlock. Pages stages the encrypted checkpoint and content-addressed art without changing Xbox or Nintendo snapshots. PS4/PS5 playtime merges by Sony concept; separate trophy catalogues are never summed. The display chooses a verified completed base catalogue first, then full completion and progress. Unknown group membership is not treated as Platinum or Full. Manual sync remains available alongside the hourly bridge. Lifetime playtime is not reconstructed into daily sessions. The PSN API is undocumented and currently reads trophy detail each sync; monitor rate limits, credential renewal and scan duration before expanding the cadence or catalogue scope.
+
+## Management and sync history
+
+The Manage card uses the published PSN archive's fetchedAt and merged game count, not the authorization probe's timestamp or raw Title ID count. The common history shows the latest 30 successful entries per platform. New PSN checkpoints store the dispatch mechanism; two confirmed legacy runs (#48518500154 manual and #48712401011 hourly) are matched by actual collection time windows on read, and unmatched legacy records stay unknown. The cloud-check action refreshes all three independent encrypted archives without starting collection or changing authorization.
