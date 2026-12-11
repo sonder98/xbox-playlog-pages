@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
-import {indexCartridgeCatalog,matchCartridgeCatalog,resolveCatalogCode} from '../src/cartridge-catalog.ts';
+import {availableCartridgeKinds,availableCartridgeRegions,editionFor,indexCartridgeCatalog,matchCartridgeCatalog,resolveCatalogCode} from '../src/cartridge-catalog.ts';
 const game={id:'zelda',names:['zelda'],editions:{'1':{regions:{JPN:['LA-H-AXN7A-JPN'],USA:['LA-H-AXN7A-USA']}},'2':{regions:{JPN:['LN-AXN7B-JPN-0'],USA:['LN-AXN7B-USA-0','LP-AXN7C-USA-0'],CHT:['LN-XXXXX-CHT-0'],KOR:['LN-AXN7B-KOR-0','']}}}};
 const index=indexCartridgeCatalog({version:1,games:[game,{id:'other',names:['other'],editions:{}}],ids:{'0100000000000000':'zelda'}});
 test('exact name, explicit Switch 2 suffix and ID bridge match conservatively',()=>{
@@ -27,4 +27,20 @@ test('Ring Fit resolves from its Switch title ID and only exposes its NS1 physic
  assert.equal(resolveCatalogCode(match,{kind:'physical1',updatedAt:0,region:'JPN'}),'LA-H-AL3PA-JPN');
  assert.equal(resolveCatalogCode(match,{kind:'physical1',updatedAt:0,region:'CHT'}),'LA-H-AL3PA-CHT');
  assert.equal(resolveCatalogCode(match,{kind:'physical2',updatedAt:0,region:'JPN'}),'','A Switch 1 cartridge must not be mislabeled as a Switch 2 physical edition');
+});
+
+test('catalog-driven options omit physical generations and regions without complete cartridge codes',()=>{
+ const incomplete={id:'incomplete',names:['incomplete'],editions:{'1':{regions:{JPN:['LA-H-AXN7A-JPN','XXXXX'],USA:['LA-H-AXN7A-USA']}},'2':{regions:{CHT:['LN-XXXXX-CHT-0']}}}};
+ assert.deepEqual(availableCartridgeKinds(incomplete),['physical1','digital1','digital2']);
+ assert.deepEqual(availableCartridgeRegions(incomplete.editions['1']),['USA']);
+ assert.deepEqual(availableCartridgeRegions(incomplete.editions['2']),[]);
+ assert.deepEqual(availableCartridgeKinds(undefined),['digital1','digital2']);
+});
+test('Hades title ID resolves to its NS1 physical edition and does not offer a CHT code',()=>{
+ const hades=matchCartridgeCatalog(productionIndex,{id:'nintendo:title:0100535012974000',name:'Unmatched localized title',titleIds:['0100535012974000']});
+ assert.equal(hades?.id,'g-915320dfdd5b3b49');
+ assert.deepEqual(availableCartridgeKinds(hades),['physical1','digital1','digital2']);
+ assert.deepEqual(availableCartridgeRegions(editionFor(hades,'physical1')),['JPN','USA','EUR','KOR','AUS']);
+ assert.equal(resolveCatalogCode(hades,{kind:'physical1',updatedAt:0,region:'CHT'}),'');
+ assert.equal(resolveCatalogCode(hades,{kind:'physical1',updatedAt:0,region:'EUR'}),'LA-H-AY9RA-EUR');
 });
