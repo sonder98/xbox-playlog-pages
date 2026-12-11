@@ -102,8 +102,8 @@ function App(){
  </>;
 
  return <div className="overlay entry-screen"><section className="dialog">
-  <span className="eyebrow">XBOX PLAYLOG</span>
-  <h2>{initialized?'欢迎回到 XBOX Playlog':waitingFirstSync?'XBOX Playlog 正在等待首次同步':'暂时无法连接游戏档案'}</h2>
+  <span className="eyebrow">GAMETIME</span>
+  <h2>{initialized?'欢迎回到 GameTime':waitingFirstSync?'GameTime 正在等待首次同步':'暂时无法连接游戏档案'}</h2>
   {initialized?
    <form onSubmit={async e=>{
     e.preventDefault();
