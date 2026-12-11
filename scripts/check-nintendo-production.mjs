@@ -10,7 +10,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
  const second={...game,gameId:'nintendo:title:empty',titleName:'Nintendo Empty',sourceSystemCodes:['BEE'],totalPlayedMinutes:6000,lastPlayedAt:'2026-11-10T00:00:00Z',dailyActivity:[]};
  const nintendo=await encryptVault({schemaVersion:1,platform:'Nintendo Switch',fetchedAt:'2026-11-14T12:00:00Z',games:[game,second],dailyCoverageDates:['2026-11-12','2026-11-13','2026-11-14','2026-12-03'],syncHistory:[{at:'2026-11-14T12:00:00Z',games:2,minutes:18000,mechanism:'schedule'}],dailyLedger:[]},password,2);
  for(const width of [1280,390]){
- const context=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block'});
+ const context=await browser.newContext({viewport:{width,height:844},hasTouch:width===390,serviceWorkers:'block'});
  const page=await context.newPage();
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  const cloudStore=new Map(),ownerDigest=await nintendoOwnerProofDigest(await deriveNintendoOwnerProof(password));
@@ -328,11 +328,20 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await fixtureEdition.waitFor();await page.waitForFunction(()=>!document.querySelector('[aria-label="Nintendo Fixture 版本"]').disabled);
   assert.equal(await fixtureEdition.getAttribute('data-value'),'unknown');
    assert.equal(await editionManager.locator('select').count(),0,'Cartridge manager uses themed controls, not native selects');
-   const chooseEdition=async(control,label)=>{await control.click();await editionManager.getByRole('option',{name:label,exact:true}).click();};
+   const chooseEdition=async(control,label)=>{if(width===390)await control.tap();else await control.click();const option=editionManager.getByRole('option',{name:label,exact:true});
+    // iOS/WebKit can dispatch focusout with no next target before tap click.
+    // The old component unmounted the menu here, losing the selection.
+    if(width===390){await control.evaluate(el=>el.dispatchEvent(new FocusEvent('focusout',{bubbles:true,relatedTarget:null})));await option.waitFor();await option.tap();}else await option.click();
+   };
   await chooseEdition(fixtureEdition,'NS2 实体卡');await page.waitForFunction(()=>{const e=document.querySelector('[aria-label="Nintendo Fixture 版本"]');return e.dataset.value==='physical2'&&!e.disabled;});
   await chooseEdition(emptyEdition,'NS1 数字版');await page.waitForFunction(()=>{const e=document.querySelector('[aria-label="Nintendo Empty 版本"]');return e.dataset.value==='digital1'&&!e.disabled;});
   assert.match(await editionManager.locator('.cartridge-manager-summary').innerText(),/2 \/ 2 已确认/);
   const region=editionManager.getByRole('combobox',{name:'Nintendo Fixture 发行地区'});await chooseEdition(region,'日版');await page.waitForFunction(()=>{const e=document.querySelector('[aria-label="Nintendo Fixture 发行地区"]');return e?.dataset.value==='JPN'&&!e.disabled;});
+   await chooseEdition(region,'美版');await page.waitForFunction(()=>{const e=document.querySelector('[aria-label="Nintendo Fixture 发行地区"]');return e?.dataset.value==='USA'&&!e.disabled;});
+   await chooseEdition(region,'日版');await page.waitForFunction(()=>{const e=document.querySelector('[aria-label="Nintendo Fixture 发行地区"]');return e?.dataset.value==='JPN'&&!e.disabled;});
+   await region.focus();await region.press('ArrowDown');await region.press('Escape');assert.equal(await region.getAttribute('aria-expanded'),'false');
+   await region.press('ArrowDown');await region.press('End');await region.press('Enter');await page.waitForFunction(()=>{const e=document.querySelector('[aria-label="Nintendo Fixture 发行地区"]');return e?.dataset.value==='AUS'&&!e.disabled;});
+   await chooseEdition(region,'日版');await page.waitForFunction(()=>{const e=document.querySelector('[aria-label="Nintendo Fixture 发行地区"]');return e?.dataset.value==='JPN'&&!e.disabled;});
    await chooseEdition(editionManager.getByRole('combobox',{name:'版本确认状态'}),'待确认');assert.equal(await editionManager.locator('.cartridge-manager-row').count(),0);
   await editionManager.getByRole('button',{name:'关闭详情'}).click();
   await switchTab('游戏库');await page.locator('.game-card[data-game-id="nintendo:title:fixture"]').click();

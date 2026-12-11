@@ -44,3 +44,8 @@
 .cartridge-choice-menu button[aria-selected=true],.cartridge-choice-menu button:hover,.cartridge-choice-menu button:focus-visible{background:var(--surface-raised);outline:none}
 .cartridge-manager-tools>.cartridge-choice{flex:0 0 90px}
 @media(max-width:420px){.cartridge-manager-choices{width:115px}.cartridge-manager-row{gap:8px}.cartridge-choice-trigger{padding:7px 8px;font-size:12px}.cartridge-manager-name{font-size:13px}}
+
+/* Touch selection must not depend on moving focus to an option. */
+.cartridge-choice-menu{touch-action:pan-y;-webkit-overflow-scrolling:touch}
+.cartridge-choice-menu button{min-height:44px;touch-action:pan-y}
+.cartridge-choice-menu button[data-active=true]{background:var(--surface-raised)}
