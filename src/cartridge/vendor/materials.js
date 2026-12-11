@@ -54,12 +54,12 @@ const grainNormal=`
 vec3 grainPoint=vCartridgeGrain*105.0;
 float grainFootprint=max(length(dFdx(grainPoint)),length(dFdy(grainPoint)));
 float grainFade=1.0-smoothstep(.45,1.35,grainFootprint);
-float grainHeight=(cartridgeNoise(grainPoint)-.5)*.0019*grainFade;
+float grainHeight=(cartridgeNoise(grainPoint)-.5)*.0019;
 vec3 grainDX=dFdx(-vViewPosition),grainDY=dFdy(-vViewPosition);
 vec3 grainR1=cross(grainDY,normal),grainR2=cross(normal,grainDX);
 float grainDet=dot(grainDX,grainR1);
 vec3 grainGradient=sign(grainDet)*(dFdx(grainHeight)*grainR1+dFdy(grainHeight)*grainR2);
-if(abs(grainDet)>1e-12)normal=normalize(abs(grainDet)*normal-grainGradient);
+if(abs(grainDet)>1e-12)normal=normalize(abs(grainDet)*normal-grainGradient*grainFade);
 `;
 export function configureCartridgeMaterial(material){
   const kind=classifyCartridgeMaterial(material);

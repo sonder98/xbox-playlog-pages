@@ -12,7 +12,20 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
  for(const width of [1280,390]){
  const context=await browser.newContext({viewport:{width,height:844},hasTouch:width===390,serviceWorkers:'block'});
  const page=await context.newPage();
- const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const errors=[],shaderErrors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&/WebGLProgram|VALIDATE_STATUS|Shader Error|GL_INVALID_OPERATION/i.test(m.text()))shaderErrors.push(m.text());});
+ async function checkPhysicalModel(gallery){
+  await gallery.locator('.cs-rail').press('Enter');
+  const model=gallery.locator('.cs-model'),canvas=model.locator('canvas');
+  await canvas.waitFor({state:'visible',timeout:20000});
+  await gallery.locator('.cs-status').waitFor({state:'hidden',timeout:30000});
+  const snapshot=async()=>{await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));return canvas.screenshot({animations:'disabled'});};
+  const front=await snapshot();await model.press('ArrowRight');await model.press('ArrowUp');const tilted=await snapshot();
+  for(let i=0;i<7;i++)await model.press('ArrowRight');const back=await snapshot();
+  assert.ok(!front.equals(tilted)&&!front.equals(back),'The physical card must render different angles, not an empty/static canvas');
+  assert.deepEqual(shaderErrors,[],'PBR and micrograin shaders must compile');
+  await gallery.getByRole('button',{name:'退出360度检视'}).click();
+  assert.equal(await gallery.locator('.cs-rail').isVisible(),true);
+ }
  const cloudStore=new Map(),ownerDigest=await nintendoOwnerProofDigest(await deriveNintendoOwnerProof(password));
  const workerEnv={OWNER_VERIFIER:{get:async k=>k==='nintendo:owner-proof-digest'?ownerDigest:null},CARTRIDGE_PREFS:{get:async k=>cloudStore.get(k)||null,put:async(k,v)=>{cloudStore.set(k,v);}}};
  try{
@@ -129,6 +142,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.equal(await gallery.locator('.cs-face.cs-flat-card').count(),0,'Unconfirmed cards use visual-only physical shells');
   assert.deepEqual(await gallery.locator('.cs-tile').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label'))),['检视 Nintendo Fixture','检视 Nintendo Empty'],'Shelf follows descending playtime');
   assert.ok(await gallery.locator('vault-face').evaluateAll(nodes=>nodes.every(n=>!!n.firstElementChild)),'Each mounted face has immediate visible cover or raster');
+  await checkPhysicalModel(gallery);
   const detailProgress=detail.locator('.nintendo-detail-progress');
   assert.equal(await detailProgress.getAttribute('aria-valuenow'),'100','The highest-playtime Nintendo game fills the shared library scale');
   assert.equal(await detail.locator('.nintendo-milestone').count(),0,'The milestone heading and tier are removed');
@@ -362,6 +376,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   const realGallery=page.getByTestId('nintendo-cartridge-gallery');await realGallery.locator('[data-cartridge-kind="physical2"]').waitFor();
   assert.equal(await realGallery.locator('[data-cartridge-kind="digital1"]').count(),1);
   assert.equal(await realGallery.locator('select').count(),0);
+  await checkPhysicalModel(realGallery);
   await realGallery.locator('.cs-rail').press('ArrowRight');await page.waitForURL('**/game/nintendo:title:empty');
   await page.locator('.cs-rail').press('Enter');await realGallery.locator('.cs-flat-model-card').waitFor();await realGallery.getByRole('button',{name:'退出360度检视'}).click();
   await page.locator('.cs-rail').press('ArrowLeft');await page.waitForURL('**/game/nintendo:title:fixture');

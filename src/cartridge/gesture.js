@@ -41,5 +41,5 @@ export function shelfTransform(distance,width,offset=0,thin=false){
 export function shelfGloss(distance,width){
   const yaw=shelfPose(distance,width).yaw;
   const t=Math.min(1,Math.abs(yaw)/48);
-  return {position:50+yaw/48*115,opacity:Math.pow(Math.sin(Math.PI*t),2)*.48,angle:112+yaw*.32};
+  return {position:50+yaw/48*230,opacity:Math.pow(Math.sin(Math.PI*t),2)*.48,angle:112+yaw*.32};
 }
