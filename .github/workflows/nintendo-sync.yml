@@ -32,7 +32,7 @@ concurrency:
   queue: max
 jobs:
   sync:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && !(github.event_name == 'push' && github.event.head_commit.message == 'Run read-only Nintendo metadata probe')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -140,3 +140,44 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run pages.yml --ref main -f data_only=true -f request_id="nintendo-${GITHUB_RUN_ID}"
+
+  metadata_probe:
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' && github.event.head_commit.message == 'Run read-only Nintendo metadata probe')
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Read protected existing authorization and run aggregate probe
+        env:
+          LEGACY_NINTENDO_SESSION_TOKEN: ${{ secrets.NINTENDO_SESSION_TOKEN }}
+          APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+          NEW_APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/probe-auth.json" "$RUNNER_TEMP/probe-checkpoint.json"' EXIT
+          OIDC_RESPONSE=$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=playlog-nintendo-sync")
+          OIDC_TOKEN=$(printf '%s' "$OIDC_RESPONSE" | jq -er '.value')
+          echo "::add-mask::$OIDC_TOKEN"
+          HTTP_CODE=$(curl -sS -o "$RUNNER_TEMP/probe-auth.json" -w '%{http_code}' -H "Authorization: Bearer $OIDC_TOKEN" 'https://xbox-playlog-scheduler.sonder98-playlog-3d9eb5.workers.dev/api/nintendo/internal/session-token')
+          if [ "$HTTP_CODE" = 200 ]; then
+            NINTENDO_SESSION_TOKEN=$(jq -er '.sessionToken' "$RUNNER_TEMP/probe-auth.json")
+          elif [ "$HTTP_CODE" = 404 ] && [ -n "$LEGACY_NINTENDO_SESSION_TOKEN" ]; then
+            NINTENDO_SESSION_TOKEN="$LEGACY_NINTENDO_SESSION_TOKEN"
+          else
+            echo 'Existing authorization unavailable; probe stopped.'
+            exit 1
+          fi
+          echo "::add-mask::$NINTENDO_SESSION_TOKEN"
+          export NINTENDO_SESSION_TOKEN
+          gh api 'repos/sonder98/xbox-playlog-pages/contents/nintendo-vault.json?ref=data/nintendo-live' --jq '.content' | base64 -d > "$RUNNER_TEMP/probe-checkpoint.json"
+          node --experimental-strip-types tools/nintendo-metadata-probe.mjs "$RUNNER_TEMP/probe-checkpoint.json"
