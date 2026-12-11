@@ -14,15 +14,27 @@ function useCatalog(){
 }
 type ChoiceOption={value:string;label:string};
 function ThemedChoice({label,value,options,disabled,onChange}:{label:string;value:string;options:ChoiceOption[];disabled?:boolean;onChange:(value:string)=>void}){
- const [open,setOpen]=useState(false),[up,setUp]=useState(false),root=useRef<HTMLDivElement>(null),trigger=useRef<HTMLButtonElement>(null),menu=useRef<HTMLDivElement>(null),id=useId();
- useEffect(()=>{if(!open)return;const close=(e:PointerEvent)=>{if(!root.current?.contains(e.target as Node))setOpen(false);};document.addEventListener('pointerdown',close);return()=>document.removeEventListener('pointerdown',close);},[open]);
+ const [open,setOpen]=useState(false),[up,setUp]=useState(false),[active,setActive]=useState(0),[maxHeight,setMaxHeight]=useState(240);
+ const root=useRef<HTMLDivElement>(null),trigger=useRef<HTMLButtonElement>(null),menu=useRef<HTMLDivElement>(null),id=useId();
+ useEffect(()=>{if(!open)return;const close=(e:PointerEvent)=>{if(!root.current?.contains(e.target as Node))setOpen(false);};document.addEventListener('pointerdown',close,true);return()=>document.removeEventListener('pointerdown',close,true);},[open]);
  useEffect(()=>{if(disabled)setOpen(false);},[disabled]);
- useLayoutEffect(()=>{if(open){const selected=menu.current?.querySelector<HTMLButtonElement>('[aria-selected=true]')||menu.current?.querySelector<HTMLButtonElement>('button');selected?.focus({preventScroll:true});}},[open]);
- function toggle(){if(disabled)return;if(!open){const r=trigger.current?.getBoundingClientRect(),body=root.current?.closest('.dialog-body')?.getBoundingClientRect();setUp(!!r&&!!body&&body.bottom-r.bottom<Math.min(options.length*38+12,240)&&r.top-body.top>body.bottom-r.bottom);}setOpen(!open);}
- function choose(v:string){setOpen(false);trigger.current?.focus({preventScroll:true});if(v!==value)onChange(v);}
- return <div className="cartridge-choice" ref={root} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpen(false);}} onKeyDown={e=>{if(!open)return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();setOpen(false);trigger.current?.focus();}if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){e.preventDefault();const buttons=[...(menu.current?.querySelectorAll<HTMLButtonElement>('button')||[])];const i=buttons.indexOf(document.activeElement as HTMLButtonElement);buttons[e.key==='Home'?0:e.key==='End'?buttons.length-1:(i+(e.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length]?.focus();}}}>
- <button ref={trigger} type="button" role="combobox" aria-label={label} aria-expanded={open} aria-haspopup="listbox" aria-controls={open?id:undefined} data-value={value} disabled={disabled} className="cartridge-choice-trigger" onClick={toggle} onKeyDown={e=>{if(!open&&['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();toggle();}}}><span>{options.find(o=>o.value===value)?.label||value}</span><ChevronDown size={15} aria-hidden="true"/></button>
- {open&&<div ref={menu} id={id} role="listbox" aria-label={label} className={'cartridge-choice-menu'+(up?' opens-up':'')}>{options.map(o=><button key={o.value} type="button" role="option" aria-selected={value===o.value} onClick={()=>choose(o.value)}><span>{o.label}</span>{value===o.value&&<Check size={15} aria-hidden="true"/>}</button>)}</div>}
+ // Mobile Safari may blur the focused button with relatedTarget=null BEFORE
+ // delivering an option click. Keep the list mounted until an actual outside
+ // pointer, keyboard dismissal, or completed selection; do not focus options.
+ useLayoutEffect(()=>{if(!open)return;const list=menu.current,item=list?.children[active] as HTMLElement|undefined;if(!list||!item)return;
+  if(item.offsetTop<list.scrollTop)list.scrollTop=item.offsetTop;else if(item.offsetTop+item.offsetHeight>list.scrollTop+list.clientHeight)list.scrollTop=item.offsetTop+item.offsetHeight-list.clientHeight;
+ },[open,active]);
+ function show(){if(disabled)return;const r=trigger.current?.getBoundingClientRect(),body=root.current?.closest('.dialog-body')?.getBoundingClientRect();const above=r&&body?Math.max(0,r.top-body.top-8):240,below=r&&body?Math.max(0,body.bottom-r.bottom-8):240;const height=Math.min(options.length*44+10,240),opensUp=below<height&&above>below;setUp(opensUp);setMaxHeight(Math.max(44,Math.min(240,opensUp?above:below)));setActive(Math.max(0,options.findIndex(o=>o.value===value)));setOpen(true);}
+ function choose(v:string){setOpen(false);if(v!==value)onChange(v);}
+ return <div className="cartridge-choice" ref={root}>
+ <button ref={trigger} type="button" role="combobox" aria-label={label} aria-expanded={open} aria-haspopup="listbox" aria-controls={open?id:undefined} aria-activedescendant={open?id+'-'+active:undefined} data-value={value} disabled={disabled} className="cartridge-choice-trigger" onClick={()=>open?setOpen(false):show()} onKeyDown={e=>{
+  if(!open){if(['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();show();}return;}
+  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();setOpen(false);}
+  else if(e.key==='Tab'){setOpen(false);}
+  else if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){e.preventDefault();setActive(i=>e.key==='Home'?0:e.key==='End'?options.length-1:(i+(e.key==='ArrowDown'?1:-1)+options.length)%options.length);}
+  else if(e.key==='Enter'||e.key===' '){e.preventDefault();if(options[active])choose(options[active].value);}
+ }}><span>{options.find(o=>o.value===value)?.label||value}</span><ChevronDown size={15} aria-hidden="true"/></button>
+ {open&&<div ref={menu} id={id} role="listbox" aria-label={label} style={{maxHeight}} className={'cartridge-choice-menu'+(up?' opens-up':'')}>{options.map((o,i)=><button key={o.value} id={id+'-'+i} tabIndex={-1} type="button" role="option" aria-selected={value===o.value} data-active={i===active} onMouseDown={e=>e.preventDefault()} onClick={()=>choose(o.value)}><span>{o.label}</span>{value===o.value&&<Check size={15} aria-hidden="true"/>}</button>)}</div>}
  </div>;
 }
 export function NintendoCartridgeShelf({game,games,preferences,onSelect}:{game:NintendoGame;games:readonly NintendoGame[];preferences:CartridgePreferences;onSelect?:(id:string)=>void}){
