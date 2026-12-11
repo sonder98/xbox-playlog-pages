@@ -38,8 +38,8 @@ export function NintendoGameDetail({game,games,coverageDates,max,onClose}:{game:
     <h2>{game.name+'\u00a0'}<PlatformTitleMark game={game}/></h2>
    </div>
    <div className="nintendo-detail-meta" aria-label="游戏统计">
-    <span className="nintendo-detail-played-range" data-testid="nintendo-detail-played-range"><CalendarDays size={16} strokeWidth={1.75} aria-hidden="true"/>{date(game.firstPlayed)} – {date(game.lastPlayed)}</span>
-    <span className="nintendo-detail-playtime" data-testid="nintendo-detail-playtime"><Clock3 size={16} strokeWidth={1.75} aria-hidden="true"/>{formatNintendoHours(game.minutes)} 小时</span>
+    <span className="nintendo-detail-played-range" data-testid="nintendo-detail-played-range"><CalendarDays size={16} strokeWidth={1.75} aria-hidden="true"/><span>{date(game.firstPlayed)} – {date(game.lastPlayed)}</span></span>
+    <span className="nintendo-detail-playtime" data-testid="nintendo-detail-playtime"><Clock3 size={16} strokeWidth={1.75} aria-hidden="true"/><span>{formatNintendoHours(game.minutes)} 小时</span></span>
    </div>
    <Progress earned={totalMinutes} total={max} label={game.name+' 相对游玩时长'} className="nintendo-progress nintendo-detail-progress" minimumFill/>
    {hasDailyActivity?(
