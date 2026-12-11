@@ -198,9 +198,11 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.equal(await unknown.getAttribute('data-state'),'unknown');
   for(const day of [noPlay,unknown]){
    const style=await day.evaluate(el=>{const s=getComputedStyle(el);return {background:s.backgroundColor,borderWidth:s.borderTopWidth};});
-   assert.equal(style.background,'rgba(0, 0, 0, 0)','Dates without play have no gray circular fill');
+   assert.notEqual(style.background,'rgba(0, 0, 0, 0)','Dates without play use neutral circular fill');
    assert.equal(style.borderWidth,'0px','Dates without play have no circle border');
   }
+  const calendarLayout=await calendar.evaluate(el=>{const rect=s=>el.querySelector(s).getBoundingClientRect();const head=rect('.nintendo-monthly-head'),title=rect('h3'),summary=rect('.nintendo-month-summary'),nav=rect('.nintendo-month-navigation'),month=rect('.nintendo-month-label'),prev=rect('[data-testid="month-prev"]'),next=rect('[data-testid="month-next"]');return {centered:Math.abs((month.left+month.right-nav.left-nav.right)/2)<1,summaryRight:summary.left>=title.right&&summary.right<=head.right+1,separate:nav.top>=head.bottom,arrows:prev.right<=month.left&&next.left>=month.right,overflow:el.scrollWidth>el.clientWidth+1};});
+  assert.deepEqual(calendarLayout,{centered:true,summaryRight:true,separate:true,arrows:true,overflow:false},'Centered month navigation and right-aligned summary fit the calendar');
   const selectedRing=await calendar.locator('[data-date="2026-11-14"]').evaluate(el=>{const s=getComputedStyle(el);return {outline:s.outlineStyle,offset:s.outlineOffset};});
   assert.equal(selectedRing.outline,'solid');
   assert.equal(selectedRing.offset,'2px');
@@ -231,7 +233,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.match(await archive.locator('[data-testid="nintendo-first-played"]').innerText(),/2023\/05\/11/);
   assert.match(await archive.locator('[data-testid="nintendo-last-played"]').innerText(),/2026\/11\/10/);
   assert.equal(await archive.locator('[data-testid="nintendo-play-span"]').innerText(),'跨越 3 年 6 月');
-  assert.match(await archive.locator('.nintendo-archive-footnote').innerText(),/历史归档记录/);
+  assert.equal(await archive.locator('.nintendo-archive-footnote').count(),0,'Archive state omits redundant explanatory text');
   assert.equal(await archive.locator('.nintendo-detail-progress').getAttribute('aria-valuenow'),'50');
   const archiveGallery=archive.getByTestId('nintendo-cartridge-gallery');await archiveGallery.locator('.cs-rail').waitFor();
   await archiveGallery.locator('.cs-rail').press('Enter');await archiveGallery.locator('.cs-exit').waitFor();
