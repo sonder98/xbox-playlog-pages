@@ -10,30 +10,32 @@ export async function runNintendoPreviewChecks({ browser }) {
     });
     assert.equal(response?.status(), 200, 'Nintendo preview page must be published in the build');
     await page.locator('[data-testid="nintendo-monthly-heatmap"]').waitFor();
-    assert.equal(await page.locator('.nintendo-calendar-legend').count(), 0, 'The heatmap has no explanatory legend');
-    assert.equal(await page.locator('[data-testid="month-label"]').textContent(), '2026年12月');
-    assert.equal(await page.locator('[data-testid="day-2026-12-02"]').getAttribute('data-level'), '1');
-    assert.equal(await page.locator('[data-testid="day-2026-12-05"]').getAttribute('data-level'), '4');
+    assert.equal(await page.locator('.nintendo-calendar-legend').count(),0,'The heatmap has no explanatory legend');
+    assert.equal(await page.locator('[data-testid="month-label"]').textContent(),'2026年12月');
+    assert.equal(await page.locator('[data-testid="day-2026-12-02"]').getAttribute('data-level'),'1');
+    assert.equal(await page.locator('[data-testid="day-2026-12-05"]').getAttribute('data-level'),'4');
+    assert.equal(await page.locator('[aria-pressed="true"]').getAttribute('data-date'),'2026-12-05','The latest activity day is selected when the month opens');
 
-    const dayTwo = page.locator('[data-testid="day-2026-12-02"]');
-    assert.equal(await dayTwo.evaluate(el => getComputedStyle(el).borderRadius), '50%');
-    await dayTwo.hover();
-    const bubble = page.locator('[data-testid="selected-day-detail"]');
-    await bubble.waitFor({ state: 'visible' });
-    assert.equal(await bubble.locator(':scope > *').count(), 2, 'The bubble contains only date and duration');
-    assert.equal(await bubble.locator('span').textContent(), '12月2日');
-    assert.match(await bubble.locator('strong').textContent() || '', /30 分钟/);
+    const dayTwo=page.locator('[data-testid="day-2026-12-02"]');
+    assert.equal(await dayTwo.evaluate(el=>getComputedStyle(el).borderRadius),'50%');
+    const detail=page.locator('[data-testid="selected-day-detail"]');
+    assert.equal(await detail.count(),1,'The selected-date detail bar is always present');
+    assert.match(await detail.innerText(),/2026\/12\/05/);
+    assert.match(await detail.innerText(),/3 小时/);
     await dayTwo.click();
-    await page.mouse.move(0, 0);
-    await bubble.waitFor({ state: 'visible' });
+    assert.match(await detail.innerText(),/2026\/12\/02/);
+    assert.match(await detail.innerText(),/30 分钟/);
     await dayTwo.click();
-    await page.mouse.move(0, 0);
-    assert.equal(await page.locator('[data-testid="selected-day-detail"]').count(), 0, 'Clicking the selected date again closes its bubble');
+    assert.equal(await detail.innerText(),'本月暂无每日游玩记录','Clicking the selected day again clears the selection without hiding the detail bar');
 
-    await page.evaluate(() => { document.documentElement.dataset.theme = 'light'; });
-    assert.equal(await page.locator('[data-testid="day-2026-12-05"]').evaluate(el => getComputedStyle(el).color), 'rgb(255, 255, 255)');
-    assert.equal(await page.locator('[data-testid="day-2026-12-02"]').evaluate(el => getComputedStyle(el).color), 'rgb(133, 21, 34)');
-    await page.evaluate(() => { delete document.documentElement.dataset.theme; });
+    const noPlay=page.locator('[data-testid="day-2026-12-01"]');
+    assert.equal(await noPlay.getAttribute('data-state'),'no-play');
+    assert.equal(await noPlay.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)','No-play dates have no gray circular fill');
+
+    await page.evaluate(()=>{document.documentElement.dataset.theme='light';});
+    assert.equal(await page.locator('[data-testid="day-2026-12-05"]').evaluate(el=>getComputedStyle(el).color),'rgb(255, 255, 255)');
+    assert.equal(await page.locator('[data-testid="day-2026-12-02"]').evaluate(el=>getComputedStyle(el).color),'rgb(159, 18, 57)');
+    await page.evaluate(()=>{delete document.documentElement.dataset.theme;});
 
     await page.locator('[data-testid="month-prev"]').click();
     assert.equal(await page.locator('[data-testid="month-label"]').textContent(), '2026年11月');
@@ -50,9 +52,9 @@ export async function runNintendoPreviewChecks({ browser }) {
     );
     assert.equal(hasHorizontalOverflow, false, 'Nintendo preview must not overflow on mobile');
     await page.locator('[data-testid="day-2026-12-02"]').click();
-    assert.equal(await page.locator('[data-testid="selected-day-detail"]').count(), 1, 'Touch tap opens the date bubble on mobile');
-    assert.equal(await page.locator('[data-testid="selected-day-detail"]').evaluate(el => el.children.length), 2);
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false, 'The bubble must not create horizontal overflow');
+    assert.match(await page.locator('[data-testid="selected-day-detail"]').innerText(),/2026\/12\/02/);
+    assert.match(await page.locator('[data-testid="selected-day-detail"]').innerText(),/30 分钟/);
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth),false,'The selected-date detail bar must not create horizontal overflow');
     assert.deepEqual(errors, [], 'Nintendo preview must not throw browser errors');
   } finally {
     await page.close();

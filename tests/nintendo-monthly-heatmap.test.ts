@@ -85,14 +85,14 @@ test('monthly totals count only recorded daily activity and retain confirmed zer
   });
 });
 
-test('heat levels are relative to the maximum recorded day in the selected month', () => {
+test('heat levels follow the four fixed daily-playtime thresholds from the Switch detail design', () => {
   const cells = buildNintendoMonthCalendar('2026-12', {
     today: '2026-12-08',
     activity: [
-      { date: '2026-12-02', minutes: 30 },
-      { date: '2026-12-03', minutes: 60 },
-      { date: '2026-12-04', minutes: 90 },
-      { date: '2026-12-05', minutes: 120 }
+      { date: '2026-12-02', minutes: 84 },
+      { date: '2026-12-03', minutes: 90 },
+      { date: '2026-12-04', minutes: 132 },
+      { date: '2026-12-05', minutes: 162 }
     ],
     coverageDates: []
   });

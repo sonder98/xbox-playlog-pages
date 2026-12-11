@@ -10,7 +10,13 @@ html:has(.nintendo-preview),body:has(.nintendo-preview) {
   font-family:Inter,'PingFang SC','Noto Sans SC',sans-serif;
   font-size:14px;
   line-height:1.5;
-  font-variant-numeric:tabular-nums
+  font-variant-numeric:tabular-nums;
+  --nintendo-detail-card-bg:#181818;
+  --nintendo-detail-border:rgba(255,255,255,.1);
+  --nintendo-detail-primary:#fff;
+  --nintendo-detail-secondary:#b3b3b3;
+  --nintendo-detail-muted:#808080;
+  --nintendo-detail-soft:#2e2e2e
 }
 .nintendo-preview * {box-sizing:border-box}
 .nintendo-preview-topbar {
