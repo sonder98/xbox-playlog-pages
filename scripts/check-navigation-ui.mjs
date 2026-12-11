@@ -77,7 +77,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     const nintendoMetaLayout=await page.evaluate(()=>{
       const parent=document.createElement('div');
       parent.className='game-detail nintendo-game-detail';
-      parent.style.cssText='position:fixed;left:-10000px;top:0;width:320px;visibility:hidden;';
+      parent.style.cssText='position:fixed;left:-10000px;top:0;width:280px;visibility:hidden;';
       parent.innerHTML='<div class="nintendo-detail-meta"><span class="nintendo-detail-played-range"><svg width="16" height="16"></svg><span>2026/10/16 – 2026/12/10</span></span><span class="nintendo-detail-playtime"><svg width="16" height="16"></svg><span>150.3 小时</span></span></div>';
       document.body.append(parent);
       const meta=parent.querySelector('.nintendo-detail-meta'),range=meta.querySelector('.nintendo-detail-played-range'),hours=meta.querySelector('.nintendo-detail-playtime');
