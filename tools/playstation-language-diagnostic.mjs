@@ -17,7 +17,7 @@ export const PSN_LANGUAGE_PROBES = Object.freeze([
   { label: "account default (no header)", acceptLanguage: null }
 ]);
 
-const hasChinese = value => typeof value === "string" && /[\\u3400-\\u9fff]/u.test(value);
+const hasChinese = value => typeof value === "string" && /[\u3400-\u9fff]/u.test(value);
 
 function countChinese(values) {
   const present = values.filter(value => typeof value === "string" && value.length > 0);
