@@ -164,8 +164,8 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
    return {toolbarHeight:toolbar.height,toolbarBottom:toolbar.bottom,coverTop:cover.top,closeWidth:close.width,closeHeight:close.height};
   });
   assert.equal(closeLayout.toolbarHeight,48,'Nintendo detail keeps a compact fixed close toolbar');
-  assert.equal(closeLayout.closeWidth,40,'Nintendo close button matches the shared Xbox detail shell');
-  assert.equal(closeLayout.closeHeight,40);
+  assert.equal(closeLayout.closeWidth,xboxDialogGeometry.closeWidth,'Nintendo close button matches the shared Xbox detail shell');
+  assert.equal(closeLayout.closeHeight,xboxDialogGeometry.closeHeight);
   assert.ok(closeLayout.toolbarBottom<=closeLayout.coverTop+1,'Nintendo close button stays outside the cover artwork');
   const calendar=detail.locator('.nintendo-monthly-heatmap');
   assert.equal(await calendar.getAttribute('data-month'),'2026-11','The calendar opens on the last-played month, not the current month');
