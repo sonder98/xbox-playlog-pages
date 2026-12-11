@@ -3,18 +3,18 @@
 <link rel="stylesheet" href="./lab.css"><link rel="stylesheet" href="./vendor/card-gloss.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 </head><body>
-<header class="labbar"><div class="brand"><b>Switch Cartridge Lab</b><small>独立实验 · 示例数据</small></div><div class="switches"><div class="seg" role="group" aria-label="布局"><button id="layoutA" aria-pressed="true">1 替代封面</button><button id="layoutB" aria-pressed="false">2 保留封面</button></div><button id="theme" aria-label="切换深浅色">◐</button></div></header>
+<header class="labbar"><div class="brand"><b>Switch Cartridge Lab</b><small>独立实验 · 示例数据</small></div><div class="switches"><div class="seg" role="group" aria-label="布局"><button id="layoutA" aria-pressed="true">1 替代封面</button><button id="layoutB" aria-pressed="false">2 保留封面</button></div><div class="lab-actions"><button id="openManage">版本管理</button><button id="theme" aria-label="切换深浅色">◐</button></div></div></header>
 <main id="layout" data-layout="a">
 <article class="detail" id="detail"><div id="hero" hidden><img id="heroImg" alt=""><span id="heroLabel"></span></div>
 <section id="stage" class="stage" aria-label="Switch 卡带陈列架">
-  <div class="stage-controls"><span id="generation" class="generation"></span><button id="toggle3d" aria-pressed="false">360° 模式 <span>↗</span></button></div>
+  <button id="exitModel" class="exit-model" type="button" aria-label="退出360度检视" hidden>退出</button>
   <div id="stack" aria-hidden="true"><div id="track"></div></div><div id="rail" tabindex="0" role="group" aria-label="左右滑动切换游戏"></div>
   <div id="model" tabindex="0" aria-label="拖动旋转真实3D卡带" hidden></div><div id="flatModel" tabindex="0" aria-label="拖动旋转数字展示卡" hidden></div><div id="modelStatus" role="status" hidden></div>
-  <div class="stage-bottom"><button id="prev" aria-label="上一张">‹</button><span id="hint">左右滑动切换 · 点击卡带 360° 查看</span><button id="next" aria-label="下一张">›</button></div>
 </section>
 <div id="heading" class="heading"><h1 id="title"></h1><svg viewBox="0 0 32 32" width="20" height="20" aria-label="Nintendo Switch"><path fill="currentColor" d="M13 2H9a7 7 0 0 0-7 7v14a7 7 0 0 0 7 7h4V2Zm-4 3h1v22H9a4 4 0 0 1-4-4V9a4 4 0 0 1 4-4Zm10-3h4a7 7 0 0 1 7 7v14a7 7 0 0 1-7 7h-4V2Z"/><circle cx="7.5" cy="11" r="1.7" fill="currentColor"/><circle cx="24.3" cy="20" r="3" fill="var(--surface)"/></svg></div>
-<div class="edition-row"><label for="edition">版本</label><select id="edition" aria-label="展示版本"></select><select id="editionRegion" aria-label="实体发行地区"><option value="">地区待确认</option><option value="JPN">JP</option><option value="USA">US</option><option value="CHT">CHT</option><option value="EUR">EU</option><option value="KOR">KR</option><option value="ASI">ASI</option><option value="AUS">AU</option></select><small id="editionNote"></small></div><div class="metrics"><span id="range"></span><strong id="hours"></strong></div><div class="progress"><i id="fill"></i></div>
+<div class="metrics"><span id="range"></span><strong id="hours"></strong></div><div class="progress"><i id="fill"></i></div>
 <section class="activity"><header><h2>游玩记录</h2><small>示例</small></header><div class="month">‹ <b>2026 年 12 月</b> ›</div><div id="calendar" class="calendar"></div></section>
 <footer><span id="count"></span><a href="https://github.com/GuLu-Mi/NSVault" target="_blank" rel="noopener noreferrer">陈列架技术源自 NSVault · MIT</a></footer>
 </article></main><div id="error" hidden role="alert"></div>
+<dialog id="manageDialog" class="manage-dialog" aria-labelledby="manageTitle"><div class="manage-header"><h2 id="manageTitle">卡带版本管理</h2><button id="closeManage" type="button" aria-label="关闭版本管理">×</button></div><div class="manage-tools"><input type="search" id="manageSearch" aria-label="搜索游戏" placeholder="搜索游戏"><select id="manageFilter" aria-label="筛选版本状态"><option value="all">全部</option><option value="unknown">待确认</option><option value="confirmed">已确认</option></select></div><div class="manage-summary"><span id="manageCount"></span><span id="manageStatus" role="status"></span></div><div id="manageList" class="manage-list"></div></dialog>
 <script type="module" src="./lab.js"></script></body></html>

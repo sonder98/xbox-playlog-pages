@@ -29,3 +29,6 @@ Eight sample titles use the pinned NSVault catalog subset in edition.js. Existin
 
 ## V5.1 thin download-card edge
 The V5 square cards inherited the cartridge backing displacement (12% of shell width). Use a separate thin edge (0.9% of shell width) and a lighter silhouette with a cut-out hanging hole. Keep V4 track geometry, native touch, raster caching and physical edges intact. The flat 360° view uses 2px side strips and masked front/back faces, without broad drop shadows. Version edits invalidate the cached pose so edge type changes immediately. Device-side visual verification remains necessary.
+
+## V6 release-candidate UI
+Gallery controls and visible hints are removed: swipe or mouse-drag, tap a side card to center it, tap the centered card to inspect, and use the exit button visible only in inspection. Keyboard arrows and Enter remain available. Edition editing is moved entirely into the lab's standalone management dialog (search, confirmation filter, five-type schema). The existing local demo choices remain compatible; no production data or sync is used. Production placement A/B and independently persistent account-level configuration still need confirmation and integration before release.

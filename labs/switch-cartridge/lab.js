@@ -1,6 +1,6 @@
 import {faceElement,paintFace} from './vendor/card-face.js';
 import {bindCardGloss} from './vendor/card-gloss.js';
-import {getEdition,allowedKinds,kindLabel,normalizeKind,isFlat} from './edition.js';
+import {getEdition,allowedKinds,kindLabel,normalizeKind} from './edition.js';
 import {dragScrollLeft,swipeDirection,snapIndex,shelfTransform} from './gesture.js';
 // NSVault mobile shelf geometry and reflection, adapted from app.js at the pinned revision.
 // Native snap scrolling is the source of truth. Desktop mouse drag adds momentum.
@@ -34,16 +34,12 @@ let shown=3,width=0,step=0,frame=0,viewer=null,mode=false,version=0,pointer=null
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 function select(i,update=true){
- shown=clamp(Math.round(i),0,rows.length-1);const c=rows[shown],e=edition(c);
- $('title').textContent=c.name;$('generation').textContent=e.format==='gameKey'?'NS2 钥匙卡':kindLabel[e.kind];$('generation').classList.toggle('ns2',e.kind==='physical2');
- const chooser=$('edition');chooser.replaceChildren(...allowedKinds(c.id).map(k=>{const o=document.createElement('option');o.value=k;o.textContent=kindLabel[k];return o;}));chooser.value=e.kind;
- const region=$('editionRegion'),entry=choices[c.id];region.hidden=!e.kind.startsWith('physical');region.value=entry?.region??c.region;
- $('editionNote').textContent=(entry?'本机手动设定':'示例设定')+(e.code?' · '+e.code:e.flat?' · 不代表真实权益':' · 卡号未确认');
+ shown=clamp(Math.round(i),0,rows.length-1);const c=rows[shown];
+ $('title').textContent=c.name;
  $('hours').textContent=c.hours.toFixed(1)+' 小时';$('range').textContent='示例游玩日期 2023.05.11 – 2026.12.05';
  $('fill').style.width=(c.hours/Math.max(...rows.map(x=>x.hours))*100)+'%';
  $('count').textContent=(shown+1)+' / '+rows.length+' · 示例卡带（非实际持有记录）';
  if(!$('hero').hidden){$('heroImg').src=heroURL(c);$('heroLabel').textContent=c.name;}
- $('prev').disabled=shown===0;$('next').disabled=shown===rows.length-1;
  if(update){$('calendar').replaceChildren(...Array.from({length:31},(_,j)=>{const day=document.createElement('span');day.className='day'+((j+shown*3)%7<2?' active':'');day.style.setProperty('--strength',(25+(j*13)%65)+'%');day.textContent=j+1;return day}));}
 }
 // Seven demo cards fit in a bounded warm raster cache. No DOM mount/unmount
@@ -158,7 +154,7 @@ function endDrag(e){
 }
 rail.addEventListener('pointerup',endDrag);rail.addEventListener('pointercancel',endDrag);rail.addEventListener('lostpointercapture',endDrag);
 rail.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();scrollToCard(currentIndex()+(e.key==='ArrowRight'?1:-1));}if(e.key==='Enter'){e.preventDefault();enterModel();}});
-function setMode(active){mode=active;stage.dataset.mode=active?'model':'shelf';$('model').hidden=!active;stack.hidden=active;rail.hidden=active;$('toggle3d').setAttribute('aria-pressed',String(active));$('toggle3d').textContent=active?'‹ 返回陈列架':'360° 模式 ↗';$('hint').textContent=active?'拖动旋转 360° · 双击复位':'左右滑动切换 · 点击卡带 360° 查看';$('prev').hidden=active;$('next').hidden=active;}
+function setMode(active){mode=active;stage.dataset.mode=active?'model':'shelf';$('model').hidden=!active;stack.hidden=active;rail.hidden=active;$('exitModel').hidden=!active;if(active)$('exitModel').focus({preventScroll:true});else rail.focus({preventScroll:true});}
 async function enterModel(){
  if(mode)return;commitSelection();setMode(true);const token=++version,c=rows[shown],status=$('modelStatus');status.hidden=false;status.textContent='正在加载原版 3D 模型…';
  try{
@@ -189,18 +185,42 @@ async function showFlatModel(c,token){
  host.ondblclick=()=>{yaw=pitch=0;render();};
  host.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();yaw+=e.key==='ArrowLeft'?-30:30;render();}if(e.key==='Enter'){yaw=pitch=0;render();}};
 }
-function editEdition(){
- if(mode)return;commitSelection();const c=rows[shown],kind=$('edition').value;
- if(!allowedKinds(c.id).includes(kind))return;
- choices[c.id]={kind,region:$('editionRegion').value};
- try{localStorage.setItem(storageKey,JSON.stringify(choices));}catch{}
- const face=faces.get(shown);if(face){applyFaceKind(face,c);const img=face.querySelector('vault-face');img.setFace(spec(c));void img.draw();face.poseKey='';lastPosition=NaN;paintStack(scrollPosition());}
- select(shown);
+// The lab's version management is separate from the read-only game detail.
+const manager=$('manageDialog');
+function renderManagement(){
+ const query=$('manageSearch').value.trim().toLowerCase(),filter=$('manageFilter').value;
+ const confirmed=rows.filter(c=>edition(c).kind!=='unknown').length;
+ $('manageCount').textContent=confirmed+' / '+rows.length+' 已确认';
+ const list=rows.map((c,i)=>({c,i,e:edition(c)})).filter(({c,e})=>c.name.toLowerCase().includes(query)&&(filter==='all'||(filter==='unknown'?e.kind==='unknown':e.kind!=='unknown')));
+ $('manageList').replaceChildren(...list.map(({c,i,e})=>{
+  const row=document.createElement('div');row.className='manage-row';
+  const label=document.createElement('label');label.htmlFor='manageKind-'+i;label.textContent=c.name;
+  const select=document.createElement('select');select.id=label.htmlFor;
+  for(const k of allowedKinds(c.id)){const o=document.createElement('option');o.value=k;o.textContent=k==='unknown'?'未确认':kindLabel[k];select.append(o);}
+  select.value=e.kind;select.onchange=()=>editEdition(i,select.value);
+  row.append(label,select);return row;
+ }));
+ if(!list.length){const empty=document.createElement('p');empty.className='manage-empty';empty.textContent='没有匹配的游戏';$('manageList').append(empty);}
 }
-$('edition').onchange=editEdition;$('editionRegion').onchange=editEdition;
-$('toggle3d').onclick=()=>mode?leaveModel():enterModel();$('prev').onclick=()=>scrollToCard(currentIndex()-1);$('next').onclick=()=>scrollToCard(currentIndex()+1);
+function editEdition(i,kind){
+ if(mode)return;
+ const c=rows[i];if(!c||!allowedKinds(c.id).includes(kind))return;
+ const old=choices[c.id];
+ // Preserve the sample's existing region without exposing an extra field.
+ choices[c.id]={kind,region:old?.region??c.region};
+ try{localStorage.setItem(storageKey,JSON.stringify(choices));$('manageStatus').textContent='已保存';}
+ catch{choices[c.id]=old; if(!old)delete choices[c.id];$('manageStatus').textContent='保存失败';renderManagement();return;}
+ const face=faces.get(i);
+ if(face){applyFaceKind(face,c);const img=face.querySelector('vault-face');img.setFace(spec(c));void img.draw();face.poseKey='';lastPosition=NaN;paintStack(scrollPosition());}
+ if(i===shown&&!$('hero').hidden){$('heroImg').src=heroURL(c);}
+ renderManagement();
+}
+$('openManage').onclick=()=>{if(mode)leaveModel();commitSelection();$('manageStatus').textContent='';renderManagement();manager.showModal();};
+$('closeManage').onclick=()=>manager.close();
+$('manageSearch').oninput=renderManagement;$('manageFilter').onchange=renderManagement;
+$('exitModel').onclick=leaveModel;
 function layout(name){$('layout').dataset.layout=name;$('hero').hidden=name==='a';if(name==='b'){const c=rows[shown];$('heroImg').src=heroURL(c);$('heroLabel').textContent=c.name;}$('layoutA').setAttribute('aria-pressed',String(name==='a'));$('layoutB').setAttribute('aria-pressed',String(name==='b'));}
 $('layoutA').onclick=()=>layout('a');$('layoutB').onclick=()=>layout('b');
 $('theme').onclick=()=>document.documentElement.dataset.theme=document.documentElement.dataset.theme==='dark'?'light':'dark';
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mode)leaveModel();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mode&&!manager.open)leaveModel();});
 select(shown);measure();
