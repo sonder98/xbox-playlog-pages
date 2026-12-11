@@ -26,21 +26,21 @@ test("reader fetches all PS4/PS5 games and full trophy-group details", async () 
     if (target.includes("/users/me/trophyTitles")) {
       return Response.json({ totalItemCount: 1, trophyTitles: [{
         npCommunicationId: "NPWR12345_00",
-        npServiceName: "trophy2", trophyTitleName: "PS5 Game", trophyTitlePlatform: "PS5",
+        npServiceName: "trophy2", trophyTitleName: "PS5 游戏", trophyTitlePlatform: "PS5",
         definedTrophies: { bronze: 2, silver: 1, gold: 1, platinum: 1 },
         earnedTrophies: { bronze: 2, silver: 0, gold: 0, platinum: 0 }
       }] });
     }
     if (target.includes("/trophyGroups?")) {
       return Response.json({ trophyGroups: [
-        { trophyGroupId: "default", trophyGroupName: "Main", definedTrophies: { bronze: 2 } },
-        { trophyGroupId: "001", trophyGroupName: "DLC", definedTrophies: { gold: 1 } }
+        { trophyGroupId: "default", trophyGroupName: "主游戏", definedTrophies: { bronze: 2 } },
+        { trophyGroupId: "001", trophyGroupName: "追加内容", definedTrophies: { gold: 1 } }
       ] });
     }
     if (!target.includes("/users/me/") && target.includes("/npCommunicationIds/NPWR12345_00/trophyGroups/all/trophies?")) {
       return Response.json({ totalItemCount: 2, trophies: [
-        { trophyId: 1, trophyGroupId: "default", trophyName: "First", trophyDetail: "First trophy", trophyType: "bronze", trophyIconUrl: "https://psnobj.prod.dl.playstation.net/first.png" },
-        { trophyId: 2, trophyGroupId: "001", trophyName: "DLC Trophy", trophyDetail: "DLC trophy", trophyType: "gold", trophyIconUrl: "https://psnobj.prod.dl.playstation.net/dlc.png" }
+        { trophyId: 1, trophyGroupId: "default", trophyName: "初次获得奖杯", trophyDetail: "获得你的第一个奖杯", trophyType: "bronze", trophyIconUrl: "https://psnobj.prod.dl.playstation.net/first.png" },
+        { trophyId: 2, trophyGroupId: "001", trophyName: "追加内容奖杯", trophyDetail: "完成追加内容挑战", trophyType: "gold", trophyIconUrl: "https://psnobj.prod.dl.playstation.net/dlc.png" }
       ] });
     }
     if (target.includes("/users/me/npCommunicationIds/NPWR12345_00/trophyGroups/all/trophies?")) {
@@ -61,7 +61,17 @@ test("reader fetches all PS4/PS5 games and full trophy-group details", async () 
   assert.equal(result.trophyTitles[0].detailStatus, "complete");
   assert.equal(result.trophyTitles[0].groups.length, 2);
   assert.deepEqual(result.trophyTitles[0].npTitleIds, ["PPSA00002_00"]);
-  assert.equal(result.trophyTitles[0].trophies[0].trophyName, "First");
+  assert.equal(result.trophyTitles[0].trophyTitleName, "PS5 游戏");
+  assert.equal(result.trophyTitles[0].groups[0].name, "主游戏");
+  assert.equal(result.trophyTitles[0].groups[1].name, "追加内容");
+  assert.equal(result.trophyTitles[0].trophies[0].trophyName, "初次获得奖杯");
+  assert.equal(result.trophyTitles[0].trophies[0].trophyDetail, "获得你的第一个奖杯");
+  assert.deepEqual(result.gameTitles.map(item => item.localizedName), ["PS4 Game", "PS5 Game"]);
+  const trophyMetadataCalls = calls.filter(call => call.target.includes("/users/me/trophyTitles") || call.target.includes("/trophyGroups?") || call.target.includes("/trophyGroups/all/trophies?"));
+  assert.ok(trophyMetadataCalls.length >= 4);
+  assert.ok(trophyMetadataCalls.every(call => new Headers(call.init.headers).get("accept-language") === "zh-CN"));
+  const gameListCall = calls.find(call => call.target.includes("/gamelist/v2/users/me/titles"));
+  assert.equal(new Headers(gameListCall.init.headers).get("accept-language"), null);
   assert.equal(result.trophyTitles[0].trophies[0].earned, true);
   assert.equal(result.trophyTitles[0].trophies[0].earnedDateTime, "2026-01-01T00:00:00Z");
   assert.equal(result.trophyTitles[0].trophies[0].trophyEarnedRate, "5.5%");

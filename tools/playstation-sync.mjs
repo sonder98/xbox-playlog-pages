@@ -29,10 +29,23 @@ async function main() {
   }
 
   const source = await readPsnLibrary(accessToken, fetch, {
+    trophyLanguage: "zh-CN",
     onProgress: progress => {
       if (progress.stage === "trophies") process.stdout.write("PlayStation trophy details: " + progress.completed + "/" + progress.total + "\r");
     }
   });
+  const hasChinese = value => typeof value === "string" && /[\u3400-\u9fff]/u.test(value);
+  const coverage = {
+    trophyListNames: source.trophyTitles.map(item => item.trophyTitleName).filter(Boolean),
+    groupNames: source.trophyTitles.flatMap(item => (item.groups || []).map(group => group.name).filter(Boolean)),
+    trophyNames: source.trophyTitles.flatMap(item => (item.trophies || []).map(trophy => trophy.trophyName).filter(Boolean)),
+    trophyDescriptions: source.trophyTitles.flatMap(item => (item.trophies || []).map(trophy => trophy.trophyDetail).filter(Boolean))
+  };
+  const coverageSummary = Object.fromEntries(Object.entries(coverage).map(([key, values]) => [key, {
+    chinese: values.filter(hasChinese).length,
+    total: values.length
+  }]));
+  console.log("PlayStation zh-CN trophy localization coverage: " + JSON.stringify(coverageSummary));
   const state = mergePlaystationState(previous, source, { accountHash, now: new Date(source.fetchedAt), mechanism: process.env.PLAYSTATION_SYNC_MECHANISM });
   const artwork = await cachePlaystationArtwork(state, previous, path.dirname(file), {
     force: process.env.PLAYSTATION_FORCE_ARTWORK === "true"

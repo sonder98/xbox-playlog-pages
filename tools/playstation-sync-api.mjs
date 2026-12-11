@@ -34,7 +34,11 @@ export async function psnJson(fetchImpl, url, accessToken, stage, options = {}) 
         method: "GET",
         redirect: "error",
         cache: "no-store",
-        headers: { Authorization: "Bearer " + accessToken, Accept: "application/json" },
+        headers: {
+          Authorization: "Bearer " + accessToken,
+          Accept: "application/json",
+          ...(options.acceptLanguage ? { "Accept-Language": options.acceptLanguage } : {})
+        },
         signal: AbortSignal.timeout(options.timeoutMs ?? 20000)
       });
     } catch {
@@ -207,6 +211,8 @@ async function mapLimit(items, concurrency, task) {
 }
 
 export async function readPsnLibrary(accessToken, fetchImpl = fetch, options = {}) {
+  // Localize only Sony trophy metadata; keep the game inventory request unchanged.
+  const trophyOptions = { ...options, acceptLanguage: options.trophyLanguage || "zh-CN" };
   const gameResult = await readPaged({
     fetchImpl, accessToken, endpoint: gamesBase + "/me/titles", limit: 200,
     stage: "played games", maxPages: 50, params: { categories: "ps4_game,ps5_native_game" }, options
@@ -221,7 +227,7 @@ export async function readPsnLibrary(accessToken, fetchImpl = fetch, options = {
 
   const trophyResult = await readPaged({
     fetchImpl, accessToken, endpoint: trophyBase + "/v1/users/me/trophyTitles", limit: 800,
-    stage: "trophy catalogue", maxPages: 30, options
+    stage: "trophy catalogue", maxPages: 30, options: trophyOptions
   });
   const trophyLinks = await mapTrophyTitlesToTitleIds(gameTitles, accessToken, fetchImpl, options);
   const supportedTitles = trophyResult.items.filter(title =>
@@ -234,7 +240,7 @@ export async function readPsnLibrary(accessToken, fetchImpl = fetch, options = {
   let completed = 0;
   const trophyTitles = await mapLimit(supportedTitles, concurrency, async title => {
     try {
-      const result = await readTrophyDetails(title, accessToken, fetchImpl, options);
+      const result = await readTrophyDetails(title, accessToken, fetchImpl, trophyOptions);
       completed++;
       options.onProgress?.({ stage: "trophies", completed, total: supportedTitles.length });
       return result;
