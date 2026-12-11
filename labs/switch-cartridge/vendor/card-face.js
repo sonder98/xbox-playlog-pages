@@ -104,6 +104,42 @@ function drawCustomCover(ctx,image,crop){
  const scale=crop?fill:fit;
  ctx.drawImage(image,336-w*scale/2,430-h*scale/2,w*scale,h*scale);
 }
+// The supplied reference is a third-party NSVault-derived shelf with a red
+// console wordmark strip. Preserve the upstream whole-card shell and compose
+// this extra label treatment before rasterizing the mirror or making a GLB texture.
+function recordingLabel(ctx,image,gen){
+ const sx=image.naturalWidth/672,sy=image.naturalHeight/992;
+ ctx.save();
+ ctx.beginPath();ctx.roundRect(48,71,576,804,27);ctx.clip();
+ const band=164,artTop=71+band,artHeight=789-artTop;
+ ctx.drawImage(image,48*sx,(789-artHeight)*sy,576*sx,artHeight*sy,48,artTop,576,artHeight);
+ ctx.fillStyle='#e60012';ctx.fillRect(48,71,576,band);
+ ctx.fillStyle='#141414';ctx.fillRect(48,789,576,86);
+ function joy(x,y,h){
+  const w=h*.46,g=h*.095,r=w*.48;
+  ctx.fillStyle='white';
+  ctx.beginPath();ctx.roundRect(x,y,w,h,[r,5,5,r]);ctx.fill();
+  ctx.fillStyle='#e60012';ctx.beginPath();ctx.roundRect(x+6,y+6,w-12,h-12,[Math.max(1,r-6),1,1,Math.max(1,r-6)]);ctx.fill();
+  ctx.fillStyle='white';ctx.beginPath();ctx.arc(x+w*.50,y+h*.29,h*.087,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.roundRect(x+w+g,y,w,h,[5,r,r,5]);ctx.fill();
+  ctx.fillStyle='#e60012';ctx.beginPath();ctx.arc(x+w+g+w*.53,y+h*.64,h*.087,0,Math.PI*2);ctx.fill();
+ }
+ function spaced(text,x,y,spacing,font){
+  ctx.font=font;ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillStyle='white';
+  for(const char of text){ctx.fillText(char,x,y);x+=ctx.measureText(char).width+spacing;}
+ }
+ if(gen===1){
+  joy(128,105,93);
+  spaced('NINTENDO',257,124,8,'700 27px Arial,sans-serif');
+  spaced('SWITCH',257,168,2,'700 55px Arial,sans-serif');
+ }else{
+  joy(286,91,48);
+  ctx.fillStyle='white';ctx.font='800 62px Arial,sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText('2',337,117);
+  ctx.textAlign='center';ctx.font='700 16px Arial,sans-serif';ctx.fillText('NINTENDO',336,164);ctx.font='700 24px Arial,sans-serif';ctx.fillText('SWITCH',336,188);
+ }
+ ctx.restore();
+}
+
 export async function paintFace({release,region,code,fan,crop,language,base=''},small=false,width=672,retainSourcePixels=true,reflect=false){
  let art=release,parody=false,image;
  const sources=coverSources(release,region,fan,crop);
@@ -157,13 +193,14 @@ export async function paintFace({release,region,code,fan,crop,language,base=''},
   ctx.restore();
  }
  ctx.filter='none';
+ if(image&&art.whole)recordingLabel(ctx,image,release.gen);
  if(!image)writeCaption(ctx,release.custom?.name || release.titles?.[language] || release.name || release.english || '',52,530,600);
  if(parody){
   const name=lang=>((lang==='ja'||lang==='ko')&&release.titles[lang])||release.fanTitles?.[lang]||release.titles[lang]||release.english;
   const y=writeCaption(ctx,name(language),64,769,600);
   writeCaption(ctx,language==='en'?name('ja'):release.english.toUpperCase(),23,y-8,500);
  }
- ctx.font='500 35px monospace';ctx.textBaseline='middle';ctx.textAlign='center';ctx.fillStyle='#f0f0f0';
+ ctx.font='700 35px monospace';ctx.textBaseline='middle';ctx.textAlign='center';ctx.fillStyle='#f0f0f0';
  ctx.fillText(code||cardLabel(release,region),336,832,552);
  if(reflect){
   // The mirror is static artwork. Rasterize its visible strip once with its face.

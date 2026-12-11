@@ -56,7 +56,7 @@ function measure(){
  const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
  // The supplied mobile recording shows a larger hero than the standalone NSVault app.
  // Keep its original projection but scale the foreground shell to about 46% of the phone.
- width=Math.min(w*(w<600?.46:.38),h*.49,292);
+ width=Math.min(w*(w<600?.50:.38),h*.49,292);
  radius=Math.max(2,1+(w/2/width+.4-.93)/.34);
  step=Math.max(1,Math.round(width*.82));
  rail.style.setProperty('--step',step+'px');stack.style.setProperty('--face',width+'px');
@@ -74,7 +74,7 @@ rail.addEventListener('pointermove',e=>{const p=pointer;if(!p||p.id!==e.pointerI
 function endDrag(e){const p=pointer;if(!p||p.id!==e.pointerId)return;pointer=null;rail.classList.remove('dragging');if(p.moved){skipClick=true;scrollToCard(Math.round((rail.scrollLeft+p.speed*180)/step));setTimeout(()=>skipClick=false,300);}}
 rail.addEventListener('pointerup',endDrag);rail.addEventListener('pointercancel',endDrag);rail.addEventListener('lostpointercapture',endDrag);
 rail.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();scrollToCard(shown+(e.key==='ArrowRight'?1:-1));}if(e.key==='Enter'){e.preventDefault();enterModel();}});
-function setMode(active){mode=active;$('model').hidden=!active;stack.hidden=active;rail.hidden=active;$('toggle3d').setAttribute('aria-pressed',String(active));$('toggle3d').textContent=active?'‹ 返回陈列架':'360° 模式 ↗';$('hint').textContent=active?'拖动旋转 360° · 双击复位':'左右滑动切换 · 点击卡带 360° 查看';$('prev').hidden=active;$('next').hidden=active;}
+function setMode(active){mode=active;stage.dataset.mode=active?'model':'shelf';$('model').hidden=!active;stack.hidden=active;rail.hidden=active;$('toggle3d').setAttribute('aria-pressed',String(active));$('toggle3d').textContent=active?'‹ 返回陈列架':'360° 模式 ↗';$('hint').textContent=active?'拖动旋转 360° · 双击复位':'左右滑动切换 · 点击卡带 360° 查看';$('prev').hidden=active;$('next').hidden=active;}
 async function enterModel(){
  if(mode)return;setMode(true);const token=++version,c=rows[shown],status=$('modelStatus');status.hidden=false;status.textContent='正在加载原版 3D 模型…';
  try{
