@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import sharp from 'sharp';
 import {decryptVault,encryptVault} from '../src/crypto.ts';
 import {deriveNintendoOwnerProof,nintendoOwnerProofDigest} from '../src/nintendo-auth-session.ts';
 import cartridgeWorker from '../cloudflare-sync/cartridge-preferences.mjs';
@@ -19,7 +20,19 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await canvas.waitFor({state:'visible',timeout:20000});
   await gallery.locator('.cs-status').waitFor({state:'hidden',timeout:30000});
   const snapshot=async()=>{await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));return canvas.screenshot({animations:'disabled'});};
-  const front=await snapshot();await model.press('ArrowRight');await model.press('ArrowUp');const tilted=await snapshot();
+  const front=await snapshot();
+  // The known red console wordmark strip is a useful color reference: its
+  // printed red is #e60012 and must not be dimmed by the reflection-only studio.
+  const {data,info}=await sharp(front).removeAlpha().raw().toBuffer({resolveWithObject:true});
+  let brightRed=0,red=0;
+  for(let y=Math.floor(info.height*.18);y<info.height*.42;y++){
+   for(let x=Math.floor(info.width*.35);x<info.width*.65;x++){
+    const i=(y*info.width+x)*info.channels,r=data[i],g=data[i+1],b=data[i+2];
+    if(r>g*1.7&&r>b*1.7&&r>100){red++;if(r>=210&&g<70&&b<80)brightRed++;}
+   }
+  }
+  assert.ok(brightRed>50&&brightRed/red>.12,'Sticker ink must retain bright saturated red; found '+brightRed+'/'+red);
+  await model.press('ArrowRight');await model.press('ArrowUp');const tilted=await snapshot();
   for(let i=0;i<7;i++)await model.press('ArrowRight');const back=await snapshot();
   assert.ok(!front.equals(tilted)&&!front.equals(back),'The physical card must render different angles, not an empty/static canvas');
   assert.deepEqual(shaderErrors,[],'PBR and micrograin shaders must compile');
@@ -234,6 +247,9 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.equal(await calendar.getAttribute('data-month'),'2026-11');
   assert.equal(await calendar.locator('[aria-pressed="true"]').getAttribute('data-date'),'2026-11-14');
   const trackedContentHeight=await dialog.locator('.dialog-body').evaluate(el=>el.scrollHeight);
+  const topGeometry=locator=>locator.evaluate(el=>({top:el.getBoundingClientRect().top,gallery:el.querySelector('.cartridge-gallery').getBoundingClientRect().top,close:el.querySelector('button.close').getBoundingClientRect().top}));
+  await dialog.locator('.dialog-body').evaluate(el=>{el.scrollTop=0;});
+  const trackedTop=await topGeometry(dialog);
   await dialog.getByRole('button',{name:'关闭详情'}).click();
   const archiveCard=page.locator('.game-card[data-game-id="nintendo:title:empty"]');
   await archiveCard.click();
@@ -251,12 +267,16 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.equal(await archive.locator('.nintendo-archive-footnote').count(),0,'Archive state omits redundant explanatory text');
   assert.equal(await archive.locator('.nintendo-detail-progress').getAttribute('aria-valuenow'),'50');
   const archiveGallery=archive.getByTestId('nintendo-cartridge-gallery');await archiveGallery.locator('.cs-rail').waitFor();
+  const archiveTop=await topGeometry(archiveDialog);
+  for(const key of ['top','gallery','close'])assert.ok(Math.abs(archiveTop[key]-trackedTop[key])<1,'Nintendo dialog '+key+' stays anchored across shorter archive and tracked content');
   await archiveGallery.locator('.cs-rail').press('Enter');await archiveGallery.locator('.cs-exit').waitFor();
   await archiveGallery.locator('.cs-model').waitFor();await archiveGallery.getByRole('button',{name:'退出360度检视'}).click();
   assert.equal(await archiveGallery.locator('.cs-exit').isVisible(),false);
   await archiveGallery.locator('.cs-rail').press('ArrowLeft');await page.waitForURL('**/game/nintendo:title:fixture');
   await page.getByRole('dialog',{name:'Nintendo Fixture · 游戏详情'}).waitFor();
   assert.equal(await page.locator('.game-detail-content').getAttribute('data-detail-state'),'tracked');
+  const switchedTop=await topGeometry(page.getByRole('dialog',{name:'Nintendo Fixture · 游戏详情'}));
+  for(const key of ['top','gallery','close'])assert.ok(Math.abs(switchedTop[key]-archiveTop[key])<1,'Shelf navigation does not jump: '+key);
   await page.locator('.cs-rail').press('ArrowRight');await page.waitForURL('**/game/nintendo:title:empty');
   await archiveDialog.waitFor();
   const archiveContentHeight=await archiveDialog.locator('.dialog-body').evaluate(el=>el.scrollHeight);

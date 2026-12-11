@@ -5292,3 +5292,14 @@ footer .dot {
  .nintendo-archive-span>strong{font-size:10px;}
  .nintendo-archive-stat>strong{font-size:11px;}
 }
+
+
+/* Keep Nintendo gallery transitions anchored at the same viewport coordinate.
+   Archive cards may end earlier, but their header must not recenter when the
+   calendar appears/disappears. All other dialogs keep their original layout. */
+.modal-backdrop:has(> .dialog.nintendo-game-detail){
+ align-items:flex-start;padding-block:max(24px,5dvh);
+}
+@media(max-width:700px){
+ .modal-backdrop:has(> .dialog.nintendo-game-detail){padding-block:max(12px,3dvh)}
+}

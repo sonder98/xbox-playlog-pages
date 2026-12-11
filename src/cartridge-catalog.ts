@@ -45,5 +45,15 @@ export function resolveCatalogCode(match:CatalogGame|undefined,choice:CartridgeC
  const raw=choice.region?editionFor(match,choice.kind)?.regions[choice.region]||[]:[];
  return codes.length===1&&raw.every(isCartridgeCode)?codes[0]:'';
 }
-let pending:Promise<CatalogIndex|undefined>|undefined;
-export function loadCartridgeCatalog(base:string){return pending??=fetch(base+'cartridge-catalog.json').then(async r=>{if(!r.ok)throw Error('catalog unavailable');const c=await r.json() as CartridgeCatalog;if(c.version!==1||!Array.isArray(c.games)||!c.ids)throw Error('invalid catalog');return indexCartridgeCatalog(c);}).catch(()=>{pending=undefined;return undefined;});}
+type CatalogCache={pending:Promise<CatalogIndex|undefined>;index?:CatalogIndex};
+const catalogs=new Map<string,CatalogCache>();
+export function peekCartridgeCatalog(base:string){return catalogs.get(base)?.index;}
+export function loadCartridgeCatalog(base:string){
+ const existing=catalogs.get(base);if(existing)return existing.pending;
+ const entry:CatalogCache={pending:fetch(base+'cartridge-catalog.json').then(async r=>{
+  if(!r.ok)throw Error('catalog unavailable');const c=await r.json() as CartridgeCatalog;
+  if(c.version!==1||!Array.isArray(c.games)||!c.ids)throw Error('invalid catalog');
+  return entry.index=indexCartridgeCatalog(c);
+ }).catch(()=>{if(catalogs.get(base)===entry)catalogs.delete(base);return undefined;})};
+ catalogs.set(base,entry);return entry.pending;
+}

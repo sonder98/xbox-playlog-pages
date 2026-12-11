@@ -4,7 +4,7 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),flat=k=>k==='unknown'||k.startsWi
 const mask='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 672 992"><rect x="4" y="4" width="664" height="984" rx="76" fill="white"/></svg>');
 function spec(row){return {release:{id:row.id,gen:gen(row.kind),name:row.name,english:row.name,regional:{},variants:{},original:row.artwork[0]||'',alternates:row.artwork.slice(1),whole:false},code:row.code||' ',region:row.region||'',fan:false,crop:false,language:'en',base:'',glossMask:mask,displayKind:row.kind,quickArtwork:row.quickArtwork||row.artwork};}
 export function mountCartridgeShelf(host,initialRows,initialId,onSelect,modelBase){
- let rows=initialRows,shown=Math.max(0,rows.findIndex(r=>r.id===initialId)),width=0,step=0,frame=0,lastPosition=NaN,anchorKey=-1,depthKey='',settleTimer=0,mode=false,version=0,viewer=null,dead=false,pointer=null,skipClick=false;
+ let rows=initialRows,shown=Math.max(0,rows.findIndex(r=>r.id===initialId)),width=0,step=0,frame=0,lastPosition=NaN,anchorKey=-1,depthKey='',settleTimer=0,preloadTimer=0,mode=false,version=0,viewer=null,dead=false,pointer=null,skipClick=false;
  const faces=new Map(),abort=new AbortController(),signal=abort.signal;
  const listen=(el,type,fn,options={})=>el.addEventListener(type,fn,{...options,signal});
  const el=(tag,cls)=>{const n=document.createElement(tag);n.className=cls;return n;};
@@ -28,7 +28,16 @@ export function mountCartridgeShelf(host,initialRows,initialId,onSelect,modelBas
   for(const [i,face] of faces){const d=i-position,near=Math.abs(d)<1,poseKey=near?'near':anchor+':'+width;if(!near&&face.poseKey===poseKey)continue;const thin=face.classList.contains('cs-flat-card'),p=near?shelfTransform(d,width,offset,thin):shelfTransform(i-anchor,width,0,thin);face.edge.style.transform=p.edge;face.style.transform=p.transform;face.poseKey=poseKey;const gloss=shelfGloss(d,width);face.style.setProperty('--cs-gloss-x',gloss.position.toFixed(2)+'%');face.style.setProperty('--cs-gloss-opacity',reduced.matches?'0':gloss.opacity.toFixed(3));face.style.setProperty('--cs-gloss-angle',gloss.angle.toFixed(2)+'deg');}
  }
  const position=()=>step?clamp(rail.scrollLeft/step,0,Math.max(0,rows.length-1)):shown,index=()=>Math.round(position());
- function commit(){clearTimeout(settleTimer);if(dead||mode||pointer?.moved||!rows.length)return;const i=index();if(i!==shown){shown=i;onSelect(rows[i].id);}}
+ function warmModel(){
+  clearTimeout(preloadTimer);
+  const row=rows[shown];if(dead||mode||!row||flat(row.kind))return;
+  // Wait for the shelf to settle. No renderer/GPU allocation until inspection.
+  preloadTimer=setTimeout(()=>{
+   if(dead||mode||rows[shown]?.id!==row.id||rows[shown]?.kind!==row.kind)return;
+   void import('./vendor/viewer.js').then(m=>m.preloadCartridgeModel(gen(row.kind),name=>modelBase+name+'.glb')).catch(()=>{});
+  },180);
+ }
+ function commit(){clearTimeout(settleTimer);if(dead||mode||pointer?.moved||!rows.length)return;const i=index();if(i!==shown){shown=i;onSelect(rows[i].id);}warmModel();}
  function schedule(){clearTimeout(settleTimer);settleTimer=setTimeout(commit,140);}
  function render(){if(!frame&&step&&!mode)frame=requestAnimationFrame(()=>{frame=0;paint(position());});}
  function go(i,animate=true){if(!step||!rows.length)return;i=clamp(i,0,rows.length-1);rail.scrollTo({left:i*step,behavior:animate&&!reduced.matches?'smooth':'instant'});if(animate)schedule();else{lastPosition=NaN;paint(i);}}
@@ -43,10 +52,16 @@ export function mountCartridgeShelf(host,initialRows,initialId,onSelect,modelBas
  for(const event of ['pointerup','pointercancel','lostpointercapture'])listen(rail,event,end);
  listen(rail,'keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();go(index()+(e.key==='ArrowRight'?1:-1));}else if(e.key==='Enter'||e.key===' '){e.preventDefault();void enter();}});
  function setMode(active){mode=active;host.dataset.mode=active?'model':'shelf';stack.hidden=rail.hidden=active;exit.hidden=!active;if(active)exit.focus({preventScroll:true});else rail.focus({preventScroll:true});}
- async function enter(){if(mode||dead||!rows.length)return;commit();const row=rows[shown];clearTimeout(settleTimer);setMode(true);const token=++version;status.hidden=false;status.textContent='正在加载…';
-  try{if(flat(row.kind)){const canvas=await paintFace(spec(row),false,672,true,false);if(dead||token!==version)return;showFlat(canvas,row.kind);status.hidden=true;return;}
+ async function enter(){if(mode||dead||!rows.length)return;commit();const row=rows[shown];clearTimeout(settleTimer);clearTimeout(preloadTimer);
+  const initial=faces.get(shown)?.querySelector('vault-face')?.inspectionFace();
+  // Start artwork preparation before importing Three.js or constructing PMREM.
+  const artwork=paintFace(spec(row),false,672,true,false).catch(()=>null);
+  setMode(true);const token=++version;status.hidden=false;status.textContent='正在加载…';
+  try{if(flat(row.kind)){const canvas=initial||await artwork;if(dead||token!==version)return;if(!canvas)throw Error('Missing face');showFlat(canvas,row.kind);status.hidden=true;
+    if(initial)void artwork.then(full=>{if(!dead&&token===version&&full&&!full.missingArtwork)flatModel.querySelector('.cs-flat-front')?.replaceChildren(full);});
+    return;}
    model.hidden=false;if(!viewer){const {Viewer}=await import('./vendor/viewer.js');if(dead||token!==version)return;viewer=new Viewer(model,{animateReset:true,mouseDragOnly:true,enableWear:false,modelURL:name=>modelBase+name+'.glb'});}
-   if(dead||token!==version)return;await viewer.show({id:row.id,generation:gen(row.kind),code:row.code||'',wear:0},paintFace(spec(row),false,672,true,false));if(token===version&&!dead)status.hidden=true;
+   if(dead||token!==version)return;await viewer.show({id:row.id,generation:gen(row.kind),code:row.code||'',wear:0},artwork,false,initial);if(token===version&&!dead)status.hidden=true;
   }catch{if(token===version&&!dead){status.hidden=false;status.textContent='模型加载失败，请退出后重试';}}
  }
  function showFlat(canvas,kind){flatModel.hidden=false;flatModel.replaceChildren();const card=el('div','cs-flat-model-card'),front=el('div','cs-flat-front'),back=el('div','cs-flat-back');front.append(canvas);back.textContent=kind==='unknown'?'EDITION UNKNOWN':'DIGITAL DOWNLOAD';card.append(front,back);for(const side of ['left','right','top','bottom']){const wall=el('i','cs-flat-wall '+side);wall.setAttribute('aria-hidden','true');card.append(wall);}flatModel.append(card);
@@ -55,10 +70,10 @@ export function mountCartridgeShelf(host,initialRows,initialId,onSelect,modelBas
  }
  function leave(){if(!mode)return;version++;viewer?.close();model.hidden=flatModel.hidden=status.hidden=true;flatModel.replaceChildren();setMode(false);go(shown,false);}
  listen(exit,'click',leave);listen(document,'keydown',e=>{if(mode&&e.key==='Escape'){e.preventDefault();e.stopPropagation();leave();}},{capture:true});
- tiles();measure();
+ tiles();measure();warmModel();
  return {update(next,id){if(dead)return;const old=rows,changed=next.length!==rows.length||next.some((r,i)=>r.id!==rows[i]?.id);rows=next;const target=Math.max(0,rows.findIndex(r=>r.id===id));
-   if(changed){if(mode)leave();for(const face of faces.values())disposeFace(face);faces.clear();tiles();shown=target;anchorKey=-1;depthKey='';lastPosition=NaN;warm(shown);go(shown,false);return;}
+   if(changed){if(mode)leave();for(const face of faces.values())disposeFace(face);faces.clear();tiles();shown=target;anchorKey=-1;depthKey='';lastPosition=NaN;warm(shown);go(shown,false);warmModel();return;}
    let dirty=false;for(const [i,face] of faces){const r=rows[i],p=old[i];if(r.kind!==p.kind||r.name!==p.name||r.code!==p.code||r.region!==p.region||r.artwork.join('|')!==p.artwork.join('|')||(r.quickArtwork||[]).join('|')!==(p.quickArtwork||[]).join('|')){if(mode&&i===shown)leave();kind(face,r);const img=face.querySelector('vault-face');img.setFace(spec(r));void img.draw();face.poseKey='';dirty=true;}}
-   if(target!==shown){if(mode)leave();shown=target;go(shown,false);}else if(dirty){lastPosition=NaN;paint(position());}
-  },destroy(){dead=true;version++;clearTimeout(settleTimer);if(frame)cancelAnimationFrame(frame);observer.disconnect();abort.abort();viewer?.destroy();for(const face of faces.values())disposeFace(face);faces.clear();host.replaceChildren();}};
+   if(target!==shown){if(mode)leave();shown=target;go(shown,false);warmModel();}else if(dirty){lastPosition=NaN;paint(position());warmModel();}
+  },destroy(){dead=true;version++;clearTimeout(settleTimer);clearTimeout(preloadTimer);if(frame)cancelAnimationFrame(frame);observer.disconnect();abort.abort();viewer?.destroy();for(const face of faces.values())disposeFace(face);faces.clear();host.replaceChildren();}};
 }

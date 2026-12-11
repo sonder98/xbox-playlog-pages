@@ -34,6 +34,13 @@ function modelFor(name, url) {
   return models.get(name);
 }
 
+// Warm only the selected generation while the user is looking at the shelf.
+// Decoding does not allocate a WebGL renderer or disturb the shelf animation.
+export function preloadCartridgeModel(generation,modelURL){
+  const name='ns'+generation;
+  return modelFor(name,modelURL(name));
+}
+
 export class Viewer {
   constructor(stage, {animateReset = false, mouseDragOnly = false, enableWear = true, report = () => {}, onWearChange = () => true, modelURL = name => './models/' + name + '.glb'} = {}) {
     this.animateReset = animateReset;
@@ -230,7 +237,7 @@ export class Viewer {
     this.texture?.dispose(); this.texture = null;
   }
   destroy(){this.close();if(this.frame)cancelAnimationFrame(this.frame);this.frame=0;this.resizeObserver?.disconnect();if(this.blurHandler)this.stage.ownerDocument.defaultView.removeEventListener('blur',this.blurHandler);this.scene.environment=null;this.studio?.dispose();this.stickerStudio?.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();}
-  async show(card, img, greenPCB = false) {
+  async show(card, img, greenPCB = false, initialImage = null) {
     this.close();
     const version = this.version;
     this.generation = card.generation;
@@ -258,7 +265,22 @@ export class Viewer {
     material.needsUpdate = true;
     if(this.enableWear)this.wear.attach(model, card);
     this.yaw.add(model); this.render();
-    const image = await Promise.resolve(img).catch(()=>null);
+    const fullImage=Promise.resolve(img).catch(()=>null);
+    // Present the already-rasterized shelf face as soon as geometry is ready.
+    // Upgrade in place when the full-resolution face arrives; stale work must
+    // not replace the label after another selection or a close.
+    if(initialImage){
+      let applied=false;
+      try{applied=this.applyFace(material,initialImage);}catch{}
+      if(applied){
+        void fullImage.then(image=>{
+          if(version!==this.version||!image||image.missingArtwork)return;
+          try{this.applyFace(material,image);}catch{}
+        });
+        return;
+      }
+    }
+    const image = await fullImage;
     if (version !== this.version) return;
     if (image) {
       try { if (this.applyFace(material,image)) return; } catch {}
@@ -271,10 +293,12 @@ export class Viewer {
     const context=label.getContext('2d');
     if (!context) return false;
     context.drawImage(img,48*img.width/672,71*img.height/992,label.width,label.height,0,0,label.width,label.height);
+    const previous=this.texture;
     this.texture = new THREE.CanvasTexture(label);
     this.texture.colorSpace = THREE.SRGBColorSpace;
     this.texture.anisotropy = Math.min(8,this.renderer.capabilities.getMaxAnisotropy());
     material.map = this.texture;
+    previous?.dispose();
     material.color.setHex(0xffffff);
     material.needsUpdate = true;
     this.render();

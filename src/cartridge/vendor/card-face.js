@@ -13,6 +13,9 @@ function readImage(url){
  });
 }
 const offlineAsset=null;
+function localCover(url){
+ try{return new URL(url,document.baseURI).origin===location.origin;}catch{return false;}
+}
 async function coverURL(url){
  if(!offlineAsset||url.startsWith('data:'))return url;
  const data=await offlineAsset(url);
@@ -26,7 +29,9 @@ function load(url){
   // A cold or resumed WebView can interrupt a local asset request. All faces
   // waiting for the same shell share the retry as well as the first request.
   ready=coverURL(url).then(readImage).catch(async error=>{
-   if(url.startsWith('data:'))throw error;
+   // Remote catalog/CDN failures should fall through to the cached official
+   // cover instead of spending another full timeout on the same URL.
+   if(url.startsWith('data:')||!localCover(url))throw error;
    // Try the local WebView URL if the asset bridge itself is unavailable.
    await new Promise(resolve=>setTimeout(resolve,160));
    return readImage(url);
@@ -80,6 +85,13 @@ export function faceArt(release,region){
  const key=['TW','HK'].includes(region)?'CHT':region;
  const regional=release.regional[key];
  return regional?.original||regional?.fan ? regional : release;
+}
+// Start the preferred art and one same-origin fallback together, but honor
+// the existing priority when choosing the result. Never fan out to every URL.
+function warmCoverFallback(urls){
+ if(!urls.length||localCover(urls[0]))return;
+ const cached=urls.slice(1).find(localCover);
+ if(cached)void load(cached).catch(()=>{});
 }
 function coverSources(release,region,fan,crop){
  const regional=faceArt(release,region);
@@ -151,7 +163,9 @@ function mirrorCanvas(canvas,width,height,reflectionHeight,gap){
 }
 async function paintFlatFace(spec,width,reflect){
  const {release,displayKind}=spec,unknown=displayKind==='unknown';
- const source=release.original;let image=null;for(const url of [source,...(release.alternates||[])].filter(Boolean)){image=await load(url).catch(()=>null);if(image)break;}
+ const source=release.original,urls=[source,...(release.alternates||[])].filter(Boolean);let image=null;
+ warmCoverFallback(urls);
+ for(const url of urls){image=await load(url).catch(()=>null);if(image)break;}
  const canvas=document.createElement('canvas'),height=width,reflectionHeight=reflect?Math.round(height*.28):0,gap=reflect?Math.max(1,Math.round(width/160)):0;
  canvas.width=width;canvas.height=height+gap+reflectionHeight;canvas.missingArtwork=!!source&&!image;
  const ctx=canvas.getContext('2d');ctx.scale(width/672,width/672);ctx.imageSmoothingQuality='high';
@@ -177,6 +191,7 @@ export async function paintFace({release,region,code,fan,crop,language,base='',d
  let art=release,parody=false,image;
  const sources=coverSources(release,region,fan,crop);
  const customCover=release.custom?.cover;
+ if(displayKind&&!customCover)warmCoverFallback(sources.map(([,path])=>base+path));
  // Whole-card artwork already contains the shell. Avoid seven speculative
  // missing shell requests during warm-up; the vector fallback covers failures.
  const shellImage=release.whole||displayKind?Promise.resolve(null):load(base+'shell'+release.gen+'.webp').catch(()=>null);
@@ -306,6 +321,19 @@ class VaultFace extends HTMLElement{
   if(this.shelfFace&&!this.firstChild)this.append(immediateFace(spec));
   if(this.visible)this.draw();
  }
+ // Snapshot only a completed raster from the current exact face specification.
+ // Remove the baked mirror from the copy; the inspection texture uses the
+ // original 672:992 geometry. No stale region or edition can leak into it.
+ inspectionFace(){
+  const source=this.firstChild;
+  if(!(source instanceof HTMLCanvasElement)||source.missingArtwork||source.faceSpec!==this.spec||!source.width)return null;
+  const canvas=document.createElement('canvas');
+  const flat=this.spec.displayKind==='unknown'||this.spec.displayKind?.startsWith('digital');
+  canvas.width=source.width;canvas.height=Math.round(source.width*(flat?1:992/672));
+  const context=canvas.getContext('2d');if(!context)return null;
+  context.drawImage(source,0,0,canvas.width,canvas.height,0,0,canvas.width,canvas.height);
+  return canvas;
+ }
  retryDraw(token){
   if(this.retries>=2)return;
   this.retry=setTimeout(()=>{
@@ -326,6 +354,7 @@ class VaultFace extends HTMLElement{
    // A failed canvas image must never replace a working DOM cover.
    if(this.shelfFace&&canvas.missingArtwork){disposeCanvas(canvas);if(!this.firstChild)this.append(immediateFace(this.spec));this.retryDraw(token);return;}
    for(const child of this.children)disposeCanvas(child);
+   canvas.faceSpec=this.spec;
    this.replaceChildren(canvas);
    if(canvas.missingArtwork)this.retryDraw(token);
    else this.retries=0;
