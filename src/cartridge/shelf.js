@@ -2,7 +2,7 @@ import {faceElement,paintFace} from './vendor/card-face.js';
 import {shelfTransform,dragScrollLeft,snapIndex} from './gesture.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),flat=k=>k==='unknown'||k.startsWith('digital'),gen=k=>k.endsWith('2')?2:1;
 const mask='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 672 992"><rect x="4" y="4" width="664" height="984" rx="76" fill="white"/></svg>');
-function spec(row){return {release:{id:row.id,gen:gen(row.kind),name:row.name,english:row.name,regional:{},variants:{},original:row.artwork[0]||'',alternates:row.artwork.slice(1),whole:false},code:row.code||' ',region:row.region||'',fan:false,crop:false,language:'en',base:'',glossMask:mask,displayKind:row.kind};}
+function spec(row){return {release:{id:row.id,gen:gen(row.kind),name:row.name,english:row.name,regional:{},variants:{},original:row.artwork[0]||'',alternates:row.artwork.slice(1),whole:false},code:row.code||' ',region:row.region||'',fan:false,crop:false,language:'en',base:'',glossMask:mask,displayKind:row.kind,quickArtwork:row.quickArtwork||row.artwork};}
 export function mountCartridgeShelf(host,initialRows,initialId,onSelect,modelBase){
  let rows=initialRows,shown=Math.max(0,rows.findIndex(r=>r.id===initialId)),width=0,step=0,frame=0,lastPosition=NaN,anchorKey=-1,depthKey='',settleTimer=0,mode=false,version=0,viewer=null,dead=false,pointer=null,skipClick=false;
  const faces=new Map(),abort=new AbortController(),signal=abort.signal;
@@ -16,10 +16,10 @@ export function mountCartridgeShelf(host,initialRows,initialId,onSelect,modelBas
  function kind(face,row){face.dataset.cartridgeKind=row.kind;face.classList.toggle('cs-flat-card',flat(row.kind));face.style.setProperty('--cs-shell',row.kind==='physical2'?'#951829':'#302f32');}
  function disposeFace(face){const image=face.querySelector('vault-face');image.shelfFace=false;image.releaseRaster();face.remove();}
  function warm(position){const mid=Math.round(position);
-  for(let i=Math.max(0,mid-4);i<=Math.min(rows.length-1,mid+4);i++){if(faces.has(i))continue;
-   const face=el('span','cs-face'),edge=el('i','cs-edge'),image=faceElement(spec(rows[i]));image.shelfFace=true;image.reflect=true;image.shelfMaxPixels=800;face.edge=edge;face.dataset.index=i;face.append(edge,image);kind(face,rows[i]);track.append(face);faces.set(i,face);void image.draw();
+  for(const i of [mid,mid-1,mid+1,mid-2,mid+2,mid-3,mid+3].filter(i=>i>=0&&i<rows.length)){if(faces.has(i))continue;
+   const face=el('span','cs-face'),edge=el('i','cs-edge'),image=faceElement(spec(rows[i]));image.shelfFace=true;image.reflect=true;image.shelfMaxPixels=matchMedia('(max-width: 700px)').matches?480:720;face.edge=edge;face.dataset.index=i;face.append(edge,image);kind(face,rows[i]);track.append(face);faces.set(i,face);void image.draw();
   }
-  for(const [i,face] of faces)if(Math.abs(i-mid)>6){disposeFace(face);faces.delete(i);}
+  for(const [i,face] of faces)if(Math.abs(i-mid)>4){disposeFace(face);faces.delete(i);}
  }
  function paint(position){if(!width||mode||dead||position===lastPosition)return;lastPosition=position;
   const anchor=Math.floor(position),offset=(position-anchor)*width*.34,mid=Math.round(position);if(mid!==anchorKey){anchorKey=mid;warm(position);depthKey='';}
@@ -58,7 +58,7 @@ export function mountCartridgeShelf(host,initialRows,initialId,onSelect,modelBas
  tiles();measure();
  return {update(next,id){if(dead)return;const old=rows,changed=next.length!==rows.length||next.some((r,i)=>r.id!==rows[i]?.id);rows=next;const target=Math.max(0,rows.findIndex(r=>r.id===id));
    if(changed){if(mode)leave();for(const face of faces.values())disposeFace(face);faces.clear();tiles();shown=target;anchorKey=-1;depthKey='';lastPosition=NaN;warm(shown);go(shown,false);return;}
-   let dirty=false;for(const [i,face] of faces){const r=rows[i],p=old[i];if(r.kind!==p.kind||r.name!==p.name||r.code!==p.code||r.region!==p.region||r.artwork.join('|')!==p.artwork.join('|')){if(mode&&i===shown)leave();kind(face,r);const img=face.querySelector('vault-face');img.setFace(spec(r));void img.draw();face.poseKey='';dirty=true;}}
+   let dirty=false;for(const [i,face] of faces){const r=rows[i],p=old[i];if(r.kind!==p.kind||r.name!==p.name||r.code!==p.code||r.region!==p.region||r.artwork.join('|')!==p.artwork.join('|')||(r.quickArtwork||[]).join('|')!==(p.quickArtwork||[]).join('|')){if(mode&&i===shown)leave();kind(face,r);const img=face.querySelector('vault-face');img.setFace(spec(r));void img.draw();face.poseKey='';dirty=true;}}
    if(target!==shown){if(mode)leave();shown=target;go(shown,false);}else if(dirty){lastPosition=NaN;paint(position());}
   },destroy(){dead=true;version++;clearTimeout(settleTimer);if(frame)cancelAnimationFrame(frame);observer.disconnect();abort.abort();viewer?.destroy();for(const face of faces.values())disposeFace(face);faces.clear();host.replaceChildren();}};
 }

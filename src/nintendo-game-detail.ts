@@ -46,14 +46,20 @@ export function formatNintendoPlaySpan(firstPlayed:string|null,lastPlayed:string
  return months?'跨越 '+years+' 年 '+months+' 月':'跨越 '+years+' 年';
 }
 
+/** Stable, shared descending playtime order; never mutate the source library. */
+export function sortNintendoByPlaytime(games:readonly NintendoGame[]):NintendoGame[]{
+ return [...games].sort((a,b)=>Math.max(0,b.minutes??0)-Math.max(0,a.minutes??0)||a.name.localeCompare(b.name,'zh-CN')||a.id.localeCompare(b.id));
+}
+export function groupNintendoCartridges(games:readonly NintendoGame[],hiddenIds:readonly string[]){
+ const hidden=new Set(hiddenIds);
+ return [{id:'visible',label:'未隐藏游戏',games:games.filter(g=>!hidden.has(g.id))},{id:'hidden',label:'已隐藏游戏',games:games.filter(g=>hidden.has(g.id))}];
+}
 export function getNintendoPlaytimeStats(
  game:NintendoGame,
  games:readonly NintendoGame[]
 ):{rank:number;sharePercent:number;totalMinutes:number}{
  const minutes=(item:NintendoGame)=>Math.max(0,item.minutes??0);
- const sorted=[...games].sort((a,b)=>
-  minutes(b)-minutes(a)||a.name.localeCompare(b.name,'zh-CN')||a.id.localeCompare(b.id)
- );
+ const sorted=sortNintendoByPlaytime(games);
  const index=sorted.findIndex(item=>item.id===game.id);
  const totalMinutes=games.reduce((sum,item)=>sum+minutes(item),0);
  return {

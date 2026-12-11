@@ -1,3 +1,4 @@
+import {sortNintendoByPlaytime} from './nintendo-game-detail';
 'use client';
 import {lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Gamepad2,LayoutDashboard,Library,Settings,CalendarDays,Search,Clock3,Trophy,X,ArrowRight,ChevronRight,SlidersHorizontal,EyeOff,Sun,Moon} from 'lucide-react';
@@ -202,7 +203,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  const hiddenCount=officialAvailableGames.length-displayGames.length;
  const [manageCartridges,setManageCartridges]=useState(false);
  const cartridge=useCartridgePreferences(current?.profile.xuid,nintendo?.games);
- const shelfGames=useMemo(()=>[...(nintendo?.games||[])].filter(g=>!hiddenIds.includes(g.id)||g.id===gameId&&tab==='achievements').sort((a,b)=>(b.lastPlayed||'').localeCompare(a.lastPlayed||'')||a.name.localeCompare(b.name)||a.id.localeCompare(b.id)),[nintendo,hiddenIds,tab,gameId]);
+ const shelfGames=useMemo(()=>sortNintendoByPlaytime((nintendo?.games||[]).filter(g=>!hiddenIds.includes(g.id)||g.id===gameId&&tab==='achievements')),[nintendo,hiddenIds,tab,gameId]);
  const mythicPosters=useMemo(()=>mythicPosterWall([...(current?.games||[]),...(playstation?.games||[])].filter(g=>
   (isPlayStationGame(g)||officialGameVisible(g,current?.source||''))&&!hiddenIds.includes(g.id))),[current,hiddenIds,playstation]);
  useEffect(()=>{
@@ -301,7 +302,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
    {displayError&&<p className="inline-error" role="alert">{displayError}</p>}
    <div className="display-manager-footer"><button className="secondary" disabled={savingDisplay} onClick={()=>setManageDisplay(false)}>取消</button><button className="primary" disabled={savingDisplay} onClick={saveDisplay}>{savingDisplay?'保存中…':'保存展示设置'}</button></div>
  </Modal>}
- {manageCartridges&&tab==='manage'&&<CartridgeManager games={nintendo?.games||[]} preferences={cartridge.preferences} onSave={cartridge.save} onClose={()=>setManageCartridges(false)} loading={cartridge.loading} syncError={cartridge.error}/>}
+ {manageCartridges&&tab==='manage'&&<CartridgeManager games={nintendo?.games||[]} hiddenIds={hiddenIds} preferences={cartridge.preferences} onSave={cartridge.save} onClose={()=>setManageCartridges(false)} loading={cartridge.loading} syncError={cartridge.error}/>}
   {mythicShowcase&&tab==='library'&&current&&<MythicShowcase posters={mythicPosters} profile={current.profile}
    onClose={back} onOpen={openMythicPoster}/>}
  {selected&&!mythicPosterId&&!mythicShowcase&&!fontDemoOpen&&!goldDemoOpen&&!momentDemoOpen&&!particleLabOpen&&(isNintendoGame(selected)?<NintendoGameDetail key="nintendo-gallery" game={selected} games={nintendo?.games||[]} shelfGames={shelfGames} preferences={cartridge.preferences} coverageDates={nintendo?.coverageDates||[]} max={nintendoMax} onClose={back} onSelect={changeGame}/>:<GameDetail game={selected} onClose={back}
