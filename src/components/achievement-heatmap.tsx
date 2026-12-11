@@ -6,7 +6,7 @@ import {dailyGameMinutes,type DailyPlaytimeLedger} from '../playtime-ledger';
 import {GameCover} from './game';
 import {isNintendoGame} from '../nintendo';
 import {PlatformBadge} from './platform-mark';
-import {OverviewLink} from './overview-link';
+import {OverviewHeading} from './overview-link';
 import {monthlyPlayedGames,type MonthlyPlayed} from '../monthly-played';
 import {GamerscoreIcon} from './gamerscore-icon';
 import {AchievementSortControl} from './achievement-sort-control';
@@ -46,7 +46,7 @@ const weekdays=['一','二','三','四','五','六','日'];
 function MonthPlayedList({month,played,onOpenGame}:{month:string;played:MonthlyPlayed;onOpenGame:(id:string)=>void}){
  const games=played.get(month)||[];
  return <div className="ah-month-played" data-played-month={month}>
-  <div className="ah-month-played-title"><span><Gamepad2 size={15} aria-hidden="true"/>本月在玩</span><small>{games.length} 款</small></div>
+  <div className="ah-month-played-title"><span className="ah-month-played-label">本月在玩</span><span className="overview-section-badge">{games.length} 款</span></div>
   {games.length?<div className="ah-month-played-list">{games.map(game=>
    <button type="button" className="ah-month-played-game" key={game.id} data-game-id={game.id}
     aria-label={'查看 '+game.name+' 游戏详情'} onClick={()=>onOpenGame(game.id)}>
@@ -95,12 +95,8 @@ export function AchievementPreview({games,records=[],playtimeLedger,onOpen,onOpe
  const days=recentDays(activity),calendar=recentCalendar(activity);
  const [sheetDay,setSheetDay]=useState<string|null>(null);
  const count=days.reduce((sum,d)=>sum+d.count,0),active=days.filter(d=>d.count>0||((intensities.get(d.day)?.minutes??0)>0)).length;
- const span=days[0].day.slice(5).replace('-','/')+' — '+days.at(-1)!.day.slice(5).replace('-','/');
  return <section className="panel ah-preview" data-overview-section="heatmap">
-  <div className="ah-preview-heading">
-   <div><strong>成就热力图</strong><small>最近 30 天 · {span}</small></div>
-   <OverviewLink className="ah-preview-more" label="查看全部成就热力图" onOpen={onOpen}/>
-  </div>
+  <OverviewHeading title="成就热力图" badge="最近 30 天" label="查看全部成就热力图" onOpen={onOpen}/>
   <div className="ah-preview-weekdays" aria-hidden="true">{weekdays.map(w=><span key={w}>{w}</span>)}</div>
   <div className="ah-preview-grid">
    {calendar.map((d,i)=>{
@@ -122,13 +118,7 @@ export function AchievementPreview({games,records=[],playtimeLedger,onOpen,onOpe
 function ShowcaseRail({items,onOpen}:{items:RareAchievement[];onOpen:()=>void}){
  const rail=useRef<HTMLDivElement>(null);
  return <section className="ah-showcase" aria-label="稀有成就展柜" data-achievement-showcase="preview">
-  <div className="ah-showcase-heading">
-   <div className="ah-showcase-title-group">
-    <span className="ah-showcase-trophy"><Trophy size={21} aria-hidden="true"/></span>
-    <div><h2>稀有成就展柜 <span className="ah-showcase-top-label">TOP 100</span></h2></div>
-   </div>
-   <OverviewLink className="ah-showcase-open" onOpen={onOpen} disabled={!items.length} label="查看稀有成就展柜详情"/>
-  </div>
+  <OverviewHeading title="稀有成就展柜" badge="TOP 100" label="查看稀有成就展柜详情" onOpen={onOpen} disabled={!items.length}/>
   {items.length?
    <div className="ah-showcase-rail" role="region" aria-label="稀有成就 TOP 100 名称、解锁时间及稀有度，横向滚动查看" tabIndex={0} ref={rail}>
     {items.map((item,i)=>{
