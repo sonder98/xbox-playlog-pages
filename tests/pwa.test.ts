@@ -4,8 +4,8 @@ import {readFileSync} from 'node:fs';
 
 test('PWA installs as a standalone app at both GitHub subpath and hosting root',()=>{
  const manifest=JSON.parse(readFileSync('public/manifest.webmanifest','utf8'));
- assert.equal(manifest.name,'XBOX Playlog');
- assert.equal(manifest.short_name,'XBOX Playlog');
+ assert.equal(manifest.name,'GameTime');
+ assert.equal(manifest.short_name,'GameTime');
  assert.deepEqual(manifest.icons.map((icon:any)=>icon.src),[
   'pwa-192-v4.png','pwa-512-v4.png','pwa-maskable-192-v4.png','pwa-maskable-512-v4.png'
  ]);
@@ -18,8 +18,8 @@ test('PWA installs as a standalone app at both GitHub subpath and hosting root',
  const html=readFileSync('index.html','utf8');
  assert.ok(html.includes('%BASE_URL%manifest.webmanifest'));
  assert.ok(html.includes('%BASE_URL%apple-touch-icon-v4.png'));
- assert.ok(html.includes('apple-mobile-web-app-title" content="XBOX Playlog"'));
- assert.ok(html.includes('<title>XBOX Playlog</title>'));
+ assert.ok(html.includes('apple-mobile-web-app-title" content="GameTime"'));
+ assert.ok(html.includes('<title>GameTime</title>'));
  const vite=readFileSync('vite.config.ts','utf8');
  assert.ok(vite.includes("process.env.PLAYLOG_BASE||'/xbox-playlog-pages/'"));
 });
