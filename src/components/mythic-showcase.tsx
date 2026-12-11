@@ -64,7 +64,7 @@ function CollectionPreview({entry,profile,index,total,rotationDay,onOpen,onPrefe
      <span><b>{daysToMythic===null?'—':daysToMythic}</b><small>天</small></span>
      <span><b>{baseTotal}</b><small>{ps?'奖杯':'成就'}</small></span>
     </div>
-    <div className="mythic-showcase-signature">{ps?<PlayStationMark/>:<XboxBrandMark/>}<span>GAMETIME</span></div>
+    <div className="mythic-showcase-signature">{ps?<PlayStationMark/>:<XboxBrandMark/>}<span>GameTime</span></div>
    </div>
    <span className="mythic-showcase-seat-light" aria-hidden="true"/>
   </div>
