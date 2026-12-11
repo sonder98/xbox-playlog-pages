@@ -15,7 +15,8 @@ test('Nintendo detail primary metrics match Xbox typography and vertical rhythm'
  assert.match(nintendoMeta,/margin-top:20px/);
  assert.match(css,/\.nintendo-archive-date strong\{[^}]*font-size:17px/);
  assert.match(css,/\.nintendo-archive-stat>strong\{[^}]*font-size:17px/);
- assert.match(heatmap,/\.nintendo-month-summary-item strong\{[^}]*font-size:17px/);
+ assert.match(heatmap,/\.nintendo-month-summary-item strong\{[^}]*font-size:14px/);
+ assert.match(heatmap,/\.nintendo-month-navigation\{[^}]*grid-template-columns:36px minmax\(0,1fr\) 36px/);
  assert.match(css,/@media\(max-width:700px\)\{\s*\.nintendo-detail-meta\{margin-top:16px;gap:13px;font-size:13px;\}/);
  assert.match(css,/@media\(max-width:700px\)\{[\s\S]*?\.nintendo-detail-progress\{margin-top:8px;\}/);
  assert.match(css,/@media\(max-width:370px\)\{\s*\.nintendo-detail-meta\{gap:8px;font-size:11px;\}/);
