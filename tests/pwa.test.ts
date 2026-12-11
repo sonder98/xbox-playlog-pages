@@ -31,7 +31,7 @@ test('PWA never caches encrypted private snapshots or authorization state',()=>{
  assert.ok(worker.includes('request.mode === \'navigate\''));
  assert.ok(worker.includes("const IMAGES = 'playlog-pwa-v1-art'"));
  const entry=readFileSync('src/main.tsx','utf8');
- assert.ok(entry.includes("navigator.serviceWorker.register(import.meta.env.BASE_URL+'sw.js?v=9'"));
+ assert.ok(entry.includes("navigator.serviceWorker.register(import.meta.env.BASE_URL+'sw.js?v=10'"));
  assert.ok(entry.includes("updateViaCache:'none'"));
  assert.ok(entry.includes('registration.update()'));
  assert.ok(entry.includes("addEventListener('controllerchange'"));
