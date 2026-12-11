@@ -13,3 +13,7 @@ Hades (Switch 1) Title ID 0100535012974000 is explicitly mapped to the Hades cat
 
 ## Realistic materials V2
 Shelf gloss is driven by the same continuous pose as the card transform, with zero intensity at the center and resting flank angles. The CSS overlay clips to the label (or the digital silhouette); no network dependency or artwork repaint. Reduced motion suppresses this decorative overlay. Physical inspection uses dielectric clearcoat on the printed sticker, a procedural object-space micro-normal on the resin shell, higher-metalness contacts, and an internally generated fixed PMREM studio. The background and controls are unchanged. The production viewer disables the unused optional wear simulation; wear-enabled viewers retain the original shader hooks. GPU environment allocation failure falls back to directional/hemisphere lighting. No catalog, preference or sync data changes.
+
+
+### Sticker highlight refinement
+The individual 360-degree inspection sticker uses an isolated narrow-strip PMREM light source. The original broad studio environment remains assigned to the resin shell and metal contacts. Sticker base roughness is increased to suppress full-cover environment wash; a tighter clearcoat reflection produces a distinct, soft-edged band that moves with model rotation. If the dedicated PMREM cannot be allocated, the sticker falls back to a clean non-reflective finish rather than inheriting the broad shell environment. Shelf gloss is unchanged.

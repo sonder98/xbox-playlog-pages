@@ -20,10 +20,29 @@ export function makeCartridgeEnvironment(renderer){
   finally{pmrem.dispose();for(const p of panels){p.geometry.dispose();p.material.dispose();}}
 }
 
+// A dedicated narrow source creates a readable specular band on the printed
+// laminate. Keep the broad studio environment for the shell and contacts.
+export const STICKER_LIGHT_PANEL=Object.freeze({
+  width:.28,height:5.2,power:4.2,x:-3.4,y:2.0,z:5.2,angle:-.25
+});
+export function makeStickerEnvironment(renderer){
+  const studio=new THREE.Scene();
+  studio.background=new THREE.Color(.012,.014,.018);
+  const {width,height,power,x,y,z,angle}=STICKER_LIGHT_PANEL;
+  const panel=new THREE.Mesh(
+    new THREE.PlaneGeometry(width,height),
+    new THREE.MeshBasicMaterial({color:new THREE.Color(power,power,power),side:THREE.DoubleSide})
+  );
+  panel.position.set(x,y,z);panel.lookAt(0,0,0);panel.rotateZ(angle);studio.add(panel);
+  const pmrem=new THREE.PMREMGenerator(renderer);
+  try{return pmrem.fromScene(studio,.035,.1,30);}
+  finally{pmrem.dispose();panel.geometry.dispose();panel.material.dispose();}
+}
+
 export function stickerMaterial(){
   return new THREE.MeshPhysicalMaterial({
-    color:0xffffff,metalness:0,roughness:.65,clearcoat:.70,clearcoatRoughness:.24,
-    envMapIntensity:.82
+    color:0xffffff,metalness:0,roughness:.76,clearcoat:.82,clearcoatRoughness:.055,
+    envMapIntensity:.62
   });
 }
 
