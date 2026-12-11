@@ -87,7 +87,7 @@ export default function ParticleLab({posters,profile,onClose}:{posters:MythicPos
  }
  const layer=(limit:number)=><ParticleLayer key={selectedId+'-'+limit} config={config} limit={limit} paused={paused} staticMode={staticMode}/>;
  return <Modal title="Mythic 粒子实验室" onClose={onClose} className="particle-lab" toolbarContent={<strong className="particle-toolbar"><FlaskConical size={19}/> PARTICLE LAB</strong>}>
-  <header className="particle-lab-heading"><span className="eyebrow">GAMETIME / DESIGN LAB</span><h2>Mythic 粒子实验室</h2><p className="muted">当前展示的 Mythic：{posters.length} 款 · 已设计 {curatedCount}/{posters.length} 款 · 仅本机预览，不修改正式封面。</p></header>
+  <header className="particle-lab-heading"><span className="eyebrow">GameTime / DESIGN LAB</span><h2>Mythic 粒子实验室</h2><p className="muted">当前展示的 Mythic：{posters.length} 款 · 已设计 {curatedCount}/{posters.length} 款 · 仅本机预览，不修改正式封面。</p></header>
   <div className="particle-export"><button className="primary" onClick={()=>void copy(roster,'游戏名单')}><Copy size={16}/>复制游戏名单</button><details><summary>查看名单 / 手动复制</summary><textarea aria-label="游戏名单 JSON" readOnly value={roster} rows={5}/></details></div>
   {entry?<><label className="particle-field">选择 Mythic 游戏<select aria-label="选择 Mythic 游戏" value={selectedId} onChange={e=>{setId(e.target.value);setNotice('');}}>{posters.map(p=><option key={p.game.id} value={p.game.id}>{p.game.name}</option>)}</select></label>
   <div className="particle-recommendation"><div><strong>{recommendation?.label||'待设计 · 浮尘试验'}</strong><span>{customized?'自定义预览':recommendation?'专属推荐':'未配置'}</span></div><p>{recommendation?.note||'新增游戏尚未匹配专属动效。'}</p>{customized&&<button type="button" className="text-button" onClick={reset}>恢复推荐方案</button>}</div>
