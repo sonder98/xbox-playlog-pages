@@ -1,5 +1,5 @@
 import {CartridgeWear} from './wear.js';
-import {makeCartridgeEnvironment,stickerMaterial,configureCartridgeMaterial} from './materials.js';
+import {makeCartridgeEnvironment,makeStickerEnvironment,stickerMaterial,configureCartridgeMaterial} from './materials.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -74,6 +74,9 @@ export class Viewer {
     this.renderer = new THREE.WebGLRenderer({alpha:true,antialias:true});
     // Failure to allocate the studio must not prevent inspection on low-end GPUs.
     try{this.studio=makeCartridgeEnvironment(this.renderer);this.scene.environment=this.studio.texture;}catch{this.studio=null;}
+    // The printed laminate gets its own slim strip light. The shell and
+    // contacts continue to use the original broad studio environment.
+    try{this.stickerStudio=makeStickerEnvironment(this.renderer);}catch{this.stickerStudio=null;}
     this.renderer.domElement.addEventListener('webglcontextlost', () => this.report('detail.model',{result:'failed',phase:'context-lost',generation:this.generation}));
     this.renderer.domElement.addEventListener('webglcontextrestored', () => {
       this.render();
@@ -226,7 +229,7 @@ export class Viewer {
     this.yaw.clear();
     this.texture?.dispose(); this.texture = null;
   }
-  destroy(){this.close();if(this.frame)cancelAnimationFrame(this.frame);this.frame=0;this.resizeObserver?.disconnect();if(this.blurHandler)this.stage.ownerDocument.defaultView.removeEventListener('blur',this.blurHandler);this.scene.environment=null;this.studio?.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();}
+  destroy(){this.close();if(this.frame)cancelAnimationFrame(this.frame);this.frame=0;this.resizeObserver?.disconnect();if(this.blurHandler)this.stage.ownerDocument.defaultView.removeEventListener('blur',this.blurHandler);this.scene.environment=null;this.studio?.dispose();this.stickerStudio?.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();}
   async show(card, img, greenPCB = false) {
     this.close();
     const version = this.version;
@@ -243,6 +246,13 @@ export class Viewer {
     });
     if (version !== this.version) return;
     const material = model.getObjectByName('Sticker').material;
+    // Isolate sticker reflections from the broad environment used by the
+    // resin shell. If PMREM allocation fails, prefer a clean matte label to
+    // falling back to a full-cover wash.
+    material.envMap=this.stickerStudio?.texture??null;
+    material.envMapIntensity=this.stickerStudio?.texture?.isTexture?.() ? .62 : (this.stickerStudio?.texture ? .62 : 0);
+    material.roughness=.76;material.clearcoat=.82;material.clearcoatRoughness=.055;
+    material.needsUpdate=true;
     material.map = null;
     material.color.setHex(0x292929);
     material.needsUpdate = true;
