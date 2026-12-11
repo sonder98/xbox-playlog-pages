@@ -1,5 +1,5 @@
 name: Sync PlayStation records
-run-name: PlayStation ${{ github.event_name == 'push' || inputs.language_diagnostic && 'language diagnostic' || 'sync' }} (${{ github.event_name }} · ${{ inputs.request_id }})
+run-name: PlayStation ${{ github.event_name == 'push' && 'language diagnostic' || inputs.language_diagnostic && 'language diagnostic' || 'sync' }} (${{ github.event_name }} · ${{ inputs.request_id }})
 on:
   push:
     branches: [main]
