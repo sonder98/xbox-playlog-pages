@@ -1,5 +1,6 @@
 import {faceElement,paintFace} from './vendor/card-face.js';
 import {bindCardGloss} from './vendor/card-gloss.js';
+import {dragScrollLeft,swipeDirection,snapIndex} from './gesture.js';
 // NSVault mobile shelf geometry and reflection, adapted from app.js at the pinned revision.
 // Native snap scrolling is the source of truth. Desktop mouse drag adds momentum.
 const ROOT='https://raw.githubusercontent.com/GuLu-Mi/NSVault/926a4619c609652d25760079ba692b606cd2dfb9/';
@@ -69,9 +70,37 @@ function hit(x,y){return [...faces.keys()].sort((a,b)=>Math.abs(a-rail.scrollLef
 bindCardGloss(rail,e=>faces.get(hit(e.clientX,e.clientY))?.querySelector('vault-face'),{touch:true});
 rail.addEventListener('click',e=>{if(skipClick){skipClick=false;return;}const i=e.detail===0?Number(e.target.closest('.tile')?.dataset.index):hit(e.clientX,e.clientY);if(!Number.isInteger(i))return;if(i===shown)enterModel();else scrollToCard(i);});
 rail.addEventListener('wheel',e=>{if(e.ctrlKey||mode)return;if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();scrollToCard(shown+Math.sign(e.deltaY));}},{passive:false});
-rail.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0)return;skipClick=false;pointer={id:e.pointerId,x:e.clientX,origin:rail.scrollLeft,previous:rail.scrollLeft,time:e.timeStamp,speed:0,moved:false};});
-rail.addEventListener('pointermove',e=>{const p=pointer;if(!p||p.id!==e.pointerId)return;if(!p.moved&&Math.abs(e.clientX-p.x)<5)return;if(!p.moved){p.moved=true;rail.classList.add('dragging');rail.setPointerCapture(e.pointerId);}const next=clamp(p.origin+p.x-e.clientX,0,(rows.length-1)*step),dt=Math.max(1,e.timeStamp-p.time);p.speed=.65*p.speed+.35*(next-p.previous)/dt;rail.scrollLeft=next;p.previous=next;p.time=e.timeStamp;});
-function endDrag(e){const p=pointer;if(!p||p.id!==e.pointerId)return;pointer=null;rail.classList.remove('dragging');if(p.moved){skipClick=true;scrollToCard(Math.round((rail.scrollLeft+p.speed*180)/step));setTimeout(()=>skipClick=false,300);}}
+// Normalize horizontal gestures ourselves instead of relying on browser-specific
+// scroll direction. A leftward finger movement advances to the right-hand card;
+// a rightward movement returns to the left-hand card. Vertical page scrolling stays native.
+rail.addEventListener('pointerdown',e=>{
+ if(!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0)||mode)return;
+ skipClick=false;
+ pointer={id:e.pointerId,startX:e.clientX,startY:e.clientY,origin:rail.scrollLeft,previous:rail.scrollLeft,time:e.timeStamp,speed:0,moved:false};
+});
+rail.addEventListener('pointermove',e=>{
+ const p=pointer;if(!p||p.id!==e.pointerId)return;
+ const dx=e.clientX-p.startX,dy=e.clientY-p.startY;
+ if(!p.moved){
+  if(Math.hypot(dx,dy)<5)return;
+  if(Math.abs(dx)<=Math.abs(dy)){pointer=null;return;}
+  p.moved=true;p.direction=swipeDirection(p.startX,e.clientX);
+  rail.classList.add('dragging');rail.setPointerCapture(e.pointerId);
+ }
+ const next=dragScrollLeft(p.origin,p.startX,e.clientX,(rows.length-1)*step);
+ const dt=Math.max(1,e.timeStamp-p.time);
+ p.speed=.65*p.speed+.35*(next-p.previous)/dt;
+ rail.scrollLeft=next;p.previous=next;p.time=e.timeStamp;
+});
+function endDrag(e){
+ const p=pointer;if(!p||p.id!==e.pointerId)return;
+ pointer=null;rail.classList.remove('dragging');
+ if(p.moved){
+  const target=snapIndex(rail.scrollLeft,p.speed,step,rows.length);
+  rail.dataset.lastSwipeDirection=p.direction;
+  skipClick=true;scrollToCard(target,true);setTimeout(()=>skipClick=false,350);
+ }
+}
 rail.addEventListener('pointerup',endDrag);rail.addEventListener('pointercancel',endDrag);rail.addEventListener('lostpointercapture',endDrag);
 rail.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();scrollToCard(shown+(e.key==='ArrowRight'?1:-1));}if(e.key==='Enter'){e.preventDefault();enterModel();}});
 function setMode(active){mode=active;stage.dataset.mode=active?'model':'shelf';$('model').hidden=!active;stack.hidden=active;rail.hidden=active;$('toggle3d').setAttribute('aria-pressed',String(active));$('toggle3d').textContent=active?'‹ 返回陈列架':'360° 模式 ↗';$('hint').textContent=active?'拖动旋转 360° · 双击复位':'左右滑动切换 · 点击卡带 360° 查看';$('prev').hidden=active;$('next').hidden=active;}
