@@ -33,7 +33,7 @@ async function main() {
       if (progress.stage === "trophies") process.stdout.write("PlayStation trophy details: " + progress.completed + "/" + progress.total + "\r");
     }
   });
-  const state = mergePlaystationState(previous, source, { accountHash, now: new Date(source.fetchedAt) });
+  const state = mergePlaystationState(previous, source, { accountHash, now: new Date(source.fetchedAt), mechanism: process.env.PLAYSTATION_SYNC_MECHANISM });
   const artwork = await cachePlaystationArtwork(state, previous, path.dirname(file), {
     force: process.env.PLAYSTATION_FORCE_ARTWORK === "true"
   });

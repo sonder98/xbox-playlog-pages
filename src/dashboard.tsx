@@ -125,15 +125,16 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  // The Manage tab and resumed PWA should show the latest *published* snapshot,
  // not only the records that were decrypted when this page opened.
  // A shared promise prevents duplicate downloads from tab, focus and initial unlock.
- const [cloudChecking,setCloudChecking]=useState(false);
+ const [cloudChecking,setCloudChecking]=useState(false),[platformChecking,setPlatformChecking]=useState(false);
+ const platformCheckPromise=useRef<Promise<void>|null>(null);
  const lastForcedCloudCheckAt=useRef(0);
  const autoRefreshPromise=useRef<Promise<boolean>|null>(null);
  const autoRefreshForced=useRef(false);
  const lastAutoRefreshAt=useRef(refreshFromCache?0:Date.now());
  const activeRef=useRef(true);
  useEffect(()=>{activeRef.current=true;return()=>{activeRef.current=false;};},[]);
- const nintendoSeenAt=useRef('');
- const refreshPS=useCallback(async()=>{const next=await refreshPlayStationLibrary();if(next&&activeRef.current)setPlayStation(next);},[]);
+ const nintendoSeenAt=useRef(''),playstationSeenAt=useRef('');
+ const refreshPS=useCallback(async()=>{const next=await refreshPlayStationLibrary();if(!next||!activeRef.current)return false;const changed=next.fetchedAt!==playstationSeenAt.current;playstationSeenAt.current=next.fetchedAt;setPlayStation(next);return changed;},[]);
  useEffect(()=>{if(!current)return;void refreshPS();const resume=()=>{if(document.visibilityState==='visible')void refreshPS();};const timer=window.setInterval(resume,60000);window.addEventListener('focus',resume);document.addEventListener('visibilitychange',resume);return()=>{window.clearInterval(timer);window.removeEventListener('focus',resume);document.removeEventListener('visibilitychange',resume);};},[current?.profile.xuid,refreshPS]);
  const refreshNintendo=useCallback(async()=>{const next=await refreshNintendoLibrary();if(!next||!activeRef.current)return false;const changed=next.fetchedAt!==nintendoSeenAt.current;nintendoSeenAt.current=next.fetchedAt;setNintendo(next);return changed;},[]);
  useEffect(()=>{if(!current)return;void refreshNintendo();const timer=window.setInterval(()=>{if(document.visibilityState==='visible'&&!hasPendingNintendoAuthorization())void refreshNintendo();},60000);const resume=()=>{if(document.visibilityState==='visible'&&!hasPendingNintendoAuthorization())void refreshNintendo();};window.addEventListener('focus',resume);document.addEventListener('visibilitychange',resume);return()=>{window.clearInterval(timer);window.removeEventListener('focus',resume);document.removeEventListener('visibilitychange',resume);};},[current?.profile.xuid,refreshNintendo]);
@@ -154,7 +155,19 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
   return task;
  },[]);
  // Startup and manual pull share the same in-flight data check and visual feedback.
- const checkRefreshRecords=useCallback(async(startup:boolean)=>{void refreshNintendo();void refreshPS();return refreshLatest(0,startup&&refreshFromCache&&needsFullCloudCheckOnOpen());},[refreshFromCache,refreshLatest,refreshNintendo,refreshPS]);
+ const checkRefreshRecords=useCallback(async(startup:boolean)=>{
+  const results=await Promise.allSettled([refreshLatest(0,startup&&refreshFromCache&&needsFullCloudCheckOnOpen()),refreshNintendo(),refreshPS()]);
+  if(results[0].status==='rejected'&&!results.some(result=>result.status==='fulfilled'&&result.value))throw results[0].reason;
+  return results.some(result=>result.status==='fulfilled'&&result.value);
+ },[refreshFromCache,refreshLatest,refreshNintendo,refreshPS]);
+ const checkAllCloud=useCallback(()=>{
+  if(platformCheckPromise.current)return platformCheckPromise.current;
+  setPlatformChecking(true);
+  const task=Promise.allSettled([refreshLatest(0,true),refreshNintendo(),refreshPS()]).then(results=>{
+   if(activeRef.current&&results.some(result=>result.status==='rejected'))setError('部分云端档案暂时无法读取，请稍后重试。');
+  }).finally(()=>{platformCheckPromise.current=null;if(activeRef.current)setPlatformChecking(false);});
+  platformCheckPromise.current=task;return task;
+ },[refreshLatest,refreshNintendo,refreshPS]);
  useEffect(()=>{
   if(tab!=='manage'||hasPendingNintendoAuthorization())return;
   void refreshLatest(0,Date.now()-lastForcedCloudCheckAt.current>=5*60_000).catch(()=>{});
@@ -248,8 +261,8 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
   <section className="manage-section" aria-label="Nintendo Switch 同步设置">
    <NintendoManage library={nintendo} onRefresh={refreshNintendo}/>
   </section>
-  <section className="manage-section" aria-label="PlayStation 数据验证">
-   <PlayStationManage/>
+  <section className="manage-section" aria-label="PlayStation 同步设置">
+   <PlayStationManage library={playstation}/>
   </section>
   <section className="manage-section display-management-section" aria-label="跨平台展示设置">
    <button type="button" className="panel visibility-panel display-management-entry" aria-label="管理展示" disabled={loading||!officialAvailableGames.length} onClick={openDisplayManager}>
@@ -258,8 +271,8 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
   </section>
   <section className="manage-section" id="sync-history" aria-labelledby="manage-history-title">
    <div className="manage-section-heading"><div><h2 id="manage-history-title">同步历史</h2></div></div>
-   <SyncHistory records={records} nintendoHistory={nintendo?.history||[]} checking={cloudChecking}
-    onCheckCloud={()=>void refreshLatest(0,true).catch(()=>setError('最新云端档案暂时无法读取，请稍后重试。'))}/>
+   <SyncHistory records={records} nintendoHistory={nintendo?.history||[]} playstationHistory={playstation?.history||[]} checking={cloudChecking||platformChecking}
+    onCheckCloud={()=>void checkAllCloud()}/>
   </section>
  </div>}
  {tab!=='manage'&&<footer><span><span className="dot green"/>XBOX Playlog</span><span>{current?'最后记录 '+dt(current.at):'连接账号后开始记录'} · 时间显示为北京时间</span></footer>}</div></main>

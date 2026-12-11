@@ -2,11 +2,34 @@ import type {Game,Achievement,AchievementGroup} from './data.ts';
 import {validateGroups} from './completion.ts';
 export type TrophyType='bronze'|'silver'|'gold'|'platinum';
 export type PlayStationGame=Game&{platform:'playstation';firstPlayed:string|null;trophyPlatform?:string};
-export type PlayStationLibrary={fetchedAt:string;games:PlayStationGame[]};
+export type PlayStationSyncMechanism='manual'|'schedule'|'unknown';
+export type PlayStationSyncEntry={at:string;games:number;mechanism:PlayStationSyncMechanism};
+export type PlayStationLibrary={fetchedAt:string;games:PlayStationGame[];history:PlayStationSyncEntry[]};
 export const isPlayStationId=(id:string)=>/^playstation:(?:concept|title):[A-Za-z0-9_-]{1,100}$/.test(id);
 export const isPlayStationGame=(g:Game):g is PlayStationGame=>isPlayStationId(g.id);
 const date=(v:unknown):string|null=>typeof v==='string'&&Number.isFinite(Date.parse(v))?new Date(v).toISOString():null;
 const count=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
+// The two pre-mechanism successful Actions runs are independently verified.
+// Only match actual collection timestamps inside these non-overlapping windows.
+// Never invent a history row or guess the source of an unmatched legacy entry.
+const legacyRuns=[
+ {run:48518500154,start:'2026-12-10T09:49:14Z',end:'2026-12-10T09:49:54.999Z',mechanism:'manual'},
+ {run:48712401011,start:'2026-12-11T04:19:50Z',end:'2026-12-11T04:20:20.999Z',mechanism:'schedule'}
+] as const;
+function syncMechanism(value:unknown,at:string):PlayStationSyncMechanism{
+ if(value==='manual'||value==='schedule')return value;
+ const t=Date.parse(at);
+ return legacyRuns.find(run=>t>=Date.parse(run.start)&&t<=Date.parse(run.end))?.mechanism??'unknown';
+}
+export function normalizePlayStationHistory(value:unknown):PlayStationSyncEntry[]{
+ if(!Array.isArray(value))return [];
+ const entries:PlayStationSyncEntry[]=value.flatMap((h:any)=>{
+  const at=date(h?.at);
+  return at&&count(h?.games)?[{at,games:h.games,mechanism:syncMechanism(h.mechanism,at)}]:[];
+ });
+ const seen=new Set<string>();
+ return entries.sort((a,b)=>b.at.localeCompare(a.at)).filter(entry=>{if(seen.has(entry.at))return false;seen.add(entry.at);return true;}).slice(0,30);
+}
 const types=new Set(['bronze','silver','gold','platinum']);
 function image(v:unknown):string{try{const u=new URL(String(v));return u.protocol==='https:'&&(/(^|\.)playstation\.com$|(^|\.)playstation\.net$|(^|\.)sonyentertainmentnetwork\.com$/.test(u.hostname))?u.href:'';}catch{return '';}}
 const art=(v:unknown,base:string)=>typeof v==='string'&&/^playstation-media\/[a-f0-9]{32}\.webp$/.test(v)?base+v:undefined;
@@ -40,5 +63,5 @@ export function normalizePlayStationLibrary(value:unknown,base:string):PlayStati
    image:image(g.variants?.[0]?.localizedImageUrl||g.variants?.[0]?.imageUrl),cachedImage,cachedImageLarge:cachedImage,cachedDetailImage:wide,cachedPosterImage:portrait||wide,
    earned:c?.raw.earned??0,total:c?.raw.total??0,score:0,maxScore:0,achievements:c?.achievements,groups:c?.groups,groupStatus:c?.groups?'verified':'unavailable',officialHidden:false,trophyPlatform:c?.raw.platform};
  });
- return {fetchedAt:date(v.fetchedAt)!,games};
+ return {fetchedAt:date(v.fetchedAt)!,games,history:normalizePlayStationHistory(v.syncHistory)};
 }

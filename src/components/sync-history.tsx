@@ -1,11 +1,12 @@
 import {useMemo} from 'react';
 import {compareRecords,syncMechanismLabel,type RecordData} from '../data';
 import type {NintendoSyncEntry} from '../nintendo';
-import {NintendoOutlineMark,XboxOutlineMark} from './platform-mark';
+import type {PlayStationSyncEntry} from '../playstation';
+import {NintendoOutlineMark,XboxOutlineMark,PlayStationMark} from './platform-mark';
 
 type HistoryItem={
  key:string;
- platform:'xbox'|'nintendo';
+ platform:'xbox'|'nintendo'|'playstation';
  at:string;
  mechanism:string;
  warning?:string;
@@ -19,9 +20,12 @@ const nintendoMechanism=(value:NintendoSyncEntry['mechanism'])=>({
  manual:'手动同步',schedule:'自动同步','code-update':'代码更新'
 })[value];
 
-export function SyncHistory({records,nintendoHistory,checking,onCheckCloud}:{
+const playstationMechanism=(value:PlayStationSyncEntry['mechanism'])=>({manual:'手动同步',schedule:'自动同步',unknown:'来源未记录'})[value];
+const platformNames={xbox:'Xbox',nintendo:'Nintendo Switch',playstation:'PlayStation'} as const;
+export function SyncHistory({records,nintendoHistory,playstationHistory,checking,onCheckCloud}:{
  records:RecordData[];
  nintendoHistory:NintendoSyncEntry[];
+ playstationHistory:PlayStationSyncEntry[];
  checking:boolean;
  onCheckCloud:()=>void;
 }){
@@ -41,8 +45,12 @@ export function SyncHistory({records,nintendoHistory,checking,onCheckCloud}:{
    mechanism:nintendoMechanism(entry.mechanism),
    result:entry.games+' 款'
   }));
-  return [...xbox,...nintendo].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)||a.key.localeCompare(b.key));
- },[records,nintendoHistory]);
+  const playstation:HistoryItem[]=playstationHistory.map(entry=>({
+   key:'playstation:'+entry.at,platform:'playstation' as const,at:entry.at,
+   mechanism:playstationMechanism(entry.mechanism),result:entry.games+' 款'
+  }));
+  return [...xbox,...nintendo,...playstation].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)||a.key.localeCompare(b.key));
+ },[records,nintendoHistory,playstationHistory]);
  return <section className="panel sync-history-panel">
   <div className="section-title sync-history-title">
    <div><h2>{items.length} 次</h2></div>
@@ -50,7 +58,7 @@ export function SyncHistory({records,nintendoHistory,checking,onCheckCloud}:{
   </div>
   {items.length?<div className="sync-history-list">
    {items.map(item=><div className="history-row sync-history-row" key={item.key} data-platform={item.platform}>
-    <span className="history-icon sync-history-icon" role="img" aria-label={item.platform==='nintendo'?'Nintendo Switch':'Xbox'} title={item.platform==='nintendo'?'Nintendo Switch':'Xbox'}>{item.platform==='nintendo'?<NintendoOutlineMark/>:<XboxOutlineMark/>}</span>
+    <span className="history-icon sync-history-icon" role="img" aria-label={platformNames[item.platform]} title={platformNames[item.platform]}>{item.platform==='nintendo'?<NintendoOutlineMark/>:item.platform==='playstation'?<PlayStationMark/>:<XboxOutlineMark/>}</span>
     <div className="sync-history-copy">
      <div className="sync-history-heading"><span className="history-sync-mechanism">{item.mechanism}</span></div>
      <time dateTime={item.at}>{timestamp(item.at)}</time>

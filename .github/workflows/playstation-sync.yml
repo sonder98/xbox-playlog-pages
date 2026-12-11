@@ -65,6 +65,7 @@ jobs:
           APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
           NEW_APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD }}
           PLAYSTATION_FORCE_ARTWORK: ${{ inputs.force_artwork }}
+          PLAYSTATION_SYNC_MECHANISM: ${{ startsWith(inputs.request_id, 'playstation-cloudflare-') && 'schedule' || 'manual' }}
         run: node --experimental-strip-types tools/playstation-sync.mjs "$RUNNER_TEMP/playstation-state/playstation-vault.json"
       - name: Commit only the isolated encrypted checkpoint and artwork
         working-directory: ${{ runner.temp }}/playstation-state
