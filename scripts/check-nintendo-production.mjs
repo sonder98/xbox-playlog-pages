@@ -239,8 +239,11 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.ok(await playedRows.locator('.ah-month-played-copy').evaluateAll(rows=>rows.every(row=>{const name=row.querySelector('.ah-month-played-name').getBoundingClientRect(),mark=row.querySelector('.platform-badge').getBoundingClientRect();return mark.left-name.right<=7&&mark.left>=name.right-1;})),'Platform icon immediately follows the name');
   assert.equal(await playedRows.locator('.platform-badge svg').count(),2,
     'Both platform badges render their platform-specific marks');
-  assert.equal(await playedRows.locator('.platform-badge[data-platform="nintendo"] svg[stroke="currentColor"]').count(),1,
-    'Nintendo keeps its monochrome outline mark');
+  const switchMark=playedRows.locator('.platform-badge[data-platform="nintendo"] svg');
+  assert.equal(await switchMark.getAttribute('fill'),'currentColor',
+    'Overview monthly-played list uses the solid monochrome Joy-Con mark');
+  assert.equal(await switchMark.getAttribute('stroke'),null,
+    'Overview monthly-played Joy-Con has no outline stroke');
   const xboxMark=playedRows.locator('.platform-badge[data-platform="xbox"] svg');
   assert.equal(await xboxMark.locator('rect').count(),0,'Xbox symbol has no background tile');
   assert.equal(await xboxMark.locator('path').count(),1,'Xbox mark uses the sphere silhouette');
