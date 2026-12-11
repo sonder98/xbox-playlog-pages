@@ -212,7 +212,7 @@ async function mapLimit(items, concurrency, task) {
 
 export async function readPsnLibrary(accessToken, fetchImpl = fetch, options = {}) {
   // Localize only Sony trophy metadata; keep the game inventory request unchanged.
-  const trophyOptions = { ...options, acceptLanguage: options.trophyLanguage || "zh-CN" };
+  const trophyOptions = { ...options, acceptLanguage: options.trophyLanguage || "zh-Hans" };
   const gameResult = await readPaged({
     fetchImpl, accessToken, endpoint: gamesBase + "/me/titles", limit: 200,
     stage: "played games", maxPages: 50, params: { categories: "ps4_game,ps5_native_game" }, options

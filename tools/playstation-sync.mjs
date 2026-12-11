@@ -29,7 +29,7 @@ async function main() {
   }
 
   const source = await readPsnLibrary(accessToken, fetch, {
-    trophyLanguage: "zh-CN",
+    trophyLanguage: "zh-Hans",
     onProgress: progress => {
       if (progress.stage === "trophies") process.stdout.write("PlayStation trophy details: " + progress.completed + "/" + progress.total + "\r");
     }
@@ -45,7 +45,7 @@ async function main() {
     chinese: values.filter(hasChinese).length,
     total: values.length
   }]));
-  console.log("PlayStation zh-CN trophy localization coverage: " + JSON.stringify(coverageSummary));
+  console.log("PlayStation zh-Hans simplified Chinese trophy localization coverage: " + JSON.stringify(coverageSummary));
   const state = mergePlaystationState(previous, source, { accountHash, now: new Date(source.fetchedAt), mechanism: process.env.PLAYSTATION_SYNC_MECHANISM });
   const artwork = await cachePlaystationArtwork(state, previous, path.dirname(file), {
     force: process.env.PLAYSTATION_FORCE_ARTWORK === "true"
