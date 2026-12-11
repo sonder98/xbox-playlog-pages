@@ -25,7 +25,7 @@ const previewCoverage = [
 function NintendoPreview() {
   return <main className="nintendo-preview">
     <div className="nintendo-preview-topbar">
-      <span><strong>XBOX Playlog</strong><span className="slash">/</span>游戏详情</span>
+      <span><strong>GameTime</strong><span className="slash">/</span>游戏详情</span>
       <span className="preview-tag">交互预览 · 示例数据</span>
     </div>
     <article className="nintendo-preview-detail">
