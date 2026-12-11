@@ -234,6 +234,8 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.equal(await calendar.getAttribute('data-month'),'2026-11');
   assert.equal(await calendar.locator('[aria-pressed="true"]').getAttribute('data-date'),'2026-11-14');
   const trackedContentHeight=await dialog.locator('.dialog-body').evaluate(el=>el.scrollHeight);
+  const topGeometry=locator=>locator.evaluate(el=>({top:el.getBoundingClientRect().top,gallery:el.querySelector('.cartridge-gallery').getBoundingClientRect().top,close:el.querySelector('button.close').getBoundingClientRect().top}));
+  const trackedTop=await topGeometry(dialog);
   await dialog.getByRole('button',{name:'关闭详情'}).click();
   const archiveCard=page.locator('.game-card[data-game-id="nintendo:title:empty"]');
   await archiveCard.click();
@@ -251,12 +253,16 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.equal(await archive.locator('.nintendo-archive-footnote').count(),0,'Archive state omits redundant explanatory text');
   assert.equal(await archive.locator('.nintendo-detail-progress').getAttribute('aria-valuenow'),'50');
   const archiveGallery=archive.getByTestId('nintendo-cartridge-gallery');await archiveGallery.locator('.cs-rail').waitFor();
+  const archiveTop=await topGeometry(archiveDialog);
+  for(const key of ['top','gallery','close'])assert.ok(Math.abs(archiveTop[key]-trackedTop[key])<1,'Nintendo dialog '+key+' stays anchored across shorter archive and tracked content');
   await archiveGallery.locator('.cs-rail').press('Enter');await archiveGallery.locator('.cs-exit').waitFor();
   await archiveGallery.locator('.cs-model').waitFor();await archiveGallery.getByRole('button',{name:'退出360度检视'}).click();
   assert.equal(await archiveGallery.locator('.cs-exit').isVisible(),false);
   await archiveGallery.locator('.cs-rail').press('ArrowLeft');await page.waitForURL('**/game/nintendo:title:fixture');
   await page.getByRole('dialog',{name:'Nintendo Fixture · 游戏详情'}).waitFor();
   assert.equal(await page.locator('.game-detail-content').getAttribute('data-detail-state'),'tracked');
+  const switchedTop=await topGeometry(page.getByRole('dialog',{name:'Nintendo Fixture · 游戏详情'}));
+  for(const key of ['top','gallery','close'])assert.ok(Math.abs(switchedTop[key]-archiveTop[key])<1,'Shelf navigation does not jump: '+key);
   await page.locator('.cs-rail').press('ArrowRight');await page.waitForURL('**/game/nintendo:title:empty');
   await archiveDialog.waitFor();
   const archiveContentHeight=await archiveDialog.locator('.dialog-body').evaluate(el=>el.scrollHeight);

@@ -40,10 +40,24 @@ export function makeStickerEnvironment(renderer){
 }
 
 export function stickerMaterial(){
-  return new THREE.MeshPhysicalMaterial({
+  const material=new THREE.MeshPhysicalMaterial({
     color:0xffffff,metalness:0,roughness:.76,clearcoat:.82,clearcoatRoughness:.055,
-    envMapIntensity:.62
+    envMapIntensity:.62,toneMapped:false
   });
+  // Decouple the printed ink from the lighting of the transparent laminate.
+  // A dark reflection environment must not dim the underlying artwork.
+  // Only the indirect clearcoat lobe from the existing narrow strip is added.
+  material.onBeforeCompile=shader=>{
+    shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+      outgoingLight = diffuseColor.rgb * 0.96;
+      #ifdef USE_CLEARCOAT
+        outgoingLight += min(clearcoatSpecularIndirect * material.clearcoat, vec3(0.45));
+      #endif
+      #include <opaque_fragment>
+    `);
+  };
+  material.customProgramCacheKey=()=> 'cartridge-sticker-ink-and-strip-v1';
+  return material;
 }
 
 const contacts=new Set(['material7','material8','material10','material11']);

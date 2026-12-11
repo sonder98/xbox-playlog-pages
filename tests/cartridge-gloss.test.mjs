@@ -18,6 +18,11 @@ test('material classification preserves PCB distinction and sticker has dielectr
  assert.ok(sticker.roughness>=.75,'The printed image base must not create a broad glossy wash');
  assert.ok(STICKER_LIGHT_PANEL.width/STICKER_LIGHT_PANEL.height<.06,'Sticker environment source must be a narrow strip, not a broad panel');
  assert.ok(STICKER_LIGHT_PANEL.power>=4,'A narrow strip retains enough intensity to remain visible');
+ const shaderInk={fragmentShader:'#include <opaque_fragment>'};
+ sticker.onBeforeCompile(shaderInk);
+ assert.match(shaderInk.fragmentShader,/outgoingLight = diffuseColor.rgb \* 0\.96/);
+ assert.match(shaderInk.fragmentShader,/clearcoatSpecularIndirect \* material.clearcoat/);
+ assert.doesNotMatch(shaderInk.fragmentShader,/clearcoatSpecularDirect|totalDiffuse/);
  sticker.dispose();
  const shell=new THREE.MeshStandardMaterial();shell.name='material2';configureCartridgeMaterial(shell);
  assert.equal(shell.metalness,0);assert.ok(shell.roughness>.65);

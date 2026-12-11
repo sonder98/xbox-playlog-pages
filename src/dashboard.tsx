@@ -9,6 +9,7 @@ import {PlatformFilters} from './components/platform-filter';
 import {PlatformOverview} from './components/platform-overview';
 import {NintendoManage} from './components/nintendo-manage';
 import {CartridgeManager} from './components/nintendo-cartridge';
+import {loadCartridgeCatalog} from './cartridge-catalog';
 import {useCartridgePreferences} from './use-cartridge-preferences';
 import {PlayStationManage} from './components/playstation-manage';
 import {XboxManage} from './components/xbox-manage';
@@ -203,6 +204,12 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  const hiddenCount=officialAvailableGames.length-displayGames.length;
  const [manageCartridges,setManageCartridges]=useState(false);
  const cartridge=useCartridgePreferences(current?.profile.xuid,nintendo?.games);
+ const hasNintendoGames=Boolean(nintendo?.games.length);
+ useEffect(()=>{
+  if(!hasNintendoGames)return;
+  const timer=window.setTimeout(()=>{void loadCartridgeCatalog(import.meta.env.BASE_URL);},250);
+  return()=>window.clearTimeout(timer);
+ },[hasNintendoGames]);
  const shelfGames=useMemo(()=>sortNintendoByPlaytime((nintendo?.games||[]).filter(g=>!hiddenIds.includes(g.id)||g.id===gameId&&tab==='achievements')),[nintendo,hiddenIds,tab,gameId]);
  const mythicPosters=useMemo(()=>mythicPosterWall([...(current?.games||[]),...(playstation?.games||[])].filter(g=>
   (isPlayStationGame(g)||officialGameVisible(g,current?.source||''))&&!hiddenIds.includes(g.id))),[current,hiddenIds,playstation]);
