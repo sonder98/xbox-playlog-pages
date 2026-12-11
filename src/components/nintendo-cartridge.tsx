@@ -1,28 +1,53 @@
-import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
+import {useEffect,useId,useLayoutEffect,useMemo,useRef,useState} from 'react';
+import {Check,ChevronDown} from 'lucide-react';
+import {loadCartridgeCatalog,matchCartridgeCatalog,editionFor,regionCodes,resolveCatalogCode,type CatalogIndex} from '../cartridge-catalog';
 import type {NintendoGame} from '../nintendo';
-import {CARTRIDGE_KINDS,cartridgeLabels,resolveCartridgeDisplayKind,type CartridgeKind,type CartridgePreferences} from '../cartridge-preferences';
+import {CARTRIDGE_KINDS,CARTRIDGE_REGIONS,cartridgeLabels,cartridgeRegionLabels,resolveCartridgeDisplayKind,type CartridgeKind,type CartridgePreferences,type CartridgeRegion,type CartridgeSelection} from '../cartridge-preferences';
 import {GameCover,Modal} from './game';
 import type {ShelfRow} from '../cartridge/shelf.js';
 import '../cartridge/cartridge.css';
 
+function useCatalog(){
+ const [catalog,setCatalog]=useState<CatalogIndex>();
+ useEffect(()=>{let live=true;void loadCartridgeCatalog(import.meta.env.BASE_URL).then(c=>{if(live)setCatalog(c);});return()=>{live=false;};},[]);
+ return catalog;
+}
+type ChoiceOption={value:string;label:string};
+function ThemedChoice({label,value,options,disabled,onChange}:{label:string;value:string;options:ChoiceOption[];disabled?:boolean;onChange:(value:string)=>void}){
+ const [open,setOpen]=useState(false),[up,setUp]=useState(false),root=useRef<HTMLDivElement>(null),trigger=useRef<HTMLButtonElement>(null),menu=useRef<HTMLDivElement>(null),id=useId();
+ useEffect(()=>{if(!open)return;const close=(e:PointerEvent)=>{if(!root.current?.contains(e.target as Node))setOpen(false);};document.addEventListener('pointerdown',close);return()=>document.removeEventListener('pointerdown',close);},[open]);
+ useEffect(()=>{if(disabled)setOpen(false);},[disabled]);
+ useLayoutEffect(()=>{if(open){const selected=menu.current?.querySelector<HTMLButtonElement>('[aria-selected=true]')||menu.current?.querySelector<HTMLButtonElement>('button');selected?.focus({preventScroll:true});}},[open]);
+ function toggle(){if(disabled)return;if(!open){const r=trigger.current?.getBoundingClientRect(),body=root.current?.closest('.dialog-body')?.getBoundingClientRect();setUp(!!r&&!!body&&body.bottom-r.bottom<Math.min(options.length*38+12,240)&&r.top-body.top>body.bottom-r.bottom);}setOpen(!open);}
+ function choose(v:string){setOpen(false);trigger.current?.focus({preventScroll:true});if(v!==value)onChange(v);}
+ return <div className="cartridge-choice" ref={root} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpen(false);}} onKeyDown={e=>{if(!open)return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();setOpen(false);trigger.current?.focus();}if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){e.preventDefault();const buttons=[...(menu.current?.querySelectorAll<HTMLButtonElement>('button')||[])];const i=buttons.indexOf(document.activeElement as HTMLButtonElement);buttons[e.key==='Home'?0:e.key==='End'?buttons.length-1:(i+(e.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length]?.focus();}}}>
+ <button ref={trigger} type="button" role="combobox" aria-label={label} aria-expanded={open} aria-haspopup="listbox" aria-controls={open?id:undefined} data-value={value} disabled={disabled} className="cartridge-choice-trigger" onClick={toggle} onKeyDown={e=>{if(!open&&['ArrowDown','ArrowUp'].includes(e.key)){e.preventDefault();toggle();}}}><span>{options.find(o=>o.value===value)?.label||value}</span><ChevronDown size={15} aria-hidden="true"/></button>
+ {open&&<div ref={menu} id={id} role="listbox" aria-label={label} className={'cartridge-choice-menu'+(up?' opens-up':'')}>{options.map(o=><button key={o.value} type="button" role="option" aria-selected={value===o.value} onClick={()=>choose(o.value)}><span>{o.label}</span>{value===o.value&&<Check size={15} aria-hidden="true"/>}</button>)}</div>}
+ </div>;
+}
 export function NintendoCartridgeShelf({game,games,preferences,onSelect}:{game:NintendoGame;games:readonly NintendoGame[];preferences:CartridgePreferences;onSelect?:(id:string)=>void}){
  const host=useRef<HTMLDivElement>(null),engine=useRef<ReturnType<typeof import('../cartridge/shelf.js')['mountCartridgeShelf']>|null>(null),callback=useRef(onSelect);callback.current=onSelect;
- const rows=useMemo<ShelfRow[]>(()=>games.map(g=>({id:g.id,name:g.name,kind:resolveCartridgeDisplayKind(g,preferences),artwork:[...new Set([g.cachedImageLarge,g.cachedImage,g.image,g.cachedDetailImage,g.detailImage].filter((u):u is string=>!!u))]})),[games,preferences]);
+ const catalog=useCatalog();
+ const rows=useMemo<ShelfRow[]>(()=>games.map(g=>{const choice=preferences[g.id],kind=resolveCartridgeDisplayKind(g,preferences),match=matchCartridgeCatalog(catalog,g),edition=choice?.kind.startsWith('physical')?editionFor(match,choice.kind):undefined,code=resolveCatalogCode(match,choice);return {id:g.id,name:g.name,kind,code,region:choice?.region,artwork:[...new Set([edition?.art,g.cachedImageLarge,g.cachedImage,g.image,g.cachedDetailImage,g.detailImage].filter((u):u is string=>!!u))]};}),[games,preferences,catalog]);
  const latest=useRef({rows,id:game.id});latest.current={rows,id:game.id};const [failed,setFailed]=useState(false);
  useEffect(()=>{let alive=true;void import('../cartridge/shelf.js').then(({mountCartridgeShelf})=>{if(!alive||!host.current)return;engine.current=mountCartridgeShelf(host.current,latest.current.rows,latest.current.id,id=>callback.current?.(id),import.meta.env.BASE_URL+'cartridge-models/');}).catch(()=>{if(alive)setFailed(true);});return()=>{alive=false;engine.current?.destroy();engine.current=null;};},[]);
  useLayoutEffect(()=>{engine.current?.update(rows,game.id);},[rows,game.id]);
  if(failed)return <GameCover game={game} wide/>;
  return <div ref={host} className="detail-cover cartridge-gallery" data-testid="nintendo-cartridge-gallery" aria-label="Switch 卡带陈列架"/>;
 }
-export function CartridgeManager({games,preferences,onSave,onClose,loading,syncError}:{games:readonly NintendoGame[];preferences:CartridgePreferences;onSave:(id:string,kind:CartridgeKind)=>Promise<void>;onClose:()=>void;loading:boolean;syncError:string}){
+export function CartridgeManager({games,preferences,onSave,onClose,loading,syncError}:{games:readonly NintendoGame[];preferences:CartridgePreferences;onSave:(id:string,kind:CartridgeKind,selection?:CartridgeSelection)=>Promise<void>;onClose:()=>void;loading:boolean;syncError:string}){
  const [query,setQuery]=useState(''),[filter,setFilter]=useState('all'),[saving,setSaving]=useState(''),[error,setError]=useState('');
+ const catalog=useCatalog();
  const confirmed=games.filter(g=>(preferences[g.id]?.kind??'unknown')!=='unknown').length;
  const visible=games.filter(g=>g.name.toLowerCase().includes(query.trim().toLowerCase())&&(filter==='all'||(filter==='unknown'?(preferences[g.id]?.kind??'unknown')==='unknown':(preferences[g.id]?.kind??'unknown')!=='unknown')));
- async function save(id:string,kind:CartridgeKind){setSaving(id);setError('');try{await onSave(id,kind);}catch(e){setError((e as Error).message);}finally{setSaving('');}}
+ async function save(id:string,kind:CartridgeKind,selection:CartridgeSelection={}){setSaving(id);setError('');try{await onSave(id,kind,selection);}catch(e){setError((e as Error).message);}finally{setSaving('');}}
  return <Modal title="卡带版本管理" onClose={onClose} className="cartridge-manager"><h2>卡带版本管理</h2>
  <div className="cartridge-manager-summary"><span>{confirmed} / {games.length} 已确认</span><span role="status">{loading?'正在读取…':saving?'保存中…':''}</span></div>
- <div className="cartridge-manager-tools"><input type="search" placeholder="搜索游戏" aria-label="搜索 Switch 游戏" value={query} onChange={e=>setQuery(e.target.value)}/><select aria-label="版本确认状态" value={filter} onChange={e=>setFilter(e.target.value)}><option value="all">全部</option><option value="unknown">待确认</option><option value="confirmed">已确认</option></select></div>
+ <div className="cartridge-manager-tools"><input type="search" placeholder="搜索游戏" aria-label="搜索 Switch 游戏" value={query} onChange={e=>setQuery(e.target.value)}/><ThemedChoice label="版本确认状态" value={filter} onChange={setFilter} options={[{value:'all',label:'全部'},{value:'unknown',label:'待确认'},{value:'confirmed',label:'已确认'}]}/></div>
  {(error||syncError)&&<p className="inline-error" role="alert">{error||syncError}</p>}
- {visible.map((g,i)=><div className="cartridge-manager-row" key={g.id}><span className="cartridge-manage-art"><GameCover game={g}/></span><label htmlFor={'cartridge-choice-'+i}>{g.name}</label><select id={'cartridge-choice-'+i} aria-label={g.name+' 版本'} value={preferences[g.id]?.kind??'unknown'} disabled={loading||!!saving} onChange={e=>void save(g.id,e.target.value as CartridgeKind)}>{CARTRIDGE_KINDS.map(k=><option value={k} key={k}>{cartridgeLabels[k]}</option>)}</select></div>)}
+ {visible.map(g=>{const choice=preferences[g.id],kind=choice?.kind??'unknown',match=matchCartridgeCatalog(catalog,g),edition=editionFor(match,kind),codes=regionCodes(edition,choice?.region),code=resolveCatalogCode(match,choice),physical=kind.startsWith('physical');
+ return <div className="cartridge-manager-row" key={g.id}><span className="cartridge-manage-art"><GameCover game={g}/></span><div className="cartridge-manager-name">{g.name}{physical&&code&&<small className="cartridge-resolved-code">{code}</small>}</div><div className="cartridge-manager-choices"><ThemedChoice label={g.name+' 版本'} value={kind} disabled={loading||!!saving} onChange={v=>void save(g.id,v as CartridgeKind,{region:null,code:null})} options={CARTRIDGE_KINDS.map(k=>({value:k,label:cartridgeLabels[k]}))}/>
+ {physical&&<ThemedChoice label={g.name+' 发行地区'} value={choice?.region||''} disabled={loading||!!saving} onChange={v=>void save(g.id,kind,{region:v as CartridgeRegion||null,code:null})} options={[{value:'',label:'发行地区'},...CARTRIDGE_REGIONS.map(r=>({value:r,label:cartridgeRegionLabels[r]}))]}/>}
+ {physical&&codes.length>1&&<ThemedChoice label={g.name+' 卡带编号'} value={choice?.code&&codes.includes(choice.code)?choice.code:''} disabled={loading||!!saving} onChange={v=>void save(g.id,kind,{region:choice?.region||null,code:v||null})} options={[{value:'',label:'选择编号'},...codes.map(c=>({value:c,label:c}))]}/>}</div></div>;})}
  {!visible.length&&<p className="small-empty">没有匹配的游戏</p>}</Modal>;
 }

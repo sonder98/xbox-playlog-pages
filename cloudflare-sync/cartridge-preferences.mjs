@@ -1,5 +1,7 @@
 const origins=new Set(['https://sonder98.github.io','http://localhost:5173','http://127.0.0.1:4173']);
 const kinds=new Set(['unknown','physical1','physical2','digital1','digital2']);
+const regions=new Set(['JPN','CHT','USA','EUR','KOR','ASI','AUS']);
+const codeOK=v=>typeof v==='string'&&/^(?:LA-H-[A-Z0-9]{5}-[A-Z]{3}|L[BNP]-[A-Z0-9]{5}-[A-Z]{3}-[0-9])$/.test(v)&&!/(?:XXXXX|XXX)/.test(v);
 const idOK=id=>typeof id==='string'&&/^nintendo:(?:title|game):[A-Za-z0-9_-]{1,100}$/.test(id);
 const enc=new TextEncoder(),dec=new TextDecoder();
 const sha=async text=>new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(text)));
@@ -25,7 +27,7 @@ async function readOne(env,key,proof,id){
  const name=await storageKey(proof,id),raw=await env.CARTRIDGE_PREFS.get(name);if(!raw)return null;
  const v=JSON.parse(raw);if(v.version!==1)throw Error('Invalid stored preference');
  const value=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(v.iv),additionalData:enc.encode(name)},key,un64(v.ciphertext))));
- if(!kinds.has(value.kind)||!Number.isSafeInteger(value.updatedAt))throw Error('Invalid stored preference');return value;
+ if(!kinds.has(value.kind)||!Number.isSafeInteger(value.updatedAt)||value.region!=null&&!regions.has(value.region)||value.code!=null&&(!codeOK(value.code)||!value.region)||(!value.kind.startsWith('physical')&&(value.region!=null||value.code!=null)))throw Error('Invalid stored preference');return value;
 }
 export default {async fetch(request,env){
  const origin=request.headers.get('Origin');if(origin&&!origins.has(origin))return reply(request,{error:'Forbidden'},403);
@@ -42,8 +44,14 @@ export default {async fetch(request,env){
    return reply(request,{preferences:Object.fromEntries(values.filter(([,v])=>v!==null))});
   }
   if(!idOK(body.id)||!kinds.has(body.kind))throw fail(400,'Invalid edition');
-  const prior=await readOne(env,key,proof,body.id),choice={kind:body.kind,updatedAt:Math.max(Date.now(),(prior?.updatedAt||0)+1)};
-  if(prior?.kind===choice.kind)return reply(request,{choice:prior});
+  const prior=await readOne(env,key,proof,body.id);
+  if(body.region!=null&&!regions.has(body.region)||body.code!=null&&!codeOK(body.code)||(!body.kind.startsWith('physical')&&(body.region!=null||body.code!=null)))throw fail(400,'Invalid cartridge region or code');
+  const sameKind=prior?.kind===body.kind;
+  const region=body.kind.startsWith('physical')?(body.region!==undefined?body.region:sameKind?prior.region:null):null;
+  const code=region?(body.code!==undefined?body.code:sameKind&&prior.region===region?prior.code:null):null;
+  if(body.code!=null&&!region)throw fail(400,'Cartridge region required');
+  const choice={kind:body.kind,updatedAt:Math.max(Date.now(),(prior?.updatedAt||0)+1),...(region?{region}:{}),...(code?{code}:{})};
+  if(prior?.kind===choice.kind&&prior?.region===choice.region&&prior?.code===choice.code)return reply(request,{choice:prior});
   const name=await storageKey(proof,body.id),iv=crypto.getRandomValues(new Uint8Array(12));
   const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:enc.encode(name)},key,enc.encode(JSON.stringify(choice)));
   await env.CARTRIDGE_PREFS.put(name,JSON.stringify({version:1,iv:b64(iv),ciphertext:b64(new Uint8Array(ciphertext))}));

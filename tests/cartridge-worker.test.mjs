@@ -16,3 +16,10 @@ test('owner checks, isolated encrypted per-game persistence and explicit unknown
 });
 
 test('health check exposes no archive data',async()=>{const r=await worker.fetch(new Request('https://worker.test/health'),env);assert.equal(r.status,200);assert.deepEqual(await r.json(),{ok:true,schema:1,service:'cartridge-preferences'});});
+
+test('region and variant round-trip without resetting legacy choices',async()=>{
+ const first=await (await request('write',{id,kind:'physical2',region:'JPN',code:'LN-AXN7B-JPN-0',ownerProof:proof})).json();assert.equal(first.choice.region,'JPN');assert.equal(first.choice.code,'LN-AXN7B-JPN-0');
+ const old=await (await request('write',{id,kind:'physical2',ownerProof:proof})).json();assert.deepEqual(old.choice,first.choice);
+ assert.equal((await request('write',{id,kind:'physical2',region:'invalid',ownerProof:proof})).status,400);
+ const cleared=await (await request('write',{id,kind:'digital2',ownerProof:proof})).json();assert.equal(cleared.choice.region,undefined);assert.equal(cleared.choice.code,undefined);
+});

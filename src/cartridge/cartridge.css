@@ -24,3 +24,23 @@
 .cartridge-manager-row{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--border)}
 .cartridge-manager-row .cartridge-manage-art{width:42px;height:42px;flex:none;overflow:hidden;border-radius:8px;display:block}
 .cartridge-manager-row label{min-width:0;flex:1;font-size:14px;overflow-wrap:anywhere}.cartridge-manager-row select{max-width:45%;flex:none}
+
+/* Themed controls stay inside the modal; no native iOS select picker. */
+.cartridge-manager-name{min-width:0;flex:1;font-size:14px;overflow-wrap:anywhere;line-height:1.45}
+.cartridge-resolved-code{display:block;color:var(--text-secondary);font-size:10px;letter-spacing:.015em;margin-top:5px;overflow-wrap:anywhere}
+.cartridge-manager-choices{width:clamp(112px,36%,170px);flex:none;display:grid;gap:6px;min-width:0}
+.cartridge-choice{position:relative;min-width:0}
+.cartridge-choice-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:38px;width:100%;padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface-raised);color:var(--text-primary);font:inherit;font-size:13px;text-align:left;box-shadow:none}
+.cartridge-choice-trigger span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cartridge-choice-trigger svg{flex:none;color:var(--text-secondary);transition:transform .15s}
+.cartridge-choice-trigger[aria-expanded=true] svg{transform:rotate(180deg)}
+.cartridge-choice-trigger[aria-expanded=true],.cartridge-choice-trigger:focus-visible{outline:2px solid var(--text-secondary);outline-offset:1px}
+.cartridge-choice-trigger:disabled{opacity:.55}
+.cartridge-choice-menu{position:absolute;z-index:30;top:calc(100% + 5px);right:0;min-width:100%;width:max-content;max-width:min(240px,70vw);max-height:240px;overflow:auto;overscroll-behavior:contain;padding:4px;border:1px solid var(--border);border-radius:12px;background:var(--surface);box-shadow:0 8px 24px #0003}
+.cartridge-choice-menu.opens-up{top:auto;bottom:calc(100% + 5px)}
+.cartridge-choice-menu button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:36px;border:0;border-radius:8px;background:transparent;color:var(--text-primary);font:inherit;font-size:13px;text-align:left;padding:8px 10px;box-shadow:none}
+.cartridge-choice-menu button span{overflow-wrap:anywhere}
+.cartridge-choice-menu button svg{flex:none}
+.cartridge-choice-menu button[aria-selected=true],.cartridge-choice-menu button:hover,.cartridge-choice-menu button:focus-visible{background:var(--surface-raised);outline:none}
+.cartridge-manager-tools>.cartridge-choice{flex:0 0 90px}
+@media(max-width:420px){.cartridge-manager-choices{width:115px}.cartridge-manager-row{gap:8px}.cartridge-choice-trigger{padding:7px 8px;font-size:12px}.cartridge-manager-name{font-size:13px}}

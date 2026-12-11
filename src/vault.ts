@@ -1,4 +1,4 @@
-import {readCartridgePreferences,saveCartridgePreferences,normalizeCartridgePreferences,mergeCartridgePreferences,isCartridgeId,isCartridgeKind,type CartridgeKind,type CartridgePreferences,type CartridgeChoice} from './cartridge-preferences';
+import {readCartridgePreferences,saveCartridgePreferences,normalizeCartridgePreferences,mergeCartridgePreferences,isCartridgeId,isCartridgeKind,type CartridgeKind,type CartridgePreferences,type CartridgeChoice,type CartridgeSelection} from './cartridge-preferences';
 import {decryptVault,encryptVault} from './crypto';
 import {deriveNintendoOwnerProof} from './nintendo-auth-session';
 import {normalizeNintendoLibrary,type NintendoLibrary} from './nintendo';
@@ -157,9 +157,9 @@ export async function loadCartridgePreferences(ids:readonly string[]):Promise<{p
   const merged=await cartridgeCacheOperation(async()=>{const latest=await readCartridgePreferences(scope,secret,localStorage).catch(()=>local);const result=mergeCartridgePreferences(latest,remote);if(result!==latest)await saveCartridgePreferences(scope,secret,result,localStorage).catch(()=>{});return result;});return {preferences:merged,error:''};
  }catch{return {preferences:local,error:'云端版本暂不可用，当前显示本机已保存设置。'};}
 }
-export async function writeCartridgePreference(id:string,kind:CartridgeKind):Promise<CartridgeChoice>{
- if(!isCartridgeId(id)||!isCartridgeKind(kind))throw Error('卡带版本格式无效。');const {scope,secret}=cartridgeContext();let choice:CartridgeChoice={kind,updatedAt:Date.now()};
- if(cartridgeCloudUrl){const result=await cartridgeRequest('write',{id,kind});choice=normalizeCartridgePreferences({[id]:result.choice})[id];if(choice.kind!==kind)throw Error('云端版本写入结果不一致。');}
+export async function writeCartridgePreference(id:string,kind:CartridgeKind,selection:CartridgeSelection={}):Promise<CartridgeChoice>{
+ if(!isCartridgeId(id)||!isCartridgeKind(kind))throw Error('卡带版本格式无效。');const {scope,secret}=cartridgeContext();let choice:CartridgeChoice=normalizeCartridgePreferences({[id]:{kind,updatedAt:Date.now(),...(selection.region?{region:selection.region}:{}),...(selection.code?{code:selection.code}:{})}})[id];
+ if(cartridgeCloudUrl){const result=await cartridgeRequest('write',{id,kind,...selection});choice=normalizeCartridgePreferences({[id]:result.choice})[id];if(choice.kind!==kind||(selection.region!==undefined&&(choice.region??null)!==selection.region)||(selection.code!==undefined&&(choice.code??null)!==selection.code))throw Error('云端版本写入结果不一致。');}
  if(password!==secret||records[0]?.profile.xuid!==scope)throw Error('档案已切换。');
  await cartridgeCacheOperation(async()=>{const current=await readCartridgePreferences(scope,secret,localStorage).catch(()=>({} as CartridgePreferences));await saveCartridgePreferences(scope,secret,mergeCartridgePreferences(current,{[id]:choice}),localStorage);}).catch(e=>{if(!cartridgeCloudUrl)throw e;});return choice;
 }
