@@ -102,6 +102,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VITE_NINTENDO_AUTH_WORKER_URL: https://xbox-playlog-scheduler.sonder98-playlog-3d9eb5.workers.dev
+          VITE_CARTRIDGE_PREFS_URL: https://playlog-cartridge-preferences.sonder98-playlog-3d9eb5.workers.dev
         run: |
           npm test
           npm run build

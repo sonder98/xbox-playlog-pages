@@ -6,13 +6,14 @@
   "scripts": {
     "dev": "node scripts/generate-journey-art.mjs && vite --host 0.0.0.0",
     "test": "node --experimental-strip-types --test tests/*.test.ts tests/*.test.mjs",
-    "build": "node --experimental-strip-types scripts/generate-pwa-icons.ts && node scripts/generate-journey-art.mjs && tsc --noEmit && vite build",
+    "build": "node --experimental-strip-types scripts/generate-pwa-icons.ts && node scripts/generate-journey-art.mjs && node scripts/stage-cartridge-models.mjs && tsc --noEmit && vite build",
     "sync": "node --experimental-strip-types scripts/microsoft-sync.ts"
   },
   "dependencies": {
     "lucide-react": "1.31.0",
     "react": "19.2.6",
-    "react-dom": "19.2.6"
+    "react-dom": "19.2.6",
+    "three": "0.180.0"
   },
   "devDependencies": {
     "@types/node": "22.19.19",

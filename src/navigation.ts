@@ -97,6 +97,7 @@ export function usePageNavigation(){
  function openAchievementHistory(){push('#achievements');}
  function openDusty(){push('#dusty');}
  function openGame(id:string){push('#'+currentRef.current.tab+'/game/'+id);}
+ function changeGame(id:string){if(!currentRef.current.gameId)return;history.replaceState(history.state,'','#'+currentRef.current.tab+'/game/'+id);commitRoute();}
  function openAchievementGame(id:string){push('#achievements/game/'+id);}
  function openAchievementDay(day:string){push('#achievements/day/'+day);}
  function openAchievementShowcase(){push('#achievements/showcase');}
@@ -122,5 +123,5 @@ export function usePageNavigation(){
   history.replaceState(withNavigationState(history.state,activeEpoch.current,0,scroll),'',target);
   commitRoute();
  }
- return {...current,navigate,back,openLibrary,openAchievementHistory,openDusty,openGame,openAchievementGame,openAchievementDay,openAchievementShowcase,openAchievementGapShowcase,openMythicShowcase,openMythicPoster,changeAchievementDay};
+ return {...current,navigate,back,openLibrary,openAchievementHistory,openDusty,openGame,changeGame,openAchievementGame,openAchievementDay,openAchievementShowcase,openAchievementGapShowcase,openMythicShowcase,openMythicPoster,changeAchievementDay};
 }

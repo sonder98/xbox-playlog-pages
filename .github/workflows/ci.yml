@@ -28,6 +28,7 @@ jobs:
     # Exercise the protected status UI against an isolated browser fixture, never the live Worker.
     env:
       VITE_NINTENDO_AUTH_WORKER_URL: ${{ matrix.suite == 'aux' && 'https://playlog-worker.example.test' || '' }}
+      VITE_CARTRIDGE_PREFS_URL: ${{ matrix.suite == 'aux' && 'https://playlog-cartridges.example.test' || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

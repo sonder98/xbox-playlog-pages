@@ -1,0 +1,52 @@
+const origins=new Set(['https://sonder98.github.io','http://localhost:5173','http://127.0.0.1:4173']);
+const kinds=new Set(['unknown','physical1','physical2','digital1','digital2']);
+const idOK=id=>typeof id==='string'&&/^nintendo:(?:title|game):[A-Za-z0-9_-]{1,100}$/.test(id);
+const enc=new TextEncoder(),dec=new TextDecoder();
+const sha=async text=>new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(text)));
+const hex=b=>Array.from(b,n=>n.toString(16).padStart(2,'0')).join('');
+const b64=b=>btoa(String.fromCharCode(...b)),un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const fail=(status,message)=>Object.assign(new Error(message),{status});
+function reply(request,body,status=200){
+ const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Vary':'Origin'};
+ const origin=request.headers.get('Origin');if(origins.has(origin))Object.assign(headers,{'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Methods':'POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type'});
+ return new Response(status===204?null:JSON.stringify(body),{status,headers});
+}
+async function owner(env,proof){
+ if(!env.OWNER_VERIFIER||!env.CARTRIDGE_PREFS)throw fail(503,'Storage unavailable');
+ if(typeof proof!=='string'||! /^[a-f0-9]{64}$/.test(proof))throw fail(401,'Owner authorization required');
+ const expected=await env.OWNER_VERIFIER.get('nintendo:owner-proof-digest');if(!expected)throw fail(503,'Owner verifier unavailable');
+ const actual=hex(await sha(proof));let d=actual.length^expected.length;
+ for(let i=0;i<actual.length;i++)d|=actual.charCodeAt(i)^(expected.charCodeAt(i)||0);
+ if(d)throw fail(403,'Owner authorization rejected');
+ return crypto.subtle.importKey('raw',await sha('playlog:cartridge-preferences:key:v1:'+proof),{name:'AES-GCM'},false,['encrypt','decrypt']);
+}
+const storageKey=async(proof,id)=>'edition:'+hex(await sha('playlog:cartridge-preferences:id:v1:'+proof+':'+id));
+async function readOne(env,key,proof,id){
+ const name=await storageKey(proof,id),raw=await env.CARTRIDGE_PREFS.get(name);if(!raw)return null;
+ const v=JSON.parse(raw);if(v.version!==1)throw Error('Invalid stored preference');
+ const value=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(v.iv),additionalData:enc.encode(name)},key,un64(v.ciphertext))));
+ if(!kinds.has(value.kind)||!Number.isSafeInteger(value.updatedAt))throw Error('Invalid stored preference');return value;
+}
+export default {async fetch(request,env){
+ const origin=request.headers.get('Origin');if(origin&&!origins.has(origin))return reply(request,{error:'Forbidden'},403);
+ const path=new URL(request.url).pathname;if(path==='/health'&&request.method==='GET')return reply(request,{ok:!!env.OWNER_VERIFIER&&!!env.CARTRIDGE_PREFS,schema:1,service:'cartridge-preferences'},env.OWNER_VERIFIER&&env.CARTRIDGE_PREFS?200:503);if(!['/api/cartridges/read','/api/cartridges/write'].includes(path))return reply(request,{error:'Not found'},404);
+ if(request.method==='OPTIONS')return reply(request,null,204);
+ if(request.method!=='POST')return reply(request,{error:'Method not allowed'},405);
+ try{
+  const bytes=await request.arrayBuffer();if(bytes.byteLength>16000)throw fail(413,'Request too large');
+  let body;try{body=JSON.parse(dec.decode(bytes));}catch{throw fail(400,'Invalid request');}
+  const proof=body?.ownerProof,key=await owner(env,proof);
+  if(path.endsWith('/read')){
+   if(!Array.isArray(body.ids)||body.ids.length>35||body.ids.some(id=>!idOK(id)))throw fail(400,'Invalid game IDs');
+   const values=await Promise.all([...new Set(body.ids)].map(async id=>[id,await readOne(env,key,proof,id)]));
+   return reply(request,{preferences:Object.fromEntries(values.filter(([,v])=>v!==null))});
+  }
+  if(!idOK(body.id)||!kinds.has(body.kind))throw fail(400,'Invalid edition');
+  const prior=await readOne(env,key,proof,body.id),choice={kind:body.kind,updatedAt:Math.max(Date.now(),(prior?.updatedAt||0)+1)};
+  if(prior?.kind===choice.kind)return reply(request,{choice:prior});
+  const name=await storageKey(proof,body.id),iv=crypto.getRandomValues(new Uint8Array(12));
+  const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:enc.encode(name)},key,enc.encode(JSON.stringify(choice)));
+  await env.CARTRIDGE_PREFS.put(name,JSON.stringify({version:1,iv:b64(iv),ciphertext:b64(new Uint8Array(ciphertext))}));
+  return reply(request,{choice});
+ }catch(e){return reply(request,{error:e.status?e.message:'Cartridge preference service unavailable'},e.status||503);}
+}};

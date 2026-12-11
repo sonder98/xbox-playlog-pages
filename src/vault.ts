@@ -1,3 +1,4 @@
+import {readCartridgePreferences,saveCartridgePreferences,normalizeCartridgePreferences,mergeCartridgePreferences,isCartridgeId,isCartridgeKind,type CartridgeKind,type CartridgePreferences,type CartridgeChoice} from './cartridge-preferences';
 import {decryptVault,encryptVault} from './crypto';
 import {deriveNintendoOwnerProof} from './nintendo-auth-session';
 import {normalizeNintendoLibrary,type NintendoLibrary} from './nintendo';
@@ -140,4 +141,25 @@ export function refreshPlayStationLibrary():Promise<PlayStationLibrary|null>{
   }catch{return current()?psCache:null;}
  })();
  psRequest=task;void task.finally(()=>{if(psRequest===task)psRequest=null;});return task;
+}
+
+const cartridgeCloudUrl=(import.meta.env.VITE_CARTRIDGE_PREFS_URL||'').replace(/\/+$/,'');
+let cartridgeCacheTail:Promise<unknown>=Promise.resolve();
+function cartridgeCacheOperation<T>(task:()=>Promise<T>):Promise<T>{const p=cartridgeCacheTail.then(task,task);cartridgeCacheTail=p.catch(()=>{});return p;}
+function cartridgeContext(){const scope=records[0]?.profile.xuid,secret=password;if(!scope||!secret)throw Error('请先解锁游戏档案。');return {scope,secret};}
+async function cartridgeRequest(path:string,body:Record<string,unknown>){const proof=await archiveOwnerProof();const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);try{const response=await fetch(cartridgeCloudUrl+'/api/cartridges/'+path,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({...body,ownerProof:proof}),cache:'no-store',signal:controller.signal});if(!response.ok)throw Error('卡带版本云同步失败（HTTP '+response.status+'）');return await response.json();}finally{clearTimeout(timeout);}}
+export async function loadCartridgePreferences(ids:readonly string[]):Promise<{preferences:CartridgePreferences;error:string}>{
+ const {scope,secret}=cartridgeContext();
+ const local=await cartridgeCacheOperation(()=>readCartridgePreferences(scope,secret,localStorage)).catch(()=>({} as CartridgePreferences));
+ if(!cartridgeCloudUrl)return {preferences:local,error:''};
+ try{let remote:CartridgePreferences={};const unique=[...new Set(ids)].filter(isCartridgeId);for(let i=0;i<unique.length;i+=35){const result=await cartridgeRequest('read',{ids:unique.slice(i,i+35)});remote=mergeCartridgePreferences(remote,normalizeCartridgePreferences(result.preferences));}
+  if(password!==secret||records[0]?.profile.xuid!==scope)throw Error('档案已切换。');
+  const merged=await cartridgeCacheOperation(async()=>{const latest=await readCartridgePreferences(scope,secret,localStorage).catch(()=>local);const result=mergeCartridgePreferences(latest,remote);if(result!==latest)await saveCartridgePreferences(scope,secret,result,localStorage).catch(()=>{});return result;});return {preferences:merged,error:''};
+ }catch{return {preferences:local,error:'云端版本暂不可用，当前显示本机已保存设置。'};}
+}
+export async function writeCartridgePreference(id:string,kind:CartridgeKind):Promise<CartridgeChoice>{
+ if(!isCartridgeId(id)||!isCartridgeKind(kind))throw Error('卡带版本格式无效。');const {scope,secret}=cartridgeContext();let choice:CartridgeChoice={kind,updatedAt:Date.now()};
+ if(cartridgeCloudUrl){const result=await cartridgeRequest('write',{id,kind});choice=normalizeCartridgePreferences({[id]:result.choice})[id];if(choice.kind!==kind)throw Error('云端版本写入结果不一致。');}
+ if(password!==secret||records[0]?.profile.xuid!==scope)throw Error('档案已切换。');
+ await cartridgeCacheOperation(async()=>{const current=await readCartridgePreferences(scope,secret,localStorage).catch(()=>({} as CartridgePreferences));await saveCartridgePreferences(scope,secret,mergeCartridgePreferences(current,{[id]:choice}),localStorage);}).catch(e=>{if(!cartridgeCloudUrl)throw e;});return choice;
 }
