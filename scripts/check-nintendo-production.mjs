@@ -124,7 +124,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.equal(titleTypography.fontStyle,'normal');
   assert.equal(titleTypography.fontFamily,await dialog.evaluate(el=>getComputedStyle(el).fontFamily));
   assert.equal(await detail.locator('.nintendo-platform-pill').innerText(),'Switch');
-  assert.equal(await detail.locator('.nintendo-detail-played-range').innerText(),'2023/05/11 – 2026/11/14');
+  assert.equal(await detail.locator('[data-testid="nintendo-detail-played-range"]').innerText(),'2023/05/11 – 2026/11/14');
   const calendar=detail.locator('.nintendo-monthly-heatmap');
   assert.equal(await calendar.getAttribute('data-month'),'2026-11','The calendar opens on the last-played month, not the current month');
   assert.equal(await calendar.locator('.nintendo-calendar-day').count(),30);
