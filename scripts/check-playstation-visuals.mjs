@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
-import {encryptVault} from '../src/crypto.ts';
+import {decryptVault,encryptVault} from '../src/crypto.ts';
 export async function runPlayStationVisualChecks({browser,envelope,password}){
  const stamp='2026-12-10T09:00:00Z',baseTrophies=[{id:'1',groupId:'default',name:'First trophy',type:'bronze',earned:true,earnedAt:'2026-12-01T00:00:00Z',rarity:12},{id:'2',groupId:'default',name:'Platinum',type:'platinum',earned:true,earnedAt:stamp,rarity:5}];
  const games=['base','full','unfinished'].map((id,i)=>({gameId:'playstation:concept:'+id,title:'PS Fixture '+id,totalPlaytimeSeconds:3600,platforms:['PS5'],lastPlayedAt:stamp,trophyTitleIds:['NPWR'+i],artwork:{}}));
  const trophyTitles=games.map((g,i)=>({communicationId:'NPWR'+i,gameIds:[g.gameId],detailStatus:'complete',total:3,earned:i===0?2:i===1?3:1,groups:[{id:'default',name:'Base'},{id:'001',name:'DLC'}],trophies:[baseTrophies[0],{...baseTrophies[1],earned:i!==2,earnedAt:i!==2?stamp:null},{id:'3',groupId:'001',name:'DLC',type:'gold',earned:i===1,earnedAt:i===1?stamp:null,rarity:6}]}));
+ const xboxGames=(await decryptVault(envelope,password)).records[0].games;
+ const nintendo=await encryptVault({schemaVersion:1,platform:'Nintendo Switch',fetchedAt:stamp,games:[{gameId:'nintendo:title:overview',titleName:'Switch Fixture',totalPlayedMinutes:6000,firstPlayedAt:'2023-05-11T00:00:00Z',lastPlayedAt:stamp,imageUrl:'https://covers.example.test/square.svg',dailyActivity:[]}],dailyCoverageDates:[],syncHistory:[],dailyLedger:[]},password,2);
  const ps=await encryptVault({schemaVersion:1,platform:'PlayStation',fetchedAt:stamp,games,trophyTitles},password,2);
  for(const width of [1280,390]){
   const context=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'no-preference'});
@@ -11,7 +13,7 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
   try{
    await page.route('**/status.json*',r=>r.fulfill({json:{initialized:true,latestAt:'2026-10-30T00:00:00Z'}}));
    await page.route('**/vault.json*',r=>r.fulfill({json:envelope}));
-   await page.route('**/nintendo-vault.json*',r=>r.fulfill({status:404,body:''}));
+   await page.route('**/nintendo-vault.json*',r=>r.fulfill({json:nintendo}));
    await page.route('**/playstation-vault.json*',r=>r.fulfill({json:ps}));
    await page.route('https://covers.example.test/**',r=>r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#222"/></svg>'}));
    await page.goto('http://127.0.0.1:4173/xbox-playlog-pages/#library');
@@ -19,6 +21,32 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
    await page.getByRole('button',{name:'解锁我的游戏档案'}).click();
    const cards=page.locator('.game-card[data-platform="playstation"]');
    await cards.first().waitFor();assert.equal(await cards.count(),3);
+   const marks=await page.locator('.library-platform-pills button').evaluateAll(els=>Object.fromEntries(els.map(e=>[e.dataset.platform,e.querySelector('svg').innerHTML])));
+   await page.evaluate(()=>location.hash='#overview');
+   const overview=page.locator('.platform-overview');
+   await overview.locator('.platform-overview-row[data-platform="nintendo"]').waitFor();
+   await overview.locator('.platform-overview-row[data-platform="playstation"]').waitFor();
+   const rowPS=overview.locator('.platform-overview-row[data-platform="playstation"]'),rowN=overview.locator('.platform-overview-row[data-platform="nintendo"]');
+   assert.equal(await rowPS.locator('[data-metric="games"]').innerText(),'3');
+   assert.equal(await rowPS.locator('[data-metric="hours"]').innerText(),'3');
+   assert.equal(await rowPS.locator('[data-metric="earned"]').innerText(),'6');
+   assert.equal(await rowPS.locator('[data-metric="honors"]').innerText(),'2');
+   assert.equal(await rowN.locator('[data-metric="hours"]').innerText(),'100');
+   assert.equal(await rowN.locator('.platform-overview-honors').count(),0);
+   assert.equal(await overview.locator('[data-overview-total="games"]').innerText(),String(xboxGames.length+4));
+   assert.equal(await overview.locator('[data-overview-total="hours"]').innerText(),((xboxGames.reduce((s,g)=>s+(g.minutes||0),0)+6180)/60).toLocaleString('zh-CN',{maximumFractionDigits:1}));
+   const checkOverview=async()=>{
+    assert.deepEqual(await overview.locator('.platform-overview-mark svg').evaluateAll(els=>Object.fromEntries(els.map(e=>[e.closest('[data-platform]').dataset.platform,e.innerHTML]))),marks);
+    assert.deepEqual(await overview.locator('.platform-overview-share>span').evaluateAll(els=>els.map(e=>getComputedStyle(e).backgroundColor)),['rgb(16, 124, 16)','rgb(230, 0, 18)','rgb(40, 93, 192)']);
+    assert.match(await rowPS.locator('.ps-trophy').getAttribute('src'),/ps-trophy-platinum-hd\.png$/);
+    assert.match(await overview.locator('.mythic-badge-art img').getAttribute('src'),/mythic-unlocked\.png$/);
+    assert.ok(await overview.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&[...el.querySelectorAll('.platform-overview-row')].every(r=>r.scrollWidth<=r.clientWidth+1)));
+   };
+   await checkOverview();
+   await page.getByRole('button',{name:'切换至浅色模式'}).click();await checkOverview();
+   await page.getByRole('button',{name:'切换至深色模式'}).click();
+   if(width===390){await page.setViewportSize({width:320,height:844});await checkOverview();await page.setViewportSize({width,height:844});}
+   await page.evaluate(()=>location.hash='#library');await cards.first().waitFor();
    const row=page.locator('.library-filter-row'),entry=row.getByRole('button',{name:'打开纪念墙',exact:true});
    await entry.waitFor();
    assert.equal(await entry.innerText(),'');
