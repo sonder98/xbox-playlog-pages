@@ -76,3 +76,12 @@ test('optimized flank translation preserves corrected gallery geometry at every 
  }
  assert.match(shelfTransform(0,200,15).transform,/translate\(15px,0px\)/);
 });
+
+test('thin digital edge is symmetric and substantially narrower than cartridge backing',()=>{
+ const edge=(d,thin)=>Number(shelfTransform(d,200,0,thin).edge.match(/translateX\(([-\d.e+]+)px\)/)[1]);
+ assert.equal(edge(0,true),0);
+ assert.ok(Math.abs(edge(1,true))<2.1);
+ assert.ok(Math.abs(edge(1,true))<Math.abs(edge(1,false))*.1);
+ assert.ok(Math.abs(edge(1,true)+edge(-1,true))<1e-9);
+ for(let n=-200;n<=200;n++){const d=n/100;assert.equal(shelfTransform(d,200,0,true).transform,shelfTransform(d,200).transform);}
+});

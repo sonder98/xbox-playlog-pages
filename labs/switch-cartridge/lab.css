@@ -9,7 +9,7 @@
 
 /* V5: download cards have the same face height as physical cartridges, with a square outline. */
 .face.flat-card{width:calc(var(--face,160px)*992/672);aspect-ratio:1}
-.face.flat-card .face-edge{inset:.6%;border-radius:4%;background:#62646a}
+.face.flat-card .face-edge{inset:0;border-radius:0;background:#b9bec3;box-shadow:none;-webkit-mask:var(--flat-card-mask) center/100% 100% no-repeat;mask:var(--flat-card-mask) center/100% 100% no-repeat}
 .face.flat-card vault-face.gloss-face::after{display:none}
 .edition-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;color:var(--muted);font-size:12px}
 .edition-row select{font:inherit;color:var(--ink);background:var(--control);border:1px solid var(--line);border-radius:8px;padding:5px 7px;max-width:100%}
@@ -20,3 +20,14 @@
 .flat-model-front,.flat-model-back{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:5%;overflow:hidden;box-shadow:0 5px 18px #0002}
 .flat-model-front{transform:translateZ(1px)}.flat-model-front canvas{display:block;width:100%;height:100%}
 .flat-model-back{transform:rotateY(180deg) translateZ(1px);display:grid;place-items:center;background:#e6e7eb;color:#555;letter-spacing:.1em;font-size:12px;border:1px solid #aaa}
+
+/* V5.1: thin paper-board edge; no cartridge-depth backing on download cards. */
+:root{--flat-card-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 672 672'%3E%3Cpath fill='white' fill-rule='evenodd' d='M38 3H634Q669 3 669 38V634Q669 669 634 669H38Q3 669 3 634V38Q3 3 38 3Z M281 37H318A18 18 0 0 1 354 37H391A13 13 0 0 1 391 63H281A13 13 0 0 1 281 37Z'/%3E%3C/svg%3E");--flat-model-thickness:2px}
+.flat-model-front,.flat-model-back{border-radius:0;box-shadow:none;-webkit-mask:var(--flat-card-mask) center/100% 100% no-repeat;mask:var(--flat-card-mask) center/100% 100% no-repeat}
+.flat-model-front{transform:translateZ(calc(var(--flat-model-thickness)/2))}
+.flat-model-back{transform:rotateY(180deg) translateZ(calc(var(--flat-model-thickness)/2));border:none}
+.flat-model-wall{position:absolute;display:block;background:#b9bec3;backface-visibility:visible;pointer-events:none}
+.flat-model-wall.left,.flat-model-wall.right{width:var(--flat-model-thickness);top:6%;bottom:6%;transform:translateX(-50%) rotateY(90deg)}
+.flat-model-wall.left{left:.45%}.flat-model-wall.right{left:99.55%}
+.flat-model-wall.top,.flat-model-wall.bottom{height:var(--flat-model-thickness);left:6%;right:6%;transform:translateY(-50%) rotateX(90deg)}
+.flat-model-wall.top{top:.45%}.flat-model-wall.bottom{top:99.55%}

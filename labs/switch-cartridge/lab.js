@@ -78,7 +78,8 @@ function paintStack(position){
   const d=i-position,near=Math.abs(d)<1;
   const poseKey=near?'near':anchor+':'+width;
   if(!near&&face.poseKey===poseKey)continue;
-  const p=near?shelfTransform(d,width,offset):shelfTransform(i-anchor,width);
+  const thin=face.classList.contains('flat-card');
+  const p=near?shelfTransform(d,width,offset,thin):shelfTransform(i-anchor,width,0,thin);
   face.edge.style.transform=p.edge;face.style.transform=p.transform;face.poseKey=poseKey;
  }
 }
@@ -177,7 +178,9 @@ async function showFlatModel(c,token){
  const card=document.createElement('div');card.className='flat-model-card';
  const front=document.createElement('div');front.className='flat-model-front';front.append(canvas);
  const back=document.createElement('div');back.className='flat-model-back';back.textContent=edition(c).digital?'DIGITAL DOWNLOAD':'EDITION UNKNOWN';
- card.append(front,back);host.append(card);
+ card.append(front,back);
+ for(const side of ['left','right','top','bottom']){const wall=document.createElement('i');wall.className='flat-model-wall '+side;wall.setAttribute('aria-hidden','true');card.append(wall);}
+ host.append(card);
  let yaw=0,pitch=0,start=null;
  const render=()=>{card.style.transform='rotateX('+pitch+'deg) rotateY('+yaw+'deg)';};
  host.onpointerdown=e=>{if(!e.isPrimary)return;start={x:e.clientX,y:e.clientY};host.setPointerCapture(e.pointerId);};
@@ -191,7 +194,7 @@ function editEdition(){
  if(!allowedKinds(c.id).includes(kind))return;
  choices[c.id]={kind,region:$('editionRegion').value};
  try{localStorage.setItem(storageKey,JSON.stringify(choices));}catch{}
- const face=faces.get(shown);if(face){applyFaceKind(face,c);const img=face.querySelector('vault-face');img.setFace(spec(c));void img.draw();}
+ const face=faces.get(shown);if(face){applyFaceKind(face,c);const img=face.querySelector('vault-face');img.setFace(spec(c));void img.draw();face.poseKey='';lastPosition=NaN;paintStack(scrollPosition());}
  select(shown);
 }
 $('edition').onchange=editEdition;$('editionRegion').onchange=editEdition;

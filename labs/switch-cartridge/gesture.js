@@ -27,10 +27,10 @@ export function shelfPose(distance,width){
     perspective:width*8.5
   };
 }
-export function shelfTransform(distance,width,offset=0){
+export function shelfTransform(distance,width,offset=0,thin=false){
   const p=shelfPose(distance,width);
   return {
     transform:'translate(-50%,-50%) translate('+(p.x+offset)+'px,'+p.y+'px) perspective('+p.perspective+'px) rotateY('+p.yaw+'deg) scale('+p.scale+')',
-    edge:'translateX('+(-Math.tan(p.yaw*Math.PI/180)*width*.12)+'px)'
+    edge:'translateX('+(-Math.tan(p.yaw*Math.PI/180)*width*(thin?.009:.12))+'px)'
   };
 }
