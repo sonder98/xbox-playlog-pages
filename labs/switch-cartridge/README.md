@@ -1,0 +1,11 @@
+# Switch Cartridge Lab
+
+Isolated branch prototype, not wired into Playlog main or production data. Open the standalone page through a local HTTP server: from the repository root, run `python3 -m http.server 8080` and open `http://localhost:8080/labs/switch-cartridge/`. External assets and Three.js require network access.
+
+Two layouts share one selected game and one shelf. A replaces the cover, B retains the cover and places the shelf directly under the game title. The seven games, dates, cartridge codes and time values are demo samples, not verified physical ownership or real Playlog records. The horizontal cover in B is a placeholder treatment of source art, not the current production wide cover.
+
+## Source and fidelity
+
+NSVault revision `926a4619c609652d25760079ba692b606cd2dfb9` by GuLu-Mi: https://github.com/GuLu-Mi/NSVault . Vendor MIT notice retained. The original mobile canvas renderer, reflected raster, card tilt/spacing/scale mathematics, striped gloss, 3D viewer, wear shader and original GLB meshes are used. Adapted shell size to match the phone recording, desktop drag/wheel, standalone state, and CORS for remote images. Models and demo art are loaded from their original repository; art and trademarks are not covered by the code license. Before production integration replace game art with approved existing Playlog assets, verify generation metadata and license/attribution, and obtain a true side-by-side visual comparison on iOS Safari.
+
+No changes to production routes, build configuration, workflows, sync, vault, credentials, or database.
