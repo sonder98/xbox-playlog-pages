@@ -1,20 +1,21 @@
 import {useEffect,useId,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {Check,ChevronDown} from 'lucide-react';
-import {loadCartridgeCatalog,matchCartridgeCatalog,editionFor,regionCodes,resolveCatalogCode,type CatalogIndex} from '../cartridge-catalog';
+import {loadCartridgeCatalog,matchCartridgeCatalog,editionFor,regionCodes,availableCartridgeKinds,availableCartridgeRegions,resolveCatalogCode,type CatalogIndex} from '../cartridge-catalog';
 import type {NintendoGame} from '../nintendo';
-import {CARTRIDGE_KINDS,CARTRIDGE_REGIONS,cartridgeLabels,cartridgeRegionLabels,resolveCartridgeDisplayKind,type CartridgeKind,type CartridgePreferences,type CartridgeRegion,type CartridgeSelection} from '../cartridge-preferences';
+import {cartridgeLabels,cartridgeRegionLabels,resolveCartridgeDisplayKind,type CartridgeKind,type CartridgePreferences,type CartridgeRegion,type CartridgeSelection} from '../cartridge-preferences';
 import {GameCover,Modal} from './game';
 import {mountCartridgeShelf,type ShelfRow} from '../cartridge/shelf.js';
 import {groupNintendoCartridges} from '../nintendo-game-detail';
 import '../cartridge/cartridge.css';
 
+type CatalogState={status:'loading'|'ready'|'unavailable';catalog?:CatalogIndex};
 function useCatalog(){
- const [catalog,setCatalog]=useState<CatalogIndex>();
- useEffect(()=>{let live=true;void loadCartridgeCatalog(import.meta.env.BASE_URL).then(c=>{if(live)setCatalog(c);});return()=>{live=false;};},[]);
- return catalog;
+ const [state,setState]=useState<CatalogState>({status:'loading'});
+ useEffect(()=>{let live=true;void loadCartridgeCatalog(import.meta.env.BASE_URL).then(c=>{if(live)setState(c?{status:'ready',catalog:c}:{status:'unavailable'});});return()=>{live=false;};},[]);
+ return state;
 }
 type ChoiceOption={value:string;label:string};
-function ThemedChoice({label,value,options,disabled,onChange}:{label:string;value:string;options:ChoiceOption[];disabled?:boolean;onChange:(value:string)=>void}){
+function ThemedChoice({label,value,options,disabled,onChange,displayValue}:{label:string;value:string;options:ChoiceOption[];disabled?:boolean;onChange:(value:string)=>void;displayValue?:string}){
  const [open,setOpen]=useState(false),[up,setUp]=useState(false),[active,setActive]=useState(0),[maxHeight,setMaxHeight]=useState(240);
  const root=useRef<HTMLDivElement>(null),trigger=useRef<HTMLButtonElement>(null),menu=useRef<HTMLDivElement>(null),id=useId();
  useEffect(()=>{if(!open)return;const close=(e:PointerEvent)=>{if(!root.current?.contains(e.target as Node))setOpen(false);};document.addEventListener('pointerdown',close,true);return()=>document.removeEventListener('pointerdown',close,true);},[open]);
@@ -34,13 +35,13 @@ function ThemedChoice({label,value,options,disabled,onChange}:{label:string;valu
   else if(e.key==='Tab'){setOpen(false);}
   else if(['ArrowDown','ArrowUp','Home','End'].includes(e.key)){e.preventDefault();setActive(i=>e.key==='Home'?0:e.key==='End'?options.length-1:(i+(e.key==='ArrowDown'?1:-1)+options.length)%options.length);}
   else if(e.key==='Enter'||e.key===' '){e.preventDefault();if(options[active])choose(options[active].value);}
- }}><span>{options.find(o=>o.value===value)?.label||value}</span><ChevronDown size={15} aria-hidden="true"/></button>
+ }}><span>{options.find(o=>o.value===value)?.label||displayValue||value}</span><ChevronDown size={15} aria-hidden="true"/></button>
  {open&&<div ref={menu} id={id} role="listbox" aria-label={label} style={{maxHeight}} className={'cartridge-choice-menu'+(up?' opens-up':'')}>{options.map((o,i)=><button key={o.value} id={id+'-'+i} tabIndex={-1} type="button" role="option" aria-selected={value===o.value} data-active={i===active} onMouseDown={e=>e.preventDefault()} onClick={()=>choose(o.value)}><span>{o.label}</span>{value===o.value&&<Check size={15} aria-hidden="true"/>}</button>)}</div>}
  </div>;
 }
 export function NintendoCartridgeShelf({game,games,preferences,onSelect}:{game:NintendoGame;games:readonly NintendoGame[];preferences:CartridgePreferences;onSelect?:(id:string)=>void}){
  const host=useRef<HTMLDivElement>(null),engine=useRef<ReturnType<typeof import('../cartridge/shelf.js')['mountCartridgeShelf']>|null>(null),callback=useRef(onSelect);callback.current=onSelect;
- const catalog=useCatalog();
+ const {catalog}=useCatalog();
  const rows=useMemo<ShelfRow[]>(()=>games.map(g=>{const choice=preferences[g.id],kind=resolveCartridgeDisplayKind(g,preferences),match=matchCartridgeCatalog(catalog,g),edition=choice?.kind.startsWith('physical')?editionFor(match,choice.kind):undefined,code=resolveCatalogCode(match,choice);return {id:g.id,name:g.name,kind,code,region:choice?.region,quickArtwork:[...new Set([g.cachedImage,g.cachedImageLarge,g.image,g.cachedDetailImage,g.detailImage].filter((u):u is string=>!!u))],artwork:[...new Set([choice?.region?edition?.regionArt?.[choice.region]:undefined,edition?.art,g.cachedImageLarge,g.cachedImage,g.image,g.cachedDetailImage,g.detailImage].filter((u):u is string=>!!u))]};}),[games,preferences,catalog]);
  const latest=useRef({rows,id:game.id});latest.current={rows,id:game.id};const [failed,setFailed]=useState(false);
  useLayoutEffect(()=>{try{if(host.current)engine.current=mountCartridgeShelf(host.current,latest.current.rows,latest.current.id,id=>callback.current?.(id),import.meta.env.BASE_URL+'cartridge-models/');}catch{setFailed(true);}return()=>{engine.current?.destroy();engine.current=null;};},[]);
@@ -50,7 +51,7 @@ export function NintendoCartridgeShelf({game,games,preferences,onSelect}:{game:N
 }
 export function CartridgeManager({games,hiddenIds,preferences,onSave,onClose,loading,syncError}:{games:readonly NintendoGame[];hiddenIds:readonly string[];preferences:CartridgePreferences;onSave:(id:string,kind:CartridgeKind,selection?:CartridgeSelection)=>Promise<void>;onClose:()=>void;loading:boolean;syncError:string}){
  const [query,setQuery]=useState(''),[filter,setFilter]=useState('all'),[saving,setSaving]=useState(''),[error,setError]=useState('');
- const catalog=useCatalog();
+ const {catalog,status:catalogStatus}=useCatalog();
  const confirmed=games.filter(g=>(preferences[g.id]?.kind??'unknown')!=='unknown').length;
  const visible=games.filter(g=>g.name.toLowerCase().includes(query.trim().toLowerCase())&&(filter==='all'||(filter==='unknown'?(preferences[g.id]?.kind??'unknown')==='unknown':(preferences[g.id]?.kind??'unknown')!=='unknown')));
  async function save(id:string,kind:CartridgeKind,selection:CartridgeSelection={}){setSaving(id);setError('');try{await onSave(id,kind,selection);}catch(e){setError((e as Error).message);}finally{setSaving('');}}
@@ -58,10 +59,12 @@ export function CartridgeManager({games,hiddenIds,preferences,onSave,onClose,loa
  <div className="cartridge-manager-summary"><span>{confirmed} / {games.length} 已确认</span><span role="status">{loading?'正在读取…':saving?'保存中…':''}</span></div>
  <div className="cartridge-manager-tools"><input type="search" placeholder="搜索游戏" aria-label="搜索 Switch 游戏" value={query} onChange={e=>setQuery(e.target.value)}/><ThemedChoice label="版本确认状态" value={filter} onChange={setFilter} options={[{value:'all',label:'全部'},{value:'unknown',label:'待确认'},{value:'confirmed',label:'已确认'}]}/></div>
  {(error||syncError)&&<p className="inline-error" role="alert">{error||syncError}</p>}
- {groupNintendoCartridges(visible,hiddenIds).filter(group=>group.games.length>0).map(group=><section className="cartridge-manager-group" data-visibility={group.id} key={group.id} aria-label={group.label}><h3>{group.label}<span>{group.games.length}</span></h3>{group.games.map(g=>{const choice=preferences[g.id],kind=choice?.kind??'unknown',match=matchCartridgeCatalog(catalog,g),edition=editionFor(match,kind),codes=regionCodes(edition,choice?.region),code=resolveCatalogCode(match,choice),physical=kind.startsWith('physical');
- const codeHint=physical&&choice?.region&&!code?(!catalog?'编号库加载中…':!match?'暂未匹配到该游戏的卡带编号':!edition&&kind==='physical2'&&match.editions['1']?'该游戏仅有 NS1 实体卡编号':!edition?'当前世代暂无实体卡编号':codes.length>1?'该地区存在多个编号，请选择具体编号':'该地区暂无已确认编号'):'';
- return <div className="cartridge-manager-row" key={g.id}><span className="cartridge-manage-art"><GameCover game={g}/></span><div className="cartridge-manager-name">{g.name}{physical&&code&&<small className="cartridge-resolved-code">{code}</small>}{codeHint&&<small className="cartridge-code-hint">{codeHint}</small>}</div><div className="cartridge-manager-choices"><ThemedChoice label={g.name+' 版本'} value={kind} disabled={loading||!!saving} onChange={v=>void save(g.id,v as CartridgeKind,{region:null,code:null})} options={CARTRIDGE_KINDS.map(k=>({value:k,label:cartridgeLabels[k]}))}/>
- {physical&&<ThemedChoice label={g.name+' 发行地区'} value={choice?.region||''} disabled={loading||!!saving} onChange={v=>void save(g.id,kind,{region:v as CartridgeRegion||null,code:null})} options={[{value:'',label:'发行地区'},...CARTRIDGE_REGIONS.map(r=>({value:r,label:cartridgeRegionLabels[r]}))]}/>}
- {physical&&codes.length>1&&<ThemedChoice label={g.name+' 卡带编号'} value={choice?.code&&codes.includes(choice.code)?choice.code:''} disabled={loading||!!saving} onChange={v=>void save(g.id,kind,{region:choice?.region||null,code:v||null})} options={[{value:'',label:'选择编号'},...codes.map(c=>({value:c,label:c}))]}/>}</div></div>;})}</section>)}
+ {catalogStatus==='unavailable'&&<p className="inline-error" role="status">编号数据库暂不可用，目前只提供数字版选项，实体卡选项将在数据库恢复后开放。</p>}
+ {groupNintendoCartridges(visible,hiddenIds).filter(group=>group.games.length>0).map(group=><section className="cartridge-manager-group" data-visibility={group.id} key={group.id} aria-label={group.label}><h3>{group.label}<span>{group.games.length}</span></h3>{group.games.map(g=>{const choice=preferences[g.id],kind=choice?.kind??'unknown',match=matchCartridgeCatalog(catalog,g),kindOptions=availableCartridgeKinds(catalog?match:undefined),physical=kind.startsWith('physical'),physicalAvailable=physical&&kindOptions.includes(kind as Exclude<CartridgeKind,'unknown'>),edition=physicalAvailable?editionFor(match,kind):undefined,regions=availableCartridgeRegions(edition),selectedRegion=choice?.region&&regions.includes(choice.region)?choice.region:undefined,codes=regionCodes(edition,selectedRegion),code=resolveCatalogCode(match,choice?{...choice,region:selectedRegion}:undefined);
+ const codeHint=physical?(catalogStatus==='loading'?'编号库加载中…':catalogStatus==='unavailable'?'编号库不可用，暂时无法确认实体卡编号':!match?'数据库暂未匹配到该游戏':!edition&&kind==='physical2'&&match?.editions['1']?'该游戏仅收录 NS1 实体卡':!edition?'该游戏没有已收录的该世代实体卡':!physicalAvailable?'数据库没有该实体版本的完整有效编号':choice?.region&&!selectedRegion?'该地区没有已确认编号，请选择有编号的地区':selectedRegion&&codes.length>1&&!choice?.code?'该地区有多个编号，请选择具体编号':''):'';
+ const kindDisplay=kind==='unknown'?'待确认':physical&&!physicalAvailable?(catalogStatus==='loading'?'正在读取编号库…':catalogStatus==='unavailable'?cartridgeLabels[kind]+'（编号库不可用）':cartridgeLabels[kind]+'（暂无可用编号）'):cartridgeLabels[kind];
+ return <div className="cartridge-manager-row" key={g.id}><span className="cartridge-manage-art"><GameCover game={g}/></span><div className="cartridge-manager-name">{g.name}{physical&&code&&<small className="cartridge-resolved-code">{code}</small>}{codeHint&&<small className="cartridge-code-hint">{codeHint}</small>}</div><div className="cartridge-manager-choices"><ThemedChoice label={g.name+' 版本'} value={kind} displayValue={kindDisplay} disabled={loading||!!saving||catalogStatus==='loading'} onChange={v=>void save(g.id,v as CartridgeKind,{region:null,code:null})} options={kindOptions.map(k=>({value:k,label:cartridgeLabels[k]}))}/>
+ {physicalAvailable&&<ThemedChoice label={g.name+' 发行地区'} value={selectedRegion||''} disabled={loading||!!saving} onChange={v=>void save(g.id,kind,{region:v as CartridgeRegion||null,code:null})} options={[{value:'',label:'选择地区'},...regions.map(r=>({value:r,label:cartridgeRegionLabels[r]}))]}/>}
+ {physicalAvailable&&selectedRegion&&codes.length>1&&<ThemedChoice label={g.name+' 卡带编号'} value={choice?.code&&codes.includes(choice.code)?choice.code:''} disabled={loading||!!saving} onChange={v=>void save(g.id,kind,{region:selectedRegion,code:v||null})} options={[{value:'',label:'选择编号'},...codes.map(c=>({value:c,label:c}))]}/>}</div></div>;})}</section>)}
  {!visible.length&&<p className="small-empty">没有匹配的游戏</p>}</Modal>;
 }

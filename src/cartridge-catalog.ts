@@ -1,4 +1,4 @@
-import {isCartridgeCode,type CartridgeChoice,type CartridgeKind,type CartridgeRegion} from './cartridge-preferences.ts';
+import {CARTRIDGE_REGIONS,isCartridgeCode,type CartridgeChoice,type CartridgeKind,type CartridgeRegion} from './cartridge-preferences.ts';
 export type CatalogEdition={regions:Record<string,string[]>;art?:string;regionArt?:Record<string,string>};
 export type CatalogGame={id:string;names:string[];editions:Record<string,CatalogEdition>};
 export type CartridgeCatalog={version:1;games:CatalogGame[];ids:Record<string,string>};
@@ -25,6 +25,19 @@ export function matchCartridgeCatalog(index:CatalogIndex|undefined,game:{id:stri
 }
 export const editionFor=(match:CatalogGame|undefined,kind:CartridgeKind)=>kind.startsWith('physical')?match?.editions[kind.endsWith('2')?'2':'1']:undefined;
 export function regionCodes(edition:CatalogEdition|undefined,region:CartridgeRegion|undefined){return region?[...new Set((edition?.regions[region]||[]).filter(isCartridgeCode))]:[];}
+/** Only offer regions whose complete catalogue entry contains real cartridge codes. */
+export function availableCartridgeRegions(edition:CatalogEdition|undefined):CartridgeRegion[]{
+ if(!edition)return [];
+ return CARTRIDGE_REGIONS.filter(region=>{const raw=edition.regions[region]||[];return raw.length>0&&raw.every(isCartridgeCode)&&regionCodes(edition,region).length>0;});
+}
+/** Physical choices exist only when at least one fully verified regional code exists. Digital choices remain available independently. */
+export function availableCartridgeKinds(match:CatalogGame|undefined):Exclude<CartridgeKind,'unknown'>[]{
+ const kinds:Exclude<CartridgeKind,'unknown'>[]=[];
+ if(availableCartridgeRegions(match?.editions['1']).length)kinds.push('physical1');
+ if(availableCartridgeRegions(match?.editions['2']).length)kinds.push('physical2');
+ kinds.push('digital1','digital2');
+ return kinds;
+}
 export function resolveCatalogCode(match:CatalogGame|undefined,choice:CartridgeChoice|undefined){
  if(!choice?.kind.startsWith('physical'))return '';
  const codes=regionCodes(editionFor(match,choice.kind),choice.region);
