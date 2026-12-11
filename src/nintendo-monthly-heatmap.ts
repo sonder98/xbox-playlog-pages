@@ -117,7 +117,6 @@ export function buildNintendoMonthCalendar(
   const today = options.today && validDateKey(options.today) ? options.today : dateKeyInShanghai();
   const activityMap = activityForMonth(month, options.activity);
   const coverage = new Set(options.coverageDates.filter(date => validDateKey(date)));
-  const maxMinutes = Math.max(0, ...activityMap.values());
   const cells: NintendoCalendarCell[] = [];
 
   for (let index = 0; index < leadingBlanks; index++) {
@@ -133,9 +132,12 @@ export function buildNintendoMonthCalendar(
     else if (coverage.has(date) || minutes !== undefined) state = 'no-play';
     else state = 'unknown';
 
-    const level = state === 'activity' && maxMinutes > 0
-      ? Math.max(1, Math.min(4, Math.ceil((minutes as number) / maxMinutes * 4)))
-      : 0;
+    const hours = (minutes ?? 0) / 60;
+    const level = state !== 'activity' ? 0
+      : hours >= 2.7 ? 4
+      : hours >= 2.2 ? 3
+      : hours >= 1.5 ? 2
+      : 1;
 
     cells.push({
       kind: 'day',
