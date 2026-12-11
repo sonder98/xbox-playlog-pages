@@ -140,13 +140,46 @@ function recordingLabel(ctx,image,gen){
  ctx.restore();
 }
 
-export async function paintFace({release,region,code,fan,crop,language,base=''},small=false,width=672,retainSourcePixels=true,reflect=false){
+function mirrorCanvas(canvas,width,height,reflectionHeight,gap){
+ if(!reflectionHeight)return canvas;
+ const ctx=canvas.getContext('2d'),strip=document.createElement('canvas');strip.width=width;strip.height=reflectionHeight;
+ const mirror=strip.getContext('2d');if(!mirror)return canvas;
+ mirror.translate(0,reflectionHeight);mirror.scale(1,-1);mirror.drawImage(canvas,0,height-reflectionHeight,width,reflectionHeight,0,0,width,reflectionHeight);
+ ctx.resetTransform();ctx.drawImage(strip,0,height+gap);strip.width=strip.height=0;
+ const top=height+gap,fade=ctx.createLinearGradient(0,top,0,canvas.height);fade.addColorStop(0,'rgba(0,0,0,.81)');fade.addColorStop(1,'black');
+ ctx.globalCompositeOperation='destination-out';ctx.fillStyle=fade;ctx.fillRect(0,top,width,reflectionHeight);return canvas;
+}
+async function paintFlatFace(spec,width,reflect){
+ const {release,displayKind}=spec,unknown=displayKind==='unknown';
+ const source=release.original;const image=source?await load(source).catch(()=>null):null;
+ const canvas=document.createElement('canvas'),height=width,reflectionHeight=reflect?Math.round(height*.28):0,gap=reflect?Math.max(1,Math.round(width/160)):0;
+ canvas.width=width;canvas.height=height+gap+reflectionHeight;canvas.missingArtwork=!!source&&!image;
+ const ctx=canvas.getContext('2d');ctx.scale(width/672,width/672);ctx.imageSmoothingQuality='high';
+ ctx.save();ctx.beginPath();ctx.roundRect(3,3,666,666,35);ctx.clip();
+ ctx.fillStyle='#202a39';ctx.fillRect(0,0,672,672);
+ if(image){const w=image.naturalWidth,h=image.naturalHeight,scale=Math.max(666/w,570/h);ctx.drawImage(image,336-w*scale/2,285-h*scale/2,w*scale,h*scale);}
+ else{ctx.fillStyle='#334155';ctx.fillRect(0,0,672,570);ctx.font='700 46px system-ui';ctx.textAlign='center';ctx.fillStyle='white';ctx.fillText(release.name||'Game',336,310,610);}
+ // A gallery-style display card, not a claim of a real retail voucher.
+ ctx.fillStyle=unknown?'#52565c':'#e60012';ctx.fillRect(0,0,122,135);
+ ctx.fillStyle='white';ctx.textAlign='center';ctx.textBaseline='middle';
+ if(!unknown){ctx.font='800 40px system-ui';ctx.fillText(release.gen===2?'Ⅱ':'◧',61,42);ctx.font='700 13px Arial';ctx.fillText('NINTENDO',61,79);ctx.font='800 18px Arial';ctx.fillText(release.gen===2?'SWITCH 2':'SWITCH',61,99);}
+ else{ctx.font='700 15px system-ui';ctx.fillText('UNKNOWN',61,70);}
+ // Die-cut hanging hole in the top center, matching the download-card silhouette.
+ ctx.globalCompositeOperation='destination-out';ctx.beginPath();ctx.roundRect(268,37,136,26,13);ctx.arc(336,37,18,0,Math.PI*2);ctx.fill();ctx.globalCompositeOperation='source-over';
+ ctx.fillStyle='#292b30';ctx.fillRect(0,580,672,92);
+ ctx.fillStyle='#fff';ctx.textAlign='left';ctx.font='700 27px system-ui';ctx.fillText(unknown?'版本待确认':'数字版下载卡',28,610,616);
+ ctx.font='500 16px system-ui';ctx.fillStyle='#ddd';ctx.fillText(unknown?'Edition not confirmed':'DIGITAL DOWNLOAD · DISPLAY CARD',28,642,616);
+ ctx.restore();ctx.strokeStyle='rgba(255,255,255,.92)';ctx.lineWidth=4;ctx.beginPath();ctx.roundRect(3,3,666,666,35);ctx.stroke();
+ return mirrorCanvas(canvas,width,height,reflectionHeight,gap);
+}
+export async function paintFace({release,region,code,fan,crop,language,base='',displayKind,format},small=false,width=672,retainSourcePixels=true,reflect=false){
+ if(displayKind==='unknown'||displayKind?.startsWith('digital'))return paintFlatFace({release,displayKind},width,reflect);
  let art=release,parody=false,image;
  const sources=coverSources(release,region,fan,crop);
  const customCover=release.custom?.cover;
  // Whole-card artwork already contains the shell. Avoid seven speculative
  // missing shell requests during warm-up; the vector fallback covers failures.
- const shellImage=release.whole?Promise.resolve(null):load(base+'shell'+release.gen+'.webp').catch(()=>null);
+ const shellImage=release.whole||displayKind?Promise.resolve(null):load(base+'shell'+release.gen+'.webp').catch(()=>null);
  if(customCover){
   image=await load('data:image/jpeg;base64,'+customCover).catch(()=>null);
  }else for(const [source,path,isParody] of sources){
@@ -191,11 +224,15 @@ export async function paintFace({release,region,code,fan,crop,language,base=''},
    const scale=Math.max(576/w,718/h);
    ctx.drawImage(image,image.width*left,image.height*top,w,h,
     336-w*scale/2,430-h*scale/2,w*scale,h*scale);
-  }else ctx.drawImage(image,48,71,576,718);
+  }else if(displayKind){const w=image.naturalWidth,h=image.naturalHeight,scale=Math.max(576/w,554/h);ctx.save();ctx.beginPath();ctx.rect(48,235,576,554);ctx.clip();ctx.drawImage(image,336-w*scale/2,512-h*scale/2,w*scale,h*scale);ctx.restore();}else ctx.drawImage(image,48,71,576,718);
   ctx.restore();
  }
  ctx.filter='none';
  if(image&&art.whole)recordingLabel(ctx,image,release.gen);
+ if(displayKind&&!art.whole){
+  ctx.fillStyle='#e60012';ctx.fillRect(48,71,576,164);ctx.fillStyle='white';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='800 43px Arial';ctx.fillText(release.gen===2?'NINTENDO SWITCH 2':'NINTENDO SWITCH',336,153,520);
+  ctx.fillStyle='#151515';ctx.fillRect(48,789,576,86);
+ }
  if(!image)writeCaption(ctx,release.custom?.name || release.titles?.[language] || release.name || release.english || '',52,530,600);
  if(parody){
   const name=lang=>((lang==='ja'||lang==='ko')&&release.titles[lang])||release.fanTitles?.[lang]||release.titles[lang]||release.english;
@@ -203,7 +240,7 @@ export async function paintFace({release,region,code,fan,crop,language,base=''},
   writeCaption(ctx,language==='en'?name('ja'):release.english.toUpperCase(),23,y-8,500);
  }
  ctx.font='700 35px monospace';ctx.textBaseline='middle';ctx.textAlign='center';ctx.fillStyle='#f0f0f0';
- ctx.fillText(code||cardLabel(release,region),336,832,552);
+ ctx.fillText((format==='gameKey'?'KEY · ':'')+(code||cardLabel(release,region)),336,832,552);
  if(reflect){
   // The mirror is static artwork. Rasterize its visible strip once with its face.
   const strip=document.createElement('canvas');
