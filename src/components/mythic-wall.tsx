@@ -174,7 +174,7 @@ export function MythicPosterCard({entry,profile,index,total,active,opening,fontR
    {entry.dlcTotal!==null&&<div><strong>{entry.dlcTotal}</strong><small>个</small><span>{ps?'DLC奖杯数':'DLC成就数'}</span></div>}
   </div>
   <div className="mythic-poster-footer" role="note">
-   <span className="mythic-poster-brand">{ps?<PlayStationMark/>:<XboxBrandMark/>}<span>GAMETIME</span></span>
+   <span className="mythic-poster-brand">{ps?<PlayStationMark/>:<XboxBrandMark/>}<span>GameTime</span></span>
   </div>
   <div className="mythic-poster-gamepad" aria-hidden="true">
    {(ps?['△','○','×','□']:['A','B','X','Y']).map(s=><span key={s}>{s}</span>)}
