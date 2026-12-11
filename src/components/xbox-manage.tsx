@@ -1,23 +1,27 @@
 import {Image as ImageIcon,RefreshCw} from 'lucide-react';
 import {type RecordData} from '../data';
 import {XboxOutlineMark} from './platform-mark';
+import {platformHealth,type HealthFeed} from '../platform-health';
+import {PlatformHealthBadge} from './platform-health-badge';
 
 type SyncPhase='idle'|'queued'|'running'|'deploying'|'ready'|'error';
 
-export function XboxManage({record,loading,phase,onSync,onArtwork}:{
+export function XboxManage({record,loading,phase,onSync,onArtwork,healthFeed,healthNow,onCheckHealth}:{
  record:RecordData|undefined;
  loading:boolean;
  phase:SyncPhase;
  onSync:()=>void;
  onArtwork:()=>void;
+ healthFeed:HealthFeed;healthNow:number;onCheckHealth:()=>void;
 }){
  const active=['queued','running','deploying'].includes(phase);
+ const health=platformHealth({platform:'xbox',feed:healthFeed,archiveAt:record?.at,active,now:healthNow});
  const lastSync=record?new Date(record.at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'尚未同步';
  return <section className="panel platform-sync-card xbox-sync-card" data-platform="xbox">
   <header className="platform-sync-card-header">
    <span className="platform-sync-mark"><XboxOutlineMark/></span>
    <div className="platform-sync-identity"><h2>Xbox</h2></div>
-   <span className={'platform-sync-status'+(active?' is-syncing':'')}>{active?'同步中':record?'已连接':'待同步'}</span>
+   <PlatformHealthBadge health={health} onCheck={onCheckHealth}/>
   </header>
   <div className="platform-sync-meta">
    <div><span>最近同步</span><strong>{lastSync}</strong></div>

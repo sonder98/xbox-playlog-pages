@@ -36,6 +36,7 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - name: Obtain short-lived PSN access token from the protected Worker vault
+        id: psn_authorization
         env:
           WORKER_URL: https://xbox-playlog-scheduler.sonder98-playlog-3d9eb5.workers.dev
         run: |
@@ -44,6 +45,11 @@ jobs:
           HTTP_CODE=$(curl -sS -o "$RUNNER_TEMP/psn-token-response.json" -w '%{http_code}' -H "Authorization: Bearer $OIDC_TOKEN" "$WORKER_URL/api/psn/internal/access-token")
           if [ "$HTTP_CODE" != "200" ]; then
             echo "::error::Protected PSN credential retrieval failed (HTTP $HTTP_CODE)."
+            # Existing Worker returns sanitized fixed messages; do not emit its body.
+            if [ "$HTTP_CODE" = "404" ] || jq -e '.error == "PlayStation 令牌续期 请求失败（HTTP 401）。" or .error == "PlayStation 令牌续期 请求失败（HTTP 403）。" or .error == "Sony 令牌续期失败，请重新连接账号。"' "$RUNNER_TEMP/psn-token-response.json" >/dev/null 2>&1; then
+              echo 'auth_rejected=true' >> "$GITHUB_OUTPUT"
+            fi
+            rm -f "$RUNNER_TEMP/psn-token-response.json"
             exit 1
           fi
           ACCESS_TOKEN=$(jq -er '.accessToken' "$RUNNER_TEMP/psn-token-response.json")
@@ -52,6 +58,9 @@ jobs:
           echo "PSN_ACCESS_TOKEN=$ACCESS_TOKEN" >> "$GITHUB_ENV"
           echo "PSN_ACCOUNT_HASH=$ACCOUNT_HASH" >> "$GITHUB_ENV"
           rm -f "$RUNNER_TEMP/psn-token-response.json"
+      - name: Record confirmed platform authorization rejection
+        if: failure() && steps.psn_authorization.outputs.auth_rejected == 'true'
+        run: echo 'Platform authorization rejected or missing.'
       - name: Restore isolated PlayStation data branch
         run: |
           if git ls-remote --exit-code origin refs/heads/data/playstation-live >/dev/null 2>&1; then

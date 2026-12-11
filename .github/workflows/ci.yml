@@ -25,6 +25,9 @@ jobs:
     # Pin a runner with supported Playwright system packages.
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    # Exercise the protected status UI against an isolated browser fixture, never the live Worker.
+    env:
+      VITE_NINTENDO_AUTH_WORKER_URL: ${{ matrix.suite == 'aux' && 'https://playlog-worker.example.test' || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

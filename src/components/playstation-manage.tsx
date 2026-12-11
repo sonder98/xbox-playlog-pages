@@ -3,6 +3,8 @@ import {Copy,ClipboardPaste,RefreshCw} from 'lucide-react';
 import {PlayStationMark} from './platform-mark';
 import {archiveOwnerProof} from '../vault';
 import type {PlayStationLibrary} from '../playstation';
+import {platformHealth,type HealthFeed} from '../platform-health';
+import {PlatformHealthBadge} from './platform-health-badge';
 const workerUrl=(import.meta.env.VITE_NINTENDO_AUTH_WORKER_URL||'').replace(/\/+$/,'');
 const NPSSO_URL='https://ca.account.sony.com/api/v1/ssocookie';
 type PsnStatus={connected:boolean;connectedAt:string|null;lastVerifiedAt:string|null;games:number;trophyTitles:number;refreshTokenExpiresAt:string|null};
@@ -20,7 +22,7 @@ async function request(path:string,body?:Record<string,unknown>){
  return data;
 }
 const formatDate=(value:string|null)=>value?new Date(value).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
-export function PlayStationManage({library}:{library:PlayStationLibrary|null}){
+export function PlayStationManage({library,healthFeed,healthNow,onCheckHealth}:{library:PlayStationLibrary|null;healthFeed:HealthFeed;healthNow:number;onCheckHealth:()=>void}){
  const [status,setStatus]=useState<PsnStatus|null>(null);
  const [npsso,setNpsso]=useState(''),[pasteOpen,setPasteOpen]=useState(false),[copyFallback,setCopyFallback]=useState(false);
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState(false);
@@ -35,7 +37,7 @@ export function PlayStationManage({library}:{library:PlayStationLibrary|null}){
   finally{if(active.current)setStatusLoading(false);}
  }
  // Refresh authorization expiry when a newly published sync arrives, without re-verifying the account.
- useEffect(()=>{void loadStatus();},[library?.fetchedAt]);
+ useEffect(()=>{void loadStatus();},[library?.fetchedAt,healthFeed.checkedAt]);
  async function copyUrl(){try{await navigator.clipboard.writeText(NPSSO_URL);setCopyFallback(false);setNotice('已复制 NPSSO 地址');setError(false);}catch{setCopyFallback(true);setNotice('');setError(false);}}
  async function syncLibrary(forceArtwork=false){
   setBusy(true);setNotice('提交中…');setError(false);
@@ -54,16 +56,18 @@ export function PlayStationManage({library}:{library:PlayStationLibrary|null}){
    if(!active.current)return;
    if(!result.report)throw Error('PSN 未返回可用的数据报告。');
    setStatus(previous=>({...previous,connected:true,games:result.report.gameCount,trophyTitles:result.report.trophyTitleCount,lastVerifiedAt:result.report.fetchedAt} as PsnStatus));
-   setNpsso('');setPasteOpen(false);setNotice('验证成功');
+   setNpsso('');setPasteOpen(false);setNotice('验证成功');void loadStatus();
   }catch(e){if(active.current){setError(true);setNotice(e instanceof Error?e.message:'PlayStation 数据验证失败。');setNpsso('');}}
   finally{if(active.current)setBusy(false);}
  }
+ const health=platformHealth({platform:'playstation',feed:healthFeed,archiveAt:library?.fetchedAt,active:busy,credentialPresent:statusError?null:status?.connected,expiresAt:statusError?null:status?.refreshTokenExpiresAt,verifiedAt:statusError?null:status?.lastVerifiedAt,now:healthNow});
+ const needsAuth=health.state==='expired'||health.state==='unconnected';
  const lastSync=library?formatDate(library.fetchedAt):'尚未同步';
  return <section className="panel platform-sync-card" data-platform="playstation">
   <header className="platform-sync-card-header">
    <span className="platform-sync-mark"><PlayStationMark/></span>
    <div className="platform-sync-identity"><h2>PlayStation</h2></div>
-   <span className={'platform-sync-status'+(busy?' is-syncing':'')}>{busy?'处理中':statusLoading?'检查中':status?.connected?'已连接':statusError?'状态未知':'待连接'}</span>
+   <PlatformHealthBadge health={health} onCheck={()=>{onCheckHealth();}}/>
   </header>
   <div className="platform-sync-meta">
    <div><span>最近同步</span><strong>{lastSync}</strong>{status?.refreshTokenExpiresAt&&<small>授权有效期至 {formatDate(status.refreshTokenExpiresAt)}</small>}</div>
@@ -76,7 +80,7 @@ export function PlayStationManage({library}:{library:PlayStationLibrary|null}){
     {!statusLoading&&<button type="button" className="primary" disabled={busy} onClick={()=>void syncLibrary(false)}><RefreshCw size={16} className={busy?'spin':''}/>尝试同步</button>}
    </div>
   </div>}
-  {status!==null&&!status.connected&&<div className="psn-auth-panel">
+  {needsAuth&&<div className="psn-auth-panel">
    <button type="button" className="secondary psn-copy-url" disabled={busy} onClick={()=>void copyUrl()}><Copy size={16}/>复制 NPSSO 地址，在 Edge 打开</button>
    {copyFallback&&<input type="text" readOnly aria-label="NPSSO 地址" value={NPSSO_URL} onFocus={event=>event.currentTarget.select()}/>}
    <p className="psn-auth-note">登录后复制 npsso 值，返回粘贴。</p>
@@ -86,7 +90,7 @@ export function PlayStationManage({library}:{library:PlayStationLibrary|null}){
     <button type="button" className="primary psn-verify" disabled={busy||npsso.trim().length!==64} onClick={()=>void verify(false)}>验证并读取数据</button>
    </div>}
   </div>}
-  {status?.connected&&<div className="platform-sync-actions">
+  {status?.connected&&!needsAuth&&<div className="platform-sync-actions">
    <button type="button" className="primary" disabled={busy} onClick={()=>void syncLibrary(false)}><RefreshCw size={16} className={busy?'spin':''}/>立即同步</button>
    <button type="button" className="secondary" disabled={busy} onClick={()=>void verify(true)}><RefreshCw size={16}/>重新验证账号</button>
   </div>}

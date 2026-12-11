@@ -1,4 +1,5 @@
 import {microsoftProvider,type DirectConfig} from './microsoft.ts';
+import {markAuthRejected} from './platform-auth-health.ts';
 import {deviceAuthorization} from './microsoft-device.ts';
 import {readState,writeState,validateAuth,type AuthState} from './microsoft-state.ts';
 export async function credentials(env:NodeJS.ProcessEnv,allowLogin=false):Promise<{config:DirectConfig;state:AuthState;save:()=>void}>{
@@ -15,7 +16,7 @@ export async function credentials(env:NodeJS.ProcessEnv,allowLogin=false):Promis
    console.log('Microsoft verification URL: '+info.verificationUri);console.log('Microsoft user code: '+info.userCode);console.log('请确认应用是 Playlog，使用自己的 Xbox 账号授权。登录码最多有效 10 分钟。');
   });state={version:1,clientId,refreshToken,updatedAt:new Date().toISOString()};
  }
- if(!state)throw Error('微软尚未持久授权。请手动运行 Microsoft shadow sync 并填写自己的 Client ID。');
+ if(!state){markAuthRejected();throw Error('微软尚未持久授权。请手动运行 Microsoft shadow sync 并填写自己的 Client ID。');}
  const auth=state;const save=()=>writeState(file,auth,password);
  save();
  return {state:auth,save,config:{clientId:auth.clientId,refreshToken:auth.refreshToken,clientSecret:env.XBOX_CLIENT_SECRET||undefined,onRefreshToken:token=>{auth.refreshToken=token;auth.updatedAt=new Date().toISOString();save();}}};

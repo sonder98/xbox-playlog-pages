@@ -80,7 +80,10 @@ jobs:
               echo "Worker vault is not initialized yet; using the existing protected credential."
             else
               echo "::error::Nintendo authorization could not be retrieved from the protected Worker vault (HTTP $HTTP_CODE)."
-              if [ -z "$LEGACY_NINTENDO_SESSION_TOKEN" ]; then exit 1; fi
+              if [ -z "$LEGACY_NINTENDO_SESSION_TOKEN" ]; then
+                if [ "$HTTP_CODE" = "404" ]; then echo 'auth_rejected=true' >> "$GITHUB_OUTPUT"; fi
+                exit 1
+              fi
               SESSION_TOKEN="$LEGACY_NINTENDO_SESSION_TOKEN"
               echo "::warning::Using the existing protected credential as a temporary fallback."
             fi
@@ -110,6 +113,7 @@ jobs:
           git fetch --no-tags origin refs/heads/data/nintendo-live
           git worktree add --detach "$RUNNER_TEMP/nintendo-state" FETCH_HEAD
       - name: Refresh short-lived credentials and store daily history
+        id: nintendo_collect
         if: steps.authorization.outputs.configured == 'true'
         env:
           APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
@@ -117,6 +121,9 @@ jobs:
           NINTENDO_SYNC_MECHANISM: ${{ inputs.sync_mechanism }}
           NINTENDO_FORCE_ARTWORK: ${{ inputs.force_artwork }}
         run: node --experimental-strip-types tools/nintendo-sync.mjs "$RUNNER_TEMP/nintendo-state/nintendo-vault.json"
+      - name: Record confirmed platform authorization rejection
+        if: failure() && (steps.authorization.outputs.auth_rejected == 'true' || steps.nintendo_collect.outputs.auth_rejected == 'true')
+        run: echo 'Platform authorization rejected or missing.'
       - name: Commit encrypted checkpoint only
         if: steps.authorization.outputs.configured == 'true'
         working-directory: ${{ runner.temp }}/nintendo-state

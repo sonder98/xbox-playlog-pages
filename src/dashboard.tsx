@@ -10,6 +10,7 @@ import {NintendoManage} from './components/nintendo-manage';
 import {PlayStationManage} from './components/playstation-manage';
 import {XboxManage} from './components/xbox-manage';
 import {SyncHistory} from './components/sync-history';
+import {usePlatformHealth} from './use-platform-health';
 import {NintendoOutlineMark,XboxOutlineMark,PlayStationMark} from './components/platform-mark';
 import {XboxLogoMark} from './components/xbox-brand-mark';
 import {isPlayStationGame,type PlayStationLibrary} from './playstation';
@@ -126,6 +127,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  // not only the records that were decrypted when this page opened.
  // A shared promise prevents duplicate downloads from tab, focus and initial unlock.
  const [cloudChecking,setCloudChecking]=useState(false),[platformChecking,setPlatformChecking]=useState(false);
+ const {feed:healthFeed,now:healthNow,refresh:refreshHealth}=usePlatformHealth(tab==='manage');
  const platformCheckPromise=useRef<Promise<void>|null>(null);
  const lastForcedCloudCheckAt=useRef(0);
  const autoRefreshPromise=useRef<Promise<boolean>|null>(null);
@@ -163,11 +165,11 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  const checkAllCloud=useCallback(()=>{
   if(platformCheckPromise.current)return platformCheckPromise.current;
   setPlatformChecking(true);
-  const task=Promise.allSettled([refreshLatest(0,true),refreshNintendo(),refreshPS()]).then(results=>{
+  const task=Promise.allSettled([refreshLatest(0,true),refreshNintendo(),refreshPS(),refreshHealth(true)]).then(results=>{
    if(activeRef.current&&results.some(result=>result.status==='rejected'))setError('部分云端档案暂时无法读取，请稍后重试。');
   }).finally(()=>{platformCheckPromise.current=null;if(activeRef.current)setPlatformChecking(false);});
   platformCheckPromise.current=task;return task;
- },[refreshLatest,refreshNintendo,refreshPS]);
+ },[refreshLatest,refreshNintendo,refreshPS,refreshHealth]);
  useEffect(()=>{
   if(tab!=='manage'||hasPendingNintendoAuthorization())return;
   void refreshLatest(0,Date.now()-lastForcedCloudCheckAt.current>=5*60_000).catch(()=>{});
@@ -256,13 +258,13 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  {tab==='library'&&<section className="panel games-panel library-games-panel" data-title-foil={mythicTitleFoil(mythicRotationDay)}><div className="toolbar"><div className="filters"><PlatformFilters filter={filter} platform={platform} onFilter={changeLibraryFilter} onPlatform={changePlatform} onOpenMythic={openMythicShowcase} mythicDisabled={!mythicPosters.length} hasPlayStation={!!playstation?.games.length}/><div className="library-toolbar-actions"><GameLibrarySortControl sort={sort} filter={filter} platform={platform} onChange={setSort}/><GameLibrarySearchControl query={query} onChange={setQuery}/><span className="library-game-count" role="status" aria-live="polite">游戏数：{visible.length}</span></div></div></div>{renderGames(visible)}</section>}
  {tab==='manage'&&<div className="manage-page" data-page="manage">
   <section className="manage-section" aria-label="Xbox 同步设置">
-   <XboxManage record={current} loading={loading} phase={manualPhase} onSync={sync} onArtwork={()=>setModal('artwork')}/>
+   <XboxManage record={current} loading={loading} phase={manualPhase} onSync={sync} onArtwork={()=>setModal('artwork')} healthFeed={healthFeed} healthNow={healthNow} onCheckHealth={()=>void checkAllCloud()}/>
   </section>
   <section className="manage-section" aria-label="Nintendo Switch 同步设置">
-   <NintendoManage library={nintendo} onRefresh={refreshNintendo}/>
+   <NintendoManage library={nintendo} onRefresh={refreshNintendo} healthFeed={healthFeed} healthNow={healthNow} onCheckHealth={()=>void checkAllCloud()}/>
   </section>
   <section className="manage-section" aria-label="PlayStation 同步设置">
-   <PlayStationManage library={playstation}/>
+   <PlayStationManage library={playstation} healthFeed={healthFeed} healthNow={healthNow} onCheckHealth={()=>void checkAllCloud()}/>
   </section>
   <section className="manage-section display-management-section" aria-label="跨平台展示设置">
    <button type="button" className="panel visibility-panel display-management-entry" aria-label="管理展示" disabled={loading||!officialAvailableGames.length} onClick={openDisplayManager}>

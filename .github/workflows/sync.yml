@@ -147,6 +147,9 @@ jobs:
           PLAYTIME_FORCE_SWEEP: ${{ github.event_name == 'workflow_dispatch' && inputs.force_sweep == 'true' }}
           PLAYLOG_SYNC_MECHANISM: ${{ github.event_name == 'push' && 'code-update' || inputs.sync_mechanism == 'manual' && 'manual' || inputs.sync_mechanism == 'cloudflare' && 'cloudflare' || inputs.sync_mechanism == 'day-boundary' && 'day-boundary' || inputs.request_id != '' && 'manual' || inputs.force_sweep == 'true' && 'day-boundary' || 'cloudflare' }}
         run: node --experimental-strip-types scripts/microsoft-sync.ts
+      - name: Record confirmed platform authorization rejection
+        if: failure() && steps.microsoft_sync.outputs.auth_rejected == 'true'
+        run: echo 'Platform authorization rejected or missing.'
       - name: Save encrypted Microsoft authorization
         if: steps.microsoft_sync.outcome == 'success' || steps.microsoft_sync.outcome == 'failure'
         uses: actions/cache/save@v4

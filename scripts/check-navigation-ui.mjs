@@ -26,6 +26,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     });
     await page.route('**/status.json*',route=>route.fulfill({json:{initialized:true,...(simulatedStatusAt?{latestAt:simulatedStatusAt}:{})}}));
     await page.route('**/vault.json*',route=>route.fulfill({json:activeEnvelope}));
+    await page.route('**/actions/runs?branch=main&per_page=50',route=>route.fulfill({json:{workflow_runs:[]}}));
     // Most visual regressions inject a fresh network fixture on each login.
     // Clear only the encrypted local snapshot before those fixture resets.
     async function clearCachedEnvelope(){
