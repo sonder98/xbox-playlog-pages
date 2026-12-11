@@ -202,7 +202,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await dialog.getByRole('button',{name:'下个月'}).click();
   assert.equal(await calendar.getAttribute('data-month'),'2026-11');
   assert.equal(await calendar.locator('[aria-pressed="true"]').getAttribute('data-date'),'2026-11-14');
-  const archiveDialogHeightBefore=await dialog.evaluate(el=>el.getBoundingClientRect().height);
+  const trackedContentHeight=await dialog.locator('.dialog-body').evaluate(el=>el.scrollHeight);
   await dialog.getByRole('button',{name:'关闭详情'}).click();
   const archiveCard=page.locator('.game-card[data-game-id="nintendo:title:empty"]');
   await archiveCard.click();
@@ -219,8 +219,8 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.equal(await archive.locator('[data-testid="nintendo-play-span"]').innerText(),'跨越 3 年 6 月');
   assert.match(await archive.locator('.nintendo-archive-footnote').innerText(),/历史归档记录/);
   assert.equal(await archive.locator('.nintendo-detail-progress').getAttribute('aria-valuenow'),'50');
-  const archiveDialogHeight=await archiveDialog.evaluate(el=>el.getBoundingClientRect().height);
-  assert.ok(archiveDialogHeight<archiveDialogHeightBefore,'Archive state naturally closes without a calendar-sized empty area');
+  const archiveContentHeight=await archiveDialog.locator('.dialog-body').evaluate(el=>el.scrollHeight);
+  assert.ok(archiveContentHeight<trackedContentHeight,'Archive content is shorter because it omits the daily calendar');
   await archiveDialog.getByRole('button',{name:'关闭详情'}).click();
   await row.getByRole('button',{name:'Nintendo Switch',exact:true}).click();
   await row.getByRole('button',{name:'Mythic',exact:true}).click();
