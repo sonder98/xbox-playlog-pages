@@ -1,6 +1,6 @@
 import {useEffect,useId,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {Check,ChevronDown} from 'lucide-react';
-import {loadCartridgeCatalog,matchCartridgeCatalog,editionFor,regionCodes,availableCartridgeKinds,availableCartridgeRegions,resolveCatalogCode,type CatalogIndex} from '../cartridge-catalog';
+import {loadCartridgeCatalog,peekCartridgeCatalog,matchCartridgeCatalog,editionFor,regionCodes,availableCartridgeKinds,availableCartridgeRegions,resolveCatalogCode,type CatalogIndex} from '../cartridge-catalog';
 import type {NintendoGame} from '../nintendo';
 import {cartridgeLabels,cartridgeRegionLabels,resolveCartridgeDisplayKind,type CartridgeKind,type CartridgePreferences,type CartridgeRegion,type CartridgeSelection} from '../cartridge-preferences';
 import {GameCover,Modal} from './game';
@@ -10,8 +10,8 @@ import '../cartridge/cartridge.css';
 
 type CatalogState={status:'loading'|'ready'|'unavailable';catalog?:CatalogIndex};
 function useCatalog(){
- const [state,setState]=useState<CatalogState>({status:'loading'});
- useEffect(()=>{let live=true;void loadCartridgeCatalog(import.meta.env.BASE_URL).then(c=>{if(live)setState(c?{status:'ready',catalog:c}:{status:'unavailable'});});return()=>{live=false;};},[]);
+ const [state,setState]=useState<CatalogState>(()=>{const catalog=peekCartridgeCatalog(import.meta.env.BASE_URL);return catalog?{status:'ready',catalog}:{status:'loading'};});
+ useEffect(()=>{let live=true;void loadCartridgeCatalog(import.meta.env.BASE_URL).then(c=>{if(live)setState(previous=>c?(previous.catalog===c?previous:{status:'ready',catalog:c}):{status:'unavailable'});});return()=>{live=false;};},[]);
  return state;
 }
 type ChoiceOption={value:string;label:string};

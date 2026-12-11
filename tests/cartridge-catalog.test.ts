@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
-import {availableCartridgeKinds,availableCartridgeRegions,editionFor,indexCartridgeCatalog,matchCartridgeCatalog,resolveCatalogCode} from '../src/cartridge-catalog.ts';
+import {availableCartridgeKinds,availableCartridgeRegions,editionFor,indexCartridgeCatalog,matchCartridgeCatalog,resolveCatalogCode,loadCartridgeCatalog,peekCartridgeCatalog} from '../src/cartridge-catalog.ts';
 const game={id:'zelda',names:['zelda'],editions:{'1':{regions:{JPN:['LA-H-AXN7A-JPN'],USA:['LA-H-AXN7A-USA']}},'2':{regions:{JPN:['LN-AXN7B-JPN-0'],USA:['LN-AXN7B-USA-0','LP-AXN7C-USA-0'],CHT:['LN-XXXXX-CHT-0'],KOR:['LN-AXN7B-KOR-0','']}}}};
 const index=indexCartridgeCatalog({version:1,games:[game,{id:'other',names:['other'],editions:{}}],ids:{'0100000000000000':'zelda'}});
 test('exact name, explicit Switch 2 suffix and ID bridge match conservatively',()=>{
@@ -43,4 +43,19 @@ test('Hades title ID resolves to its NS1 physical edition and does not offer a C
  assert.deepEqual(availableCartridgeRegions(editionFor(hades,'physical1')),['JPN','USA','EUR','KOR','AUS']);
  assert.equal(resolveCatalogCode(hades,{kind:'physical1',updatedAt:0,region:'CHT'}),'');
  assert.equal(resolveCatalogCode(hades,{kind:'physical1',updatedAt:0,region:'EUR'}),'LA-H-AY9RA-EUR');
+});
+
+test('warm catalog is reused synchronously and a failed request can be retried',async t=>{
+ let calls=0;
+ t.mock.method(globalThis,'fetch',async()=>{calls++;return calls===1?new Response('',{status:503}):Response.json({version:1,games:[game],ids:{}});});
+ const base='/catalog-cache-test/';
+ assert.equal(peekCartridgeCatalog(base),undefined);
+ assert.equal(await loadCartridgeCatalog(base),undefined);
+ assert.equal(peekCartridgeCatalog(base),undefined);
+ const first=loadCartridgeCatalog(base);
+ assert.equal(loadCartridgeCatalog(base),first);
+ const result=await first;
+ assert.equal(peekCartridgeCatalog(base),result);
+ assert.equal(await loadCartridgeCatalog(base),result);
+ assert.equal(calls,2);
 });
