@@ -1,6 +1,6 @@
 import {faceElement,paintFace} from './vendor/card-face.js';
 import {bindCardGloss} from './vendor/card-gloss.js';
-import {dragScrollLeft,swipeDirection,snapIndex} from './gesture.js';
+import {dragScrollLeft,swipeDirection,snapIndex,shelfTransform} from './gesture.js';
 // NSVault mobile shelf geometry and reflection, adapted from app.js at the pinned revision.
 // Native snap scrolling is the source of truth. Desktop mouse drag adds momentum.
 const ROOT='https://raw.githubusercontent.com/GuLu-Mi/NSVault/926a4619c609652d25760079ba692b606cd2dfb9/';
@@ -31,23 +31,18 @@ function select(i,update=true){
  $('prev').disabled=shown===0;$('next').disabled=shown===rows.length-1;
  if(update){$('calendar').replaceChildren(...Array.from({length:31},(_,j)=>{const day=document.createElement('span');day.className='day'+((j+shown*3)%7<2?' active':'');day.style.setProperty('--strength',(25+(j*13)%65)+'%');day.textContent=j+1;return day}));}
 }
-function cardPose(distance,w,shift=0){
- const side=Math.sign(distance),dist=Math.abs(distance),near=Math.min(dist,1);
- const turn=near*near*(3-2*near),angle=-side*55*turn;
- const x=side*w*(near*.93+Math.max(0,dist-1)*.34)+shift;
- return {transform:'translate(-50%,-50%) translateX('+x+'px) perspective('+w*4.2+'px) rotateY('+angle+'deg) scale('+(1-turn*.086)+')',edge:'translateX('+(-Math.tan(angle*Math.PI/180)*w*.058)+'px)'};
-}
 function paintStack(position){
  if(!width||mode)return;
  const start=Math.max(0,Math.ceil(position-radius)),end=Math.min(rows.length-1,Math.floor(position+radius));
- const anchor=Math.floor(position),shift=(position-anchor)*width*.34;track.style.transform='translate3d('+(-shift)+'px,0,0)';
+ // Render absolute poses from one continuous gallery position; no anchor shift.
+ track.style.transform='';
  for(const [i,face] of faces){if(i<start||i>end){face.remove();faces.delete(i);recent.set(i,face);if(recent.size>4){const first=recent.keys().next().value;recent.get(first).querySelector('vault-face').releaseRaster();recent.delete(first);}}}
  for(let i=start;i<=end;i++){
   const d=i-position,dist=Math.abs(d);let face=faces.get(i);
   if(!face&&recent.has(i)){face=recent.get(i);recent.delete(i);faces.set(i,face);track.append(face);}
   if(!face){const image=faceElement(spec(rows[i]));image.shelfFace=true;image.reflect=true;face=document.createElement('span');face.className='face';face.dataset.index=i;face.style.setProperty('--shell',rows[i].generation===2?'#951829':'#302f32');face.edge=document.createElement('i');face.edge.className='face-edge';face.append(face.edge,image);track.append(face);faces.set(i,face);}
-  face.style.zIndex=String(dist<1?1001-Math.round(dist):999-Math.abs(i-anchor));
-  const p=cardPose(d,width,shift);face.edge.style.transform=p.edge;face.style.transform=p.transform;
+  face.style.zIndex=String(10000-Math.round(dist*1000));
+  const p=shelfTransform(d,width);face.edge.style.transform=p.edge;face.style.transform=p.transform;
  }
 }
 function scrollToCard(i,animate=true){
@@ -56,7 +51,7 @@ function scrollToCard(i,animate=true){
 function measure(){
  const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
  // The supplied mobile recording shows a larger hero than the standalone NSVault app.
- // Keep its original projection but scale the foreground shell to about 46% of the phone.
+ // Keep the foreground shell size; shelfTransform supplies the reference gallery's outward-facing pose.
  width=Math.min(w*(w<600?.50:.38),h*.49,292);
  radius=Math.max(2,1+(w/2/width+.4-.93)/.34);
  step=Math.max(1,Math.round(width*.82));
