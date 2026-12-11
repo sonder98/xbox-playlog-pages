@@ -60,7 +60,7 @@ test('PWA icons are generated from local SVG via existing Sharp dependency',()=>
  const dashboard=readFileSync('src/dashboard.tsx','utf8');
  assert.ok(dashboard.includes('<span className="brand-icon"><XboxLogoMark className="brand-xbox-mark"/></span>'));
  const worker=readFileSync('public/sw.js','utf8');
- assert.ok(worker.includes("const VERSION = 'playlog-pwa-v10'"));
+ assert.ok(worker.includes("const VERSION = 'playlog-pwa-v11'"));
  assert.ok(worker.includes("fetch(new Request(request,{cache:'no-store'}))"));
  assert.ok(worker.includes("if(APP.hostname==='sonder98.github.io')"));
  const sphere=readFileSync('src/xbox-brand-path.ts','utf8');

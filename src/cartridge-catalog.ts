@@ -1,5 +1,5 @@
 import {isCartridgeCode,type CartridgeChoice,type CartridgeKind,type CartridgeRegion} from './cartridge-preferences.ts';
-export type CatalogEdition={regions:Record<string,string[]>;art?:string};
+export type CatalogEdition={regions:Record<string,string[]>;art?:string;regionArt?:Record<string,string>};
 export type CatalogGame={id:string;names:string[];editions:Record<string,CatalogEdition>};
 export type CartridgeCatalog={version:1;games:CatalogGame[];ids:Record<string,string>};
 export type CatalogIndex={names:Map<string,Set<string>>;games:Map<string,CatalogGame>;ids:Record<string,string>};
@@ -29,7 +29,8 @@ export function resolveCatalogCode(match:CatalogGame|undefined,choice:CartridgeC
  if(!choice?.kind.startsWith('physical'))return '';
  const codes=regionCodes(editionFor(match,choice.kind),choice.region);
  if(choice.code)return codes.includes(choice.code)?choice.code:'';
- return codes.length===1?codes[0]:'';
+ const raw=choice.region?editionFor(match,choice.kind)?.regions[choice.region]||[]:[];
+ return codes.length===1&&raw.every(isCartridgeCode)?codes[0]:'';
 }
 let pending:Promise<CatalogIndex|undefined>|undefined;
 export function loadCartridgeCatalog(base:string){return pending??=fetch(base+'cartridge-catalog.json').then(async r=>{if(!r.ok)throw Error('catalog unavailable');const c=await r.json() as CartridgeCatalog;if(c.version!==1||!Array.isArray(c.games)||!c.ids)throw Error('invalid catalog');return indexCartridgeCatalog(c);}).catch(()=>{pending=undefined;return undefined;});}
