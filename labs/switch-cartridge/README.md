@@ -11,3 +11,7 @@ NSVault revision `926a4619c609652d25760079ba692b606cd2dfb9` by GuLu-Mi: https://
 No changes to production routes, build configuration, workflows, sync, vault, credentials, or database.
 
 The reference recording is a third-party 小黑盒 shelf that credits NSVault; the red logo-strip treatment has been reconstructed on the upstream canvas face and is used identically in the mirrored and 360° views. The actual shared NSVault geometry remains unchanged. Hosted separately via the dedicated `switch-cartridge-lab` Cloudflare Worker, which serves the pinned lab files and allowlisted original assets, without access to Playlog production services. Do not use production sync or deploy workflows for this branch.
+
+## Swipe direction
+
+The lab explicitly maps a leftward finger drag to the next card entering from the right, and a rightward finger drag to the previous card entering from the left. Vertical page scrolling remains browser-native. Run `node --test labs/switch-cartridge/gesture.test.mjs` to verify both directions and flick clamping.
