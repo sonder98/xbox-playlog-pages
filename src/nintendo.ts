@@ -3,7 +3,7 @@ import {isPlayStationGame} from './playstation.ts';
 import {emptyPlaytimeLedger,type DailyPlaytimeLedger} from './playtime-ledger.ts';
 import type {NintendoDailyActivity} from './nintendo-monthly-heatmap.ts';
 
-export type NintendoGame=Game&{platform:'nintendo';firstPlayed:string|null;dailyActivity:NintendoDailyActivity[];sourceSystemCodes?:('HAC'|'BEE')[]};
+export type NintendoGame=Game&{platform:'nintendo';firstPlayed:string|null;dailyActivity:NintendoDailyActivity[];sourceSystemCodes?:('HAC'|'BEE')[];titleIds?:string[];originalTitleName?:string};
 export type NintendoSyncEntry={at:string;games:number;minutes:number;mechanism:'manual'|'schedule'|'code-update'};
 export type NintendoLibrary={fetchedAt:string;games:NintendoGame[];coverageDates:string[];history:NintendoSyncEntry[]};
 export type PlatformFilter='all'|'xbox'|'nintendo'|'playstation';
@@ -28,7 +28,7 @@ export function normalizeNintendoLibrary(value:unknown,base:string):NintendoLibr
   for(const entry of g.dailyActivity){if(!day(entry?.date)||!minutes(entry?.minutes)||days.has(entry.date))throw Error('Nintendo 每日记录无效。');days.set(entry.date,{date:entry.date,minutes:entry.minutes,...(entry.source==='video-history'?{source:'video-history' as const}:{}),...(entry.approximate===true?{approximate:true}:{})});}
   const original=image(g.imageUrl),art=g.artwork;
   const sourceSystemCodes:('HAC'|'BEE')[]=Array.isArray(g.sourceSystemCodes)?(['HAC','BEE'] as const).filter(code=>g.sourceSystemCodes.includes(code)):[];
-  return {id:g.gameId,name:g.titleName.slice(0,300),platform:'nintendo',devices:['Nintendo Switch'],image:original,sourceSystemCodes,
+  return {id:g.gameId,name:g.titleName.slice(0,300),platform:'nintendo',devices:['Nintendo Switch'],image:original,sourceSystemCodes,titleIds:Array.isArray(g.titleIds)?g.titleIds.filter((id:unknown)=>typeof id==='string'&&/^[0-9a-f]{16}$/i.test(id)).map((id:string)=>id.toLowerCase()):[],originalTitleName:typeof g.originalTitleName==='string'?g.originalTitleName.slice(0,300):undefined,
    cachedImage:cached(art?.square,base),cachedImageLarge:cached(art?.large,base),
    cachedDetailImage:cached(art?.wide,base),...(art?.isLandscape&&original?{detailImage:original}:{}),
    firstPlayed:validDate(g.firstPlayedAt)?g.firstPlayedAt:null,lastPlayed:validDate(g.lastPlayedAt)?g.lastPlayedAt:null,

@@ -326,11 +326,14 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   const fixtureEdition=editionManager.getByRole('combobox',{name:'Nintendo Fixture 版本'});
   const emptyEdition=editionManager.getByRole('combobox',{name:'Nintendo Empty 版本'});
   await fixtureEdition.waitFor();await page.waitForFunction(()=>!document.querySelector('[aria-label="Nintendo Fixture 版本"]').disabled);
-  assert.equal(await fixtureEdition.inputValue(),'unknown');
-  await fixtureEdition.selectOption('physical2');await page.waitForFunction(()=>{const e=document.querySelector('[aria-label="Nintendo Fixture 版本"]');return e.value==='physical2'&&!e.disabled;});
-  await emptyEdition.selectOption('digital1');await page.waitForFunction(()=>{const e=document.querySelector('[aria-label="Nintendo Empty 版本"]');return e.value==='digital1'&&!e.disabled;});
+  assert.equal(await fixtureEdition.getAttribute('data-value'),'unknown');
+   assert.equal(await editionManager.locator('select').count(),0,'Cartridge manager uses themed controls, not native selects');
+   const chooseEdition=async(control,label)=>{await control.click();await editionManager.getByRole('option',{name:label,exact:true}).click();};
+  await chooseEdition(fixtureEdition,'NS2 实体卡');await page.waitForFunction(()=>{const e=document.querySelector('[aria-label="Nintendo Fixture 版本"]');return e.dataset.value==='physical2'&&!e.disabled;});
+  await chooseEdition(emptyEdition,'NS1 数字版');await page.waitForFunction(()=>{const e=document.querySelector('[aria-label="Nintendo Empty 版本"]');return e.dataset.value==='digital1'&&!e.disabled;});
   assert.match(await editionManager.locator('.cartridge-manager-summary').innerText(),/2 \/ 2 已确认/);
-  await editionManager.getByRole('combobox',{name:'版本确认状态'}).selectOption('unknown');assert.equal(await editionManager.locator('.cartridge-manager-row').count(),0);
+  const region=editionManager.getByRole('combobox',{name:'Nintendo Fixture 发行地区'});await chooseEdition(region,'日版');await page.waitForFunction(()=>{const e=document.querySelector('[aria-label="Nintendo Fixture 发行地区"]');return e?.dataset.value==='JPN'&&!e.disabled;});
+   await chooseEdition(editionManager.getByRole('combobox',{name:'版本确认状态'}),'待确认');assert.equal(await editionManager.locator('.cartridge-manager-row').count(),0);
   await editionManager.getByRole('button',{name:'关闭详情'}).click();
   await switchTab('游戏库');await page.locator('.game-card[data-game-id="nintendo:title:fixture"]').click();
   const realGallery=page.getByTestId('nintendo-cartridge-gallery');await realGallery.locator('[data-cartridge-kind="physical2"]').waitFor();
@@ -406,8 +409,9 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   }
   await page.locator('.app-page-heading').waitFor();
   editionManager=await openCartridgeManager();await page.waitForFunction(()=>!document.querySelector('[aria-label="Nintendo Fixture 版本"]').disabled);
-  assert.equal(await editionManager.getByRole('combobox',{name:'Nintendo Fixture 版本'}).inputValue(),'physical2','Manual cartridge choice survives a reload');
-  assert.equal(await editionManager.getByRole('combobox',{name:'Nintendo Empty 版本'}).inputValue(),'digital1');
+  assert.equal(await editionManager.getByRole('combobox',{name:'Nintendo Fixture 版本'}).getAttribute('data-value'),'physical2','Manual cartridge choice survives a reload');
+  assert.equal(await editionManager.getByRole('combobox',{name:'Nintendo Empty 版本'}).getAttribute('data-value'),'digital1');
+   assert.equal(await editionManager.getByRole('combobox',{name:'Nintendo Fixture 发行地区'}).getAttribute('data-value'),'JPN');
   await editionManager.getByRole('button',{name:'关闭详情'}).click();
   await openDisplay();
   assert.equal(await page.getByRole('checkbox',{name:'显示 Nintendo Fixture',exact:true}).isChecked(),false,'Nintendo hidden selection persists after reload');
