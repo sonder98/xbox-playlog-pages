@@ -29,9 +29,9 @@ export function PlatformTitleMark({game}:{game:Game}){
  </span>;
 }
 
-export function PlatformBadge({game}:{game:Game}){
+export function PlatformBadge({game,solidNintendo=false}:{game:Game;solidNintendo?:boolean}){
  const nintendo=isNintendoGame(game),ps=isPlayStationGame(game);
  return <span className="platform-badge" data-platform={nintendo?'nintendo':ps?'playstation':'xbox'} role="img" aria-label={nintendo?'Nintendo Switch':ps?'PlayStation':'Xbox'}>
-  {nintendo?<NintendoOutlineMark/>:ps?<PlayStationMark/>:<XboxOutlineMark/>}
+  {nintendo?(solidNintendo?<NintendoMark/>:<NintendoOutlineMark/>):ps?<PlayStationMark/>:<XboxOutlineMark/>}
  </span>;
 }

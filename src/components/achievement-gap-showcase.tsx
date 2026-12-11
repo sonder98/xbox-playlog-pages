@@ -2,7 +2,7 @@ import {AchievementRarityIcon} from './achievement-rarity-icon';
 import {useEffect,useRef,useState} from 'react';
 import {ArrowLeft,ArrowRight,ChevronLeft,ChevronRight,Clock3,Gamepad2,Trophy} from 'lucide-react';
 import type {Achievement,Game} from '../data';
-import {OverviewLink} from './overview-link';
+import {OverviewHeading} from './overview-link';
 import {achievementRarityTier} from '../rare-achievements';
 import {formattedGapDays,type AchievementGap} from '../achievement-gaps';
 
@@ -28,13 +28,7 @@ const timestamp=(value:number)=>new Date(value).toLocaleString('zh-CN',{
 export function AchievementGapRail({items,onOpen}:{items:AchievementGap[];onOpen:()=>void}){
  const rail=useRef<HTMLDivElement>(null);
  return <section className="ah-showcase ah-gap-showcase" aria-label="间隔最久成就" data-achievement-gap="preview">
-  <div className="ah-showcase-heading">
-   <div className="ah-showcase-title-group">
-    <span className="ah-showcase-trophy ah-gap-icon"><Clock3 size={21} aria-hidden="true"/></span>
-    <div><h2>间隔最久成就 <span className="ah-showcase-top-label">TOP 100</span></h2></div>
-   </div>
-   <OverviewLink className="ah-showcase-open" label="查看间隔最久成就详情" disabled={!items.length} onOpen={onOpen}/>
-  </div>
+  <OverviewHeading title="间隔最久成就" badge="TOP 100" label="查看间隔最久成就详情" disabled={!items.length} onOpen={onOpen}/>
   {items.length?
    <div className="ah-showcase-rail ah-gap-rail" role="region" aria-label="最长相邻成就间隔 TOP 100，横向滑动" tabIndex={0} ref={rail}>
     {items.map((item,index)=><button type="button" className="ah-gap-tile" key={item.key}

@@ -1,7 +1,7 @@
 import {Clock3,Trophy} from 'lucide-react';
 import {achievementProgressPercent,type DustyGame} from '../dusty-games';
 import {GameCover} from './game';
-import {OverviewLink} from './overview-link';
+import {OverviewHeading} from './overview-link';
 import {totalGameHours} from './recent-games';
 
 const month=(value:string)=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit'}).format(new Date(value)).replace('-','.');
@@ -27,13 +27,7 @@ function CoverScore({item}:{item:DustyGame}){
 }
 export function DustyPreview({items,onOpen,onGame}:{items:DustyGame[];onOpen:()=>void;onGame:(id:string)=>void}){
  return <section className="ah-showcase dusty-preview" data-overview-section="dusty" aria-label="吃灰游戏">
-  <div className="ah-showcase-heading">
-   <div className="ah-showcase-title-group">
-    <span className="ah-showcase-trophy dusty-section-icon"><Clock3 size={21} aria-hidden="true"/></span>
-    <div><h2>吃灰游戏 <span className="ah-showcase-top-label">TOP 5</span></h2></div>
-   </div>
-   <OverviewLink className="ah-showcase-open" label="查看全部吃灰游戏" disabled={!items.length} onOpen={onOpen}/>
-  </div>
+  <OverviewHeading title="吃灰游戏" badge="TOP 5" label="查看全部吃灰游戏" disabled={!items.length} onOpen={onOpen}/>
   {items.length?<div className="dusty-rail" role="region" aria-label="吃灰游戏 TOP 5 横向滑动" tabIndex={0}>
    {items.slice(0,5).map(item=><button key={item.game.id} type="button" className="dust-card" onClick={()=>onGame(item.game.id)} data-game-id={item.game.id} aria-label={`查看 ${item.game.name} 的游戏详情，已吃灰 ${item.days} 天`}>
      <span className="dust-cover"><GameCover game={item.game}/><CoverScore item={item}/></span>

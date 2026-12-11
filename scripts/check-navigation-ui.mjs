@@ -74,6 +74,21 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await unlock();
     await page.locator('.recent-game-card').first().waitFor();
     await page.locator('[data-pull-refresh="done"]').waitFor();
+    const nintendoMetaLayout=await page.evaluate(()=>{
+      const parent=document.createElement('div');
+      parent.className='game-detail nintendo-game-detail';
+      parent.style.cssText='position:fixed;left:-10000px;top:0;width:280px;visibility:hidden;';
+      parent.innerHTML='<div class="nintendo-detail-meta"><span class="nintendo-detail-played-range"><svg width="16" height="16"></svg><span>2026/10/16 – 2026/12/10</span></span><span class="nintendo-detail-playtime"><svg width="16" height="16"></svg><span>150.3 小时</span></span></div>';
+      document.body.append(parent);
+      const meta=parent.querySelector('.nintendo-detail-meta'),range=meta.querySelector('.nintendo-detail-played-range'),hours=meta.querySelector('.nintendo-detail-playtime');
+      const result={direction:getComputedStyle(meta).flexDirection,wrap:getComputedStyle(meta).flexWrap,
+        rangeOverflow:getComputedStyle(range.lastElementChild).textOverflow,
+        hoursFlex:getComputedStyle(hours).flex,overflow:meta.scrollWidth>meta.clientWidth+1};
+      parent.remove();return result;
+    });
+    assert.deepEqual(nintendoMetaLayout,{direction:'row',wrap:'nowrap',rangeOverflow:'ellipsis',hoursFlex:'0 0 auto',overflow:false},
+      'Switch detail keeps the date range and playtime on one line without horizontal overflow');
+
     assert.equal(await page.locator('.overview-refresh').count(),0,'Overview does not expose manual sync');
     await page.locator('.pull-refresh-indicator').waitFor({state:'hidden'});
     assert.equal(await page.locator('.alert.success').count(),0,'Startup feedback automatically disappears');
@@ -404,7 +419,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await page.getByRole('dialog',{name:'Xbox Unknown Archive · 游戏详情'}).waitFor({state:'hidden'});
     await page.waitForFunction(y=>Math.abs(window.scrollY-y)<5,dustyCardScroll);
     await page.locator('.dusty-preview').waitFor();
-    const dustyLink=page.locator('.dusty-preview .ah-showcase-open');
+    const dustyLink=page.locator('.dusty-preview .overview-module-link');
     await dustyLink.scrollIntoViewIfNeeded();
     const dustyScroll=await page.evaluate(()=>window.scrollY);
     await dustyLink.click();
@@ -1051,6 +1066,45 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.deepEqual(await page.locator('[data-overview-section]').evaluateAll(els=>els.map(el=>el.dataset.overviewSection)),['recent','heatmap','showcases','dusty','stats']);
     assert.equal(await page.locator('.dusty-preview').count(),1,'Dusty preview belongs after achievements-gap showcase');
     assert.equal(await page.locator('.dusty-preview .dust-card').count(),0,'Non-Xbox fixtures must not invent official missing-visibility games');
+    const overviewHeadings=page.locator('.overview-section-heading');
+    assert.equal(await overviewHeadings.count(),5,'All five navigable Overview modules share one heading component');
+    assert.deepEqual(await overviewHeadings.evaluateAll(els=>els.map(el=>[
+      el.querySelector('h2')?.textContent?.trim(),
+      el.querySelector('.overview-section-badge')?.textContent?.trim()
+    ])),[
+      ['最近游玩','10'],['成就热力图','最近 30 天'],['稀有成就展柜','TOP 100'],
+      ['间隔最久成就','TOP 100'],['吃灰游戏','TOP 5']
+    ],'Overview module headings use a single title-and-neutral-badge hierarchy');
+    const overviewHeadingStyle=await overviewHeadings.first().evaluate(el=>{
+      const title=el.querySelector('h2'),badge=el.querySelector('.overview-section-badge'),arrow=el.querySelector('.overview-module-link svg');
+      return {titleSize:getComputedStyle(title).fontSize,titleWeight:getComputedStyle(title).fontWeight,
+        titleLineHeight:getComputedStyle(title).lineHeight,badgeHeight:badge.getBoundingClientRect().height,
+        badgeSize:getComputedStyle(badge).fontSize,badgeRadius:getComputedStyle(badge).borderRadius,
+        arrowSize:arrow.getBoundingClientRect().width};
+    });
+    assert.deepEqual(overviewHeadingStyle,{titleSize:'18px',titleWeight:'700',titleLineHeight:'24px',
+      badgeHeight:22,badgeSize:'12px',badgeRadius:'9999px',arrowSize:18},
+      'Shared Overview typography, capsule and arrow dimensions are consistent');
+    assert.equal(await page.locator('.ah-showcase-trophy,.ah-gap-icon,.dusty-section-icon').count(),0,
+      'Overview cabinet and dusty headings have no leading icon containers');
+    assert.equal(await page.locator('.ah-preview-heading small').count(),0,
+      'The heatmap no longer repeats a second-line date-range subtitle');
+    assert.equal(await page.locator('.ah-month-played-title svg').count(),0,
+      'The monthly played subheading has no leading gamepad icon');
+    assert.equal(await page.locator('.ah-month-played-title .overview-section-badge').innerText(),'1 款',
+      'Monthly played count uses the same neutral capsule');
+    const overviewAxes=await page.evaluate(()=>{
+      const left=selector=>document.querySelector(selector)?.getBoundingClientRect().left??null;
+      return {
+        recent:Math.abs(left('[data-overview-section="recent"] .overview-section-heading-main')-left('[data-overview-section="recent"] .recent-game-card')),
+        heatmap:Math.abs(left('[data-overview-section="heatmap"] .overview-section-heading-main')-left('[data-overview-section="heatmap"] .ah-preview-grid')),
+        rare:Math.abs(left('[data-achievement-showcase="preview"] .overview-section-heading-main')-left('[data-achievement-showcase="preview"] .ah-showcase-rail')),
+        gap:Math.abs(left('[data-achievement-gap="preview"] .overview-section-heading-main')-left('[data-achievement-gap="preview"] .ah-gap-rail'))
+      };
+    });
+    assert.ok(Object.values(overviewAxes).every(value=>value!==null&&value<=1.5),
+      'Recent, heatmap and achievement rails align with their module heading left axis: '+JSON.stringify(overviewAxes));
+
     assert.equal(await page.locator('.ah-preview-grid .ah-preview-cell').count(),30,'Overview shows only 30 days');
     assert.equal(await page.locator('.ah-preview-weekdays span').count(),7,'Overview has explicit Monday-Sunday weekday labels');
     assert.equal(await page.locator('.ah-preview-axis').count(),0,'Overview omits explanatory direction text');
@@ -1195,12 +1249,17 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     const longRareName=rareTiles.locator('.ah-showcase-name').filter({hasText:'Very long achievement name'}).first();
     assert.ok(await longRareName.evaluate(el=>el.scrollWidth>el.clientWidth&&getComputedStyle(el).textOverflow==='ellipsis'),
       'Long achievement names are truncated, never forcing wider tiles');
-    assert.equal(await page.locator('[data-achievement-showcase="preview"] .ah-showcase-top-label').innerText(),'TOP 100',
+    assert.equal(await page.locator('[data-achievement-showcase="preview"] .overview-section-badge').innerText(),'TOP 100',
       'Rarity display shows the expanded TOP 100 capacity');
     assert.equal(await page.locator('[data-achievement-showcase="preview"] .ah-showcase-foot').locator('span').count(),0,
       'Rarity showcase footer has no redundant explanation');
-    assert.ok(['flex-end','flow-end'].includes(await page.locator('[data-achievement-showcase="preview"] .ah-showcase-foot').evaluate(el=>getComputedStyle(el).justifyContent)),
-      'Rarity showcase arrows stay right-aligned in current Chromium');
+    if(mobile){
+      assert.equal(await page.locator('[data-achievement-showcase="preview"] .ah-showcase-foot').evaluate(el=>getComputedStyle(el).display),'none',
+        'Mobile rarity gallery hides redundant pagination buttons');
+    }else{
+      assert.ok(['flex-end','flow-end'].includes(await page.locator('[data-achievement-showcase="preview"] .ah-showcase-foot').evaluate(el=>getComputedStyle(el).justifyContent)),
+        'Desktop rarity showcase arrows stay right-aligned');
+    }
 
     await page.locator('.ah-showcase-art img').first().waitFor();
     const wideArt=page.locator('.ah-showcase-art').filter({has:page.locator('img[src*="wide.svg"]')}).first();
@@ -1267,12 +1326,17 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.ok(['','#overview'].includes(await page.evaluate(()=>location.hash)),'Rare gallery detail returns to overview');
     assert.equal(await page.locator('[data-achievement-gap="preview"] .ah-gap-tile').count(),12,
       'Each of the 12 games contributes a single chronological adjacent unlock pair');
-    assert.equal(await page.locator('[data-achievement-gap="preview"] .ah-showcase-top-label').innerText(),'TOP 100',
+    assert.equal(await page.locator('[data-achievement-gap="preview"] .overview-section-badge').innerText(),'TOP 100',
       'Gap preview also uses TOP 100');
     assert.equal(await page.locator('[data-achievement-gap="preview"] .ah-showcase-foot').locator('span').count(),0,
       'Gap showcase footer has no count/ranking explanation');
-    assert.ok(['flex-end','flow-end'].includes(await page.locator('[data-achievement-gap="preview"] .ah-showcase-foot').evaluate(el=>getComputedStyle(el).justifyContent)),
-      'Gap showcase arrows stay right-aligned in current Chromium');
+    if(mobile){
+      assert.equal(await page.locator('[data-achievement-gap="preview"] .ah-showcase-foot').evaluate(el=>getComputedStyle(el).display),'none',
+        'Mobile gap gallery hides redundant pagination buttons');
+    }else{
+      assert.ok(['flex-end','flow-end'].includes(await page.locator('[data-achievement-gap="preview"] .ah-showcase-foot').evaluate(el=>getComputedStyle(el).justifyContent)),
+        'Desktop gap showcase arrows stay right-aligned');
+    }
 
     assert.equal((await page.locator('.ah-gap-tile-duration').first().innerText()).replace(/\s+/g,' ').trim(),'间隔 1.0 天',
       'Gap previews show one-decimal elapsed days');
@@ -1360,7 +1424,11 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       'Two full-size 16:9 artworks remain layered while less than 40% of the older bounds are covered: '+JSON.stringify(widePair));
     assert.ok(widePair.rightGap>=7&&widePair.rightGap<=18,
       'Reducing overlap does not change the previously accepted right-side spacing');
-    await page.getByRole('button',{name:'向右滚动间隔成就展柜'}).click();
+    if(mobile){
+      await page.locator('.ah-gap-rail').evaluate(el=>el.scrollBy({left:400,behavior:'smooth'}));
+    }else{
+      await page.getByRole('button',{name:'向右滚动间隔成就展柜'}).click();
+    }
     await page.waitForFunction(()=>document.querySelector('.ah-gap-rail')?.scrollLeft>60);
     const gapLink=page.getByRole('button',{name:'查看间隔最久成就详情'});
     await gapLink.scrollIntoViewIfNeeded();

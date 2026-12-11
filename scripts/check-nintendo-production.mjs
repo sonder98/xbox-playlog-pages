@@ -123,10 +123,11 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.equal(await detail.locator('[data-testid="nintendo-detail-played-range"]').innerText(),'2023/05/11 – 2026/11/14');
   const metaGeometry=await detail.locator('.nintendo-detail-meta').evaluate(el=>{
    const r=el.getBoundingClientRect(),date=el.querySelector('.nintendo-detail-played-range').getBoundingClientRect(),time=el.querySelector('.nintendo-detail-playtime').getBoundingClientRect();
-   return {left:r.left,right:r.right,dateLeft:date.left,dateBottom:date.bottom,timeTop:time.top,timeRight:time.right};
+   return {left:r.left,right:r.right,dateLeft:date.left,dateTop:date.top,dateRight:date.right,timeLeft:time.left,timeTop:time.top,timeRight:time.right};
   });
   assert.ok(Math.abs(metaGeometry.dateLeft-metaGeometry.left)<1,'The play-date row starts at the content edge');
-  assert.ok(metaGeometry.timeTop>=metaGeometry.dateBottom,'Lifetime hours occupy their own third row');
+  assert.ok(Math.abs(metaGeometry.timeTop-metaGeometry.dateTop)<2,'Date range and lifetime hours share one horizontal row');
+  assert.ok(metaGeometry.dateRight<=metaGeometry.timeLeft,'Date range and lifetime hours keep a clear gap without overlap');
   assert.ok(Math.abs(metaGeometry.timeRight-metaGeometry.right)<1,'Lifetime hours align to the far right');
   const title=detail.locator('.detail-heading h2');
   const titleTypography=await title.evaluate(el=>{const s=getComputedStyle(el);return {fontFamily:s.fontFamily,fontSize:s.fontSize,fontWeight:s.fontWeight,fontStyle:s.fontStyle,lineHeight:s.lineHeight};});
@@ -238,8 +239,11 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.ok(await playedRows.locator('.ah-month-played-copy').evaluateAll(rows=>rows.every(row=>{const name=row.querySelector('.ah-month-played-name').getBoundingClientRect(),mark=row.querySelector('.platform-badge').getBoundingClientRect();return mark.left-name.right<=7&&mark.left>=name.right-1;})),'Platform icon immediately follows the name');
   assert.equal(await playedRows.locator('.platform-badge svg').count(),2,
     'Both platform badges render their platform-specific marks');
-  assert.equal(await playedRows.locator('.platform-badge[data-platform="nintendo"] svg[stroke="currentColor"]').count(),1,
-    'Nintendo keeps its monochrome outline mark');
+  const switchMark=playedRows.locator('.platform-badge[data-platform="nintendo"] svg');
+  assert.equal(await switchMark.getAttribute('fill'),'currentColor',
+    'Overview monthly-played list uses the solid monochrome Joy-Con mark');
+  assert.equal(await switchMark.getAttribute('stroke'),null,
+    'Overview monthly-played Joy-Con has no outline stroke');
   const xboxMark=playedRows.locator('.platform-badge[data-platform="xbox"] svg');
   assert.equal(await xboxMark.locator('rect').count(),0,'Xbox symbol has no background tile');
   assert.equal(await xboxMark.locator('path').count(),1,'Xbox mark uses the sphere silhouette');

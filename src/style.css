@@ -5200,3 +5200,72 @@ footer .dot {
 .platform-health-button.is-expired{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 45%,var(--border))}
 .platform-health-detail{position:absolute;right:0;top:calc(100% + 8px);width:min(240px,70vw);padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);box-shadow:0 8px 24px #0002;display:flex;flex-direction:column;gap:8px;z-index:10;color:var(--text-primary);font-size:12px;line-height:1.5;white-space:normal;text-align:left}
 .platform-health-detail p{margin:0}.platform-health-detail a,.platform-health-detail .text-button{color:var(--accent-text);font-size:12px;align-self:flex-start}.platform-health-detail a{text-decoration:none}
+
+
+
+/* Overview: one restrained heading system for all five navigable modules. */
+.overview-section-heading{
+ display:flex;align-items:center;justify-content:space-between;gap:12px;
+ min-width:0;margin:0 0 15px;
+}
+.overview-section-heading-main{
+ display:flex;align-items:center;gap:8px;flex:1 1 auto;min-width:0;
+}
+.overview-section-heading h2{
+ min-width:0;margin:0;color:var(--text-primary);
+ font-size:18px;font-weight:700;line-height:24px;white-space:nowrap;
+}
+.overview-section-badge{
+ display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;
+ min-height:22px;padding:2px 10px;border:0;border-radius:9999px;
+ background:var(--surface-hover);color:var(--text-secondary);
+ font-size:12px;font-weight:500;line-height:18px;white-space:nowrap;
+ font-variant-numeric:tabular-nums;
+}
+.overview-section-heading .overview-module-link{
+ display:grid;place-items:center;flex:0 0 40px;
+ width:40px;height:40px;min-width:40px;min-height:40px;
+ margin:0;padding:0;border:0;border-radius:8px;
+ background:transparent;color:var(--text-muted);
+}
+.overview-section-heading .overview-module-link svg{display:block;width:18px;height:18px;}
+.overview-section-heading .overview-module-link:hover,
+.overview-section-heading .overview-module-link:focus-visible{
+ color:var(--accent-text);background:transparent;
+}
+:root[data-theme=light] .overview-section-badge{background:#F3F4F6;color:#4B5563;}
+:root[data-theme=light] .overview-section-heading .overview-module-link{color:#6B7280;}
+
+/* Keep the content rails on the same left axis as their module heading. */
+.recent-games-rail,.ah-showcase-rail,.ah-gap-rail,.dusty-rail{padding-left:0;}
+.ah-month-played-title>span.ah-month-played-label{
+ display:block;gap:0;color:var(--text-secondary);
+ font-size:14px;font-weight:600;line-height:20px;
+}
+.ah-month-played-title>.overview-section-badge{margin-left:auto;}
+
+/* Mobile horizontal rails use their visible edge as the swipe affordance. */
+@media(max-width:767px){
+ .ah-home-showcases .ah-showcase-foot{display:none;}
+ .ah-home-showcases .ah-showcase{padding-bottom:8px;}
+}
+
+/* Nintendo detail metadata: date range and lifetime hours share one compact row. */
+.nintendo-detail-meta{
+ display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;
+ justify-content:space-between;gap:12px;margin-top:10px;min-width:0;
+}
+.nintendo-detail-meta .nintendo-detail-played-range{
+ flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;
+}
+.nintendo-detail-meta .nintendo-detail-played-range>span{
+ display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.nintendo-detail-meta .nintendo-detail-playtime{
+ flex:0 0 auto;align-self:auto;justify-content:flex-end;white-space:nowrap;
+}
+@media(max-width:370px){
+ .nintendo-detail-meta{gap:8px;font-size:12px;}
+ .nintendo-detail-meta>span{gap:4px;}
+ .nintendo-detail-meta svg{width:14px;height:14px;}
+}
