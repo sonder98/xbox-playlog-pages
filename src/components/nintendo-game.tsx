@@ -80,7 +80,6 @@ export function NintendoGameDetail({game,games,shelfGames,preferences,coverageDa
        <small>占 Switch 总时长</small>
       </div>
      </div>
-     <p className="nintendo-archive-footnote">历史归档记录 · 建站前未收录每日明细</p>
     </div>
    )}
   </section>

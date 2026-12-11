@@ -71,13 +71,7 @@ export function NintendoMonthlyHeatmap({activity,coverageDates,initialMonth,toda
  return <section className="nintendo-monthly-heatmap" aria-label="每日游玩时长" data-testid="nintendo-monthly-heatmap" data-month={visibleMonth}>
   <div className="nintendo-monthly-head">
    <h3>每日游玩</h3>
-   <div className="nintendo-month-navigation">
-    <button type="button" aria-label="上个月" data-testid="month-prev" disabled={previousDisabled} onClick={()=>moveMonth(-1)}><ChevronLeft size={17}/></button>
-    <span className="nintendo-month-label" data-testid="month-label">{formatMonth(visibleMonth)}</span>
-    <button type="button" aria-label="下个月" data-testid="month-next" disabled={nextDisabled} onClick={()=>moveMonth(1)}><ChevronRight size={17}/></button>
-   </div>
-  </div>
-  <div className="nintendo-month-summary">
+   <div className="nintendo-month-summary">
    <div className="nintendo-month-summary-item">
     <strong data-testid="month-recorded-hours">{(summary.approximate?'≈ ':'')+formatHours(summary.recordedMinutes)}</strong>
     <span>本月时长</span>
@@ -86,6 +80,12 @@ export function NintendoMonthlyHeatmap({activity,coverageDates,initialMonth,toda
     <strong data-testid="month-active-days">{summary.activeDays} 天</strong>
     <span>游玩天数</span>
    </div>
+   </div>
+  </div>
+  <div className="nintendo-month-navigation">
+   <button type="button" aria-label="上个月" data-testid="month-prev" disabled={previousDisabled} onClick={()=>moveMonth(-1)}><ChevronLeft size={17}/></button>
+   <span className="nintendo-month-label" data-testid="month-label">{formatMonth(visibleMonth)}</span>
+   <button type="button" aria-label="下个月" data-testid="month-next" disabled={nextDisabled} onClick={()=>moveMonth(1)}><ChevronRight size={17}/></button>
   </div>
   <div className="nintendo-calendar-weekdays" aria-hidden="true">
    {weekdays.map(day=><span className="nintendo-calendar-weekday" key={day}>{day}</span>)}
