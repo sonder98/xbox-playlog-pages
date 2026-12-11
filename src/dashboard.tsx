@@ -298,7 +298,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  </Modal>}
  {mythicShowcase&&tab==='library'&&current&&<MythicShowcase posters={mythicPosters} profile={current.profile}
    onClose={back} onOpen={openMythicPoster}/>}
- {selected&&!mythicPosterId&&!mythicShowcase&&!fontDemoOpen&&!goldDemoOpen&&!momentDemoOpen&&!particleLabOpen&&(isNintendoGame(selected)?<NintendoGameDetail key={selected.id} game={selected} coverageDates={nintendo?.coverageDates||[]} max={nintendoMax} onClose={back}/>:<GameDetail game={selected} onClose={back}
+ {selected&&!mythicPosterId&&!mythicShowcase&&!fontDemoOpen&&!goldDemoOpen&&!momentDemoOpen&&!particleLabOpen&&(isNintendoGame(selected)?<NintendoGameDetail key={selected.id} game={selected} games={nintendo?.games||[]} coverageDates={nintendo?.coverageDates||[]} onClose={back}/>:<GameDetail game={selected} onClose={back}
    titleFoil={mythicTitleFoil(mythicRotationDay)}
    onOpenMythic={mythicPosters.some(p=>p.game.id===selected.id)?
     ()=>openMythicPoster(selected.id):undefined}/>)}

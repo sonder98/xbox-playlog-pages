@@ -1,8 +1,19 @@
 import {useEffect,useRef} from 'react';
-import {Clock3,CalendarPlus,CalendarCheck} from 'lucide-react';
-import {GameCover,Modal,Progress,hours,date,observeLibraryProgress} from './game';
+import {Clock3,CalendarDays,CalendarCheck} from 'lucide-react';
+import {GameCover,Modal,Progress,date,observeLibraryProgress} from './game';
 import {NintendoMonthlyHeatmap} from './nintendo-monthly-heatmap';
 import {type NintendoGame} from '../nintendo';
+import {
+ formatNintendoPlaySpan,
+ getNintendoDetailInitialMonth,
+ getNintendoMilestoneTarget,
+ getNintendoPlaytimeStats
+} from '../nintendo-game-detail';
+
+function formatNintendoHours(minutes:number|null):string {
+ return minutes===null?'暂无时长':(minutes/60).toLocaleString('zh-CN',{maximumFractionDigits:1});
+}
+
 export function NintendoGameCard({game,onOpen,priority,max}:{game:NintendoGame;onOpen:()=>void;priority:boolean;max:number}){
  const flowing=(game.minutes??0)>100*60;
  const cardRef=useRef<HTMLButtonElement>(null);
@@ -10,23 +21,75 @@ export function NintendoGameCard({game,onOpen,priority,max}:{game:NintendoGame;o
  return <button ref={cardRef} type="button" className="game-card nintendo-game-card" data-playtime-flow={flowing?'true':undefined} data-game-id={game.id} data-platform="nintendo" onClick={onOpen} aria-label={'查看 '+game.name+' 的游戏详情'}>
   <span className="game-art"><GameCover game={game} priority={priority}/></span>
   <span className="game-copy"><span className="game-title">{game.name}</span></span>
-  <span className="game-progress"><span className="game-achievement nintendo-game-metrics"><span className="achievement-metric nintendo-game-last-played" title={'最近游玩 '+date(game.lastPlayed)} aria-label={'最近游玩 '+date(game.lastPlayed)}><CalendarCheck size={13}/><span className="nintendo-last-played-label">最近游玩</span><span className="nintendo-last-played-date">{date(game.lastPlayed)}</span></span><span className="achievement-metric game-playtime" data-testid="nintendo-card-playtime" aria-label={'游玩时长 '+hours(game.minutes)}><Clock3 size={13}/>{hours(game.minutes)}</span></span><Progress earned={game.minutes??0} total={max} label={game.name+' 相对游玩时长'} className="nintendo-progress" minimumFill/></span>
+  <span className="game-progress"><span className="game-achievement nintendo-game-metrics"><span className="achievement-metric nintendo-game-last-played" title={'最近游玩 '+date(game.lastPlayed)} aria-label={'最近游玩 '+date(game.lastPlayed)}><CalendarCheck size={13}/><span className="nintendo-last-played-label">最近游玩</span><span className="nintendo-last-played-date">{date(game.lastPlayed)}</span></span><span className="achievement-metric game-playtime" data-testid="nintendo-card-playtime" aria-label={'游玩时长 '+(game.minutes===null?'暂无时长':formatNintendoHours(game.minutes)+' 小时')}><Clock3 size={13}/>{game.minutes===null?'暂无时长':formatNintendoHours(game.minutes)+' 小时'}</span></span><Progress earned={game.minutes??0} total={max} label={game.name+' 相对游玩时长'} className="nintendo-progress" minimumFill/></span>
  </button>;
 }
-export function NintendoGameDetail({game,coverageDates,max,onClose}:{game:NintendoGame;coverageDates:string[];max:number;onClose:()=>void}){
+
+export function NintendoGameDetail({game,games,coverageDates,onClose}:{game:NintendoGame;games:readonly NintendoGame[];coverageDates:readonly string[];onClose:()=>void}){
+ const totalMinutes=game.minutes??0;
+ const totalHours=totalMinutes/60;
+ const milestoneTarget=getNintendoMilestoneTarget(totalMinutes);
+ const ranking=getNintendoPlaytimeStats(game,games);
+ const hasDailyActivity=game.dailyActivity.length>0;
+ const initialMonth=getNintendoDetailInitialMonth(game.lastPlayed,game.dailyActivity);
+ const playSpan=formatNintendoPlaySpan(game.firstPlayed,game.lastPlayed);
  return <Modal title={game.name+' · 游戏详情'} onClose={onClose} className="game-detail nintendo-game-detail">
-  <section className="game-detail-content">
+  <section className="game-detail-content" data-detail-state={hasDailyActivity?'tracked':'archive'}>
    <GameCover game={game} wide/>
-   <div className="detail-heading"><h2>{game.name}</h2></div>
-   <div className="detail-summary nintendo-detail-stats" aria-label="游戏统计">
-    <div className="nintendo-detail-played-range">
-     <span className="nintendo-detail-date nintendo-detail-first" data-testid="nintendo-first-played"><span className="nintendo-detail-stat-label"><CalendarPlus size={14} aria-hidden="true"/><small>首次游玩</small></span><b>{date(game.firstPlayed)}</b></span>
-     <span className="nintendo-detail-date nintendo-detail-last" data-testid="nintendo-last-played"><span className="nintendo-detail-stat-label"><CalendarCheck size={14} aria-hidden="true"/><small>最后游玩</small></span><b>{date(game.lastPlayed)}</b></span>
-    </div>
-    <span className="nintendo-detail-hours" data-testid="nintendo-detail-playtime"><span className="nintendo-detail-stat-label"><Clock3 size={16} aria-hidden="true"/><small>游玩时长</small></span><b>{hours(game.minutes)}</b></span>
+   <div className="detail-heading">
+    <h2>{game.name}</h2>
+    <span className="nintendo-platform-pill"><span aria-hidden="true"/>Switch</span>
    </div>
-   <Progress earned={game.minutes??0} total={max} label={game.name+' 相对游玩时长'} className="nintendo-progress nintendo-detail-progress" minimumFill/>
-   <NintendoMonthlyHeatmap key={game.id} activity={game.dailyActivity} coverageDates={coverageDates}/>
+   <div className="nintendo-detail-meta" aria-label="游戏统计">
+    <span data-testid="nintendo-detail-playtime"><Clock3 size={16} strokeWidth={1.75} aria-hidden="true"/>{formatNintendoHours(game.minutes)} 小时</span>
+    <span data-testid="nintendo-detail-played-range"><CalendarDays size={16} strokeWidth={1.75} aria-hidden="true"/>{date(game.firstPlayed)} – {date(game.lastPlayed)}</span>
+   </div>
+   <div className="nintendo-milestone">
+    <div className="nintendo-milestone-heading">
+     <span>时长里程碑</span>
+     <strong data-testid="nintendo-milestone-value">{formatNintendoHours(game.minutes)} / {milestoneTarget}h</strong>
+    </div>
+    <Progress earned={totalHours} total={milestoneTarget} label={game.name+' 时长里程碑'} className="nintendo-detail-progress" minimumFill/>
+   </div>
+   {hasDailyActivity?(
+    <NintendoMonthlyHeatmap
+     key={game.id+':'+(game.lastPlayed??'')+':'+game.dailyActivity.length}
+     activity={game.dailyActivity}
+     coverageDates={coverageDates}
+     initialMonth={initialMonth}
+    />
+   ):(
+    <div className="nintendo-archive-layout" data-testid="nintendo-archive-layout">
+     <div className="nintendo-archive-timeline">
+      <div className="nintendo-archive-date" data-testid="nintendo-first-played">
+       <small>首次游玩</small>
+       <strong>{date(game.firstPlayed)}</strong>
+      </div>
+      <div className="nintendo-archive-span">
+       <span aria-hidden="true"/>
+       <strong data-testid="nintendo-play-span">{playSpan}</strong>
+       <span aria-hidden="true"/>
+      </div>
+      <div className="nintendo-archive-date is-last" data-testid="nintendo-last-played">
+       <small>最后游玩</small>
+       <strong>{date(game.lastPlayed)}</strong>
+      </div>
+     </div>
+     <div className="nintendo-archive-stats">
+      <div className="nintendo-archive-stat" data-testid="nintendo-playtime-rank">
+       <span>时长排名</span>
+       <strong>#{ranking.rank}</strong>
+       <small>Switch 游戏榜</small>
+      </div>
+      <div className="nintendo-archive-stat" data-testid="nintendo-playtime-share">
+       <span>时长占比</span>
+       <strong>{ranking.sharePercent.toFixed(1)}%</strong>
+       <small>占 Switch 总时长</small>
+      </div>
+     </div>
+     <p className="nintendo-archive-footnote">历史归档记录 · 建站前未收录每日明细</p>
+    </div>
+   )}
   </section>
  </Modal>;
 }
