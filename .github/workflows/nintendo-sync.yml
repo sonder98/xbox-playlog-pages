@@ -19,6 +19,7 @@ on:
     paths:
       - '.github/workflows/nintendo-sync.yml'
       - 'tools/nintendo-sync*.mjs'
+      - 'tools/nintendo-metadata-probe.mjs'
       - 'tools/nintendo-artwork.mjs'
       - 'tools/nintendo-wide-artwork.mjs'
       - 'tools/nintendo-english-titles.mjs'
