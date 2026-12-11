@@ -5167,3 +5167,13 @@ footer .dot {
  .platform-overview-identity>strong{font-size:12px}
  .platform-overview-honors{gap:6px;font-size:11px}
 }
+
+/* Unified platform health: only the compact badge is visible until tapped. */
+.platform-health-anchor{position:relative;margin-left:auto;flex:none;z-index:2}
+.platform-health-button{margin:0;background:transparent;font:inherit;font-size:10px;font-weight:650;cursor:pointer;line-height:1.4;color:var(--text-secondary)}
+.platform-health-button.is-connected,.platform-health-button.is-syncing{color:var(--accent-text);border-color:color-mix(in srgb,var(--accent-text) 35%,var(--border))}
+.platform-health-button.is-warning{color:#986508;border-color:color-mix(in srgb,#986508 35%,var(--border))}
+[data-theme='dark'] .platform-health-button.is-warning{color:#e4b85c;border-color:color-mix(in srgb,#e4b85c 35%,var(--border))}
+.platform-health-button.is-expired{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 45%,var(--border))}
+.platform-health-detail{position:absolute;right:0;top:calc(100% + 8px);width:min(240px,70vw);padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--panel);box-shadow:0 8px 24px #0002;display:flex;flex-direction:column;gap:8px;z-index:10;color:var(--text-primary);font-size:12px;line-height:1.5;white-space:normal;text-align:left}
+.platform-health-detail p{margin:0}.platform-health-detail a,.platform-health-detail .text-button{color:var(--accent-text);font-size:12px;align-self:flex-start}.platform-health-detail a{text-decoration:none}

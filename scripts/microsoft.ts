@@ -1,4 +1,5 @@
 // Own-app Microsoft OAuth and read-only Xbox REST adapter. Never logs credentials.
+import {isCredentialRejection,markAuthRejected} from './platform-auth-health.ts';
 export const microsoftTokenUrl='https://login.microsoftonline.com/consumers/oauth2/v2.0/token';
 export const xboxScopes='XboxLive.signin XboxLive.offline_access';
 export class XboxReadError extends Error { status:number; constructor(label:string,status:number){super(`${label} HTTP ${status}。`);this.status=status;} }
@@ -23,6 +24,7 @@ export async function microsoftProvider(config:DirectConfig,request:typeof fetch
    }
    if(!response.ok){
     if(retryTransient&&retryableStatus.has(response.status)&&attempt<maxAttempts){await pause(retryAfterMs(response,[1000,2500,6000,10000][Math.min(attempt-1,3)]));continue;}
+    if(label==='微软令牌刷新'&&await isCredentialRejection(response))markAuthRejected();
     throw new XboxReadError(label,response.status);
    }
    try{const value=await response.json();if(!value||typeof value!=='object')throw Error();return value as any;}

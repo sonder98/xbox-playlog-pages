@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
+import {isCredentialRejection,markAuthRejected} from '../scripts/platform-auth-health.ts';
 const clientId = '5c38e31cd085304b';
 const redirectUri = 'npf' + clientId + '://auth';
 const accounts = 'https://accounts.nintendo.com';
@@ -26,7 +27,7 @@ async function json(fetchImpl,url,init,stage) {
   let response;
   try { response=await fetchImpl(url,{...init,redirect:'error',signal:AbortSignal.timeout(20000)}); }
   catch { throw Error(stage+' network failure.'); }
-  if(!response.ok) throw new NintendoHttpError(stage,response.status);
+  if(!response.ok){if(stage==='Nintendo token exchange'&&await isCredentialRejection(response))markAuthRejected();throw new NintendoHttpError(stage,response.status);}
   const bytes=await response.arrayBuffer();
   if(bytes.byteLength>8*1024*1024) throw Error(stage+' response too large.');
   try { return JSON.parse(new TextDecoder().decode(bytes)); } catch { throw Error(stage+' invalid JSON.'); }

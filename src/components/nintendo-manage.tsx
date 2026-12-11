@@ -4,6 +4,8 @@ import {manualSyncToken,nintendoOwnerProof} from '../vault';
 import {readNintendoAuthSession,writeNintendoAuthSession,type NintendoAuthSession,readNintendoAuthJob,writeNintendoAuthJob,type NintendoAuthJob} from '../nintendo-auth-session';
 import {NintendoOutlineMark} from './platform-mark';
 import type {NintendoLibrary} from '../nintendo';
+import {platformHealth,type HealthFeed} from '../platform-health';
+import {PlatformHealthBadge} from './platform-health-badge';
 const endpoint='https://api.github.com/repos/sonder98/xbox-playlog-pages/actions/workflows/nintendo-sync.yml';
 const workerUrl=(import.meta.env.VITE_NINTENDO_AUTH_WORKER_URL||'').replace(/\/+$/,'');
 class WorkerRequestError extends Error{constructor(message:string,readonly status:number){super(message);}}
@@ -33,7 +35,7 @@ async function workerRequest(path:string,init:RequestInit={}){
  if(!response.ok)throw new WorkerRequestError(typeof responseBody.error==='string'?responseBody.error:'Nintendo 授权服务暂时不可用。',response.status);
  return responseBody;
 }
-export function NintendoManage({library,onRefresh}:{library:NintendoLibrary|null;onRefresh:()=>Promise<boolean>}){
+export function NintendoManage({library,onRefresh,healthFeed,healthNow,onCheckHealth}:{library:NintendoLibrary|null;onRefresh:()=>Promise<boolean>;healthFeed:HealthFeed;healthNow:number;onCheckHealth:()=>void}){
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState(false);
  const [authSession,setAuthSession]=useState<NintendoAuthSession|null>(()=>readNintendoAuthSession());
  const [authJob,setAuthJob]=useState<NintendoAuthJob|null>(()=>readNintendoAuthJob());
@@ -134,12 +136,13 @@ export function NintendoManage({library,onRefresh}:{library:NintendoLibrary|null
   try{await navigator.clipboard.writeText(authSession.authorizationUrl);setCopyFallback(false);setError(false);setNotice('已复制登录链接');}
   catch{setCopyFallback(true);setError(false);setNotice('');}
  }
+ const health=platformHealth({platform:'nintendo',feed:healthFeed,archiveAt:library?.fetchedAt,active:busy,credentialPresent:serverConnected,now:healthNow});
  const lastSync=library?new Date(library.fetchedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'尚未同步';
  return <section className="panel platform-sync-card nintendo-sync-card" data-platform="nintendo">
   <header className="platform-sync-card-header">
    <span className="platform-sync-mark"><NintendoOutlineMark/></span>
    <div className="platform-sync-identity"><h2>Nintendo Switch</h2></div>
-   <span className={'platform-sync-status'+(busy?' is-syncing':'')}>{busy?'处理中':serverConnected===true||library?'已连接':'待同步'}</span>
+   <PlatformHealthBadge health={health} onCheck={onCheckHealth}/>
   </header>
   <div className="platform-sync-meta">
    <div><span>最近同步</span><strong>{lastSync}</strong></div>
