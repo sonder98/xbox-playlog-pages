@@ -2,8 +2,6 @@ import type {NintendoGame} from './nintendo.ts';
 import type {NintendoDailyActivity} from './nintendo-monthly-heatmap.ts';
 import {currentMonthInShanghai,dateKeyInShanghai} from './nintendo-monthly-heatmap.ts';
 
-const MILESTONE_TIERS=[10,50,100,200,300,500,1000] as const;
-
 function shanghaiDateKey(value:string|null|undefined):string|null {
  if(!value)return null;
  const date=new Date(value);
@@ -33,11 +31,6 @@ export function getNintendoDetailInitialMonth(
  if(lastPlayedKey)return lastPlayedKey.slice(0,7);
  const latestActivity=getNintendoLatestActivityDate(activity);
  return latestActivity?.slice(0,7)??currentMonthInShanghai(now);
-}
-
-export function getNintendoMilestoneTarget(totalMinutes:number):number {
- const hours=Math.max(0,Number.isFinite(totalMinutes)?totalMinutes:0)/60;
- return MILESTONE_TIERS.find(tier=>hours<tier)??Math.ceil(hours/500)*500;
 }
 
 export function formatNintendoPlaySpan(firstPlayed:string|null,lastPlayed:string|null):string {

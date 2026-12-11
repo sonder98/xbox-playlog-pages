@@ -61,6 +61,22 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
    assert.ok(n.last.bottom<=n.track.y&&n.time.bottom<=n.track.y,'Both metrics sit above the bar');
   }
   await page.getByRole('button',{name:'切换至深色模式'}).click();
+  await xboxCard.click();
+  const xboxDialog=page.locator('.dialog.game-detail');
+  await xboxDialog.waitFor();
+  const xboxTitle=xboxDialog.locator('.detail-heading h2');
+  const xboxTitleTypography=await xboxTitle.evaluate(el=>{const s=getComputedStyle(el);return {fontFamily:s.fontFamily,fontSize:s.fontSize,fontWeight:s.fontWeight,fontStyle:s.fontStyle,lineHeight:s.lineHeight};});
+  const xboxTitleMark=xboxDialog.locator('.detail-platform-mark[data-platform="xbox"]');
+  assert.equal(await xboxTitleMark.count(),1);
+  assert.equal(await xboxTitleMark.evaluate(el=>getComputedStyle(el).color),'rgb(16, 124, 16)');
+  assert.equal(await xboxTitleMark.evaluate(el=>getComputedStyle(el).display),'inline-flex');
+  assert.equal(await xboxTitleMark.evaluate(el=>el.parentElement.tagName),'H2','Xbox mark is an inline child of the game title');
+  const xboxDialogGeometry=await xboxDialog.evaluate(el=>{
+   const r=el.getBoundingClientRect(),body=el.querySelector('.dialog-body'),cover=el.querySelector('.detail-cover'),close=el.querySelector('button.close');
+   const b=body.getBoundingClientRect(),c=cover.getBoundingClientRect(),x=close.getBoundingClientRect();
+   return {width:r.width,bodyWidth:b.width,bodyPaddingLeft:getComputedStyle(body).paddingLeft,coverWidth:c.width,closeWidth:x.width,closeHeight:x.height};
+  });
+  await xboxDialog.getByRole('button',{name:'关闭详情'}).click();
   await row.getByRole('button',{name:'Nintendo Switch',exact:true}).click();
   assert.equal(await page.locator('.game-card').count(),2);
   assert.equal(await page.locator('.library-icon-pills button').count(),0);
@@ -100,13 +116,47 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   const detail=dialog.locator('.game-detail-content');
   assert.equal(await detail.getAttribute('data-detail-state'),'tracked','A game with dailyActivity uses the daily-tracking state');
   const detailProgress=detail.locator('.nintendo-detail-progress');
-  assert.equal(await detailProgress.getAttribute('aria-valuenow'),'67','200 hours advances to the next 300-hour milestone');
-  assert.equal(await detail.locator('[data-testid="nintendo-milestone-value"]').innerText(),'200 / 300h');
+  assert.equal(await detailProgress.getAttribute('aria-valuenow'),'100','The highest-playtime Nintendo game fills the shared library scale');
+  assert.equal(await detail.locator('.nintendo-milestone').count(),0,'The milestone heading and tier are removed');
+  assert.equal(await detail.locator('.nintendo-platform-pill').count(),0,'The separate Switch text pill is removed');
   assert.equal(await detail.locator('[data-testid="nintendo-detail-playtime"]').innerText(),'200 小时');
+  assert.equal(await detail.locator('[data-testid="nintendo-detail-played-range"]').innerText(),'2023/05/11 – 2026/11/14');
+  const metaGeometry=await detail.locator('.nintendo-detail-meta').evaluate(el=>{
+   const r=el.getBoundingClientRect(),date=el.querySelector('.nintendo-detail-played-range').getBoundingClientRect(),time=el.querySelector('.nintendo-detail-playtime').getBoundingClientRect();
+   return {left:r.left,right:r.right,dateLeft:date.left,dateBottom:date.bottom,timeTop:time.top,timeRight:time.right};
+  });
+  assert.ok(Math.abs(metaGeometry.dateLeft-metaGeometry.left)<1,'The play-date row starts at the content edge');
+  assert.ok(metaGeometry.timeTop>=metaGeometry.dateBottom,'Lifetime hours occupy their own third row');
+  assert.ok(Math.abs(metaGeometry.timeRight-metaGeometry.right)<1,'Lifetime hours align to the far right');
+  const title=detail.locator('.detail-heading h2');
+  const titleTypography=await title.evaluate(el=>{const s=getComputedStyle(el);return {fontFamily:s.fontFamily,fontSize:s.fontSize,fontWeight:s.fontWeight,fontStyle:s.fontStyle,lineHeight:s.lineHeight};});
+  assert.deepEqual(titleTypography,xboxTitleTypography,'Nintendo title typography exactly matches Xbox');
+  const nintendoMark=title.locator('.detail-platform-mark[data-platform="nintendo"]');
+  assert.equal(await nintendoMark.count(),1);
+  assert.equal(await nintendoMark.evaluate(el=>getComputedStyle(el).color),'rgb(230, 0, 18)');
+  assert.equal(await nintendoMark.evaluate(el=>getComputedStyle(el).display),'inline-flex');
+  assert.equal(await nintendoMark.evaluate(el=>el.parentElement.tagName),'H2','Nintendo mark is inline with the title, not in a separate column');
+  if(width===390)await title.evaluate(el=>{el.firstChild.textContent='Nintendo Fixture: A Very Long Subtitle Edition\u00a0';});
+  const titleFlow=await title.evaluate(el=>{
+   const textNode=el.firstChild,range=document.createRange();range.selectNodeContents(textNode);
+   const rects=Array.from(range.getClientRects()),last=rects[rects.length-1],mark=el.querySelector('.detail-platform-mark').getBoundingClientRect();
+   return {lineCount:rects.length,sameLine:!!last&&mark.top>=last.top-1&&mark.bottom<=last.bottom+2,markWidth:mark.width,fontSize:parseFloat(getComputedStyle(el).fontSize)};
+  });
+  if(width===390)assert.ok(titleFlow.lineCount>1,'Long Nintendo titles wrap naturally on mobile');
+  assert.ok(titleFlow.sameLine,'The platform icon stays attached to the final title line');
+  assert.ok(titleFlow.markWidth/titleFlow.fontSize>=.65&&titleFlow.markWidth/titleFlow.fontSize<=.95,'The Nintendo mark scales with title typography');
+  const nintendoDialogGeometry=await dialog.evaluate(el=>{
+   const r=el.getBoundingClientRect(),body=el.querySelector('.dialog-body'),cover=el.querySelector('.detail-cover'),close=el.querySelector('button.close');
+   const b=body.getBoundingClientRect(),c=cover.getBoundingClientRect(),x=close.getBoundingClientRect();
+   return {width:r.width,bodyWidth:b.width,bodyPaddingLeft:getComputedStyle(body).paddingLeft,coverWidth:c.width,closeWidth:x.width,closeHeight:x.height};
+  });
+  assert.deepEqual(nintendoDialogGeometry,xboxDialogGeometry,'Nintendo and Xbox share the same modal dimensions, body padding, cover width and close control');
   assert.equal(await detail.locator('.nintendo-monthly-heatmap').count(),1);
   assert.equal(await detail.locator('.nintendo-archive-layout').count(),0);
-  const progressGeometry=await detailProgress.evaluate(el=>{const r=el.getBoundingClientRect(),fill=el.firstElementChild.getBoundingClientRect();return {w:r.width,h:r.height,fill:fill.width,color:getComputedStyle(el.firstElementChild).backgroundColor};});
-  assert.ok(progressGeometry.w>100&&progressGeometry.h===6&&progressGeometry.fill>0&&progressGeometry.color==='rgb(230, 0, 18)',JSON.stringify(progressGeometry));
+  const progressGeometry=await detailProgress.evaluate(el=>{const r=el.getBoundingClientRect(),fill=el.firstElementChild.getBoundingClientRect(),meta=el.previousElementSibling.getBoundingClientRect(),calendar=el.nextElementSibling.getBoundingClientRect();return {w:r.width,h:r.height,fill:fill.width,fillHeight:fill.height,color:getComputedStyle(el.firstElementChild).backgroundColor,ordered:r.top>=meta.bottom&&calendar.top>=r.bottom,aligned:Math.abs(r.left-meta.left)<1&&Math.abs(r.right-meta.right)<1};});
+  assert.ok(progressGeometry.w>100&&progressGeometry.h===5&&progressGeometry.fillHeight===5&&progressGeometry.ordered&&progressGeometry.aligned,JSON.stringify(progressGeometry));
+  assert.ok(Math.abs(progressGeometry.fill/progressGeometry.w-1)<.01,'The longest-played title fills the shared relative-hours scale');
+  assert.equal(progressGeometry.color,'rgb(230, 0, 18)');
   const closeLayout=await dialog.evaluate(el=>{
    const toolbar=el.querySelector('.dialog-toolbar').getBoundingClientRect();
    const cover=el.querySelector('.detail-cover').getBoundingClientRect();
@@ -114,17 +164,9 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
    return {toolbarHeight:toolbar.height,toolbarBottom:toolbar.bottom,coverTop:cover.top,closeWidth:close.width,closeHeight:close.height};
   });
   assert.equal(closeLayout.toolbarHeight,48,'Nintendo detail keeps a compact fixed close toolbar');
-  assert.equal(closeLayout.closeWidth,34,'Nintendo close button follows the 34px handoff token');
-  assert.equal(closeLayout.closeHeight,34);
+  assert.equal(closeLayout.closeWidth,xboxDialogGeometry.closeWidth,'Nintendo close button matches the shared Xbox detail shell');
+  assert.equal(closeLayout.closeHeight,xboxDialogGeometry.closeHeight);
   assert.ok(closeLayout.toolbarBottom<=closeLayout.coverTop+1,'Nintendo close button stays outside the cover artwork');
-  const title=detail.locator('.detail-heading h2');
-  const titleTypography=await title.evaluate(el=>{const s=getComputedStyle(el);return {fontFamily:s.fontFamily,fontSize:s.fontSize,fontWeight:s.fontWeight,fontStyle:s.fontStyle};});
-  assert.equal(titleTypography.fontSize,'22px');
-  assert.equal(titleTypography.fontWeight,'700');
-  assert.equal(titleTypography.fontStyle,'normal');
-  assert.equal(titleTypography.fontFamily,await dialog.evaluate(el=>getComputedStyle(el).fontFamily));
-  assert.equal(await detail.locator('.nintendo-platform-pill').innerText(),'Switch');
-  assert.equal(await detail.locator('[data-testid="nintendo-detail-played-range"]').innerText(),'2023/05/11 – 2026/11/14');
   const calendar=detail.locator('.nintendo-monthly-heatmap');
   assert.equal(await calendar.getAttribute('data-month'),'2026-11','The calendar opens on the last-played month, not the current month');
   assert.equal(await calendar.locator('.nintendo-calendar-day').count(),30);
@@ -160,7 +202,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await dialog.getByRole('button',{name:'下个月'}).click();
   assert.equal(await calendar.getAttribute('data-month'),'2026-11');
   assert.equal(await calendar.locator('[aria-pressed="true"]').getAttribute('data-date'),'2026-11-14');
-  const archiveDialogHeightBefore=await dialog.evaluate(el=>el.getBoundingClientRect().height);
+  const trackedContentHeight=await dialog.locator('.dialog-body').evaluate(el=>el.scrollHeight);
   await dialog.getByRole('button',{name:'关闭详情'}).click();
   const archiveCard=page.locator('.game-card[data-game-id="nintendo:title:empty"]');
   await archiveCard.click();
@@ -177,8 +219,8 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.equal(await archive.locator('[data-testid="nintendo-play-span"]').innerText(),'跨越 3 年 6 月');
   assert.match(await archive.locator('.nintendo-archive-footnote').innerText(),/历史归档记录/);
   assert.equal(await archive.locator('.nintendo-detail-progress').getAttribute('aria-valuenow'),'50');
-  const archiveDialogHeight=await archiveDialog.evaluate(el=>el.getBoundingClientRect().height);
-  assert.ok(archiveDialogHeight<archiveDialogHeightBefore,'Archive state naturally closes without a calendar-sized empty area');
+  const archiveContentHeight=await archiveDialog.locator('.dialog-body').evaluate(el=>el.scrollHeight);
+  assert.ok(archiveContentHeight<trackedContentHeight,'Archive content is shorter because it omits the daily calendar');
   await archiveDialog.getByRole('button',{name:'关闭详情'}).click();
   await row.getByRole('button',{name:'Nintendo Switch',exact:true}).click();
   await row.getByRole('button',{name:'Mythic',exact:true}).click();

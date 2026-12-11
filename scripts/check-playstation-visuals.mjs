@@ -141,6 +141,13 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
    assert.equal(await dialog.locator('.progress>span').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(40, 93, 192)');
    const detailTitle=await dialog.locator('.detail-heading h2').evaluate(readTitle);
    assert.match(detailTitle.background,/linear-gradient/);assert.equal(detailTitle.clip,'text');assert.equal(detailTitle.fill,'rgba(0, 0, 0, 0)');
+   const psMark=dialog.locator('.detail-platform-mark[data-platform="playstation"]');
+   assert.equal(await psMark.count(),1);
+   assert.equal(await psMark.evaluate(el=>getComputedStyle(el).color),'rgb(40, 93, 192)');
+   assert.equal(await psMark.evaluate(el=>getComputedStyle(el).display),'inline-flex');
+   assert.equal(await psMark.evaluate(el=>el.parentElement.tagName),'H2','PlayStation mark remains inline with the title');
+   const psMarkSize=await psMark.evaluate(el=>{const r=el.getBoundingClientRect(),font=parseFloat(getComputedStyle(el.parentElement).fontSize);return r.width/font;});
+   assert.ok(psMarkSize>=.9&&psMarkSize<=1.1,'PlayStation mark scales with title typography');
    await dialog.getByRole('button',{name:/打开 PS Fixture base 的Platinum纪念卡/}).click();
    const emblem=page.locator('.mythic-poster.is-active .ps-poster-emblem img');await emblem.waitFor();
    await emblem.evaluate(img=>img.decode());

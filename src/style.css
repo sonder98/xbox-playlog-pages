@@ -4852,9 +4852,8 @@ footer .dot {
 .library-games-panel .nintendo-game-card .nintendo-progress{display:block;width:100%;height:4px;background:var(--surface-hover)}
 .library-games-panel .nintendo-game-card .nintendo-progress>span{display:block;height:100%;background:var(--platform-nintendo)}
 @media(max-width:700px){.library-games-panel .nintendo-game-card .nintendo-game-metrics{min-height:12px}}
-/* Nintendo detail redesign: archive and daily-tracking states share the same header. */
+/* Nintendo detail content uses the shared Xbox modal shell and title typography. */
 .nintendo-game-detail{
- width:min(100%,400px);max-height:88vh;max-height:88dvh;border-radius:24px;
  --nintendo-detail-card-bg:var(--surface-raised);
  --nintendo-detail-border:rgba(255,255,255,.1);
  --nintendo-detail-primary:var(--text-primary);
@@ -4867,35 +4866,17 @@ footer .dot {
  --nintendo-detail-primary:#18181B;--nintendo-detail-secondary:#4B5563;
  --nintendo-detail-muted:#6B7280;--nintendo-detail-soft:#F5F6F8;
 }
-.nintendo-game-detail .dialog-toolbar:not(:has(.journey-view-switch)){
- flex:0 0 48px;height:48px;min-height:48px;padding:4px 16px;border:0;background:var(--surface);
-}
-.dialog.nintendo-game-detail .dialog-toolbar:not(:has(.journey-view-switch)) .close{
- width:34px;height:34px;min-height:34px;flex:0 0 34px;padding:0;border-radius:50%;background:var(--surface-raised);
-}
-.dialog.nintendo-game-detail .dialog-toolbar:not(:has(.journey-view-switch)) + .dialog-body{padding:20px;scrollbar-gutter:auto}
-.nintendo-game-detail .detail-cover{margin-bottom:16px}
-.nintendo-game-detail .detail-heading{align-items:flex-start;gap:10px}
-.nintendo-game-detail .detail-heading h2{
- flex:1;min-width:0;margin:0;color:var(--nintendo-detail-primary);font-family:inherit;font-size:22px;font-weight:700;
- font-style:normal;line-height:1.3;letter-spacing:normal;overflow-wrap:anywhere;
-}
-.nintendo-platform-pill{
- display:inline-flex;align-items:center;gap:6px;flex:none;margin-top:2px;padding:5px 9px;border:1px solid #FFE4E6;
- border-radius:999px;background:#FFF1F2;color:#E60012;font-size:12px;font-weight:600;line-height:1;white-space:nowrap;
-}
-.nintendo-platform-pill>span{width:7px;height:7px;border-radius:50%;background:#E60012}
 .nintendo-detail-meta{
- display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:10px;color:var(--nintendo-detail-secondary);
- font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;
+ display:flex;flex-direction:column;align-items:stretch;gap:12px;margin-top:10px;
+ color:var(--nintendo-detail-secondary);font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;
 }
-.nintendo-detail-meta>span{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.nintendo-detail-meta>span{display:flex;align-items:center;gap:6px;min-width:0}
+.nintendo-detail-meta .nintendo-detail-playtime{align-self:flex-end;justify-content:flex-end}
 .nintendo-detail-meta svg{flex:none;color:var(--nintendo-detail-muted)}
-.nintendo-milestone{margin-top:18px}
-.nintendo-milestone-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
-.nintendo-milestone-heading>span{color:var(--nintendo-detail-muted);font-size:13px;font-weight:500}
-.nintendo-milestone-heading>strong{color:var(--nintendo-detail-primary);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
-.nintendo-game-detail .detail-heading h2{font-size:22px}
+.game-detail.nintendo-game-detail .nintendo-detail-progress{
+ display:block;width:100%;height:5px;margin:14px 0 0;background:var(--surface-hover);flex:none;
+}
+.game-detail.nintendo-game-detail .nintendo-detail-progress>span{display:block;height:100%;background:var(--platform-nintendo)}
 .nintendo-game-detail .nintendo-archive-layout{margin-top:20px}
 .nintendo-archive-timeline{
  display:flex;align-items:center;justify-content:space-between;gap:7px;padding:13px 12px;
@@ -4927,6 +4908,18 @@ footer .dot {
  .nintendo-archive-stat{padding:11px}
  .nintendo-archive-stat>strong{font-size:24px}
 }
+
+/* Inline brand-color platform marks stay in the game-title text flow. */
+.game-detail .detail-heading h2{flex:1;min-width:0}
+.game-detail .detail-heading h2 .detail-platform-mark{
+ display:inline-flex;align-items:center;justify-content:center;
+ width:.78em;height:.78em;margin:0;vertical-align:-.08em;
+ line-height:0;white-space:nowrap;
+}
+.game-detail .detail-heading h2 .detail-platform-mark svg{display:block;width:100%;height:100%}
+.game-detail .detail-heading h2 .detail-platform-mark[data-platform=xbox]{color:#107c10}
+.game-detail .detail-heading h2 .detail-platform-mark[data-platform=nintendo]{color:var(--platform-nintendo)}
+.game-detail .detail-heading h2 .detail-platform-mark[data-platform=playstation]{width:.98em;color:var(--platform-playstation)}
 
 /* Compact monochrome platform marks immediately after game names. */
 .ah-month-played-copy{display:flex;align-items:center;gap:6px;flex:1;min-width:0}

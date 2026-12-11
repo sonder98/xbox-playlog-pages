@@ -1,6 +1,7 @@
 import {LayoutGrid,CircleDashed,Medal,Crown} from 'lucide-react';
 import {XboxLogoMark} from './xbox-brand-mark';
-import {PlayStationMark} from './platform-mark';
+import {NintendoMark,PlayStationMark} from './platform-mark';
+export {NintendoMark};
 import type {GameLibraryFilter} from '../game-library-sort';
 import {togglePlatform,type PlatformFilter} from '../nintendo';
 /** Simplified line artwork traced from the bundled Mythic star and PS platinum trophy.
@@ -14,7 +15,6 @@ function PlatinumCollectionMark(){return <svg data-collection-mark="platinum" vi
  <path d="M5.8 5C2.5 10.5 5 14.5 8.4 18c1.1 1.2 1.4 2.2 1.1 3H7.2v1.4h9.6V21h-2.3c-.3-.8 0-1.8 1.1-3C19 14.5 21.5 10.5 18.2 5"/>
  </svg>;}
 const options=[['all','全部',LayoutGrid],['playing','未完成',CircleDashed],['mythic','Mythic',Medal],['full','Apex',Crown]] as const;
-export function NintendoMark(){return <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M10.7 2H8.2A6.2 6.2 0 0 0 2 8.2v7.6A6.2 6.2 0 0 0 8.2 22h2.5V2ZM8.7 4v16h-.5A4.2 4.2 0 0 1 4 15.8V8.2A4.2 4.2 0 0 1 8.2 4h.5Z"/><circle cx="6.4" cy="9.1" r="1.7"/><path fillRule="evenodd" d="M13.3 2h2.5A6.2 6.2 0 0 1 22 8.2v7.6a6.2 6.2 0 0 1-6.2 6.2h-2.5V2Zm4.2 12.1a1.9 1.9 0 1 0 0-3.8 1.9 1.9 0 0 0 0 3.8Z"/></svg>;}
 export function PlatformFilters({filter,platform,onFilter,onPlatform,onOpenMythic,mythicDisabled,hasPlayStation=false}:{filter:GameLibraryFilter;platform:PlatformFilter;onFilter:(v:GameLibraryFilter)=>void;onPlatform:(v:PlatformFilter)=>void;onOpenMythic:()=>void;mythicDisabled:boolean;hasPlayStation?:boolean}){
  return <div className="library-filter-row">
   <div className="library-platform-pills" role="group" aria-label="平台筛选">

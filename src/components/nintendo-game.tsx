@@ -1,12 +1,12 @@
 import {useEffect,useRef} from 'react';
 import {Clock3,CalendarDays,CalendarCheck} from 'lucide-react';
 import {GameCover,Modal,Progress,date,observeLibraryProgress} from './game';
+import {PlatformTitleMark} from './platform-mark';
 import {NintendoMonthlyHeatmap} from './nintendo-monthly-heatmap';
 import {type NintendoGame} from '../nintendo';
 import {
  formatNintendoPlaySpan,
  getNintendoDetailInitialMonth,
- getNintendoMilestoneTarget,
  getNintendoPlaytimeStats
 } from '../nintendo-game-detail';
 
@@ -25,10 +25,8 @@ export function NintendoGameCard({game,onOpen,priority,max}:{game:NintendoGame;o
  </button>;
 }
 
-export function NintendoGameDetail({game,games,coverageDates,onClose}:{game:NintendoGame;games:readonly NintendoGame[];coverageDates:readonly string[];onClose:()=>void}){
+export function NintendoGameDetail({game,games,coverageDates,max,onClose}:{game:NintendoGame;games:readonly NintendoGame[];coverageDates:readonly string[];max:number;onClose:()=>void}){
  const totalMinutes=game.minutes??0;
- const totalHours=totalMinutes/60;
- const milestoneTarget=getNintendoMilestoneTarget(totalMinutes);
  const ranking=getNintendoPlaytimeStats(game,games);
  const hasDailyActivity=game.dailyActivity.length>0;
  const initialMonth=getNintendoDetailInitialMonth(game.lastPlayed,game.dailyActivity);
@@ -37,20 +35,13 @@ export function NintendoGameDetail({game,games,coverageDates,onClose}:{game:Nint
   <section className="game-detail-content" data-detail-state={hasDailyActivity?'tracked':'archive'}>
    <GameCover game={game} wide/>
    <div className="detail-heading">
-    <h2>{game.name}</h2>
-    <span className="nintendo-platform-pill"><span aria-hidden="true"/>Switch</span>
+    <h2>{game.name+'\u00a0'}<PlatformTitleMark game={game}/></h2>
    </div>
    <div className="nintendo-detail-meta" aria-label="游戏统计">
-    <span data-testid="nintendo-detail-playtime"><Clock3 size={16} strokeWidth={1.75} aria-hidden="true"/>{formatNintendoHours(game.minutes)} 小时</span>
-    <span data-testid="nintendo-detail-played-range"><CalendarDays size={16} strokeWidth={1.75} aria-hidden="true"/>{date(game.firstPlayed)} – {date(game.lastPlayed)}</span>
+    <span className="nintendo-detail-played-range" data-testid="nintendo-detail-played-range"><CalendarDays size={16} strokeWidth={1.75} aria-hidden="true"/>{date(game.firstPlayed)} – {date(game.lastPlayed)}</span>
+    <span className="nintendo-detail-playtime" data-testid="nintendo-detail-playtime"><Clock3 size={16} strokeWidth={1.75} aria-hidden="true"/>{formatNintendoHours(game.minutes)} 小时</span>
    </div>
-   <div className="nintendo-milestone">
-    <div className="nintendo-milestone-heading">
-     <span>时长里程碑</span>
-     <strong data-testid="nintendo-milestone-value">{formatNintendoHours(game.minutes)} / {milestoneTarget}h</strong>
-    </div>
-    <Progress earned={totalHours} total={milestoneTarget} label={game.name+' 时长里程碑'} className="nintendo-detail-progress" minimumFill/>
-   </div>
+   <Progress earned={totalMinutes} total={max} label={game.name+' 相对游玩时长'} className="nintendo-progress nintendo-detail-progress" minimumFill/>
    {hasDailyActivity?(
     <NintendoMonthlyHeatmap
      key={game.id+':'+(game.lastPlayed??'')+':'+game.dailyActivity.length}
