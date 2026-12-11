@@ -1,3 +1,4 @@
+// Isolated read-only probe: never reads game inventory or earned state, and never writes or publishes platform data.
 import { psnJson } from "./playstation-sync-api.mjs";
 
 const trophyBase = "https://m.np.playstation.com/api/trophy";
