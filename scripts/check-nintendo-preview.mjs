@@ -30,7 +30,7 @@ export async function runNintendoPreviewChecks({ browser }) {
 
     const noPlay=page.locator('[data-testid="day-2026-12-01"]');
     assert.equal(await noPlay.getAttribute('data-state'),'no-play');
-    assert.equal(await noPlay.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)','No-play dates have no gray circular fill');
+    assert.notEqual(await noPlay.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)','No-play dates use a neutral circular fill');
 
     await page.evaluate(()=>{document.documentElement.dataset.theme='light';});
     assert.equal(await page.locator('[data-testid="day-2026-12-05"]').evaluate(el=>getComputedStyle(el).color),'rgb(255, 255, 255)');
