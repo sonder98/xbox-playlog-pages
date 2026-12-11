@@ -49,3 +49,17 @@
 .cartridge-choice-menu{touch-action:pan-y;-webkit-overflow-scrolling:touch}
 .cartridge-choice-menu button{min-height:44px;touch-action:pan-y}
 .cartridge-choice-menu button[data-active=true]{background:var(--surface-raised)}
+
+/* A synchronous cover stays visible while the richer raster is prepared. */
+.cs-first-face{position:relative;width:100%;height:100%;border-radius:11% / 8%;border:1px solid #ffffff35;background:#302f32;overflow:hidden;display:flex;flex-direction:column;padding:10.6% 7.2% 17%;box-sizing:border-box}
+.cs-first-face[data-generation="2"]{background:#bc1634}
+.cs-first-label{display:grid;place-items:center;flex:0 0 21%;background:#e60012;color:white;font-size:clamp(7px,1.6vw,12px);font-weight:800;text-align:center;border-radius:6px 6px 0 0;line-height:1.1;padding:2px}
+.cs-first-art{position:relative;flex:1;min-height:0;display:grid;place-items:center;overflow:hidden;background:#242931;color:#fff;text-align:center}
+.cs-first-art span{font-size:12px;line-height:1.2;padding:6px;overflow-wrap:anywhere}
+.cs-first-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cs-first-code{flex:0 0 11%;display:grid;place-items:center;background:#141414;color:#eee;font-size:clamp(6px,1.2vw,10px);font-family:monospace;overflow:hidden;border-radius:0 0 5px 5px;white-space:nowrap}
+.cs-first-face.is-flat{padding:0;border-radius:5%;background:#202a39;--first-hole:none}
+.cs-first-face.is-flat .cs-first-label{position:absolute;top:0;left:0;width:24%;height:22%;z-index:1;font-size:7px;border-radius:0}
+.cs-first-face.is-flat .cs-first-code{flex-basis:13%;border-radius:0}
+.cartridge-manager-group>h3{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13px;font-weight:650;color:var(--text-secondary);margin:18px 0 8px}
+.cartridge-manager-group>h3 span{font-size:12px;font-weight:500}

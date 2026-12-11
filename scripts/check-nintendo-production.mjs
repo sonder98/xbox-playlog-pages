@@ -126,6 +126,8 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.equal(await gallery.locator('[data-cartridge-kind="physical1"]').count(),1,'HAC default renders black shell');
   assert.equal(await gallery.locator('[data-cartridge-kind="physical2"]').count(),1,'BEE default renders red shell');
   assert.equal(await gallery.locator('.cs-face.cs-flat-card').count(),0,'Unconfirmed cards use visual-only physical shells');
+  assert.deepEqual(await gallery.locator('.cs-tile').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label'))),['检视 Nintendo Fixture','检视 Nintendo Empty'],'Shelf follows descending playtime');
+  assert.ok(await gallery.locator('vault-face').evaluateAll(nodes=>nodes.every(n=>!!n.firstElementChild)),'Each mounted face has immediate visible cover or raster');
   const detailProgress=detail.locator('.nintendo-detail-progress');
   assert.equal(await detailProgress.getAttribute('aria-valuenow'),'100','The highest-playtime Nintendo game fills the shared library scale');
   assert.equal(await detail.locator('.nintendo-milestone').count(),0,'The milestone heading and tier are removed');
@@ -420,6 +422,8 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   editionManager=await openCartridgeManager();await page.waitForFunction(()=>!document.querySelector('[aria-label="Nintendo Fixture 版本"]').disabled);
   assert.equal(await editionManager.getByRole('combobox',{name:'Nintendo Fixture 版本'}).getAttribute('data-value'),'physical2','Manual cartridge choice survives a reload');
   assert.equal(await editionManager.getByRole('combobox',{name:'Nintendo Empty 版本'}).getAttribute('data-value'),'digital1');
+  assert.equal(await editionManager.locator('[data-visibility="hidden"]').getByRole('combobox',{name:'Nintendo Fixture 版本'}).count(),1,'Hidden game appears in its own cartridge group');
+  assert.equal(await editionManager.locator('[data-visibility="visible"]').getByRole('combobox',{name:'Nintendo Empty 版本'}).count(),1,'Visible game appears in the visible cartridge group');
    assert.equal(await editionManager.getByRole('combobox',{name:'Nintendo Fixture 发行地区'}).getAttribute('data-value'),'JPN');
   await editionManager.getByRole('button',{name:'关闭详情'}).click();
   await openDisplay();

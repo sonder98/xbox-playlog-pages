@@ -5,8 +5,9 @@ const images=new Map();
 function readImage(url){
  return new Promise((resolve,reject)=>{
   const image=new Image();
-  image.onload=()=>resolve(image);
-  image.onerror=()=>reject(new Error('Card image failed to load'));
+  const timer=setTimeout(()=>{image.onload=image.onerror=null;image.removeAttribute('src');reject(new Error('Card image request timed out'));},1600);
+  image.onload=()=>{clearTimeout(timer);resolve(image);};
+  image.onerror=()=>{clearTimeout(timer);reject(new Error('Card image failed to load'));};
   if(/^https?:/.test(url))image.crossOrigin='anonymous';
   image.src=url;
  });
@@ -210,7 +211,7 @@ export async function paintFace({release,region,code,fan,crop,language,base='',d
   ctx.fillStyle='#1a191a';
   ctx.beginPath();ctx.roundRect(48,71,576,804,27);ctx.fill();
  }
- if(!small && image && image.naturalWidth<=720)ctx.filter=coverDetailFilter();
+ if(!displayKind&&!small && image && image.naturalWidth<=720)ctx.filter=coverDetailFilter();
  if(image && art.whole)ctx.drawImage(image,0,0,672,992);
  if(image && !art.whole){
   ctx.save();ctx.beginPath();ctx.roundRect(48,71,576,804,27);ctx.clip();
@@ -269,10 +270,24 @@ const visible=new IntersectionObserver(entries=>{
 const sizes=new ResizeObserver(entries=>{
  for(const {target} of entries)if(target.visible)target.draw();
 });
+// A lightweight DOM face is present synchronously, independent of canvas or CORS.
+function immediateFace(spec){
+ const {release,displayKind,quickArtwork}=spec;
+ const flat=displayKind==='unknown'||displayKind?.startsWith('digital');
+ const node=document.createElement('div');node.className='cs-first-face'+(flat?' is-flat':'');node.dataset.generation=String(release.gen);
+ const label=document.createElement('div');label.className='cs-first-label';label.textContent=release.gen===2?'NINTENDO SWITCH 2':'NINTENDO SWITCH';
+ const art=document.createElement('div');art.className='cs-first-art';
+ const title=document.createElement('span');title.textContent=release.name||release.english||'Game';art.append(title);
+ const urls=[...new Set([...(quickArtwork||[]),release.original,...(release.alternates||[])].filter(Boolean))];
+ if(urls.length){const img=document.createElement('img');img.alt='';img.decoding='async';let i=0;img.onerror=()=>{if(++i<urls.length)img.src=urls[i];else img.remove();};img.src=urls[i];art.append(img);}
+ const code=document.createElement('div');code.className='cs-first-code';code.textContent=flat?'DIGITAL DOWNLOAD':(spec.code||'').trim();
+ node.append(label,art,code);return node;
+}
+function disposeCanvas(node){if(node instanceof HTMLCanvasElement){node.width=0;node.height=0;}}
 class VaultFace extends HTMLElement{
  token=0;
  retries=0;
- connectedCallback(){visible.observe(this);sizes.observe(this)}
+ connectedCallback(){if(this.shelfFace&&!this.firstChild&&this.spec)this.append(immediateFace(this.spec));visible.observe(this);sizes.observe(this)}
  disconnectedCallback(){
   visible.unobserve(this);sizes.unobserve(this);this.visible=false;
   if(!this.shelfFace||!(this.firstChild instanceof HTMLCanvasElement)||this.firstChild.missingArtwork)this.releaseRaster();
@@ -280,9 +295,17 @@ class VaultFace extends HTMLElement{
  releaseRaster(){
   clearTimeout(this.retry);
   this.retries=this.pixelWidth=0;this.token++;
+  for(const child of this.children)disposeCanvas(child);
   this.replaceChildren();
  }
- setFace(spec,small=false){this.releaseRaster();this.spec=spec;this.small=small;if(this.visible)this.draw()}
+ setFace(spec,small=false){
+  const keep=this.shelfFace&&this.spec?.displayKind===spec.displayKind&&this.firstChild;
+  if(keep){clearTimeout(this.retry);this.retries=this.pixelWidth=0;this.token++;}
+  else this.releaseRaster();
+  this.spec=spec;this.small=small;
+  if(this.shelfFace&&!this.firstChild)this.append(immediateFace(spec));
+  if(this.visible)this.draw();
+ }
  retryDraw(token){
   if(this.retries>=2)return;
   this.retry=setTimeout(()=>{
@@ -299,12 +322,16 @@ class VaultFace extends HTMLElement{
   const token=++this.token;
   try{
    const canvas=await paintFace(this.spec,this.small,width,false,this.reflect);
-   if(token!==this.token)return;
+   if(token!==this.token){disposeCanvas(canvas);return;}
+   // A failed canvas image must never replace a working DOM cover.
+   if(this.shelfFace&&canvas.missingArtwork){disposeCanvas(canvas);if(!this.firstChild)this.append(immediateFace(this.spec));this.retryDraw(token);return;}
+   for(const child of this.children)disposeCanvas(child);
    this.replaceChildren(canvas);
    if(canvas.missingArtwork)this.retryDraw(token);
    else this.retries=0;
   }catch(error){
    if(token!==this.token)return;
+   if(!this.firstChild&&this.shelfFace)this.append(immediateFace(this.spec));
    if(!this.firstChild){
     const {release,region,fan,crop,base=''}=this.spec;
     const [art,path]=coverSources(release,region,fan,crop)[0]||[];

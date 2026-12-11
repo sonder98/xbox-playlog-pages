@@ -5,7 +5,7 @@ import {
  formatNintendoPlaySpan,
  getNintendoDetailInitialMonth,
  getNintendoLatestActivityDate,
- getNintendoPlaytimeStats
+ getNintendoPlaytimeStats,sortNintendoByPlaytime,groupNintendoCartridges
 } from '../src/nintendo-game-detail.ts';
 
 function game(id:string,minutes:number,name=id):NintendoGame {
@@ -36,4 +36,12 @@ test('archive play span counts both endpoint calendar dates and formats long ran
  assert.equal(formatNintendoPlaySpan('2025-08-19T00:00:00Z','2025-09-04T00:00:00Z'),'跨越 17 天');
  assert.equal(formatNintendoPlaySpan('2023-05-11T00:00:00Z','2026-11-10T00:00:00Z'),'跨越 3 年 6 月');
  assert.equal(formatNintendoPlaySpan(null,'2026-11-10T00:00:00Z'),'跨度暂不可用');
+});
+
+test('cartridge order follows cumulative minutes regardless of last played, and visibility groups preserve IDs',()=>{
+ const a=game('a',6000,'A'),b=game('b',12000,'B'),c=game('c',6000,'C');
+ a.lastPlayed='2026-12-01T00:00:00Z';b.lastPlayed='2024-01-01T00:00:00Z';
+ assert.deepEqual(sortNintendoByPlaytime([a,c,b]).map(g=>g.id),['b','a','c']);
+ assert.deepEqual(groupNintendoCartridges([a,b,c],['b']).map(g=>g.games.map(x=>x.id)),[['a','c'],['b']]);
+ assert.equal(getNintendoPlaytimeStats(a,[a,b,c]).rank,2);
 });
