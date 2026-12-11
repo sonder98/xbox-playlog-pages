@@ -12,6 +12,8 @@
   --accent-text:#62D56B; /* legible text on near-black surfaces */
   --accent-hover:#159215;
   --progress-mint:var(--accent); /* completion fills use the official Xbox green */
+  --platform-nintendo:#e60012;
+  --platform-playstation:#285dc0;
   --on-accent:#FFFFFF;
   --text-primary:#FFFFFF;
   --text-secondary:#B3B3B3;
@@ -4808,10 +4810,10 @@ footer .dot {
 .library-platform-pills button{background:var(--surface-raised);color:var(--text-muted)}
 .library-platform-pills button svg,.nintendo-inline-mark svg{width:20px;height:20px}
 .library-platform-pills button[data-platform=xbox][aria-pressed=true]{background:#107c10;color:#fff}
-.library-platform-pills button[data-platform=nintendo][aria-pressed=true]{background:#e60012;color:#fff}
+.library-platform-pills button[data-platform=nintendo][aria-pressed=true]{background:var(--platform-nintendo);color:#fff}
 .library-mythic-wall-entry{flex:0 0 auto;min-height:36px;padding:6px 10px;gap:6px;font-size:12px}
 .library-mythic-wall-entry svg{width:15px;height:15px;flex:0 0 auto}
-.nintendo-progress>span,.recent-game-card[data-platform=nintendo] .recent-game-progress-track>span{background:#e60012}
+.nintendo-progress>span,.recent-game-card[data-platform=nintendo] .recent-game-progress-track>span{background:var(--platform-nintendo)}
 .nintendo-game-card .game-achievement{justify-content:space-between;width:100%}
 .nintendo-inline-mark{color:#e60012;display:inline-flex;vertical-align:middle;margin-right:5px}
 .nintendo-manage-meta,.nintendo-history-row{display:flex;justify-content:space-between;gap:10px;font-size:12px;color:var(--text-secondary)}
@@ -4823,7 +4825,7 @@ footer .dot {
 [data-heat-source=nintendo] .ah-dot.ah-level-1{background:#541b20!important;color:#fff!important}
 [data-heat-source=nintendo] .ah-dot.ah-level-2{background:#8c2029!important;color:#fff!important}
 [data-heat-source=nintendo] .ah-dot.ah-level-3{background:#bd1724!important;color:#fff!important}
-[data-heat-source=nintendo] .ah-dot.ah-level-4{background:#e60012!important;color:#fff!important}
+[data-heat-source=nintendo] .ah-dot.ah-level-4{background:var(--platform-nintendo)!important;color:#fff!important}
 :root[data-theme=light] [data-heat-source=nintendo] .ah-dot.ah-level-1{background:#f8d4d7!important;color:#9c1421!important}
 :root[data-theme=light] [data-heat-source=nintendo] .ah-dot.ah-level-2{background:#e88d95!important;color:#65111a!important}
 @media(max-width:700px){
@@ -4848,7 +4850,7 @@ footer .dot {
 .nintendo-game-card .nintendo-game-last-played svg{flex:0 0 auto;color:var(--text-muted)}
 .library-games-panel .nintendo-game-card .nintendo-game-metrics{justify-content:space-between;width:100%;min-height:14px}
 .library-games-panel .nintendo-game-card .nintendo-progress{display:block;width:100%;height:4px;background:var(--surface-hover)}
-.library-games-panel .nintendo-game-card .nintendo-progress>span{display:block;height:100%;background:#e60012}
+.library-games-panel .nintendo-game-card .nintendo-progress>span{display:block;height:100%;background:var(--platform-nintendo)}
 @media(max-width:700px){.library-games-panel .nintendo-game-card .nintendo-game-metrics{min-height:12px}}
 /* Shared Xbox detail-summary typography, adapted to three Nintendo metrics. */
 .game-detail .nintendo-detail-stats{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center;margin:28px 0 0;padding:0;color:var(--text-secondary)}
@@ -5028,7 +5030,7 @@ footer .dot {
 @media(max-width:700px){.psn-report-stat strong{font-size:15px}}
 
 /* PlayStation V2: the existing layout and rare artwork foil stay unchanged. */
-.library-platform-pills button[data-platform=playstation][aria-pressed=true]{background:#285dc0;color:#fff}
+.library-platform-pills button[data-platform=playstation][aria-pressed=true]{background:var(--platform-playstation);color:#fff}
 .game-cover.playstation-cover.completion-frame{border-color:#c8dfef;box-shadow:0 0 0 1px #e3f4ff44,0 0 9px #7bb8e866,0 0 16px #4d94d02b}
 .game-cover.playstation-cover.full-completion{border-color:#e3f4ff;box-shadow:0 0 0 1px #c2d8ef77,0 0 9px #a9ddff88,0 0 18px #4d94d04d}
 :root[data-theme=light] .game-cover.playstation-cover.completion-frame{border-color:#719bbb;box-shadow:0 0 0 1px #a6c7df77,0 0 7px #4d94d055}
@@ -5037,8 +5039,8 @@ footer .dot {
 .ps-completion-ornament .ps-trophy{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:28px;height:28px;object-fit:contain;filter:drop-shadow(0 1px 3px #0008);border:0;background:none;box-shadow:none}
 .detail-cover .ps-completion-ornament{width:130px;height:42px;bottom:-12px}
 .detail-cover .ps-completion-ornament .ps-trophy{width:42px;height:42px}
-:root .game-card[data-platform=playstation] .progress>span,:root .game-detail.playstation-detail .progress>span,.recent-game-card[data-platform=playstation] .recent-game-progress-track>span{background:#285dc0}
-:root .library-games-panel .game-card[data-platform=playstation] .progress.complete>span{background:#285dc0}
+:root .game-card[data-platform=playstation] .progress>span,:root .game-detail.playstation-detail .progress>span,.recent-game-card[data-platform=playstation] .recent-game-progress-track>span{background:var(--platform-playstation)}
+:root .library-games-panel .game-card[data-platform=playstation] .progress.complete>span{background:var(--platform-playstation)}
 .game-detail.playstation-detail .achievement{grid-template-columns:84px minmax(0,1fr)}
 .game-detail.playstation-detail .achievement-image{aspect-ratio:1/1}
 .game-detail.playstation-detail .achievement-description-row{flex-wrap:wrap}
@@ -5086,7 +5088,7 @@ footer .dot {
 
 /* The Switch detail bar shares the lifetime playtime scale of the library. */
 .game-detail.nintendo-game-detail .nintendo-detail-progress{display:block;width:100%;height:4px;margin:16px 0 0;background:var(--surface-hover);flex:none}
-.game-detail.nintendo-game-detail .nintendo-detail-progress>span{display:block;height:100%;background:#e60012}
+.game-detail.nintendo-game-detail .nintendo-detail-progress>span{display:block;height:100%;background:var(--platform-nintendo)}
 
 /* Keep the restored Switch row on one line, even in compact cards. */
 .library-games-panel .nintendo-game-card .game-progress{container-type:inline-size}
@@ -5108,3 +5110,60 @@ footer .dot {
 .sync-history-list .sync-history-row .history-delta small{white-space:nowrap;overflow-wrap:normal}
 .sync-history-warning{overflow-wrap:anywhere}
 @media(max-width:700px){.sync-history-list .sync-history-row{padding:12px 0;gap:10px}.sync-history-row .history-sync-mechanism{font-size:12px}.sync-history-list .sync-history-row .history-delta small{white-space:normal;max-width:110px}}
+
+/* Cross-platform overview: total, proportional playtime, then platform records. */
+.stats.platform-overview{display:flex;flex-direction:column;gap:18px;padding:24px;background:var(--surface);border-radius:20px;min-width:0;container-type:inline-size}
+.platform-overview [data-platform=xbox]{--platform-color:var(--progress-mint)}
+.platform-overview [data-platform=nintendo]{--platform-color:var(--platform-nintendo)}
+.platform-overview [data-platform=playstation]{--platform-color:var(--platform-playstation)}
+.platform-overview-totals{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.platform-overview-totals>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.platform-overview-totals>div:last-child{text-align:right;align-items:flex-end}
+.platform-overview-totals span{font-size:13px;color:var(--text-secondary)}
+.platform-overview-totals strong{font-size:clamp(28px,4vw,36px);font-weight:650;letter-spacing:-1px;line-height:1.18;color:var(--text-primary);white-space:nowrap}
+.platform-overview-share{display:flex;height:6px;gap:3px;border-radius:99px;background:var(--surface-hover);overflow:hidden}
+.platform-overview-share>span{flex-basis:0;min-width:0;border-radius:99px;background:var(--platform-color)}
+.platform-overview-rows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--border);padding-top:18px}
+.platform-overview-row{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:10px;min-width:0;padding:0 14px}
+.platform-overview-row:first-child{padding-left:0}
+.platform-overview-row:last-child{padding-right:0}
+.platform-overview-row+.platform-overview-row{border-left:1px solid var(--border)}
+.platform-overview-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:11px;background:var(--platform-color);color:#fff}
+.platform-overview-mark svg{width:24px;height:24px}
+.platform-overview-identity{display:flex;flex-direction:column;gap:3px;min-width:0}
+.platform-overview-identity>strong{font-size:13px;line-height:1.25;font-weight:650;color:var(--text-primary)}
+.platform-overview-identity>span{font-size:11px;white-space:nowrap;color:var(--text-secondary)}
+.platform-overview-identity b{font-weight:500}
+.platform-overview-metrics{display:flex;flex-direction:column;align-items:flex-end;gap:4px;white-space:nowrap}
+.platform-overview-hours{font-size:18px;font-weight:650;line-height:1.2;letter-spacing:-.4px}
+.platform-overview-hours small{font-size:11px;color:var(--text-secondary);margin-left:4px;font-weight:400}
+.platform-overview-honors{display:flex;align-items:center;gap:10px;font-size:12px;line-height:1.15;color:var(--text-secondary)}
+.platform-overview-honors>span{display:flex;align-items:center;gap:4px}
+.platform-overview-honor{color:#b8985c;font-weight:600}
+:root[data-theme=light] .platform-overview-honor{color:#90723b}
+.platform-overview-honor .mythic-badge-art,.platform-overview-honor .ps-trophy{width:22px;height:22px;flex:0 0 22px}
+@container (max-width:820px){
+ .platform-overview-rows{grid-template-columns:minmax(0,1fr);padding-top:0}
+ .platform-overview-row,.platform-overview-row:first-child,.platform-overview-row:last-child{padding:14px 0;grid-template-columns:42px minmax(0,1fr) auto;gap:12px}
+ .platform-overview-row:last-child{padding-bottom:0}
+ .platform-overview-row+.platform-overview-row{border-left:0;border-top:1px solid var(--border)}
+ .platform-overview-mark{width:42px;height:42px}
+ .platform-overview-identity>strong{font-size:14px}
+ .platform-overview-identity>span{font-size:12px}
+ .platform-overview-hours{font-size:20px}
+}
+@media(max-width:700px){
+ .stats.platform-overview{padding:18px;gap:14px}
+ .platform-overview-totals strong{font-size:29px}
+ .platform-overview-row,.platform-overview-row:first-child,.platform-overview-row:last-child{padding-top:12px;padding-bottom:12px}
+ .platform-overview-row:last-child{padding-bottom:0}
+}
+@media(max-width:360px){
+ .stats.platform-overview{padding:14px}
+ .platform-overview-row,.platform-overview-row:first-child,.platform-overview-row:last-child{grid-template-columns:34px minmax(0,1fr) auto;gap:8px}
+ .platform-overview-mark{width:34px;height:34px}
+ .platform-overview-mark svg{width:21px;height:21px}
+ .platform-overview-hours{font-size:17px}
+ .platform-overview-identity>strong{font-size:12px}
+ .platform-overview-honors{gap:6px;font-size:11px}
+}
