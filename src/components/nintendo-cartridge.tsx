@@ -1,8 +1,8 @@
 import {useEffect,useId,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import {Check,ChevronDown} from 'lucide-react';
-import {loadCartridgeCatalog,matchCartridgeCatalog,editionFor,regionCodes,resolveCatalogCode,type CatalogIndex} from '../cartridge-catalog';
+import {loadCartridgeCatalog,matchCartridgeCatalog,editionFor,regionCodes,availableCartridgeKinds,availableCartridgeRegions,resolveCatalogCode,type CatalogIndex} from '../cartridge-catalog';
 import type {NintendoGame} from '../nintendo';
-import {CARTRIDGE_KINDS,CARTRIDGE_REGIONS,cartridgeLabels,cartridgeRegionLabels,resolveCartridgeDisplayKind,type CartridgeKind,type CartridgePreferences,type CartridgeRegion,type CartridgeSelection} from '../cartridge-preferences';
+import {cartridgeLabels,cartridgeRegionLabels,resolveCartridgeDisplayKind,type CartridgeKind,type CartridgePreferences,type CartridgeRegion,type CartridgeSelection} from '../cartridge-preferences';
 import {GameCover,Modal} from './game';
 import {mountCartridgeShelf,type ShelfRow} from '../cartridge/shelf.js';
 import {groupNintendoCartridges} from '../nintendo-game-detail';
