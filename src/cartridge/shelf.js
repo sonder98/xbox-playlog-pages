@@ -13,7 +13,7 @@ export function mountCartridgeShelf(host,initialRows,initialId,onSelect,modelBas
  model.hidden=flatModel.hidden=status.hidden=exit.hidden=true;host.dataset.mode='shelf';host.replaceChildren(stack,rail,model,flatModel,status,exit);
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  function tiles(){rail.replaceChildren(...rows.map((r,i)=>{const t=el('button','cs-tile');t.type='button';t.dataset.index=i;t.tabIndex=-1;t.setAttribute('aria-label','检视 '+r.name);return t;}));}
- function kind(face,row){face.classList.toggle('cs-flat-card',flat(row.kind));face.style.setProperty('--cs-shell',row.kind==='physical2'?'#951829':'#302f32');}
+ function kind(face,row){face.dataset.cartridgeKind=row.kind;face.classList.toggle('cs-flat-card',flat(row.kind));face.style.setProperty('--cs-shell',row.kind==='physical2'?'#951829':'#302f32');}
  function disposeFace(face){const image=face.querySelector('vault-face');image.shelfFace=false;image.releaseRaster();face.remove();}
  function warm(position){const mid=Math.round(position);
   for(let i=Math.max(0,mid-4);i<=Math.min(rows.length-1,mid+4);i++){if(faces.has(i))continue;

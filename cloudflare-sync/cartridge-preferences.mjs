@@ -29,7 +29,7 @@ async function readOne(env,key,proof,id){
 }
 export default {async fetch(request,env){
  const origin=request.headers.get('Origin');if(origin&&!origins.has(origin))return reply(request,{error:'Forbidden'},403);
- const path=new URL(request.url).pathname;if(!['/api/cartridges/read','/api/cartridges/write'].includes(path))return reply(request,{error:'Not found'},404);
+ const path=new URL(request.url).pathname;if(path==='/health'&&request.method==='GET')return reply(request,{ok:!!env.OWNER_VERIFIER&&!!env.CARTRIDGE_PREFS,schema:1,service:'cartridge-preferences'},env.OWNER_VERIFIER&&env.CARTRIDGE_PREFS?200:503);if(!['/api/cartridges/read','/api/cartridges/write'].includes(path))return reply(request,{error:'Not found'},404);
  if(request.method==='OPTIONS')return reply(request,null,204);
  if(request.method!=='POST')return reply(request,{error:'Method not allowed'},405);
  try{

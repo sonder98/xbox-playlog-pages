@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import {decryptVault,encryptVault} from '../src/crypto.ts';
+import {deriveNintendoOwnerProof,nintendoOwnerProofDigest} from '../src/nintendo-auth-session.ts';
+import cartridgeWorker from '../cloudflare-sync/cartridge-preferences.mjs';
 export async function runNintendoProductionChecks({browser,envelope,password}){
  const xboxPayload=await decryptVault(envelope,password);
  xboxPayload.records[0].games[0].lastPlayed='2026-12-04T12:00:00Z';
@@ -11,12 +13,15 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
  const context=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block'});
  const page=await context.newPage();
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const cloudStore=new Map(),ownerDigest=await nintendoOwnerProofDigest(await deriveNintendoOwnerProof(password));
+ const workerEnv={OWNER_VERIFIER:{get:async k=>k==='nintendo:owner-proof-digest'?ownerDigest:null},CARTRIDGE_PREFS:{get:async k=>cloudStore.get(k)||null,put:async(k,v)=>{cloudStore.set(k,v);}}};
  try{
   await page.clock.install({time:new Date('2026-12-08T12:00:00Z')});
   await page.route('**/status.json*',r=>r.fulfill({json:{initialized:true,latestAt:'2026-10-30T00:00:00Z'}}));
   await page.route('**/vault.json*',r=>r.fulfill({json:xboxEnvelope}));
   await page.route('**/actions/runs?branch=main&per_page=50',r=>r.fulfill({json:{workflow_runs:[]}}));
   await page.route('https://playlog-worker.example.test/**',r=>r.fulfill({json:{connected:true},headers:{'Access-Control-Allow-Origin':'*'}}));
+  await page.route('https://playlog-cartridges.example.test/**',async route=>{const req=route.request();const response=await cartridgeWorker.fetch(new Request(req.url(),{method:req.method(),headers:{Origin:'http://127.0.0.1:4173'},...(req.method()==='POST'?{body:req.postData()}:{} )}),workerEnv);await route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:await response.text()});});
   await page.route('**/nintendo-vault.json*',r=>r.fulfill({json:nintendo}));
   await page.route('https://covers.example.test/**',r=>r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#222"/></svg>'}));
   await page.goto('http://127.0.0.1:4173/xbox-playlog-pages/#library');
@@ -314,6 +319,23 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   const switchTab=async(name)=>page.locator(width===390?'.mobile-nav':'.sidebar').getByRole('button',{name,exact:true}).evaluate(el=>el.click());
   assert.equal(await page.getByRole('button',{name:'锁定档案',exact:true}).count(),0);
   assert.equal(await page.locator('.platform-sync-card').getByRole('button',{name:'管理展示',exact:true}).count(),0);
+  const openCartridgeManager=async()=>{await switchTab('管理');await page.getByRole('button',{name:'卡带版本管理',exact:true}).click();const manager=page.getByRole('dialog',{name:'卡带版本管理'});await manager.waitFor();return manager;};
+  let editionManager=await openCartridgeManager();
+  const fixtureEdition=editionManager.getByRole('combobox',{name:'Nintendo Fixture 版本'});
+  const emptyEdition=editionManager.getByRole('combobox',{name:'Nintendo Empty 版本'});
+  await fixtureEdition.waitFor();await page.waitForFunction(()=>!document.querySelector('[aria-label="Nintendo Fixture 版本"]').disabled);
+  assert.equal(await fixtureEdition.inputValue(),'unknown');
+  await fixtureEdition.selectOption('physical2');await page.waitForFunction(()=>{const e=document.querySelector('[aria-label="Nintendo Fixture 版本"]');return e.value==='physical2'&&!e.disabled;});
+  await emptyEdition.selectOption('digital1');await page.waitForFunction(()=>{const e=document.querySelector('[aria-label="Nintendo Empty 版本"]');return e.value==='digital1'&&!e.disabled;});
+  assert.match(await editionManager.locator('.cartridge-manager-summary').innerText(),/2 \/ 2 已确认/);
+  await editionManager.getByRole('combobox',{name:'版本确认状态'}).selectOption('unknown');assert.equal(await editionManager.locator('.cartridge-manager-row').count(),0);
+  await editionManager.getByRole('button',{name:'关闭详情'}).click();
+  await switchTab('游戏库');await page.locator('.game-card[data-game-id="nintendo:title:fixture"]').click();
+  const realGallery=page.getByTestId('nintendo-cartridge-gallery');await realGallery.locator('[data-cartridge-kind="physical2"]').waitFor();
+  assert.equal(await realGallery.locator('[data-cartridge-kind="digital1"]').count(),1);
+  assert.equal(await realGallery.locator('select').count(),0);
+  await page.getByRole('dialog',{name:'Nintendo Fixture · 游戏详情'}).getByRole('button',{name:'关闭详情'}).click();
+  if(process.env.VITE_CARTRIDGE_PREFS_URL)assert.equal(cloudStore.size,2,'Edition selections are sent to the isolated cloud preference service');
   const openDisplay=async()=>{
    await switchTab('管理');
    await page.locator('.display-management-entry').click();
@@ -378,6 +400,10 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
    await page.getByRole('button',{name:'解锁我的游戏档案'}).click();
   }
   await page.locator('.app-page-heading').waitFor();
+  editionManager=await openCartridgeManager();await page.waitForFunction(()=>!document.querySelector('[aria-label="Nintendo Fixture 版本"]').disabled);
+  assert.equal(await editionManager.getByRole('combobox',{name:'Nintendo Fixture 版本'}).inputValue(),'physical2','Manual cartridge choice survives a reload');
+  assert.equal(await editionManager.getByRole('combobox',{name:'Nintendo Empty 版本'}).inputValue(),'digital1');
+  await editionManager.getByRole('button',{name:'关闭详情'}).click();
   await openDisplay();
   assert.equal(await page.getByRole('checkbox',{name:'显示 Nintendo Fixture',exact:true}).isChecked(),false,'Nintendo hidden selection persists after reload');
   await page.getByRole('checkbox',{name:'仅看已隐藏',exact:true}).check();

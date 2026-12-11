@@ -13,7 +13,7 @@ export function normalizeCartridgePreferences(input:unknown):CartridgePreference
  for(const [id,v] of entries){if(!isCartridgeId(id)||!v||!isCartridgeKind(v.kind)||!Number.isSafeInteger(v.updatedAt)||v.updatedAt<0)throw Error('卡带版本数据格式无效。');result[id]={kind:v.kind,updatedAt:v.updatedAt};}
  return result;
 }
-export function mergeCartridgePreferences(a:CartridgePreferences,b:CartridgePreferences):CartridgePreferences{const result={...a};for(const [id,v] of Object.entries(b))if(!result[id]||v.updatedAt>=result[id].updatedAt)result[id]=v;return result;}
+export function mergeCartridgePreferences(a:CartridgePreferences,b:CartridgePreferences):CartridgePreferences{let result=a;for(const [id,v] of Object.entries(b)){const old=result[id];if(!old||v.updatedAt>old.updatedAt||v.updatedAt===old.updatedAt&&v.kind!==old.kind){if(result===a)result={...a};result[id]=v;}}return result;}
 const key=(scope:string)=>'playlog-cartridge-editions-v1:'+scope;
 export async function readCartridgePreferences(scope:string,password:string,storage:Pick<Storage,'getItem'>):Promise<CartridgePreferences>{const data=storage.getItem(key(scope));return data?normalizeCartridgePreferences(await decryptVault(JSON.parse(data),password)):{};}
 export async function saveCartridgePreferences(scope:string,password:string,value:CartridgePreferences,storage:Pick<Storage,'setItem'>){storage.setItem(key(scope),JSON.stringify(await encryptVault(normalizeCartridgePreferences(value),password)));}

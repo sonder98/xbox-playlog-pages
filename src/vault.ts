@@ -154,7 +154,7 @@ export async function loadCartridgePreferences(ids:readonly string[]):Promise<{p
  if(!cartridgeCloudUrl)return {preferences:local,error:''};
  try{let remote:CartridgePreferences={};const unique=[...new Set(ids)].filter(isCartridgeId);for(let i=0;i<unique.length;i+=35){const result=await cartridgeRequest('read',{ids:unique.slice(i,i+35)});remote=mergeCartridgePreferences(remote,normalizeCartridgePreferences(result.preferences));}
   if(password!==secret||records[0]?.profile.xuid!==scope)throw Error('档案已切换。');
-  const merged=await cartridgeCacheOperation(async()=>{const latest=await readCartridgePreferences(scope,secret,localStorage).catch(()=>local);const result=mergeCartridgePreferences(latest,remote);await saveCartridgePreferences(scope,secret,result,localStorage).catch(()=>{});return result;});return {preferences:merged,error:''};
+  const merged=await cartridgeCacheOperation(async()=>{const latest=await readCartridgePreferences(scope,secret,localStorage).catch(()=>local);const result=mergeCartridgePreferences(latest,remote);if(result!==latest)await saveCartridgePreferences(scope,secret,result,localStorage).catch(()=>{});return result;});return {preferences:merged,error:''};
  }catch{return {preferences:local,error:'云端版本暂不可用，当前显示本机已保存设置。'};}
 }
 export async function writeCartridgePreference(id:string,kind:CartridgeKind):Promise<CartridgeChoice>{

@@ -14,3 +14,5 @@ test('owner checks, isolated encrypted per-game persistence and explicit unknown
  const read=await (await request('read',{ids:[id,second],ownerProof:proof})).json();
  assert.equal(read.preferences[id].kind,'unknown');assert.equal(read.preferences[second].kind,'physical2');
 });
+
+test('health check exposes no archive data',async()=>{const r=await worker.fetch(new Request('https://worker.test/health'),env);assert.equal(r.status,200);assert.deepEqual(await r.json(),{ok:true,schema:1,service:'cartridge-preferences'});});
