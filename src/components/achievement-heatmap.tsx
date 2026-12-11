@@ -43,15 +43,18 @@ function Art({src,alt='',className}:{src?:string;alt?:string;className:string}){
  </span>;
 }
 const weekdays=['一','二','三','四','五','六','日'];
-function MonthPlayedList({month,played,onOpenGame}:{month:string;played:MonthlyPlayed;onOpenGame:(id:string)=>void}){
+function MonthPlayedList({month,played,onOpenGame,overview=false}:{month:string;played:MonthlyPlayed;onOpenGame:(id:string)=>void;overview?:boolean}){
  const games=played.get(month)||[];
  return <div className="ah-month-played" data-played-month={month}>
-  <div className="ah-month-played-title"><span className="ah-month-played-label">本月在玩</span><span className="overview-section-badge">{games.length} 款</span></div>
+  <div className="ah-month-played-title">
+   {overview?<span className="ah-month-played-label">本月在玩</span>:<span><Gamepad2 size={15} aria-hidden="true"/>本月在玩</span>}
+   {overview?<span className="overview-section-badge">{games.length} 款</span>:<small>{games.length} 款</small>}
+  </div>
   {games.length?<div className="ah-month-played-list">{games.map(game=>
    <button type="button" className="ah-month-played-game" key={game.id} data-game-id={game.id}
     aria-label={'查看 '+game.name+' 游戏详情'} onClick={()=>onOpenGame(game.id)}>
     <span className="ah-month-played-cover"><GameCover game={game}/></span>
-    <span className="ah-month-played-copy"><span className="ah-month-played-name">{game.name}</span><PlatformBadge game={game}/></span>
+    <span className="ah-month-played-copy"><span className="ah-month-played-name">{game.name}</span><PlatformBadge game={game} solidNintendo={overview}/></span>
     <ChevronRight size={16} aria-hidden="true"/>
    </button>)}</div>:<p className="ah-month-played-empty">暂无可确认的游玩记录</p>}
  </div>;
@@ -109,7 +112,7 @@ export function AchievementPreview({games,records=[],playtimeLedger,onOpen,onOpe
      onClick={()=>setSheetDay(d.day!)}><span aria-hidden="true" className={'ah-dot ah-level-'+intensity.level}>{Number(d.day.slice(-2))}</span></button>;
    })}
   </div>
-  <MonthPlayedList month={activity.today.slice(0,7)} played={played} onOpenGame={onOpenGame}/>
+  <MonthPlayedList month={activity.today.slice(0,7)} played={played} onOpenGame={onOpenGame} overview/>
   <div className="ah-preview-footer">解锁 {fmt(count)} 个 · 活跃 {active} 天</div>
   {sheetDay&&<Sheet day={sheetDay} activity={activity} allGames={games} playtimeLedger={playtimeLedger} minDay={days[0].day} onChangeDay={setSheetDay} onClose={()=>setSheetDay(null)} onOpenGame={onOpenGame} onDetail={()=>{const day=sheetDay;setSheetDay(null);onOpenDay(day);}}/>}
  </section>;
