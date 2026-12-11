@@ -4159,7 +4159,7 @@ footer .dot {
   .theme-toggle {flex-basis:34px;width:34px;height:34px;}
 }
 
-/* Light is an alternative skin for the existing Xbox Playlog architecture.
+/* Light is an alternative skin for the existing GameTime architecture.
    Typography, game artwork and the shared Mythic border glow stay intact. */
 :root[data-theme="light"] {
   color-scheme:light;
