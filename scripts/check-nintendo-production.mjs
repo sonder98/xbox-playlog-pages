@@ -23,6 +23,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await page.route('https://playlog-worker.example.test/**',r=>r.fulfill({json:{connected:true},headers:{'Access-Control-Allow-Origin':'*'}}));
   await page.route('https://playlog-cartridges.example.test/**',async route=>{const req=route.request();const response=await cartridgeWorker.fetch(new Request(req.url(),{method:req.method(),headers:{Origin:'http://127.0.0.1:4173'},...(req.method()==='POST'?{body:req.postData()}:{} )}),workerEnv);await route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:await response.text()});});
   await page.route('**/nintendo-vault.json*',r=>r.fulfill({json:nintendo}));
+  await page.route('**/cartridge-catalog.json*',r=>r.fulfill({json:{version:1,games:[{id:'fixture-ns2',names:['nintendo fixture'],editions:{'2':{regions:{JPN:['LN-AB123-JPN-0'],USA:['LN-AB123-USA-0'],AUS:['LN-AB123-EUR-0']}}}}],ids:{}}}));
   await page.route('https://covers.example.test/**',r=>r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#222"/></svg>'}));
   await page.goto('http://127.0.0.1:4173/xbox-playlog-pages/#library');
   await page.getByLabel('应用访问密码').fill(password);
@@ -332,6 +333,15 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await fixtureEdition.waitFor();await page.waitForFunction(()=>!document.querySelector('[aria-label="Nintendo Fixture 版本"]').disabled);
   assert.equal(await fixtureEdition.getAttribute('data-value'),'unknown');
    assert.equal(await editionManager.locator('select').count(),0,'Cartridge manager uses themed controls, not native selects');
+   const openOptions=async control=>{if(width===390)await control.tap();else await control.click();};
+   await openOptions(fixtureEdition);
+   assert.equal(await editionManager.getByRole('option',{name:'NS1 实体卡',exact:true}).count(),0,'An NS1 physical option is hidden when this game only has NS2 catalogue codes');
+   assert.equal(await editionManager.getByRole('option',{name:'NS2 实体卡',exact:true}).count(),1,'The NS2 physical option is available when a verified NS2 cartridge code exists');
+   await fixtureEdition.press('Escape');
+   await openOptions(emptyEdition);
+   assert.equal(await editionManager.getByRole('option',{name:'NS1 实体卡',exact:true}).count(),0,'Unmatched games cannot select an unverified NS1 physical edition');
+   assert.equal(await editionManager.getByRole('option',{name:'NS2 实体卡',exact:true}).count(),0,'Unmatched games cannot select an unverified NS2 physical edition');
+   await emptyEdition.press('Escape');
    const chooseEdition=async(control,label)=>{if(width===390)await control.tap();else await control.click();const option=editionManager.getByRole('option',{name:label,exact:true});
     // iOS/WebKit can dispatch focusout with no next target before tap click.
     // The old component unmounted the menu here, losing the selection.
