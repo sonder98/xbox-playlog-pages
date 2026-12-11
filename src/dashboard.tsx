@@ -23,7 +23,7 @@ import {MythicShowcase} from './components/mythic-showcase';
 import {mythicPosterWall} from './mythic-posters';
 import {mythicTitleFoil,useMythicRotationDay,warmMythicFonts,warmMythicPoster} from './mythic-assets';
 import {RecentGamesRail} from './components/recent-games';
-import {OverviewLink} from './components/overview-link';
+import {OverviewHeading} from './components/overview-link';
 import {DustyPreview,DustyDetails} from './components/dusty-games';
 import {rankDustyGames} from './dusty-games';
 import {AchievementPreview,AchievementJourney,AchievementShowcases} from './components/achievement-heatmap';
@@ -245,7 +245,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  </div>}
  {error&&<div className="alert error" role="alert">{error}{error.includes('登录')&&<a href={import.meta.env.BASE_URL} target="_top">前往登录</a>}<button aria-label="关闭错误" onClick={()=>setError('')}><X size={16}/></button></div>}{notice&&<div className="alert success" role="status">{notice}<button aria-label="关闭提示" onClick={()=>setNotice('')}><X size={16}/></button></div>}
  {tab==='overview'&&<>
- <section className="panel games-panel" data-overview-section="recent"><div className="section-title"><h2>最近游玩 <span className="count">{recent.length}</span></h2><OverviewLink label="全部游戏" onOpen={openLibrary}/></div><RecentGamesRail games={recent} onGame={openGame} nintendoMax={nintendoMax}/></section>
+ <section className="panel games-panel" data-overview-section="recent"><OverviewHeading title="最近游玩" badge={recent.length} label="全部游戏" onOpen={openLibrary}/><RecentGamesRail games={recent} onGame={openGame} nintendoMax={nintendoMax}/></section>
  <AchievementPreview games={allGames} records={records} playtimeLedger={combinedLedger} onOpen={openAchievementHistory} onOpenDay={openAchievementDay} onOpenGame={openAchievementGame}/>
  <AchievementShowcases games={games} onOpenRare={openAchievementShowcase} onOpenGap={openAchievementGapShowcase}/>
  <DustyPreview items={dusty} onOpen={openDusty} onGame={openGame}/>
