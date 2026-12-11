@@ -144,7 +144,9 @@ export async function paintFace({release,region,code,fan,crop,language,base=''},
  let art=release,parody=false,image;
  const sources=coverSources(release,region,fan,crop);
  const customCover=release.custom?.cover;
- const shellImage=load(base+'shell'+release.gen+'.webp').catch(()=>null);
+ // Whole-card artwork already contains the shell. Avoid seven speculative
+ // missing shell requests during warm-up; the vector fallback covers failures.
+ const shellImage=release.whole?Promise.resolve(null):load(base+'shell'+release.gen+'.webp').catch(()=>null);
  if(customCover){
   image=await load('data:image/jpeg;base64,'+customCover).catch(()=>null);
  }else for(const [source,path,isParody] of sources){

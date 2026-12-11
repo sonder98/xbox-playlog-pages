@@ -60,3 +60,19 @@ test('entry and exit use mirror-symmetric poses with no turn reset at center',()
   assert.ok(near.yaw<.001);
   assert.ok(Math.abs(shelfPose(.999,180).x-shelfPose(1.001,180).x)<1);
 });
+
+test('optimized flank translation preserves corrected gallery geometry at every fractional position',()=>{
+ for(let n=0;n<=600;n++){
+  const position=n/100,anchor=Math.floor(position),offset=(position-anchor)*200*.34;
+  for(let i=0;i<7;i++){
+   const d=i-position,exact=shelfPose(d,200);
+   const cached=Math.abs(d)<1?shelfPose(d,200):shelfPose(i-anchor,200);
+   const x=cached.x+(Math.abs(d)<1?offset:0)-offset;
+   assert.ok(Math.abs(x-exact.x)<1e-8);
+   assert.equal(cached.yaw,exact.yaw);
+   assert.equal(cached.scale,exact.scale);
+   assert.equal(cached.y,exact.y);
+  }
+ }
+ assert.match(shelfTransform(0,200,15).transform,/translate\(15px,0px\)/);
+});

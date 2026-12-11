@@ -19,3 +19,7 @@ The lab explicitly maps a leftward finger drag to the next card entering from th
 ## Gallery motion
 
 The gallery does not use the upstream inward-facing cover-flow yaw. For positive distance (right of center) yaw is positive, exposing the left wall; negative distance mirrors that pose. Flank scale is 0.74 and the vertical offset is 6% of face height. The exact angles are estimated from the reference screenshots; confirm on device. All positions and yaw values are continuous functions of scroll position, without anchor resets. 360° inspection is unchanged.
+
+## Gallery performance
+
+Native touch scroll and snap are restored; desktop mouse drag remains custom. The seven lab rasters are warmed and kept mounted; far cards share one compositor translation and only the two near-center poses change each frame. Game metadata and calendar are committed at scroll end (with a debounce fallback). The gallery geometry and 360° view remain unchanged. The finite warm cache is specific to this seven-card prototype; production libraries need a bounded prefetch window.
