@@ -6,8 +6,8 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
  const xboxPayload=await decryptVault(envelope,password);
  xboxPayload.records[0].games[0].lastPlayed='2026-12-04T12:00:00Z';
  const xboxEnvelope=await encryptVault(xboxPayload,password,2);
- const game={gameId:'nintendo:title:fixture',titleName:'Nintendo Fixture',totalPlayedMinutes:12000,firstPlayedAt:'2023-05-11T00:00:00Z',lastPlayedAt:'2026-11-14T00:00:00Z',imageUrl:'https://covers.example.test/square.svg',dailyActivity:[{date:'2026-11-13',minutes:90},{date:'2026-11-14',minutes:60},{date:'2026-12-03',minutes:60}]};
- const second={...game,gameId:'nintendo:title:empty',titleName:'Nintendo Empty',totalPlayedMinutes:6000,lastPlayedAt:'2026-11-10T00:00:00Z',dailyActivity:[]};
+ const game={gameId:'nintendo:title:fixture',titleName:'Nintendo Fixture',sourceSystemCodes:['HAC'],totalPlayedMinutes:12000,firstPlayedAt:'2023-05-11T00:00:00Z',lastPlayedAt:'2026-11-14T00:00:00Z',imageUrl:'https://covers.example.test/square.svg',dailyActivity:[{date:'2026-11-13',minutes:90},{date:'2026-11-14',minutes:60},{date:'2026-12-03',minutes:60}]};
+ const second={...game,gameId:'nintendo:title:empty',titleName:'Nintendo Empty',sourceSystemCodes:['BEE'],totalPlayedMinutes:6000,lastPlayedAt:'2026-11-10T00:00:00Z',dailyActivity:[]};
  const nintendo=await encryptVault({schemaVersion:1,platform:'Nintendo Switch',fetchedAt:'2026-11-14T12:00:00Z',games:[game,second],dailyCoverageDates:['2026-11-12','2026-11-13','2026-11-14','2026-12-03'],syncHistory:[{at:'2026-11-14T12:00:00Z',games:2,minutes:18000,mechanism:'schedule'}],dailyLedger:[]},password,2);
  for(const width of [1280,390]){
  const context=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block'});
@@ -123,7 +123,9 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   const gallery=detail.getByTestId('nintendo-cartridge-gallery');await gallery.locator('.cs-rail').waitFor();
   assert.equal(await gallery.locator('.cs-exit').isVisible(),false,'No visible inspection control in gallery mode');
   assert.equal(await gallery.locator('select').count(),0,'No edition editing in game detail');
-  assert.equal(await gallery.locator('.cs-face.cs-flat-card').count(),2,'Unknown ownership does not fabricate physical cards');
+  assert.equal(await gallery.locator('[data-cartridge-kind="physical1"]').count(),1,'HAC default renders black shell');
+  assert.equal(await gallery.locator('[data-cartridge-kind="physical2"]').count(),1,'BEE default renders red shell');
+  assert.equal(await gallery.locator('.cs-face.cs-flat-card').count(),0,'Unconfirmed cards use visual-only physical shells');
   const detailProgress=detail.locator('.nintendo-detail-progress');
   assert.equal(await detailProgress.getAttribute('aria-valuenow'),'100','The highest-playtime Nintendo game fills the shared library scale');
   assert.equal(await detail.locator('.nintendo-milestone').count(),0,'The milestone heading and tier are removed');
@@ -231,7 +233,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.equal(await archive.locator('.nintendo-detail-progress').getAttribute('aria-valuenow'),'50');
   const archiveGallery=archive.getByTestId('nintendo-cartridge-gallery');await archiveGallery.locator('.cs-rail').waitFor();
   await archiveGallery.locator('.cs-rail').press('Enter');await archiveGallery.locator('.cs-exit').waitFor();
-  await archiveGallery.locator('.cs-flat-model-card').waitFor();await archiveGallery.getByRole('button',{name:'退出360度检视'}).click();
+  await archiveGallery.locator('.cs-model').waitFor();await archiveGallery.getByRole('button',{name:'退出360度检视'}).click();
   assert.equal(await archiveGallery.locator('.cs-exit').isVisible(),false);
   await archiveGallery.locator('.cs-rail').press('ArrowLeft');await page.waitForURL('**/game/nintendo:title:fixture');
   await page.getByRole('dialog',{name:'Nintendo Fixture · 游戏详情'}).waitFor();
@@ -334,6 +336,9 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   const realGallery=page.getByTestId('nintendo-cartridge-gallery');await realGallery.locator('[data-cartridge-kind="physical2"]').waitFor();
   assert.equal(await realGallery.locator('[data-cartridge-kind="digital1"]').count(),1);
   assert.equal(await realGallery.locator('select').count(),0);
+  await realGallery.locator('.cs-rail').press('ArrowRight');await page.waitForURL('**/game/nintendo:title:empty');
+  await page.locator('.cs-rail').press('Enter');await realGallery.locator('.cs-flat-model-card').waitFor();await realGallery.getByRole('button',{name:'退出360度检视'}).click();
+  await page.locator('.cs-rail').press('ArrowLeft');await page.waitForURL('**/game/nintendo:title:fixture');
   await page.getByRole('dialog',{name:'Nintendo Fixture · 游戏详情'}).getByRole('button',{name:'关闭详情'}).click();
   if(process.env.VITE_CARTRIDGE_PREFS_URL)assert.equal(cloudStore.size,2,'Edition selections are sent to the isolated cloud preference service');
   const openDisplay=async()=>{

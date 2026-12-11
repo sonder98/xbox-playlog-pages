@@ -109,9 +109,9 @@ function aggregateKnownMinutes(values, mode = "sum") {
 /**
  * Builds a single-model Nintendo Switch library from Nintendo Play Activity.
  *
- * HAC and BEE are retained only as source-row keys so separate per-system
- * snapshots can be deduplicated and combined. They are never exposed as
- * separate product platforms.
+ * HAC and BEE remain source-row keys for deduplication, and sourceSystemCodes
+ * preserves observed codes as display-only metadata. They never create separate
+ * product platforms or prove cartridge ownership.
  *
  * Same Title ID + same source system: duplicate cumulative snapshots are
  * deduplicated using the maximum reported cumulative value, never summed.
@@ -158,6 +158,7 @@ export function buildNintendoLibrary(history, options = {}) {
       firstPlayedAt: minDate(rows.map(row => row.firstPlayedAt)),
       lastPlayedAt: maxDate(rows.map(row => row.lastPlayedAt)),
       lastUpdatedAt: maxDate(rows.map(row => row.lastUpdatedAt)),
+      sourceSystemCodes: [...new Set(rows.map(row=>row.rawSystemCode).filter(code=>code==='HAC'||code==='BEE'))].sort(),
       sourceSystemCount: rows.length,
       sourceRecordCount: rows.length
     };
@@ -195,6 +196,7 @@ export function buildNintendoLibrary(history, options = {}) {
       lastUpdatedAt: maxDate(records.map(record => record.lastUpdatedAt)),
       imageUrl: mapping?.imageUrl || ordered.map(record => record.imageUrl).find(Boolean) || null,
       identityMethod: mapping ? "curated" : "title-id",
+      sourceSystemCodes: [...new Set(records.flatMap(record=>record.sourceSystemCodes))].sort(),
       sourceTitleIdCount: titleIds.length,
       sourceRecordCount: records.reduce((sum, record) => sum + record.sourceRecordCount, 0),
       dailyActivity: []

@@ -1,13 +1,13 @@
 import {useEffect,useLayoutEffect,useMemo,useRef,useState} from 'react';
 import type {NintendoGame} from '../nintendo';
-import {CARTRIDGE_KINDS,cartridgeLabels,type CartridgeKind,type CartridgePreferences} from '../cartridge-preferences';
+import {CARTRIDGE_KINDS,cartridgeLabels,resolveCartridgeDisplayKind,type CartridgeKind,type CartridgePreferences} from '../cartridge-preferences';
 import {GameCover,Modal} from './game';
 import type {ShelfRow} from '../cartridge/shelf.js';
 import '../cartridge/cartridge.css';
 
 export function NintendoCartridgeShelf({game,games,preferences,onSelect}:{game:NintendoGame;games:readonly NintendoGame[];preferences:CartridgePreferences;onSelect?:(id:string)=>void}){
  const host=useRef<HTMLDivElement>(null),engine=useRef<ReturnType<typeof import('../cartridge/shelf.js')['mountCartridgeShelf']>|null>(null),callback=useRef(onSelect);callback.current=onSelect;
- const rows=useMemo<ShelfRow[]>(()=>games.map(g=>({id:g.id,name:g.name,kind:preferences[g.id]?.kind??'unknown',artwork:[...new Set([g.cachedImageLarge,g.cachedImage,g.image,g.cachedDetailImage,g.detailImage].filter((u):u is string=>!!u))]})),[games,preferences]);
+ const rows=useMemo<ShelfRow[]>(()=>games.map(g=>({id:g.id,name:g.name,kind:resolveCartridgeDisplayKind(g,preferences),artwork:[...new Set([g.cachedImageLarge,g.cachedImage,g.image,g.cachedDetailImage,g.detailImage].filter((u):u is string=>!!u))]})),[games,preferences]);
  const latest=useRef({rows,id:game.id});latest.current={rows,id:game.id};const [failed,setFailed]=useState(false);
  useEffect(()=>{let alive=true;void import('../cartridge/shelf.js').then(({mountCartridgeShelf})=>{if(!alive||!host.current)return;engine.current=mountCartridgeShelf(host.current,latest.current.rows,latest.current.id,id=>callback.current?.(id),import.meta.env.BASE_URL+'cartridge-models/');}).catch(()=>{if(alive)setFailed(true);});return()=>{alive=false;engine.current?.destroy();engine.current=null;};},[]);
  useLayoutEffect(()=>{engine.current?.update(rows,game.id);},[rows,game.id]);

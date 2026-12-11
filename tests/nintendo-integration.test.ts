@@ -29,3 +29,5 @@ test('invalid duplicate daily rows and invalid IDs cannot enter the application'
  const bad=structuredClone(input);bad.games[0].dailyActivity.push({...bad.games[0].dailyActivity[0]});assert.throws(()=>normalizeNintendoLibrary(bad,'/'));
  assert.throws(()=>normalizeNintendoLibrary({...input,games:[{...input.games[0],gameId:'1'}]},'/'));
 });
+
+test('optional source system metadata stays separate from unified Nintendo platform',()=>{const g=normalizeNintendoLibrary({...input,games:[{...input.games[0],sourceSystemCodes:['BEE','BEE','other','HAC']}]},'/').games[0];assert.deepEqual(g.sourceSystemCodes,['HAC','BEE']);assert.equal(g.platform,'nintendo');assert.deepEqual(g.devices,['Nintendo Switch']);assert.deepEqual(normalizeNintendoLibrary(input,'/').games[0].sourceSystemCodes,[]);});

@@ -44,6 +44,7 @@ test("HAC and BEE source rows become one Nintendo Switch game and independent sy
   assert.equal(library.games[0].lastPlayedAt, "2026-01-01T00:00:00.000Z");
   assert.equal(library.games[0].sourceTitleIdCount, 1);
   assert.equal(library.games[0].sourceRecordCount, 2);
+  assert.deepEqual(library.games[0].sourceSystemCodes,['BEE','HAC']);
   assert.deepEqual(library.games[0].dailyActivity, [
     { date: "2026-12-01", minutes: 50 },
     { date: "2026-12-03", minutes: 15 }
@@ -69,6 +70,7 @@ test("a migrated BEE row with old first-play date remains a single cumulative re
   assert.equal(library.totalGames, 1);
   assert.equal(library.totalPlayedMinutes, 11892);
   assert.equal(library.games[0].totalPlayedMinutes, 11892);
+  assert.deepEqual(library.games[0].sourceSystemCodes,['BEE']);
   assert.equal(library.games[0].firstPlayedAt, "2022-09-08T16:57:58.000Z");
   assert.equal(library.diagnostics.multiSystemTitleIdCount, 0);
 });
@@ -160,3 +162,5 @@ test("invalid or conflicting identity mappings are rejected", () => {
   }), /cannot belong to more than one/);
 });
 
+
+test('unrecognized source codes do not invent console generation',()=>{const g=buildNintendoLibrary({playHistories:[title({platform:'OTHER'})]}).games[0];assert.deepEqual(g.sourceSystemCodes,[]);});
