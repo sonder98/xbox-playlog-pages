@@ -40,11 +40,12 @@ function NintendoPreview() {
       <div className="nintendo-preview-stats">
         <strong className="nintendo-preview-total">198.2 h</strong>
         <span>首次游玩 <b>2023.05.11</b></span>
-        <span>最后游玩 <b>2026.02.13</b></span>
+        <span>最后游玩 <b>2026.12.05</b></span>
       </div>
       <NintendoMonthlyHeatmap
         activity={previewActivity}
         coverageDates={previewCoverage}
+        initialMonth="2026-12"
         today={previewToday}
       />
     </article>
