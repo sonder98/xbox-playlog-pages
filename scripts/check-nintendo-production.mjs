@@ -115,6 +115,10 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await dialog.waitFor();
   const detail=dialog.locator('.game-detail-content');
   assert.equal(await detail.getAttribute('data-detail-state'),'tracked','A game with dailyActivity uses the daily-tracking state');
+  const gallery=detail.getByTestId('nintendo-cartridge-gallery');await gallery.locator('.cs-rail').waitFor();
+  assert.equal(await gallery.locator('.cs-exit').isVisible(),false,'No visible inspection control in gallery mode');
+  assert.equal(await gallery.locator('select').count(),0,'No edition editing in game detail');
+  assert.equal(await gallery.locator('.cs-face.cs-flat-card').count(),2,'Unknown ownership does not fabricate physical cards');
   const detailProgress=detail.locator('.nintendo-detail-progress');
   assert.equal(await detailProgress.getAttribute('aria-valuenow'),'100','The highest-playtime Nintendo game fills the shared library scale');
   assert.equal(await detail.locator('.nintendo-milestone').count(),0,'The milestone heading and tier are removed');
@@ -220,6 +224,15 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.equal(await archive.locator('[data-testid="nintendo-play-span"]').innerText(),'跨越 3 年 6 月');
   assert.match(await archive.locator('.nintendo-archive-footnote').innerText(),/历史归档记录/);
   assert.equal(await archive.locator('.nintendo-detail-progress').getAttribute('aria-valuenow'),'50');
+  const archiveGallery=archive.getByTestId('nintendo-cartridge-gallery');await archiveGallery.locator('.cs-rail').waitFor();
+  await archiveGallery.locator('.cs-rail').press('Enter');await archiveGallery.locator('.cs-exit').waitFor();
+  await archiveGallery.locator('.cs-flat-model-card').waitFor();await archiveGallery.getByRole('button',{name:'退出360度检视'}).click();
+  assert.equal(await archiveGallery.locator('.cs-exit').isVisible(),false);
+  await archiveGallery.locator('.cs-rail').press('ArrowLeft');await page.waitForURL('**/game/nintendo:title:fixture');
+  await page.getByRole('dialog',{name:'Nintendo Fixture · 游戏详情'}).waitFor();
+  assert.equal(await page.locator('.game-detail-content').getAttribute('data-detail-state'),'tracked');
+  await page.locator('.cs-rail').press('ArrowRight');await page.waitForURL('**/game/nintendo:title:empty');
+  await archiveDialog.waitFor();
   const archiveContentHeight=await archiveDialog.locator('.dialog-body').evaluate(el=>el.scrollHeight);
   assert.ok(archiveContentHeight<trackedContentHeight,'Archive content is shorter because it omits the daily calendar');
   await archiveDialog.getByRole('button',{name:'关闭详情'}).click();

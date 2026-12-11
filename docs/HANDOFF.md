@@ -49,3 +49,6 @@
 ### 管理页连接状态
 
 三平台状态标签读取公开 Actions 最近任务（仅工作流、时间、结论与固定授权拒绝标记），结合实际已发布档案。管理页每两分钟检查任务，不请求平台令牌；点状态标签查看原因、任务链接、刷新。最新任务失败、档案超过135分钟或采集成功但发布未确认时显示同步异常；仅已知 PSN 刷新凭据到期、明确拒绝或缺失凭据显示授权失效，普通 400/429/5xx、OIDC 或网络异常不猜测授权过期。PSN 状态使用现有受保护 Worker 元数据，过期时保留重新粘贴入口与全部历史。旧任务没有明确分类时只显示同步异常。未修改线上 Worker；Sony 返回的泛化 HTTP 400 仍可能只能判定同步异常。
+
+## Nintendo cartridge gallery
+V6 layout 1 replaces only the Nintendo detail header. Manual five-kind preferences are separate from play activity, default unknown, keyed by stable Nintendo game ID. A dedicated Worker verifies the existing archive owner proof (read-only verifier binding) and stores encrypted records in a separate KV. Existing scheduler and credential writes are unchanged. Gallery preserves detail route depth, filters hidden games, caches nearby rasters, and uses official existing artwork without invented region codes. NSVault MIT notice retained; pinned models staged with Git blob integrity checks.

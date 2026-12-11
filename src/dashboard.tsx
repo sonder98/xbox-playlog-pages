@@ -7,6 +7,8 @@ import {NintendoGameCard,NintendoGameDetail} from './components/nintendo-game';
 import {PlatformFilters} from './components/platform-filter';
 import {PlatformOverview} from './components/platform-overview';
 import {NintendoManage} from './components/nintendo-manage';
+import {CartridgeManager} from './components/nintendo-cartridge';
+import {useCartridgePreferences} from './use-cartridge-preferences';
 import {PlayStationManage} from './components/playstation-manage';
 import {XboxManage} from './components/xbox-manage';
 import {SyncHistory} from './components/sync-history';
@@ -57,7 +59,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  const [particleLabOpen,setParticleLabOpen]=useState(()=>new URLSearchParams(window.location.search).get('mythic-particle-lab')==='1');
  const [momentDemoOpen,setMomentDemoOpen]=useState(()=>new URLSearchParams(window.location.search).get('mythic-moment-demo')==='1');
   const [hiddenIds,setHiddenIds]=useState<string[]>([]),[manageDisplay,setManageDisplay]=useState(false),[draftHidden,setDraftHidden]=useState<string[]>([]),[displayQuery,setDisplayQuery]=useState(''),[displayPlatform,setDisplayPlatform]=useState<PlatformFilter>('all'),[onlyHidden,setOnlyHidden]=useState(false),[savingDisplay,setSavingDisplay]=useState(false),[displayError,setDisplayError]=useState('');
- const {tab,navigate:setTab,back,openLibrary,openAchievementHistory,openDusty,gameId,dayId,showcase,gapShowcase,mythicShowcase,mythicPosterId,openGame,openAchievementDay,openAchievementShowcase,openAchievementGapShowcase,openAchievementGame,openMythicShowcase,openMythicPoster,changeAchievementDay}=usePageNavigation();
+ const {tab,navigate:setTab,back,openLibrary,openAchievementHistory,openDusty,gameId,dayId,showcase,gapShowcase,mythicShowcase,mythicPosterId,openGame,changeGame,openAchievementDay,openAchievementShowcase,openAchievementGapShowcase,openAchievementGame,openMythicShowcase,openMythicPoster,changeAchievementDay}=usePageNavigation();
  const [mobileNavVisible,setMobileNavVisible]=useState(false);
  const mobileNavHideTimer=useRef<number|undefined>(undefined);
  const ignoreMobileScrollUntil=useRef(0);
@@ -198,6 +200,9 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  const officialAvailableIds=new Set(officialAvailableGames.map(g=>g.id));
  const displayGames=officialAvailableGames.filter(g=>!hiddenSet.has(g.id));
  const hiddenCount=officialAvailableGames.length-displayGames.length;
+ const [manageCartridges,setManageCartridges]=useState(false);
+ const cartridge=useCartridgePreferences(current?.profile.xuid,nintendo?.games);
+ const shelfGames=useMemo(()=>[...(nintendo?.games||[])].filter(g=>!hiddenIds.includes(g.id)||g.id===gameId&&tab==='achievements').sort((a,b)=>(b.lastPlayed||'').localeCompare(a.lastPlayed||'')||a.name.localeCompare(b.name)||a.id.localeCompare(b.id)),[nintendo,hiddenIds,tab,gameId]);
  const mythicPosters=useMemo(()=>mythicPosterWall([...(current?.games||[]),...(playstation?.games||[])].filter(g=>
   (isPlayStationGame(g)||officialGameVisible(g,current?.source||''))&&!hiddenIds.includes(g.id))),[current,hiddenIds,playstation]);
  useEffect(()=>{
@@ -261,7 +266,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
    <XboxManage record={current} loading={loading} phase={manualPhase} onSync={sync} onArtwork={()=>setModal('artwork')} healthFeed={healthFeed} healthNow={healthNow} onCheckHealth={()=>void checkAllCloud()}/>
   </section>
   <section className="manage-section" aria-label="Nintendo Switch 同步设置">
-   <NintendoManage library={nintendo} onRefresh={refreshNintendo} healthFeed={healthFeed} healthNow={healthNow} onCheckHealth={()=>void checkAllCloud()}/>
+   <NintendoManage library={nintendo} onRefresh={refreshNintendo} healthFeed={healthFeed} healthNow={healthNow} onCheckHealth={()=>void checkAllCloud()} onManageCartridges={()=>setManageCartridges(true)}/>
   </section>
   <section className="manage-section" aria-label="PlayStation 同步设置">
    <PlayStationManage library={playstation} healthFeed={healthFeed} healthNow={healthNow} onCheckHealth={()=>void checkAllCloud()}/>
@@ -296,9 +301,10 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
    {displayError&&<p className="inline-error" role="alert">{displayError}</p>}
    <div className="display-manager-footer"><button className="secondary" disabled={savingDisplay} onClick={()=>setManageDisplay(false)}>取消</button><button className="primary" disabled={savingDisplay} onClick={saveDisplay}>{savingDisplay?'保存中…':'保存展示设置'}</button></div>
  </Modal>}
- {mythicShowcase&&tab==='library'&&current&&<MythicShowcase posters={mythicPosters} profile={current.profile}
+ {manageCartridges&&tab==='manage'&&<CartridgeManager games={nintendo?.games||[]} preferences={cartridge.preferences} onSave={cartridge.save} onClose={()=>setManageCartridges(false)} loading={cartridge.loading} syncError={cartridge.error}/>}
+  {mythicShowcase&&tab==='library'&&current&&<MythicShowcase posters={mythicPosters} profile={current.profile}
    onClose={back} onOpen={openMythicPoster}/>}
- {selected&&!mythicPosterId&&!mythicShowcase&&!fontDemoOpen&&!goldDemoOpen&&!momentDemoOpen&&!particleLabOpen&&(isNintendoGame(selected)?<NintendoGameDetail key={selected.id} game={selected} games={nintendo?.games||[]} coverageDates={nintendo?.coverageDates||[]} max={nintendoMax} onClose={back}/>:<GameDetail game={selected} onClose={back}
+ {selected&&!mythicPosterId&&!mythicShowcase&&!fontDemoOpen&&!goldDemoOpen&&!momentDemoOpen&&!particleLabOpen&&(isNintendoGame(selected)?<NintendoGameDetail key="nintendo-gallery" game={selected} games={nintendo?.games||[]} shelfGames={shelfGames} preferences={cartridge.preferences} coverageDates={nintendo?.coverageDates||[]} max={nintendoMax} onClose={back} onSelect={changeGame}/>:<GameDetail game={selected} onClose={back}
    titleFoil={mythicTitleFoil(mythicRotationDay)}
    onOpenMythic={mythicPosters.some(p=>p.game.id===selected.id)?
     ()=>openMythicPoster(selected.id):undefined}/>)}

@@ -35,7 +35,7 @@ async function workerRequest(path:string,init:RequestInit={}){
  if(!response.ok)throw new WorkerRequestError(typeof responseBody.error==='string'?responseBody.error:'Nintendo 授权服务暂时不可用。',response.status);
  return responseBody;
 }
-export function NintendoManage({library,onRefresh,healthFeed,healthNow,onCheckHealth}:{library:NintendoLibrary|null;onRefresh:()=>Promise<boolean>;healthFeed:HealthFeed;healthNow:number;onCheckHealth:()=>void}){
+export function NintendoManage({library,onRefresh,healthFeed,healthNow,onCheckHealth,onManageCartridges}:{library:NintendoLibrary|null;onRefresh:()=>Promise<boolean>;healthFeed:HealthFeed;healthNow:number;onCheckHealth:()=>void;onManageCartridges:()=>void}){
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState(false);
  const [authSession,setAuthSession]=useState<NintendoAuthSession|null>(()=>readNintendoAuthSession());
  const [authJob,setAuthJob]=useState<NintendoAuthJob|null>(()=>readNintendoAuthJob());
@@ -168,6 +168,7 @@ export function NintendoManage({library,onRefresh,healthFeed,healthNow,onCheckHe
     </div>}
    </div>}
   </div>
+  <button type="button" className="secondary cartridge-manager-entry" disabled={!library?.games.length} onClick={onManageCartridges}><span>卡带版本管理</span><span aria-hidden="true">›</span></button>
   {notice&&<div className={error?'inline-error':'nintendo-manage-notice'} role={error?'alert':'status'}>{notice}</div>}
  </section>;
 }
