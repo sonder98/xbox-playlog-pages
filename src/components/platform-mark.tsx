@@ -32,6 +32,6 @@ export function PlatformTitleMark({game}:{game:Game}){
 export function PlatformBadge({game}:{game:Game}){
  const nintendo=isNintendoGame(game),ps=isPlayStationGame(game);
  return <span className="platform-badge" data-platform={nintendo?'nintendo':ps?'playstation':'xbox'} role="img" aria-label={nintendo?'Nintendo Switch':ps?'PlayStation':'Xbox'}>
-  {nintendo?<NintendoOutlineMark/>:ps?<PlayStationMark/>:<XboxOutlineMark/>}
+  {nintendo?<NintendoMark/>:ps?<PlayStationMark/>:<XboxOutlineMark/>}
  </span>;
 }
