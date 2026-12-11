@@ -69,7 +69,7 @@ test("reader fetches all PS4/PS5 games and full trophy-group details", async () 
   assert.deepEqual(result.gameTitles.map(item => item.localizedName), ["PS4 Game", "PS5 Game"]);
   const trophyMetadataCalls = calls.filter(call => call.target.includes("/users/me/trophyTitles") || call.target.includes("/trophyGroups?") || call.target.includes("/trophyGroups/all/trophies?"));
   assert.ok(trophyMetadataCalls.length >= 4);
-  assert.ok(trophyMetadataCalls.every(call => new Headers(call.init.headers).get("accept-language") === "zh-CN"));
+  assert.ok(trophyMetadataCalls.every(call => new Headers(call.init.headers).get("accept-language") === "zh-Hans"));
   const gameListCall = calls.find(call => call.target.includes("/gamelist/v2/users/me/titles"));
   assert.equal(new Headers(gameListCall.init.headers).get("accept-language"), null);
   assert.equal(result.trophyTitles[0].trophies[0].earned, true);
