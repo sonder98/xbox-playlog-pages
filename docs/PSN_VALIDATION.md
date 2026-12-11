@@ -1,6 +1,6 @@
 # PlayStation first-pass validation
 
-This is an isolated, read-only PSN validation path. It does not add PS games to the shared library, modify Xbox or Nintendo snapshots, or create a scheduled PSN sync.
+This document describes the authorization/validation endpoint, not the current production collection pipeline. Validation itself does not publish or modify any platform snapshot. PlayStation games are now supported in the production application; manual and hourly bridged collection are documented in [PSN_DEVELOPMENT.md](PSN_DEVELOPMENT.md).
 
 ## Mobile connection
 
@@ -21,4 +21,4 @@ Only the PSN refresh token is retained, encrypted in the existing Cloudflare KV 
 - The first pass covers PS4 and PS5 played-game records and a sample trophy set. It is not a production sync or a full trophy-catalogue import.
 - Playtime is lifetime total with first/last played timestamps; this endpoint does not establish a complete historical daily playtime ledger.
 - The refresh token has a finite lifetime. The interface displays the expiry when returned by Sony; reauthentication may eventually be required.
-- No automatic polling, production archive writes, Xbox/Nintendo data changes, or public game-list publication occur in this stage.
+- The validation endpoint itself does not poll, write production game archives, alter Xbox/Nintendo data, or publish a public game list. The separate production workflow handles collection and publishes only encrypted records.

@@ -61,6 +61,22 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run nintendo-sync.yml --repo "$GITHUB_REPOSITORY" --ref main -f sync_mechanism=schedule -f request_id="cloudflare-$GITHUB_RUN_ID"
+  # Reuse the same proven Cloudflare tick without modifying the deployed Worker.
+  # PSN remains isolated: manual sync, recovery runs and day-boundary samples
+  # do not dispatch PSN; its collection/authorization failures cannot block Xbox.
+  dispatch_playstation:
+    if: github.event_name == 'workflow_dispatch' && inputs.force_sweep != 'true' && inputs.request_id == '' && (inputs.sync_mechanism == 'cloudflare' || inputs.sync_mechanism == '')
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    continue-on-error: true
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Dispatch independent PlayStation hourly sync
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run playstation-sync.yml --repo "$GITHUB_REPOSITORY" --ref main -f request_id="playstation-cloudflare-$GITHUB_RUN_ID"
   sync:
     runs-on: ubuntu-latest
     timeout-minutes: 40

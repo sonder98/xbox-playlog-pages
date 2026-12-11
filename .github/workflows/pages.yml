@@ -44,7 +44,7 @@ jobs:
   deploy:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -177,14 +177,7 @@ jobs:
           echo "Published Nintendo preview verified: $js_path and $css_path contain no heatmap legend"
 
       - name: Verify published snapshot
-        run: |
-          expected=$(jq -r .vaultSha256 dist/status.json)
-          for attempt in $(seq 1 12); do
-            actual=$(curl -fsS --max-time 12 "https://sonder98.github.io/xbox-playlog-pages/status.json?verify=$GITHUB_RUN_ID-$attempt" | jq -r .vaultSha256) || actual=''
-            if [ -n "$expected" ] && [ "$expected" != null ] && [ "$actual" = "$expected" ]; then exit 0; fi
-            sleep 5
-          done
-          exit 1
+        run: node scripts/verify-published-snapshot.mjs
 
       - name: Verify published application version
         if: inputs.data_only != true
