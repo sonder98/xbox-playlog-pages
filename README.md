@@ -1,13 +1,20 @@
 # XBOX Playlog / Xbox Playlog
 
-个人 Xbox 游戏记录、成就、游玩时长与成就热力图。站点：<https://sonder98.github.io/xbox-playlog-pages/>。
+个人 Xbox、Nintendo Switch（含 Switch 2）及 PlayStation 游戏记录、成就／奖杯、游玩时长与热力图。站点：<https://sonder98.github.io/xbox-playlog-pages/>。
 
-项目为 **React 19 + TypeScript + Vite** 静态网站，托管在 GitHub Pages。正式数据源已切换为 **微软 Xbox 官方只读接口**；Exophase 仅保留历史目录核对与补充分组工具，不参与正式定时同步。
+项目为 **React 19 + TypeScript + Vite** 静态网站，托管在 GitHub Pages。Xbox 使用微软官方只读接口；Nintendo 与 PlayStation 使用独立的非公开／社区记录 API，凭据与档案隔离。Exophase 仅保留历史目录核对与补充分组工具，不参与正式定时同步。
+
+## 当前三平台架构（2026-12-11）
+
+- 概览汇总三平台累计时长、游戏数、Xbox 成就／Mythic 和 PlayStation 奖杯／本体完成荣誉；游戏库、最近游玩、展示管理支持平台筛选。Switch 与 Switch 2 合并展示，仅统计时长；PS4 与 PS5 按 Sony Concept ID 合并游戏时长，独立奖杯目录不相加。
+- Xbox 数据存于 Release `playlog-live`，并有独立加密检查点；Nintendo、PlayStation 数据分别存于 `data/nintendo-live`、`data/playstation-live`，通过 Pages 独立发布，客户端解锁后合并。历史 PSN 每日游玩时长不可从累计时长倒推；当前未接入 PSN 每日热力图。
+- 现有 Cloudflare 每小时 :17 派发 Xbox，GitHub 独立任务再派发 Nintendo 与 PlayStation；23:42／00:02 的 Xbox 日界采样不触发 PSN，手动 Xbox 同步及恢复任务也不派发 PSN。PSN 仍可在管理中心单独同步。PSN 自动采集由 GitHub 桥接实现，不要求再次部署 Worker；需以首次自动任务和发布日志确认线上运行。
+- Nintendo 与 PSN 的非公开接口可能变更或要求重新授权；不保证永续登录。详见 [Nintendo 正式接入](docs/NINTENDO_PRODUCTION.md)、[PSN 数据链路](docs/PSN_DEVELOPMENT.md)、[维护交接](docs/HANDOFF.md)。
 
 ## 主要功能
 
-- 概览：热力图入口（含「本月在玩」游戏行）、最近游玩横向封面画廊（封面／名称／**全成就完成率**，本体与 DLC 都计入）、两个 TOP100 成就展柜、游玩时长 TOP 5、完成度统计与同步变化。
-- 游戏库：搜索、筛选、排序、隐藏游戏、游戏详情。
+- 概览：三平台档案汇总、热力图入口（含「本月在玩」游戏行）、最近游玩横向封面画廊（封面／名称／**全成就完成率**，本体与 DLC 都计入）、两个 TOP100 成就展柜、游玩时长 TOP 5、完成度统计与同步变化。
+- 游戏库：平台筛选、搜索、排序、隐藏游戏、游戏详情及跨平台纪念墙。
 - 移动端底部导航：四个 Tab 默认收起，纵向滑动／滚动页面时浮现，停止操作约 1 秒后自动隐藏；切换页面后再次收起，保留键盘聚焦可见性和安全区适配。
 - PWA：支持 iPhone 添加到主屏幕、独立窗口启动、图标及公开静态资源缓存；加密快照始终联网获取。免费镜像托管操作与限制详见 [PWA 试运行说明](docs/PWA_FREE_HOSTING.md)。
 - 成就：简体中文名称与说明（官方没有中文时保留原文）、稀有度、积分、解锁时间、本体／追加内容分组。
@@ -27,7 +34,9 @@ Cloudflare Worker 更新和控制台切换说明见 [每小时同步操作指南
 | 文件 | 职责 | 触发 |
 | --- | --- | --- |
 | `.github/workflows/sync.yml` | Xbox 正式同步、加密快照、素材缓存 | Cloudflare 每小时 :17 分派发，23:42 和 00:02 北京时间每日采样；同步代码变化或手动触发 |
-| `.github/workflows/pages.yml` | 单元测试、构建、GitHub Pages 部署 | 前端／工作流修改，或正式同步完成后的手动派发 |
+| `.github/workflows/nintendo-sync.yml` | Nintendo 独立同步与加密档案 | Xbox 小时桥接／手动派发／相关代码推送 |
+| `.github/workflows/playstation-sync.yml` | PSN 独立同步与加密档案 | Xbox 小时桥接／手动派发 |
+| `.github/workflows/pages.yml` | 单元测试、构建、GitHub Pages 部署 | 前端／工作流修改，或任一平台成功同步后派发 |
 | `.github/workflows/microsoft-shadow.yml` | 人工授权、compare 与 repair 工具 | 仅手动触发 |
 
 同步任务运行 `scripts/microsoft-sync.ts`：恢复 **GitHub Actions 加密私有缓存**，续期 Microsoft OAuth → Xbox 用户令牌 → XSTS，读取游戏历史、成就及必要时长；查询澳大利亚区商店素材，缓存 WebP 并在 runner 上加密记录。
@@ -47,7 +56,7 @@ Cloudflare Worker 更新和控制台切换说明见 [每小时同步操作指南
 
 ### 小时同步与故障恢复
 
-代码发布通过单测和构建后，会保存带校验和的前端包。小时更新复用前端包，只替换加密数据和可用素材；Pages 部署后回读线上状态校验值。封面归档独立发布，本地素材不完整时保留既有远端归档。
+代码发布通过单测和构建后，会保存带校验和的前端包。小时更新复用前端包，只替换加密数据和可用素材；Pages 部署后回读线上 Xbox 状态及实际密文 SHA-256，使用独立查询和禁用缓存请求、最多 24 次重试，失败仍标记为失败；Nintendo 和 PSN 另有独立密文校验。封面归档独立发布，本地素材不完整时保留既有远端归档。
 
 补充成就历史暂不可用时，以主游戏历史为准，保留既有历史和可见性规则。单游戏失败只重试该游戏，重试间隔最多 12 小时；最近游玩时间改变时提前重查。身份校验失败、主历史不可用或微软全局限流时保留上一版快照。
 
@@ -95,20 +104,20 @@ npm run dev
 
 ## 常见故障检查
 
-- 同步慢：先看 `Sync Xbox records` 日志中的 `fullRefresh`、`reusedDetails`、`detailedReads`、`statsReads`、`scanSeconds`；每日全量刷新会比半小时增量慢。
+- 同步慢：先看 `Sync Xbox records` 日志中的 `fullRefresh`、`reusedDetails`、`detailedReads`、`statsReads`、`scanSeconds`；每日全量刷新会比每小时增量慢。
 - 封面缺失：先检查澳区商店数据匹配、`ProductKind`、`ImagePurpose`、图片源是否允许访问，以及图片缓存是否回退微软原图。
 - 成就分组未知：不要根据积分或数量猜测本体／DLC，等待官方有效分组或唯一可验证的目录补充分组。
 - GitHub Pages 未更新：检查 `Sync Xbox records` 是否成功发布 Release，再核对 `Deploy Playlog`；同步工作流显式派发 Pages，不依赖 Git 密文提交。Cloudflare Cron 负责派发同步；GitHub Actions 已移除原生 schedule，如 Cloudflare 未触发仍可手动派发同步。
 
 ### 网站内手动同步
 
-解锁后点击右上角「立即同步」（手机端是刷新图标）。首次使用需到 GitHub 创建仅对 sonder98/xbox-playlog-pages 有效的 fine-grained personal access token，Repository permissions 中仅将 Actions 设置为 Read and write。粘贴进网页后点击「保存授权并立即同步」，此后再点击刷新图标即可直接发起同步。进度包括 GitHub 排队、Xbox 数据读取、Pages 部署，成功后网页会自动载入最新快照。未授权时仍可直接访问 GitHub Actions 手动运行。
+解锁后进入「管理」Tab 的 Xbox 卡片，点击「立即同步」。首次使用需到 GitHub 创建仅对 sonder98/xbox-playlog-pages 有效的 fine-grained personal access token，Repository permissions 中仅将 Actions 设置为 Read and write。粘贴进网页后点击「保存授权并立即同步」，此后再点击刷新图标即可直接发起同步。进度包括 GitHub 排队、Xbox 数据读取、Pages 部署，成功后网页会自动载入最新快照。未授权时仍可直接访问 GitHub Actions 手动运行。
 
 此令牌由 APP_PASSWORD 加密，仅存在当前浏览器的 localStorage，浏览器仅将其直接发送给 api.github.com；从不将令牌放进源码、站点文件或日志。可以在弹窗「移除此设备授权」删除本机令牌；彻底撤销须去 GitHub 账户设置删除该 token。不同浏览器需要分别授权，切勿将令牌发送给他人或粘贴到聊天中。
 
 ## 每日游戏时长采样（自 2026-11-01 起）
 
-- **仅存储，当前不增加 UI 展示**。按 `Asia/Shanghai`（北京时间）自然日、Xbox 游戏 Title ID 保存累计分钟的采样差值，位于加密 `vault.json` 的顶层 `playtimeLedger`（`version:1`）。账本独立于仅保存 30 条的普通快照，未来可用于每日总时长、按游戏日历和趋势图。
+- **已用于每日热力图和日详情时长展示**。按 `Asia/Shanghai`（北京时间）自然日、Xbox 游戏 Title ID 保存累计分钟的采样差值，位于加密 `vault.json` 的顶层 `playtimeLedger`（`version:1`）。账本独立于仅保存 30 条的普通快照，未来可用于每日总时长、按游戏日历和趋势图。
 - **来源与精度**：微软 `MinutesPlayed` 是游戏的累计时长，不提供可靠的逐日逐小时原始轨迹。只采用当轮真正请求 Xbox 返回的时长，不把复用的旧时长当成新测量。同一天两次有效读数之间的正增长记在 `days[YYYY-MM-DD][titleId]`；跨午夜或间隔多日的正增长统一归入**上一次有效采样所在的北京时间日期**，这是约定的近似统计而非精确到日的 Xbox 官方明细。时长回退只记录修正次数，绝不计算负时长。
 - 2026-11-01 开始首次真实采样时建立各游戏的基线。**开始采样之前的当天时长无法可靠回填**。新增的游戏如果没有先前基线，第一次读取也只用于建立基线。Xbox 数据更新可能延后，日统计属于“采样估计”，不能宣称逐分钟精确。
 - **同步时间（北京时间）**：Cloudflare 目标为每小时 :17 一次（00:17、01:17、……、23:17；UTC cron 为 `17 * * * *`，需在 Cloudflare 控制台部署最新 Worker 并更新触发规则）；另外 **23:42** 采集日终时长，次日 **00:02** 采集次日基线。对应 UTC 的专用 cron 为 `42 15 * * *`、`2 16 * * *`。午夜强制刷新历史上跳过的未近期游玩游戏的累计时长，防止跨天变化长期缺席。

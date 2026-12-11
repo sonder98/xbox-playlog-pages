@@ -2,12 +2,12 @@
 
 ## Production isolation
 
-This stage develops the PSN data pipeline without adding PlayStation games to the production application.
+Current production behavior (2026-12-11): PlayStation is integrated into the shared UI, while collection and encrypted storage remain independent. The original validation-only phase has ended.
 
 - The existing Xbox and Nintendo snapshots are not read or written.
-- The existing application library, platform filters, heatmaps, detail dialogs, achievement UI, Mythic/Apex presentation and service-worker shell are unchanged.
-- The PSN validation card remains as-is; this work does not redesign it.
-- The PlayStation workflow is manual-dispatch only. It has no schedule and never invokes the Pages deployment workflow.
+- The shared library, platform filters, overview, details, trophy UI and collection wall support PlayStation. Daily PSN playtime has not been integrated into the heatmap.
+- The Manage card supports account validation and manual sync.
+- The PlayStation workflow is dispatch-only (no native cron). The existing hourly Xbox workflow dispatches it in an independent best-effort job for regular Cloudflare ticks, excluding manual/recovery runs and day-boundary samples. A successful PSN collection dispatches a data-only Pages publication.
 - Encrypted PSN data and cached PS artwork are written only to the separate data/playstation-live branch.
 
 ## Authorization
@@ -16,7 +16,7 @@ The existing Cloudflare Worker keeps the PSN refresh token encrypted in the exis
 
 The access token is masked in Actions logs and is not stored in KV, Git, artifacts, Pages, or the encrypted game snapshot. NPSSO is never used by the sync workflow.
 
-The Worker source change in this branch is not deployed automatically. The internal token endpoint must be deployed before the manual workflow can run.
+Worker source changes are not automatically deployed by GitHub. The protected PSN token endpoint was already proven by the first successful real-account sync on 2026-12-10. Hourly dispatch uses the GitHub bridge and does not require a Worker change. If the token endpoint later fails, inspect authorization without overwriting the last valid checkpoint.
 
 ## Data model
 
@@ -42,8 +42,8 @@ The artwork report records square, portrait and landscape coverage separately. A
 
 ## Manual operation
 
-After the Worker source has been deployed and the PR merged, run Actions > Sync PlayStation records manually. The workflow updates only data/playstation-live. It does not publish Pages or expose the PS library in the live app.
+Run Actions > Sync PlayStation records manually, or use the PlayStation Manage card. The workflow updates only data/playstation-live and dispatches Pages after a successful encrypted checkpoint. The browser decrypts the PS library after archive unlock. Regular Cloudflare hourly ticks also dispatch this workflow via sync.yml. Verify the first automatic run, its independent checkpoint and the subsequent Pages checksum; dispatch success alone is not collection success.
 
 ## Production V1
 
-The display layer decrypts the independent PlayStation envelope after archive unlock. Pages stages the encrypted checkpoint and content-addressed art without changing Xbox or Nintendo snapshots. PS4/PS5 playtime merges by Sony concept; separate trophy catalogues are never summed. The display chooses a verified completed base catalogue first, then full completion and progress. Unknown group membership is not treated as Platinum or Full. The first release remains manual sync; lifetime playtime is not reconstructed into daily sessions.
+The display layer decrypts the independent PlayStation envelope after archive unlock. Pages stages the encrypted checkpoint and content-addressed art without changing Xbox or Nintendo snapshots. PS4/PS5 playtime merges by Sony concept; separate trophy catalogues are never summed. The display chooses a verified completed base catalogue first, then full completion and progress. Unknown group membership is not treated as Platinum or Full. Manual sync remains available alongside the hourly bridge. Lifetime playtime is not reconstructed into daily sessions. The PSN API is undocumented and currently reads trophy detail each sync; monitor rate limits, credential renewal and scan duration before expanding the cadence or catalogue scope.
