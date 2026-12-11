@@ -1,6 +1,7 @@
 import {LayoutGrid,CircleDashed,Medal,Crown} from 'lucide-react';
 import {XboxLogoMark} from './xbox-brand-mark';
 import {NintendoMark,PlayStationMark} from './platform-mark';
+export {NintendoMark};
 import type {GameLibraryFilter} from '../game-library-sort';
 import {togglePlatform,type PlatformFilter} from '../nintendo';
 /** Simplified line artwork traced from the bundled Mythic star and PS platinum trophy.
