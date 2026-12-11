@@ -3,11 +3,15 @@ import {createRoot} from 'react-dom/client';
 import Dashboard from './dashboard';
 import {unlock,lock,workflow,cloudVaultUrl} from './vault';
 import {readEncryptedHistory} from './encrypted-history';
+import {loadCartridgeCatalog} from './cartridge-catalog';
 import {rememberDevice,recalledPassword,forgetDevice} from './device';
 import './style.css';
 
 // Initial cloud downloads can be large on mobile data; cached startups never wait for them.
 const FETCH_TIMEOUT_MS=30_000;
+// Warm the compact public cartridge index while the encrypted archive is opening.
+// The detail page and manager reuse this same in-flight request and parsed index.
+void loadCartridgeCatalog(import.meta.env.BASE_URL);
 
 /** A missing snapshot means "first sync" only when the published status explicitly says so.
  * The status endpoint must never block an otherwise available encrypted vault. */
@@ -158,7 +162,7 @@ if(import.meta.env.PROD&&'serviceWorker' in navigator){
    refreshing=true;
    window.location.reload();
   });
-  navigator.serviceWorker.register(import.meta.env.BASE_URL+'sw.js?v=10',{scope:import.meta.env.BASE_URL,updateViaCache:'none'})
+  navigator.serviceWorker.register(import.meta.env.BASE_URL+'sw.js?v=11',{scope:import.meta.env.BASE_URL,updateViaCache:'none'})
    .then(registration=>registration.update().catch(()=>{}))
    .catch(()=>{});
  });

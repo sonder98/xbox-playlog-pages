@@ -28,6 +28,7 @@
 /* Themed controls stay inside the modal; no native iOS select picker. */
 .cartridge-manager-name{min-width:0;flex:1;font-size:14px;overflow-wrap:anywhere;line-height:1.45}
 .cartridge-resolved-code{display:block;color:var(--text-secondary);font-size:10px;letter-spacing:.015em;margin-top:5px;overflow-wrap:anywhere}
+.cartridge-code-hint{display:block;color:var(--text-secondary);font-size:10px;line-height:1.35;margin-top:5px;overflow-wrap:anywhere;opacity:.82}
 .cartridge-manager-choices{width:clamp(112px,36%,170px);flex:none;display:grid;gap:6px;min-width:0}
 .cartridge-choice{position:relative;min-width:0}
 .cartridge-choice-trigger{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:38px;width:100%;padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface-raised);color:var(--text-primary);font:inherit;font-size:13px;text-align:left;box-shadow:none}
