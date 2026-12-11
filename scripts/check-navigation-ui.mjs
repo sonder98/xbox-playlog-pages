@@ -70,7 +70,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await page.unroute('**/vault.json*',simulatedOutage);
     await page.unroute('**/status.json*',simulatedOutage);
     await page.getByRole('button',{name:'重新读取游戏档案'}).click();
-    await page.getByRole('heading',{name:'欢迎回到 XBOX Playlog'}).waitFor();
+    await page.getByRole('heading',{name:'欢迎回到 GameTime'}).waitFor();
     await unlock();
     await page.locator('.recent-game-card').first().waitFor();
     await page.locator('[data-pull-refresh="done"]').waitFor();
@@ -280,7 +280,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await page.route('**/vault.json*',simulatedOutage);
     await page.route('**/status.json*',simulatedOutage);
     await page.reload();
-    await page.getByRole('heading',{name:'欢迎回到 XBOX Playlog'}).waitFor();
+    await page.getByRole('heading',{name:'欢迎回到 GameTime'}).waitFor();
     assert.equal(await page.locator('.entry-screen').getByText('等待首次同步').count(),0);
     await page.getByRole('checkbox',{name:'在此设备记住我（30天）',exact:true}).uncheck();
     await page.locator('input[type="password"]').fill(password);
@@ -302,7 +302,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     // that a new vault was unavailable, even though the encrypted vault changed.
     simulatedStatusAt='2026-10-30T00:00:00Z';
     await page.reload();
-    await page.getByRole('heading',{name:'欢迎回到 XBOX Playlog'}).waitFor();
+    await page.getByRole('heading',{name:'欢迎回到 GameTime'}).waitFor();
     await page.locator('input[type="password"]').fill(password);
     await page.getByRole('checkbox',{name:'在此设备记住我（30天）',exact:true}).uncheck();
     await page.getByRole('button',{name:'解锁我的游戏档案'}).click();
@@ -563,10 +563,10 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     const versionResponse=await page.request.get('http://127.0.0.1:4173/xbox-playlog-pages/version.json');
     assert.ok(versionResponse.ok(),'Every release publishes an uncached build version manifest');
     assert.ok((await versionResponse.json()).version,'Build manifest has a real build revision');
-    assert.equal(pwa.manifest.name,'XBOX Playlog','Installed app uses the exact requested brand name');
-    assert.equal(pwa.manifest.short_name,'XBOX Playlog','Home screen label matches the brand');
-    assert.equal(await page.title(),'XBOX Playlog','Website title matches installed brand');
-    assert.ok((await page.locator('aside .brand').innerText()).includes('XBOX Playlog'),'Sidebar uses the new brand');
+    assert.equal(pwa.manifest.name,'GameTime','Installed app uses the exact requested brand name');
+    assert.equal(pwa.manifest.short_name,'GameTime','Home screen label matches the brand');
+    assert.equal(await page.title(),'GameTime','Website title matches installed brand');
+    assert.ok((await page.locator('aside .brand').innerText()).includes('GameTime'),'Sidebar uses the new brand');
     const iconHref=await page.locator('link[rel="apple-touch-icon"]').getAttribute('href');
     assert.ok(iconHref?.endsWith('/xbox-playlog-pages/apple-touch-icon-v4.png'),
       'iOS home screen icon uses the explicit updated subpath URL');
@@ -1058,7 +1058,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(await page.locator('.title-row .eyebrow').count(),0,
       'Marketing eyebrow above the Overview heading is removed');
     assert.equal(await page.locator('.brand small').count(),0,
-      'Brand uses XBOX Playlog without the redundant English tagline');
+      'Brand uses GameTime without the redundant English tagline');
     assert.equal(await page.locator('.nav-caption,.side-bottom').count(),0,
       'Sidebar no longer repeats personal archive descriptions');
     assert.ok(!(await page.locator('footer').innerText()).includes('只属于你的游戏旅程'),
@@ -1803,7 +1803,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
         themeColor:getComputedStyle(document.documentElement).color,
         images:el.querySelectorAll('img').length};
     });
-    assert.deepEqual(miniatureBrand,{text:'XBOX PLAYLOG',icon:true,viewBox:'-2 -2 28 28',
+    assert.deepEqual(miniatureBrand,{text:'GameTime',icon:true,viewBox:'-2 -2 28 28',
       tiles:0,symbol:miniatureBrand.themeColor,themeColor:miniatureBrand.themeColor,images:0},
       'Showcase signature uses the approved inline monochrome Xbox logo without a network-backed image');
     await showcase.getByRole('button',{name:'放大 Test Game 0 纪念卡'}).click();
@@ -1832,7 +1832,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
         themeColor:getComputedStyle(document.documentElement).color,
         images:el.querySelectorAll('img').length,visible:!!rect&&rect.width>0&&rect.height>0};
     });
-    assert.deepEqual(posterBrand,{text:'XBOX PLAYLOG',icon:true,viewBox:'-2 -2 28 28',
+    assert.deepEqual(posterBrand,{text:'GameTime',icon:true,viewBox:'-2 -2 28 28',
       tiles:0,symbol:posterBrand.themeColor,themeColor:posterBrand.themeColor,images:0,visible:true},
       'Full Mythic poster shows the approved monochrome Xbox logo immediately without any image fetch');
     assert.equal(await page.locator('.mythic-flight-ghost,.mythic-showcase-poster.is-flight-source').count(),0,
@@ -2058,7 +2058,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.ok(posterBottomLayout.padBottom<posterBottomLayout.cardBottom-posterBottomLayout.cardHeight*.018,
       'ABXY controls sit inside the engraved bottom frame instead of overlapping it');
     assert.ok(posterBottomLayout.padTop>=posterBottomLayout.footerBottom-2,
-      'ABXY motifs have their own space below the XBOX Playlog footer: '+JSON.stringify(posterBottomLayout));
+      'ABXY motifs have their own space below the GameTime footer: '+JSON.stringify(posterBottomLayout));
     const posterSections=await posterWall.locator('.mythic-poster.is-active').evaluate(el=>{
       const b=selector=>el.querySelector(selector).getBoundingClientRect();
       const pair=b('.mythic-poster-achievement-pair');
@@ -2085,7 +2085,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       'The inscription starts below the statistics panel: '+JSON.stringify(posterSections));
     assert.ok(posterSections.footerTextTop>=posterSections.footerTop-1&&
       posterSections.footerTextBottom<=posterSections.footerBottom+1,
-      'The visible XBOX Playlog text fits inside its dedicated inscription: '+JSON.stringify(posterSections));
+      'The visible GameTime text fits inside its dedicated inscription: '+JSON.stringify(posterSections));
     assert.ok(posterSections.footerBottom<=posterSections.abxyTop+1,
       'ABXY begins below the complete, unobscured inscription: '+JSON.stringify(posterSections));
     const centeredBrand=await posterWall.locator('.mythic-poster.is-active').evaluate(poster=>{
@@ -2096,9 +2096,9 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       return {text:footer.textContent?.trim(),items:footer.children.length,
         centerOffset:Math.abs((r.left+r.right)/2-(card.left+card.right)/2)};
     });
-    assert.equal(centeredBrand.text,'XBOX PLAYLOG','The extra Mythic commemorative tagline is removed');
-    assert.equal(centeredBrand.items,1,'Only Xbox Playlog remains in the caption');
-    assert.ok(centeredBrand.centerOffset<1,'Xbox Playlog emblem and text are horizontally centered on the card: '+JSON.stringify(centeredBrand));
+    assert.equal(centeredBrand.text,'GameTime','The extra Mythic commemorative tagline is removed');
+    assert.equal(centeredBrand.items,1,'Only GameTime remains in the caption');
+    assert.ok(centeredBrand.centerOffset<1,'GameTime emblem and text are horizontally centered on the card: '+JSON.stringify(centeredBrand));
     assert.equal(await posterWall.locator('canvas.mythic-wall-fireworks').count(),1,
       'Only the initial opening creates the radial firework particle canvas');
     const posterBackdrop=posterWall.locator('.mythic-poster.is-active .mythic-poster-backdrop');
