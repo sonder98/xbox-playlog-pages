@@ -1,5 +1,5 @@
 import {faceElement,paintFace} from './vendor/card-face.js';
-import {shelfTransform,dragScrollLeft,snapIndex} from './gesture.js';
+import {shelfTransform,shelfGloss,dragScrollLeft,snapIndex} from './gesture.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),flat=k=>k==='unknown'||k.startsWith('digital'),gen=k=>k.endsWith('2')?2:1;
 const mask='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 672 992"><rect x="4" y="4" width="664" height="984" rx="76" fill="white"/></svg>');
 function spec(row){return {release:{id:row.id,gen:gen(row.kind),name:row.name,english:row.name,regional:{},variants:{},original:row.artwork[0]||'',alternates:row.artwork.slice(1),whole:false},code:row.code||' ',region:row.region||'',fan:false,crop:false,language:'en',base:'',glossMask:mask,displayKind:row.kind,quickArtwork:row.quickArtwork||row.artwork};}
@@ -11,7 +11,7 @@ export function mountCartridgeShelf(host,initialRows,initialId,onSelect,modelBas
  const stack=el('div','cs-stack'),track=el('div','cs-track'),rail=el('div','cs-rail'),model=el('div','cs-model'),flatModel=el('div','cs-flat-model'),status=el('div','cs-status'),exit=el('button','cs-exit');
  stack.setAttribute('aria-hidden','true');stack.append(track);rail.tabIndex=0;rail.setAttribute('role','group');rail.setAttribute('aria-label','左右滑动切换游戏，点击中央卡带检视');model.tabIndex=flatModel.tabIndex=0;model.setAttribute('aria-label','旋转实体卡带');flatModel.setAttribute('aria-label','旋转数字展示卡');status.setAttribute('role','status');exit.type='button';exit.textContent='退出';exit.setAttribute('aria-label','退出360度检视');
  model.hidden=flatModel.hidden=status.hidden=exit.hidden=true;host.dataset.mode='shelf';host.replaceChildren(stack,rail,model,flatModel,status,exit);
- const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');listen(reduced,'change',()=>{lastPosition=NaN;render();});
  function tiles(){rail.replaceChildren(...rows.map((r,i)=>{const t=el('button','cs-tile');t.type='button';t.dataset.index=i;t.tabIndex=-1;t.setAttribute('aria-label','检视 '+r.name);return t;}));}
  function kind(face,row){face.dataset.cartridgeKind=row.kind;face.classList.toggle('cs-flat-card',flat(row.kind));face.style.setProperty('--cs-shell',row.kind==='physical2'?'#951829':'#302f32');}
  function disposeFace(face){const image=face.querySelector('vault-face');image.shelfFace=false;image.releaseRaster();face.remove();}
@@ -25,7 +25,7 @@ export function mountCartridgeShelf(host,initialRows,initialId,onSelect,modelBas
   const anchor=Math.floor(position),offset=(position-anchor)*width*.34,mid=Math.round(position);if(mid!==anchorKey){anchorKey=mid;warm(position);depthKey='';}
   track.style.transform='translate3d('+(-offset)+'px,0,0)';const key=Math.floor(position*2)+':'+(Number.isInteger(position*2)?'tie':'between');
   if(key!==depthKey){depthKey=key;[...faces.keys()].sort((a,b)=>Math.abs(a-position)-Math.abs(b-position)||a-b).forEach((i,j)=>{const face=faces.get(i),depth=String(rows.length-j);if(face.style.zIndex!==depth)face.style.zIndex=depth;});}
-  for(const [i,face] of faces){const d=i-position,near=Math.abs(d)<1,poseKey=near?'near':anchor+':'+width;if(!near&&face.poseKey===poseKey)continue;const thin=face.classList.contains('cs-flat-card'),p=near?shelfTransform(d,width,offset,thin):shelfTransform(i-anchor,width,0,thin);face.edge.style.transform=p.edge;face.style.transform=p.transform;face.poseKey=poseKey;}
+  for(const [i,face] of faces){const d=i-position,near=Math.abs(d)<1,poseKey=near?'near':anchor+':'+width;if(!near&&face.poseKey===poseKey)continue;const thin=face.classList.contains('cs-flat-card'),p=near?shelfTransform(d,width,offset,thin):shelfTransform(i-anchor,width,0,thin);face.edge.style.transform=p.edge;face.style.transform=p.transform;face.poseKey=poseKey;const gloss=shelfGloss(d,width);face.style.setProperty('--cs-gloss-x',gloss.position.toFixed(2)+'%');face.style.setProperty('--cs-gloss-opacity',reduced.matches?'0':gloss.opacity.toFixed(3));face.style.setProperty('--cs-gloss-angle',gloss.angle.toFixed(2)+'deg');}
  }
  const position=()=>step?clamp(rail.scrollLeft/step,0,Math.max(0,rows.length-1)):shown,index=()=>Math.round(position());
  function commit(){clearTimeout(settleTimer);if(dead||mode||pointer?.moved||!rows.length)return;const i=index();if(i!==shown){shown=i;onSelect(rows[i].id);}}
@@ -45,7 +45,7 @@ export function mountCartridgeShelf(host,initialRows,initialId,onSelect,modelBas
  function setMode(active){mode=active;host.dataset.mode=active?'model':'shelf';stack.hidden=rail.hidden=active;exit.hidden=!active;if(active)exit.focus({preventScroll:true});else rail.focus({preventScroll:true});}
  async function enter(){if(mode||dead||!rows.length)return;commit();const row=rows[shown];clearTimeout(settleTimer);setMode(true);const token=++version;status.hidden=false;status.textContent='正在加载…';
   try{if(flat(row.kind)){const canvas=await paintFace(spec(row),false,672,true,false);if(dead||token!==version)return;showFlat(canvas,row.kind);status.hidden=true;return;}
-   model.hidden=false;if(!viewer){const {Viewer}=await import('./vendor/viewer.js');if(dead||token!==version)return;viewer=new Viewer(model,{animateReset:true,mouseDragOnly:true,modelURL:name=>modelBase+name+'.glb'});}
+   model.hidden=false;if(!viewer){const {Viewer}=await import('./vendor/viewer.js');if(dead||token!==version)return;viewer=new Viewer(model,{animateReset:true,mouseDragOnly:true,enableWear:false,modelURL:name=>modelBase+name+'.glb'});}
    if(dead||token!==version)return;await viewer.show({id:row.id,generation:gen(row.kind),code:row.code||'',wear:0},paintFace(spec(row),false,672,true,false));if(token===version&&!dead)status.hidden=true;
   }catch{if(token===version&&!dead){status.hidden=false;status.textContent='模型加载失败，请退出后重试';}}
  }

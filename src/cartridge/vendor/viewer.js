@@ -1,4 +1,5 @@
 import {CartridgeWear} from './wear.js';
+import {makeCartridgeEnvironment,stickerMaterial,configureCartridgeMaterial} from './materials.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -17,6 +18,7 @@ function modelFor(name, url) {
           seen.add(m);
           if (!m.map) m.color.convertSRGBToLinear();
           else { m.roughness = .42; m.metalness = .18; }
+          configureCartridgeMaterial(m);
         }
       });
       const sticker = scene.getObjectByName('Sticker');
@@ -24,7 +26,7 @@ function modelFor(name, url) {
       const uv = [];
       for (let i=0; i<pos.count; i++) uv.push(pos.getX(i)/1.80+.5, pos.getY(i)/2.5125+.5);
       sticker.geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv,2));
-      sticker.material = new THREE.MeshBasicMaterial();
+      sticker.material = stickerMaterial();
       return scene;
     }).catch(error => { models.delete(name); throw error; });
     models.set(name,pending);
@@ -33,8 +35,9 @@ function modelFor(name, url) {
 }
 
 export class Viewer {
-  constructor(stage, {animateReset = false, mouseDragOnly = false, report = () => {}, onWearChange = () => true, modelURL = name => './models/' + name + '.glb'} = {}) {
+  constructor(stage, {animateReset = false, mouseDragOnly = false, enableWear = true, report = () => {}, onWearChange = () => true, modelURL = name => './models/' + name + '.glb'} = {}) {
     this.animateReset = animateReset;
+    this.enableWear = enableWear;
     this.report = report;
     this.reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
     this.stage = stage;
@@ -63,12 +66,14 @@ export class Viewer {
     this.modelFieldOfView = 2 * Math.atan(2.22 / 20) * 180 / Math.PI;
     this.camera = new THREE.PerspectiveCamera(this.modelFieldOfView,1,.1,30);
     this.camera.position.z = 20.165;
-    this.scene.add(new THREE.HemisphereLight(0xffffff,0xbabecc,1.35));
-    for (const [x,y,z,power] of [[-2,3,4,2],[4,1,2,.9],[-1,2,-3,1.8]]) {
-      const light = new THREE.DirectionalLight(0xfff6eb,power);
+    this.scene.add(new THREE.HemisphereLight(0xffffff,0xbabecc,.72));
+    for (const [x,y,z,power] of [[-2,3,4,.85],[4,1,2,.35],[-1,2,-3,.85]]) {
+      const light = new THREE.DirectionalLight(0xffffff,power);
       light.position.set(x,y,z); this.scene.add(light);
     }
     this.renderer = new THREE.WebGLRenderer({alpha:true,antialias:true});
+    // Failure to allocate the studio must not prevent inspection on low-end GPUs.
+    try{this.studio=makeCartridgeEnvironment(this.renderer);this.scene.environment=this.studio.texture;}catch{this.studio=null;}
     this.renderer.domElement.addEventListener('webglcontextlost', () => this.report('detail.model',{result:'failed',phase:'context-lost',generation:this.generation}));
     this.renderer.domElement.addEventListener('webglcontextrestored', () => {
       this.render();
@@ -221,7 +226,7 @@ export class Viewer {
     this.yaw.clear();
     this.texture?.dispose(); this.texture = null;
   }
-  destroy(){this.close();if(this.frame)cancelAnimationFrame(this.frame);this.frame=0;this.resizeObserver?.disconnect();if(this.blurHandler)this.stage.ownerDocument.defaultView.removeEventListener('blur',this.blurHandler);this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();}
+  destroy(){this.close();if(this.frame)cancelAnimationFrame(this.frame);this.frame=0;this.resizeObserver?.disconnect();if(this.blurHandler)this.stage.ownerDocument.defaultView.removeEventListener('blur',this.blurHandler);this.scene.environment=null;this.studio?.dispose();this.renderer.dispose();this.renderer.forceContextLoss();this.renderer.domElement.remove();}
   async show(card, img, greenPCB = false) {
     this.close();
     const version = this.version;
@@ -241,7 +246,7 @@ export class Viewer {
     material.map = null;
     material.color.setHex(0x292929);
     material.needsUpdate = true;
-    this.wear.attach(model, card);
+    if(this.enableWear)this.wear.attach(model, card);
     this.yaw.add(model); this.render();
     const image = await Promise.resolve(img).catch(()=>null);
     if (version !== this.version) return;
