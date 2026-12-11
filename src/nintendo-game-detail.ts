@@ -16,7 +16,7 @@ export function getNintendoLatestActivityDate(
 ):string|null {
  let latest:string|null=null;
  for(const item of activity){
-  if(!item||typeof item.date!=='string'||!/^\\d{4}-\\d{2}-\\d{2}$/.test(item.date)||!Number.isFinite(item.minutes)||item.minutes<=0)continue;
+  if(!item||typeof item.date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(item.date)||!Number.isFinite(item.minutes)||item.minutes<=0)continue;
   if(month&&!item.date.startsWith(month))continue;
   if(!latest||item.date>latest)latest=item.date;
  }

@@ -4870,10 +4870,10 @@ footer .dot {
 .nintendo-game-detail .dialog-toolbar:not(:has(.journey-view-switch)){
  flex:0 0 48px;height:48px;min-height:48px;padding:4px 16px;border:0;background:var(--surface);
 }
-.nintendo-game-detail .dialog-toolbar:not(:has(.journey-view-switch)) .close{
+.dialog.nintendo-game-detail .dialog-toolbar:not(:has(.journey-view-switch)) .close{
  width:34px;height:34px;min-height:34px;flex:0 0 34px;padding:0;border-radius:50%;background:var(--surface-raised);
 }
-.nintendo-game-detail .dialog-toolbar:not(:has(.journey-view-switch)) + .dialog-body{padding:20px;scrollbar-gutter:auto}
+.dialog.nintendo-game-detail .dialog-toolbar:not(:has(.journey-view-switch)) + .dialog-body{padding:20px;scrollbar-gutter:auto}
 .nintendo-game-detail .detail-cover{margin-bottom:16px}
 .nintendo-game-detail .detail-heading{align-items:flex-start;gap:10px}
 .nintendo-game-detail .detail-heading h2{
@@ -4918,7 +4918,7 @@ footer .dot {
 .nintendo-archive-stat>small{margin-top:4px;color:var(--nintendo-detail-muted);font-size:11px}
 .nintendo-archive-footnote{margin-top:15px;color:var(--nintendo-detail-muted);font-size:11px;line-height:1.5;text-align:center}
 @media(max-width:370px){
- .nintendo-game-detail .dialog-toolbar:not(:has(.journey-view-switch)) + .dialog-body{padding:16px}
+ .dialog.nintendo-game-detail .dialog-toolbar:not(:has(.journey-view-switch)) + .dialog-body{padding:16px}
  .nintendo-archive-timeline{gap:4px;padding:11px 9px}
  .nintendo-archive-date strong{font-size:11px}
  .nintendo-archive-span{gap:3px}
