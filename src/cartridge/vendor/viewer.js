@@ -250,7 +250,7 @@ export class Viewer {
     // resin shell. If PMREM allocation fails, prefer a clean matte label to
     // falling back to a full-cover wash.
     material.envMap=this.stickerStudio?.texture??null;
-    material.envMapIntensity=this.stickerStudio?.texture?.isTexture?.() ? .62 : (this.stickerStudio?.texture ? .62 : 0);
+    material.envMapIntensity=this.stickerStudio ? .62 : 0;
     material.roughness=.76;material.clearcoat=.82;material.clearcoatRoughness=.055;
     material.needsUpdate=true;
     material.map = null;
