@@ -51,7 +51,7 @@ function paintStack(position){
  // The flanks are linear beyond distance 1. Translate them together on the
  // compositor; only the two entering/leaving cards need a fresh 3D pose.
  track.style.transform='translate3d('+(-offset)+'px,0,0)';
- const key=String(Math.floor(position*2));
+ const key=Math.floor(position*2)+':'+(Number.isInteger(position*2)?'tie':'between');
  if(key!==depthKey){
   depthKey=key;
   const order=[...faces.keys()].sort((a,b)=>Math.abs(a-position)-Math.abs(b-position)||a-b);
