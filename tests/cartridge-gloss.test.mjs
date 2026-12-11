@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {shelfGloss} from '../src/cartridge/gesture.js';
+import {classifyCartridgeMaterial,stickerMaterial,configureCartridgeMaterial} from '../src/cartridge/vendor/materials.js';
+import * as THREE from 'three';
+test('shelf reflection vanishes at resting angles, moves continuously and reverses',()=>{
+ for(const d of [-3,-1,0,1,3])assert.ok(shelfGloss(d,200).opacity<1e-8);
+ let previous=-Infinity,peak=0;
+ for(let i=-100;i<=100;i++){const g=shelfGloss(i/100,200);assert.ok(g.position>=previous-1e-9);assert.ok(g.opacity>=0&&g.opacity<=.48);assert.ok(Math.abs(g.opacity-shelfGloss(-i/100,200).opacity)<1e-9);peak=Math.max(peak,g.opacity);previous=g.position;}
+ assert.ok(peak>.45);
+});
+test('material classification preserves PCB distinction and sticker has dielectric coat',()=>{
+ assert.equal(classifyCartridgeMaterial({name:'material7',map:null}),'other');
+ assert.equal(classifyCartridgeMaterial({name:'material7',map:{}}),'contact');
+ assert.equal(classifyCartridgeMaterial({name:'material2'}),'shell');
+ const sticker=stickerMaterial();assert.equal(sticker.isMeshPhysicalMaterial,true);assert.equal(sticker.metalness,0);assert.ok(sticker.clearcoat>0);sticker.dispose();
+ const shell=new THREE.MeshStandardMaterial();shell.name='material2';configureCartridgeMaterial(shell);
+ assert.equal(shell.metalness,0);assert.ok(shell.roughness>.65);
+ const shader={vertexShader:'#include <begin_vertex>',fragmentShader:'#include <normal_fragment_maps>'};shell.onBeforeCompile(shader);
+ assert.match(shader.vertexShader,/vCartridgeGrain=position/);assert.match(shader.fragmentShader,/grainGradient/);shell.dispose();
+});

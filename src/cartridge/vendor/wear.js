@@ -170,13 +170,15 @@ float scoreAt(vec2 uv) {
 
 function configureMaterial(material, wear, texture, mode) {
   const contacts = mode === 'gold';
-  material.customProgramCacheKey = () => 'private-wear-r9-' + mode;
+  const baseCompile=material.onBeforeCompile,baseKey=material.customProgramCacheKey();
+  material.customProgramCacheKey = () => baseKey+'-private-wear-r9-' + mode;
   if (contacts) {
     // Groove coverage blends over the opaque PCB behind the contacts.
     material.transparent = true;
     material.depthWrite = false;
   }
-  material.onBeforeCompile = shader => {
+  material.onBeforeCompile = (shader,renderer) => {
+    baseCompile?.call(material,shader,renderer);
     shader.uniforms.wearLevel = wear.amount;
     shader.uniforms.wearRootInverse = wear.rootInverse;
     shader.uniforms.wearOffset = wear.offset;

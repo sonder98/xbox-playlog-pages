@@ -64,3 +64,9 @@
 .cs-first-face.is-flat .cs-first-code{flex-basis:13%;border-radius:0}
 .cartridge-manager-group>h3{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13px;font-weight:650;color:var(--text-secondary);margin:18px 0 8px}
 .cartridge-manager-group>h3 span{font-size:12px;font-weight:500}
+
+/* The reflection is a single compositor-friendly overlay, clipped to the
+   printed label; the mirror raster, number and cover data remain untouched. */
+.cs-face::after{content:"";position:absolute;z-index:1;pointer-events:none;inset:7.16% 7.14% 11.8%;border-radius:4.7% / 3.4%;opacity:var(--cs-gloss-opacity,0);background:linear-gradient(var(--cs-gloss-angle,112deg),transparent 25%,rgba(255,255,255,.035) 39%,rgba(255,255,255,.75) 49%,rgba(255,255,255,.22) 57%,transparent 72%) no-repeat var(--cs-gloss-x,50%) 50% / 74% 100%}
+.cs-face.cs-flat-card::after{inset:0;border-radius:0;-webkit-mask:var(--cs-flat-mask) center/100% 100% no-repeat;mask:var(--cs-flat-mask) center/100% 100% no-repeat;opacity:calc(var(--cs-gloss-opacity,0)*.72)}
+@media(prefers-reduced-motion:reduce){.cs-face::after{opacity:0}}

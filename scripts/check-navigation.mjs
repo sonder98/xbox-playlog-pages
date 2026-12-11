@@ -34,7 +34,7 @@ try{
     try{if((await fetch('http://127.0.0.1:4173/xbox-playlog-pages/')).ok)break;}catch{}
     await new Promise(resolve=>setTimeout(resolve,300));
   }
-  browser=await chromium.launch();
+  browser=await chromium.launch({args:['--enable-unsafe-swiftshader']});
   const fixtures={browser,games,envelope,password,FIXTURE_TIME,suite};
   if(suite==='all'||suite==='aux'){
     await runAuxiliaryChecks(fixtures);

@@ -1,0 +1,79 @@
+import * as THREE from 'three';
+
+// Shared procedural studio, not an external HDR image. All coordinates stay
+// fixed in scene space, so both the sticker and the contact reflections move
+// relative to the rotating cartridge. PMREM is allocated once per viewer.
+export function makeCartridgeEnvironment(renderer){
+  const studio=new THREE.Scene();
+  studio.background=new THREE.Color(.15,.16,.18);
+  const panels=[];
+  function panel(x,y,z,w,h,power,angle=0){
+    const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({color:new THREE.Color(power,power,power),side:THREE.DoubleSide}));
+    mesh.position.set(x,y,z);mesh.lookAt(0,0,0);mesh.rotateZ(angle);studio.add(mesh);panels.push(mesh);
+  }
+  panel(-3.4,2.0,5.2,2.1,5.0,2.8,-.25);
+  panel(4.3,1.5,2.5,1.2,4.2,1.8,.18);
+  panel(-2.7,3.4,-4.1,3.0,3.6,2.4,-.18);
+  panel(0,-3.5,-2.0,3.8,1.2,.55);
+  const pmrem=new THREE.PMREMGenerator(renderer);
+  try{return pmrem.fromScene(studio,.035,.1,30);}
+  finally{pmrem.dispose();for(const p of panels){p.geometry.dispose();p.material.dispose();}}
+}
+
+export function stickerMaterial(){
+  return new THREE.MeshPhysicalMaterial({
+    color:0xffffff,metalness:0,roughness:.65,clearcoat:.70,clearcoatRoughness:.24,
+    envMapIntensity:.82
+  });
+}
+
+const contacts=new Set(['material7','material8','material10','material11']);
+export function classifyCartridgeMaterial(material){
+  if(material.name==='material2')return 'shell';
+  if(material.map&&contacts.has(material.name))return 'contact';
+  return 'other';
+}
+
+// Three-dimensional deterministic value noise follows the actual plastic,
+// including back, bevel and side wall. It needs no UVs, bitmap or wear marks.
+// Filter the detail as its projected footprint shrinks to avoid shimmer.
+const grainGLSL=`
+varying vec3 vCartridgeGrain;
+float cartridgeHash(vec3 p){
+  p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);
+}
+float cartridgeNoise(vec3 p){
+  vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+  return mix(mix(mix(cartridgeHash(i),cartridgeHash(i+vec3(1,0,0)),f.x),
+                 mix(cartridgeHash(i+vec3(0,1,0)),cartridgeHash(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(cartridgeHash(i+vec3(0,0,1)),cartridgeHash(i+vec3(1,0,1)),f.x),
+                 mix(cartridgeHash(i+vec3(0,1,1)),cartridgeHash(i+vec3(1,1,1)),f.x),f.y),f.z);
+}
+`;
+const grainNormal=`
+vec3 grainPoint=vCartridgeGrain*105.0;
+float grainFootprint=max(length(dFdx(grainPoint)),length(dFdy(grainPoint)));
+float grainFade=1.0-smoothstep(.45,1.35,grainFootprint);
+float grainHeight=(cartridgeNoise(grainPoint)-.5)*.0019;
+vec3 grainDX=dFdx(-vViewPosition),grainDY=dFdy(-vViewPosition);
+vec3 grainR1=cross(grainDY,normal),grainR2=cross(normal,grainDX);
+float grainDet=dot(grainDX,grainR1);
+vec3 grainGradient=sign(grainDet)*(dFdx(grainHeight)*grainR1+dFdy(grainHeight)*grainR2);
+if(abs(grainDet)>1e-12)normal=normalize(abs(grainDet)*normal-grainGradient*grainFade);
+`;
+export function configureCartridgeMaterial(material){
+  const kind=classifyCartridgeMaterial(material);
+  if(kind==='shell'){
+    material.roughness=.76;material.metalness=0;material.envMapIntensity=.75;
+    const previous=material.onBeforeCompile;
+    material.onBeforeCompile=function(shader,renderer){
+      previous?.call(this,shader,renderer);
+      shader.vertexShader='varying vec3 vCartridgeGrain;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvCartridgeGrain=position;');
+      shader.fragmentShader=grainGLSL+shader.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+grainNormal);
+    };
+    material.customProgramCacheKey=()=> 'cartridge-matte-grain-v1';
+  }else if(kind==='contact'){
+    material.roughness=.30;material.metalness=.87;material.envMapIntensity=1.1;
+  }
+  material.needsUpdate=true;
+}
