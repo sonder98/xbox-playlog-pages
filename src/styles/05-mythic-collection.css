@@ -1,0 +1,628 @@
+/* The Mythic wall is a separate, full-screen collectible experience. */
+.library-heading-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;}
+.library-heading-actions h1{margin:0;}
+.mythic-wall-entry,.detail-mythic-trigger{display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;
+ border:1px solid #b78d47;border-radius:99px;color:#f0d493;background:linear-gradient(120deg,#332819,#171c1a);
+ padding:8px 13px;min-height:38px;font-size:13px;font-weight:750;transition:border-color .18s,box-shadow .18s;}
+.mythic-wall-entry:hover,.detail-mythic-trigger:hover{border-color:#f8d996;box-shadow:0 0 17px #edb96544;}
+.mythic-wall-entry:disabled{opacity:.4;cursor:not-allowed;box-shadow:none;}
+.mythic-wall-entry svg,.detail-mythic-trigger svg{color:#e4bf74;}
+.game-detail .achievement-progress-actions{display:flex;flex-direction:column;align-items:flex-end;gap:7px;margin-left:auto;flex:0 0 auto;}
+.game-detail .achievement-sort-row:has(.detail-mythic-trigger){align-items:flex-end;}
+.game-detail .achievement-progress-actions .detail-mythic-trigger{font-size:11px;min-height:28px;padding:3px 9px;line-height:1.1;}
+.game-detail .achievement-progress-actions .achievement-filter-count{line-height:1.25;}
+.detail-mythic-trigger img{width:23px;height:23px;object-fit:contain;flex-shrink:0;}
+.mythic-wall-overlay{position:fixed;inset:0;z-index:130;display:flex;flex-direction:column;align-items:stretch;
+ background:radial-gradient(ellipse at 50% 21%,#2e3020 0%,#101814 42%,#050a09 91%);color:#f9f4e7;overflow:hidden;}
+.mythic-wall-header{flex:0 0 auto;min-height:66px;display:flex;align-items:center;justify-content:center;gap:18px;
+ padding:12px max(16px,env(safe-area-inset-left));position:relative;z-index:7;}
+.mythic-wall-header>div{display:flex;flex-direction:column;gap:3px;text-align:center;}
+.mythic-wall-header strong{font-size:16px;letter-spacing:1px;color:#f6dfa9;}
+.mythic-wall-counter{font-size:12px;color:#c5ad80;font-variant-numeric:tabular-nums;position:absolute;left:22px;bottom:12px;}
+.mythic-wall-close{position:absolute;right:16px;top:16px;z-index:9;width:40px;height:40px;min-height:40px;flex:0 0 40px;
+ padding:0;box-sizing:border-box;border-radius:50%;
+ border:1px solid #5a4b38;background:#161a18dd;color:#f4e0af;display:grid;place-items:center;}
+.mythic-wall-close:hover{border-color:#d5b476;background:#303024;}
+.mythic-wall-controls{display:flex;align-items:center;justify-content:center;gap:16px;min-height:56px;
+ padding:3px 14px max(8px,env(safe-area-inset-bottom));flex:0 0 auto;z-index:7;}
+.mythic-wall-controls button{width:40px;height:40px;display:grid;place-items:center;border:1px solid #7c6641;
+ color:#f2d58e;border-radius:100%;background:#171e19;}
+.mythic-wall-controls button:hover:not(:disabled){border-color:#ecc27e;background:#3b3525;}
+.mythic-wall-controls button:disabled{opacity:.25;cursor:default;}
+.mythic-wall-controls>span{font-size:11px;color:#b8a886;letter-spacing:.3px;}
+@media(max-width:700px) {
+ .dialog.game-detail .dialog-toolbar:not(:has(.journey-view-switch)) .close,
+ .mythic-wall-close {width:34px;height:34px;min-height:34px;flex-basis:34px;}
+ .mythic-wall-controls{min-height:52px;}
+}
+@media(max-width:360px) {
+ .dialog.game-detail .dialog-toolbar:not(:has(.journey-view-switch)) .close,
+ .mythic-wall-close {width:30px;height:30px;min-height:30px;flex-basis:30px;}
+}
+.mythic-wall-viewport{flex:1 1 auto;min-height:0;width:100%;display:flex;align-items:center;touch-action:pan-y;overflow:hidden;}
+.mythic-wall-track{height:100%;width:100%;display:flex;align-items:center;transition:transform .42s cubic-bezier(.2,.78,.16,1);will-change:transform;}
+.mythic-wall-slide{flex:0 0 100%;width:100%;height:100%;display:flex;align-items:center;justify-content:center;min-width:0;overflow:hidden;}
+.mythic-poster{width:min(408px,calc(100vw - 48px),calc((100dvh - 142px)*.563));
+ aspect-ratio:420/748;max-height:calc(100dvh - 142px);position:relative;flex-shrink:0;
+ isolation:isolate;container-type:inline-size;border-radius:5.5%;
+ overflow:hidden;background:radial-gradient(ellipse at 55% 19%,#34443a 0%,#18271f 23%,#0a1410 48%,#060b09 78%);color:#f7efe0;
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue","PingFang SC","Microsoft YaHei",sans-serif;
+ box-shadow:0 0 0 1px #a07a46,0 0 0 3px #171711,0 18px 80px #000b,0 0 40px #ac85452d;}
+/* Fast 480px screenshot is painted first; the cached 1600px asset fades
+   over it without blocking the initial poster or changing the cinematic crop. */
+.mythic-poster-backdrop,.mythic-poster-backdrop-preview{
+ position:absolute;inset:0 0 auto;height:47.5%;
+ background-position:center 38%;background-size:cover;background-repeat:no-repeat;
+ background-color:transparent;opacity:0;transition:opacity .12s ease-out;
+ -webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 60%,rgba(0,0,0,.78) 78%,transparent 100%);
+ mask-image:linear-gradient(to bottom,#000 0%,#000 60%,rgba(0,0,0,.78) 78%,transparent 100%);
+}
+.mythic-poster-backdrop{z-index:-4;}
+.mythic-poster-backdrop-preview{z-index:-5;}
+.mythic-poster-backdrop.is-loaded,.mythic-poster-backdrop-preview.is-loaded{opacity:1;}
+.mythic-poster-backdrop-preview.is-replaced{opacity:0;}
+.mythic-poster-backdrop-shade{position:absolute;inset:0;z-index:-3;
+ background:linear-gradient(180deg,rgba(4,10,9,.24) 0%,rgba(4,10,9,.06) 16%,rgba(4,9,8,.17) 28%,rgba(3,9,8,.60) 37%,#030a08 48%,#030907 59%,#030907 100%),
+ linear-gradient(90deg,rgba(5,12,9,.22),transparent 50%,rgba(4,10,9,.21));}
+.mythic-poster-ornament{position:absolute;inset:0;width:100%;height:100%;z-index:6;pointer-events:none;
+ filter:drop-shadow(0 0 .5px #c5a66c);}
+.mythic-poster-caption{position:absolute;z-index:2;left:10.5%;right:10.5%;top:3.2%;display:flex;justify-content:space-between;
+ color:#ead3a1;font-size:3.2cqw;font-family:Georgia,serif;font-weight:600;letter-spacing:.19em;text-shadow:0 1px 5px #000;}
+.mythic-poster-caption span:last-child{font-variant-numeric:tabular-nums;letter-spacing:.03em;}
+.mythic-poster-portrait{position:absolute;top:8.5%;left:50%;transform:translateX(-50%);width:34.5%;aspect-ratio:1;
+ border-radius:50%;overflow:hidden;display:grid;place-items:center;border:4px solid #dfc587;
+ box-shadow:0 0 0 4px #2a2b21,0 0 0 6px #c39a52,0 0 24px #e7c7796b;background:#172320;z-index:2;}
+/* Remove the upper gold portrait circle ONLY where the foreground Mythic
+   medal covers it. Exact circle subtraction keeps the rim visible up to the
+   two real intersection points: no early fade, no stray rim in the clear ring.
+   Poster aspect ratio 420:748, top offsets 8.5% / 24.5%, medal radius 11cqw
+   give a medal center 39.495cqw below the portrait top. */
+.mythic-poster-portrait{
+ -webkit-mask-image:radial-gradient(circle at 50% 39.495cqw,
+  transparent 10.95cqw,#000 11.05cqw);
+ mask-image:radial-gradient(circle at 50% 39.495cqw,
+  transparent 10.95cqw,#000 11.05cqw);
+}
+.mythic-poster-portrait img{
+ position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;
+ opacity:0;transition:opacity .22s ease-out;
+}
+.mythic-poster-portrait img.is-loaded{opacity:1}
+.mythic-poster-portrait .mythic-poster-image-placeholder{position:absolute;max-width:55%;max-height:55%}
+.mythic-poster-emblem{display:flex;align-items:center;justify-content:center;color:#b3ffa2;background:transparent;
+ border:2px solid #bca267;box-shadow:0 0 0 3px #243721,0 0 28px #c5dc9a6b;
+ border-radius:50%;width:22cqw;height:22cqw;min-width:0;min-height:0;aspect-ratio:1/1;
+ position:absolute;top:24.5%;left:50%;transform:translateX(-50%);z-index:3;}
+.mythic-poster-emblem img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;border-radius:50%;}
+.mythic-poster-congratulations{position:absolute;left:13%;right:13%;top:38.6%;
+ display:flex;justify-content:center;align-items:center;gap:8px;text-align:center;
+ font-family:"Songti SC","STSong","Noto Serif CJK SC",serif;color:#f3dcaa;text-shadow:0 2px 13px #000;font-size:5.45cqw;
+ font-weight:600;letter-spacing:.09em;white-space:nowrap;}
+.mythic-poster-gold-line{flex:1;max-width:38px;font-size:4cqw;position:relative;}
+.mythic-poster-gold-line:before{content:"";position:absolute;top:50%;right:0;left:0;height:1px;background:#b8985c77;}
+.mythic-poster-congratulations strong{font-weight:600;}
+.mythic-poster-congratulations strong span{font-family:Georgia,serif;font-weight:650;letter-spacing:.10em;}
+.mythic-poster-title{position:absolute;top:44.3%;left:8%;right:8%;max-height:9.4%;overflow:hidden;
+ text-align:center;margin:0;font-size:5.45cqw;line-height:1.20;font-weight:620;letter-spacing:-.025em;
+ text-shadow:0 2px 10px #000;color:#fff9f0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+.mythic-poster-player{position:absolute;top:54.3%;left:7.5%;right:7.5%;height:8.1%;border:1px solid #7e785e96;
+ background:linear-gradient(110deg,#1c2524dc,#131916ec);border-radius:12px;
+ display:flex;align-items:center;justify-content:center;gap:12px;padding:5px 14px;}
+.mythic-poster-player strong{font-size:4.4cqw;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.mythic-poster-avatar-frame{
+ position:relative;display:grid;place-items:center;width:36px;height:36px;
+ flex:0 0 36px;border:1px solid #dfc47b;border-radius:50%;overflow:hidden;
+ background:#1b332e;color:#e4cc90;
+}
+.mythic-poster-avatar{
+ position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;
+ opacity:0;transition:opacity .2s ease-out;
+}
+.mythic-poster-avatar.is-loaded{opacity:1}
+.mythic-poster-achievement-pair{position:absolute;top:63.95%;left:7.5%;right:7.5%;height:17.3%;
+ background:#080e0fbd;border:1px solid #7567487d;border-radius:13px;display:grid;grid-template-columns:1fr 18px 1fr;
+ align-items:center;justify-items:center;padding:7px 5px;gap:4px;}
+.mythic-poster-achievement{display:flex;flex-direction:column;align-items:center;min-width:0;gap:2px;width:100%;
+ text-align:center;font-size:3.3cqw;font-variant-numeric:tabular-nums;}
+.mythic-poster-achievement-art{display:grid;place-items:center;width:36%;min-width:35px;max-width:52px;aspect-ratio:1;
+ border:1.5px solid #d8ae6c;border-radius:10px;overflow:hidden;background:#0a1714;color:#e7cc87;margin-bottom:2px;}
+.mythic-poster-achievement-art{position:relative}
+.mythic-poster-achievement-art img{
+ position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;
+ opacity:0;transition:opacity .22s ease-out;
+}
+.mythic-poster-achievement-art img.is-loaded{opacity:1}
+.mythic-poster-achievement small{font-size:2.8cqw;color:#baad91;white-space:nowrap;}
+.mythic-poster-achievement:nth-child(3) small{color:#e9d29a;}
+.mythic-poster-achievement b{font-size:3.55cqw;line-height:1.25;font-weight:650;white-space:nowrap;}
+.mythic-poster-achievement>span:last-child{font-size:2.7cqw;color:#ada996;}
+.mythic-poster-bridge{color:#d5b169;font-size:4cqw;}
+.mythic-poster-stats{position:absolute;top:84.6%;left:8%;right:8%;height:8.5%;
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;}
+.mythic-poster-stats>div{display:flex;align-items:baseline;justify-content:center;flex-wrap:wrap;gap:2px;position:relative;text-align:center;min-width:0;}
+.mythic-poster-stats>div+div:before{content:"";position:absolute;left:0;top:2px;bottom:2px;width:1px;background:#70634e6a;}
+.mythic-poster-stats strong{font-size:6.75cqw;line-height:1.12;font-weight:520;letter-spacing:-.045em;font-variant-numeric:tabular-nums;}
+.mythic-poster-stats small{font-size:2.85cqw;color:#bbb1a1;}
+.mythic-poster-stats span{display:block;width:100%;font-size:2.45cqw;color:#a89d8c;}
+.mythic-poster-footer{position:absolute;left:12%;right:12%;top:93.6%;display:flex;align-items:center;justify-content:center;
+ gap:9px;font-size:2.5cqw;color:#e3c38c;white-space:nowrap;}
+.mythic-poster-brand{font-size:2.6cqw;letter-spacing:.07em;font-weight:750;border:1px solid #a88954;border-radius:5px;padding:3px 6px;
+ display:inline-flex;align-items:center;justify-content:center;gap:.32em;}
+/* Monochrome Xbox logo is bundled as JSX: zero image requests or decode delay. */
+.mythic-xbox-mark{display:block;width:1.36em;height:1.36em;flex:0 0 auto;color:var(--text-primary);}
+.mythic-poster-gamepad{position:absolute;bottom:1.05%;left:0;right:0;display:flex;justify-content:center;gap:12px;font-size:2.9cqw;}
+.mythic-poster-gamepad span{border:1px solid currentColor;width:18px;height:18px;border-radius:50%;display:grid;place-items:center;}
+.mythic-poster-gamepad span:nth-child(1){color:#74c04c;}
+.mythic-poster-gamepad span:nth-child(2){color:#c94e48;}
+.mythic-poster-gamepad span:nth-child(3){color:#519bd0;}
+.mythic-poster-gamepad span:nth-child(4){color:#d6ac3e;}
+.mythic-poster-stars{position:absolute;inset:0;z-index:3;pointer-events:none;}
+.mythic-poster-stars span{position:absolute;color:#fff3c4;left:calc(15% + var(--i)*4%);top:calc(6% + var(--i)*4.9%);
+ opacity:.11;font-size:3.1cqw;text-shadow:0 0 6px #d6a85a;animation:mythic-twinkle calc(4.7s + var(--i)*.2s) ease-in-out infinite;
+ animation-delay:calc(var(--i)*-.65s);}
+.mythic-poster-shimmer{position:absolute;inset:-30% 0;z-index:5;pointer-events:none;opacity:0;
+ background:linear-gradient(110deg,transparent 40%,#fff0af00 45%,#f7d9a736 50%,transparent 55%);
+ transform:translateX(-110%);animation:mythic-sweep 10s ease-in-out infinite;}
+.mythic-poster:not(.is-active) .mythic-poster-stars span,
+.mythic-poster:not(.is-active) .mythic-poster-shimmer{animation-play-state:paused;}
+@keyframes mythic-twinkle{0%,100%{opacity:.12;transform:scale(.65)}45%{opacity:.95;transform:scale(1.15)}}
+@keyframes mythic-sweep{0%,60%{opacity:0;transform:translateX(-110%)}66%{opacity:.8}75%{opacity:0;transform:translateX(125%)}100%{opacity:0}}
+.mythic-wall-fireworks{position:absolute;inset:0;z-index:6;width:100%;height:100%;pointer-events:none;}
+@media(max-width:700px){
+ .library-heading-actions{gap:8px;align-items:center;}
+ .library-heading-actions h1{font-size:25px;}
+ .mythic-wall-entry{font-size:11px;min-height:31px;padding:5px 8px;}
+ .title-row:has(.library-heading-actions){gap:7px;}
+ .title-row:has(.library-heading-actions) .primary{width:38px;height:38px;}
+ .game-detail .achievement-progress-actions .detail-mythic-trigger{font-size:10px;min-height:26px;padding:3px 7px;}
+ .mythic-wall-header{min-height:60px;}
+ .mythic-poster{width:min(408px,calc(100vw - 32px),calc((100dvh - 132px)*.563));
+ max-height:calc(100dvh - 132px);}
+}
+@media(max-width:365px){
+ .library-heading-actions h1{font-size:23px;}
+ .mythic-wall-entry span{display:none;}
+ .mythic-poster-footer{font-size:2.25cqw;}
+}
+@media(prefers-reduced-motion:reduce){
+ .mythic-wall-track{transition:none;}
+ .mythic-wall-fireworks{display:none;}
+ .mythic-poster-stars span,.mythic-poster-shimmer{animation:none;opacity:0;}
+}
+
+
+/* Mythic commemorative editorial typography.
+   Engraved Chinese award copy uses Noto Serif SC; AU game titles, player names
+   and dates use Cormorant Garamond with local Songti/Georgia fallbacks. */
+.mythic-poster{
+ font-family:"Cormorant Garamond","Noto Serif SC","Songti SC","STSong",Georgia,serif;
+ font-variant-numeric:lining-nums tabular-nums;
+}
+.mythic-poster-caption{
+ font-family:"Cormorant Garamond",Georgia,serif;
+ font-size:4.0cqw;letter-spacing:.19em;font-weight:600;
+ /* Reset the unrelated global header box that added an 88px title bar
+    across the collectible image. */
+ min-height:0;height:auto;margin:0;padding:0;border:0;gap:0;
+ align-items:center;justify-content:space-between;
+}
+.mythic-poster-congratulations{
+ font-family:"Noto Serif SC","Songti SC","STSong",serif;
+ font-size:5.25cqw;letter-spacing:.15em;font-weight:700;
+}
+.mythic-poster-congratulations strong{font-weight:700;}
+.mythic-poster-congratulations strong span{
+ font-family:"Cormorant Garamond",Georgia,serif;
+ font-size:1.15em;letter-spacing:.17em;font-weight:600;
+}
+.mythic-poster-title{
+ font-family:"Cinzel","Noto Serif SC","Songti SC",Georgia,serif;
+ font-size:6.55cqw;line-height:1.14;font-weight:700;letter-spacing:-.015em;
+ top:44.3%;max-height:9.4%;text-wrap:balance;
+}
+.mythic-poster-player strong{
+ font-family:"Cormorant Garamond","Noto Serif SC","Songti SC",serif;
+ font-size:5.5cqw;font-weight:600;letter-spacing:.015em;
+}
+.mythic-poster-achievement small{
+ font-family:"Noto Serif SC","Songti SC",serif;font-size:3.0cqw;font-weight:700;
+}
+.mythic-poster-achievement b{
+ font-family:"Cormorant Garamond",Georgia,serif;
+ font-size:4.25cqw;font-weight:650;letter-spacing:.005em;
+}
+.mythic-poster-achievement>span:last-child{
+ font-family:"Cormorant Garamond",Georgia,serif;font-size:3.25cqw;
+}
+.mythic-poster-stats strong{
+ font-family:"Cormorant Garamond",Georgia,serif;
+ font-size:8.15cqw;font-weight:550;line-height:1.0;letter-spacing:-.015em;
+}
+.mythic-poster-stats small,.mythic-poster-stats span{
+ font-family:"Noto Serif SC","Songti SC",serif;font-weight:700;
+}
+.mythic-poster-stats small{font-size:2.65cqw;}
+.mythic-poster-stats span{font-size:2.45cqw;}
+.mythic-poster-stats{top:84.0%;height:6.5%;}
+.mythic-poster-footer{
+ top:90.6%;font-family:"Noto Serif SC","Songti SC",serif;
+ font-size:2.3cqw;
+ /* Reset the site's global footer { margin-top:32px; padding:16px 0; }
+    which was expanding the engraved card caption by nearly 100px. */
+ margin:0;padding:0;min-height:0;height:22px;max-height:22px;
+ align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;
+}
+.mythic-poster-brand{font-family:"Cormorant Garamond",Georgia,serif;font-size:2.65cqw;letter-spacing:.10em;padding:1px 4px;line-height:1.2;}
+.mythic-poster-gamepad{top:95.25%;bottom:auto;font-size:2.4cqw;gap:10px;z-index:2;}
+.mythic-poster-gamepad span{width:14px;height:14px;border-width:1px;line-height:1;}
+/* The reference shows a brief full-card bright metallic wipe before confetti. */
+.mythic-poster-opening-glint{
+ position:absolute;z-index:5;pointer-events:none;inset:0;
+ background:linear-gradient(106deg,transparent 9%,rgba(255,246,214,.03) 22%,
+ rgba(255,246,214,.14) 37%,rgba(255,252,234,.40) 48%,
+ rgba(255,240,195,.12) 62%,transparent 79%);
+ mix-blend-mode:screen;opacity:0;transform:translateX(-115%);
+ animation:mythic-opening-foil 1.35s cubic-bezier(.18,.5,.34,1) both;
+}
+@keyframes mythic-opening-foil{
+ 0%{opacity:0;transform:translateX(-120%);}
+ 38%{opacity:.72;}
+ 65%{opacity:.9;}
+ 100%{opacity:0;transform:translateX(115%);}
+}
+/* Subtle pinlights and one occasional foil pass instead of bright disco stars. */
+.mythic-poster-stars span{
+ font-family:Georgia,serif;font-size:2.2cqw;opacity:.10;
+ text-shadow:0 0 4px rgba(249,217,151,.35);
+ animation:mythic-subtle-sparkle calc(5.0s + var(--i)*.21s) ease-in-out infinite;
+ animation-delay:calc(var(--i)*-.7s);
+}
+@keyframes mythic-subtle-sparkle{
+ 0%,100%{opacity:.08;transform:scale(.5)}
+ 48%{opacity:.43;transform:scale(.92)}
+}
+.mythic-poster-shimmer{
+ background:linear-gradient(110deg,transparent 43%,rgba(255,225,150,.025) 47%,
+ rgba(255,242,193,.12) 50%,rgba(255,225,150,.03) 53%,transparent 57%);
+ animation:mythic-sweep 13s ease-in-out infinite;
+}
+/* Detail launch is exactly above the 57/57 on the sorting and progress row. */
+.game-detail .achievement-progress-actions{position:relative;}
+.game-detail .achievement-progress-actions .detail-mythic-trigger img{width:21px;height:21px;}
+.mythic-wall-overlay[data-display-mode="single"] .mythic-poster{
+ /* Same height budget as gallery: the blank bottom rail replaces the controls. */
+ width:min(408px,calc(100vw - 48px),calc((100dvh - 142px)*.563));
+ max-height:calc(100dvh - 142px);
+}
+@media(max-width:700px){
+ .mythic-poster-title{font-size:6.55cqw;}
+ .mythic-poster-gamepad{top:95.25%;bottom:auto;}
+ .game-detail .achievement-progress-actions{gap:5px;}
+ .game-detail .achievement-sort-row:has(.detail-mythic-trigger){min-height:57px;}
+}
+@media(prefers-reduced-motion:reduce){
+ .mythic-poster-opening-glint{animation:none;display:none;}
+ .mythic-poster-stars span,.mythic-poster-shimmer{animation:none;opacity:0;}
+}
+
+/* 2026-11: Separate four bottom zones of the collectible. The prior footer was
+   allowed to overflow the time stamps, counters, and ABXY because the standard
+   site <footer> CSS and fixed percentage offsets fought the font metrics. */
+.mythic-poster-achievement-pair{
+ top:63.95%;height:17.3%;padding:9px 7px;gap:5px;
+ align-content:center;overflow:hidden;
+}
+.mythic-poster-achievement{gap:2px;line-height:1.15;}
+.mythic-poster-achievement-art{
+ width:36%;min-width:32px;max-width:48px;margin-bottom:3px;
+ border-radius:8px;
+}
+.mythic-poster-achievement b{font-size:4.0cqw;line-height:1.05;}
+.mythic-poster-achievement>span:last-child{font-size:3cqw;line-height:1.05;}
+.mythic-poster-stats{
+ top:82.7%;height:8.1%;align-items:center;overflow:hidden;
+}
+.mythic-poster-stats>div{align-content:center;align-items:baseline;row-gap:0;}
+.mythic-poster-stats strong{font-size:7.5cqw;line-height:1.03;}
+.mythic-poster-stats small{line-height:1.05;}
+.mythic-poster-stats span{line-height:1.18;margin-top:2px;}
+.mythic-poster-footer{
+ top:92.1%;height:2.4%;min-height:0;max-height:2.4%;
+ margin:0;padding:0;overflow:hidden;
+ display:flex;align-items:center;justify-content:center;
+ gap:6px;line-height:1.1;font-size:2.25cqw;
+ white-space:nowrap;
+}
+.mythic-poster-footer .mythic-poster-brand{
+ font-size:2.5cqw;padding:1px 4px;line-height:1.1;
+}
+.mythic-poster-gamepad{
+ top:95.45%;bottom:auto;gap:10px;line-height:1;
+ align-items:center;justify-content:center;
+}
+.mythic-poster-gamepad span{width:13px;height:13px;line-height:1;flex:0 0 auto;}
+@media(max-width:700px){
+ .mythic-poster-achievement-art{min-width:30px;max-width:45px;}
+ .mythic-poster-gamepad{top:95.45%;bottom:auto;}
+}
+
+/* Every Mythic poster view reserves the same header/viewport/footer geometry,
+   including iPhone safe-area insets, without visible carousel controls. */
+.mythic-wall-bottom-spacer{
+ display:flex;align-items:center;justify-content:center;flex:0 0 auto;
+ min-height:56px;padding:3px 14px max(8px,env(safe-area-inset-bottom));
+}
+.mythic-wall-bottom-spacer::before{content:"";display:block;width:0;height:40px}
+@media(max-width:700px){
+ .mythic-wall-bottom-spacer{min-height:52px}
+ .mythic-wall-overlay[data-display-mode="single"] .mythic-poster{
+  width:min(408px,calc(100vw - 32px),calc((100dvh - 132px)*.563));
+  max-height:calc(100dvh - 132px);
+ }
+}
+
+/* Mythic medal artwork stays local; the annulus around its green crest must be
+   see-through so each game's backdrop shows instead of the old cyan/blue fill.
+   Keep the immediate Gem fallback and the separate gold outer border intact. */
+.mythic-badge-art{
+ display:grid;place-items:center;position:relative;width:100%;height:100%;
+ aspect-ratio:1/1;min-width:0;min-height:0;
+ flex:0 0 auto;overflow:hidden;border-radius:50%;
+ color:#effff1;background:transparent;
+ box-shadow:none;
+}
+.mythic-badge-art .mythic-badge-placeholder{position:relative;z-index:0;filter:drop-shadow(0 1px 3px #123b5a)}
+.mythic-badge-art img{
+ position:absolute;inset:0;display:block;width:100%;height:100%;
+ object-fit:contain;object-position:50% 50%;
+ opacity:0;transition:opacity .16s ease-in;
+}
+.mythic-badge-art img.is-ready{opacity:1;transition:none}
+.game-detail .detail-summary .detail-mythic-trigger{
+ justify-self:end;align-self:center;margin:0;
+ min-height:31px;padding:3px 9px;
+ gap:5px;font-size:11px;line-height:1;flex:0 0 auto;
+}
+/* Show the emblem centered in its gold ring; the previous 1px shift
+   masked the underlying problem of a Gem fallback remaining beneath the PNG. */
+.game-detail .detail-summary .mythic-badge-art.is-compact{
+ display:grid;place-items:center;gap:0;
+ width:23px;height:23px;transform:none;
+}
+.game-detail .achievement-progress-actions{margin-left:auto}
+@media(max-width:700px){
+ .game-detail .detail-summary{column-gap:clamp(5px,1.5vw,9px);overflow:visible}
+ .game-detail .detail-summary .detail-metrics{gap:clamp(5px,1.5vw,9px)}
+ .game-detail .detail-summary .detail-stat{gap:4px;font-size:clamp(10px,3vw,12px)}
+ .game-detail .detail-summary .detail-stat svg{width:15px;height:15px}
+ .game-detail .detail-summary .detail-mythic-trigger{
+  width:32px;height:32px;min-height:32px;padding:0;gap:0;
+  display:grid;place-items:center;
+ }
+ .game-detail .detail-summary .mythic-badge-art.is-compact{width:24px;height:24px}
+ .game-detail .detail-summary .detail-mythic-label{display:none}
+}
+@media(max-width:370px){
+ .game-detail .detail-summary{column-gap:4px}
+ .game-detail .detail-summary .detail-metrics{gap:4px}
+ .game-detail .detail-summary .detail-stat{font-size:10px;gap:3px}
+ .game-detail .detail-summary .detail-stat svg{width:13px;height:13px}
+}
+
+/* The old highlight took almost eight seconds to first appear (60% of a 13s
+   loop), and the sparse stars waited around five seconds. */
+.mythic-poster-shimmer{animation:mythic-sweep 4.6s ease-in-out infinite}
+@keyframes mythic-sweep{
+ 0%,10%{opacity:0;transform:translateX(-110%)}
+ 19%{opacity:.62;transform:translateX(-30%)}
+ 32%{opacity:.68;transform:translateX(70%)}
+ 43%,100%{opacity:0;transform:translateX(125%)}
+}
+.mythic-poster-stars span{
+ animation:mythic-subtle-sparkle calc(2.8s + var(--i)*.08s) ease-in-out infinite;
+ animation-delay:calc(var(--i)*-.32s);
+}
+@keyframes mythic-subtle-sparkle{
+ 0%,100%{opacity:.11;transform:scale(.58)}
+ 22%{opacity:.67;transform:scale(1.04)}
+ 45%{opacity:.13;transform:scale(.70)}
+}
+@media(prefers-reduced-motion:reduce){
+ .mythic-poster-stars span,.mythic-poster-shimmer{animation:none;opacity:0}
+}
+
+/* All collectible media lives in fixed-ratio frames. They decode offscreen and
+   crossfade in, never changing text or medal coordinates during a slow fetch. */
+.mythic-poster.is-type-loading .mythic-poster-caption,
+.mythic-poster.is-type-loading .mythic-poster-congratulations,
+.mythic-poster.is-type-loading .mythic-poster-title,
+/* Only the player's name needs the web font; never hide the avatar for it. */
+.mythic-poster.is-type-loading .mythic-poster-player strong,
+.mythic-poster.is-type-loading .mythic-poster-achievement small,
+.mythic-poster.is-type-loading .mythic-poster-achievement-name,
+.mythic-poster.is-type-loading .mythic-poster-achievement b,
+.mythic-poster.is-type-loading .mythic-poster-achievement > span:last-child,
+.mythic-poster.is-type-loading .mythic-poster-stats,
+.mythic-poster.is-type-loading .mythic-poster-footer{visibility:hidden}
+.mythic-poster-type-placeholder{
+ position:absolute;top:44.3%;height:8%;left:19%;right:19%;z-index:4;
+ display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;
+ pointer-events:none;
+}
+.mythic-poster-type-placeholder i{
+ display:block;width:73%;height:5px;border-radius:20px;
+ background:linear-gradient(90deg,transparent,#bca6789c,transparent);
+}
+.mythic-poster-type-placeholder i:last-child{width:49%;opacity:.48}
+.mythic-poster.is-type-loading .mythic-poster-stars span,
+.mythic-poster.is-type-loading .mythic-poster-shimmer{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){
+ .mythic-poster-backdrop,.mythic-poster-backdrop-preview,.mythic-poster-portrait img,.mythic-poster-avatar,
+ .mythic-poster-achievement-art img,.mythic-badge-art img{transition:none}
+}
+
+
+/* MYTHIC COLLECTION — three-column catalogue, preceding the full-size carousel.
+   These thumbnails intentionally use lightweight native lazy-loading images. */
+.mythic-showcase-screen{
+ position:fixed;inset:0 0 0 224px;z-index:115;overflow-y:auto;overscroll-behavior:contain;
+ background:radial-gradient(ellipse at 68% -16%,rgba(33,68,42,.32),transparent 46%),
+  linear-gradient(180deg,#0c1713 0%,#070d0b 52%,#080c0b 100%);
+ color:#e8e9df;scrollbar-color:#5b5940 #08110e;
+}
+.mythic-showcase-inner{max-width:1150px;margin:0 auto;padding:0 42px 72px}
+.mythic-showcase-toolbar{height:82px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #cfcfb315}
+.mythic-showcase-back{
+ display:inline-flex;align-items:center;gap:8px;padding:10px 0;border:0;background:none;
+ color:#b6c5b7;font-size:13px;cursor:pointer;
+}
+.mythic-showcase-back:hover{color:#f5d99a}
+.mythic-showcase-label{color:#968866;font-size:10px;letter-spacing:.13em;border:1px solid #aa875b55;padding:6px 12px;border-radius:99px}
+.mythic-showcase-hero{padding:42px 0 28px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.mythic-showcase-hero h1{font-family:"Noto Serif SC","Songti SC",Georgia,serif;font-size:clamp(26px,3vw,36px);
+ font-weight:500;letter-spacing:.06em;color:#f4e9d1;margin:0}
+.mythic-showcase-hero p{color:#9ba89f;font-size:13px;line-height:1.7;margin:0}
+.mythic-showcase-counter{text-align:right;white-space:nowrap;color:#d7b575;padding-bottom:1px}
+.mythic-showcase-count{font-family:Marcellus,Georgia,serif;font-size:43px;line-height:1}
+.mythic-showcase-unit{font-size:13px;padding-left:7px}
+.mythic-showcase-rule{height:1px;background:linear-gradient(90deg,#d6ac647a,#91764933 55%,transparent);margin-bottom:25px}
+.mythic-showcase-section-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
+.mythic-showcase-section-heading strong{display:flex;align-items:center;gap:12px;color:#cfad70;font-size:14px;font-weight:500}
+.mythic-showcase-section-heading strong span{color:#d8dfd2;font-weight:650}
+.mythic-showcase-section-heading>span{font-size:11px;color:#829185;text-align:right}
+.mythic-showcase-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px clamp(14px,2.2vw,27px)}
+.mythic-showcase-item{appearance:none;border:0;background:none;color:inherit;cursor:pointer;display:block;min-width:0;min-height:0;
+ text-align:left;padding:0;width:100%;align-self:start}
+.mythic-showcase-seat{
+ position:relative;border:1px solid #98804a32;border-radius:13px;
+ padding:10px 10px 13px;background:linear-gradient(156deg,#26352a67,#0f171363);
+ transition:border-color .2s,box-shadow .2s,transform .2s;
+}
+.mythic-showcase-item:hover .mythic-showcase-seat,
+.mythic-showcase-item:focus-visible .mythic-showcase-seat{
+ border-color:#e2b76ca3;box-shadow:0 0 25px #c69e472c;transform:translateY(-3px);
+}
+.mythic-showcase-item:focus-visible{outline:2px solid #e2c488;outline-offset:5px;border-radius:6px}
+.mythic-showcase-poster{
+ position:relative;isolation:isolate;container-type:inline-size;aspect-ratio:420/748;width:100%;overflow:hidden;
+ border:1px solid #c4a56f;border-radius:5.0%;
+ background:radial-gradient(ellipse at 50% 23%,#30463a,#16251d 38%,#050b09 82%);
+ box-shadow:inset 0 0 0 1px #201c13,0 6px 20px #020704b3;
+ font-family:"Cormorant Garamond",Georgia,serif;color:#eee3c9;
+}
+.mythic-showcase-backdrop{position:absolute;inset:0;width:100%;height:53%;object-fit:cover;object-position:center 35%;
+ -webkit-mask-image:linear-gradient(#000 5%,#0009 59%,transparent 100%);
+ mask-image:linear-gradient(#000 5%,#0009 59%,transparent 100%);
+}
+.mythic-showcase-shade{position:absolute;inset:0;z-index:1;background:linear-gradient(180deg,
+ #07100b38 0%,#07100b27 20%,#040c0a85 37%,#040a08 52%,#040a08 100%);pointer-events:none}
+.mythic-showcase-engraving{position:absolute;z-index:9;inset:2%;border:1px solid #d9b9787c;
+ border-radius:4.2%;pointer-events:none}
+.mythic-showcase-engraving::after{content:"";position:absolute;inset:1.4%;border:1px solid #e9d29c29;border-radius:4%}
+.mythic-showcase-card-caption{position:absolute;z-index:3;top:4.2%;left:9%;right:9%;
+ display:flex;justify-content:space-between;align-items:center;color:#f0dfb8;font-size:4cqw;letter-spacing:.17em}
+.mythic-showcase-card-caption span:last-child{letter-spacing:.03em}
+.mythic-showcase-portrait{position:absolute;top:10.4%;left:50%;transform:translateX(-50%);width:34.5%;aspect-ratio:1;
+ display:grid;place-items:center;border-radius:50%;overflow:hidden;
+ border:max(1px, .8cqw) solid #e1c986;box-shadow:0 0 0 .85cqw #213027,0 0 0 1.2cqw #c49d54,0 0 4cqw #ddbe69a0;
+ z-index:4;background:#21392f}
+/* Miniature has different top offsets (10.4% / 25.1%), medal radius
+   10.5cqw. Keep the portrait arc up to its exact medal junction here too. */
+.mythic-showcase-portrait{
+ -webkit-mask-image:radial-gradient(circle at 50% 36.68cqw,
+  transparent 10.45cqw,#000 10.55cqw);
+ mask-image:radial-gradient(circle at 50% 36.68cqw,
+  transparent 10.45cqw,#000 10.55cqw);
+}
+.mythic-showcase-portrait img{width:100%;height:100%;object-fit:cover;display:block}
+.mythic-showcase-emblem{position:absolute;top:25.1%;left:50%;transform:translateX(-50%);z-index:5;
+ width:21%;aspect-ratio:1;display:grid;place-items:center;overflow:hidden;border-radius:50%;
+ border:max(1px,.5cqw) solid #b49c6a;background:transparent;
+ box-shadow:0 0 0 1cqw #263b2d,0 0 5cqw #cde39b87}
+.mythic-showcase-emblem img{display:block;width:100%;height:100%;object-fit:contain}
+.mythic-showcase-greeting{position:absolute;top:39.0%;left:8%;right:8%;z-index:4;white-space:nowrap;
+ display:flex;align-items:center;justify-content:center;gap:1.8cqw;text-align:center;
+ font-family:"Noto Serif SC","Songti SC",serif;font-size:5.3cqw;font-weight:700;color:#ead1a1}
+.mythic-showcase-greeting span{font-size:4cqw;color:#bda06b}
+.mythic-showcase-game-name{
+ position:absolute;top:45.4%;left:7%;right:7%;height:10%;z-index:4;
+ display:flex;align-items:center;justify-content:center;text-align:center;
+ font:700 6.5cqw/1.13 "Cinzel","Noto Serif SC",Georgia,serif;
+ letter-spacing:-.015em;color:#fff6e7;text-shadow:0 1px 6px #000;overflow:hidden;overflow-wrap:anywhere;
+}
+.mythic-showcase-player{position:absolute;top:57.4%;left:8%;right:8%;height:7.2%;z-index:4;
+ border:1px solid #95845d88;border-radius:2cqw;background:#182522e3;
+ display:flex;align-items:center;justify-content:center;gap:2.5cqw;padding:1.5cqw 2cqw;
+ font-size:4.4cqw;white-space:nowrap;overflow:hidden}
+.mythic-showcase-player>img{height:70%;width:auto;aspect-ratio:1;border-radius:50%;border:1px solid #d5b87b;object-fit:cover}
+.mythic-showcase-player span{max-width:78%;overflow:hidden;text-overflow:ellipsis}
+.mythic-showcase-achievements{position:absolute;z-index:4;top:68%;left:8%;right:8%;height:13.2%;
+ display:grid;grid-template-columns:minmax(0,1fr) 5% minmax(0,1fr);
+ align-items:center;justify-items:center;border:1px solid #7764437a;border-radius:2.3cqw;background:#090f10c9;padding:1.2cqw}
+.mythic-showcase-moment{width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;
+ gap:.7cqw;text-align:center}
+.mythic-showcase-achievement-art{width:21%;aspect-ratio:1;min-width:5px;display:grid;place-items:center;
+ border:1px solid #caa971;border-radius:1.2cqw;overflow:hidden;color:#e8c479}
+.mythic-showcase-achievement-art img{display:block;width:100%;height:100%;object-fit:cover}
+.mythic-showcase-achievement-art svg{width:100%;height:100%}
+.mythic-showcase-moment small{font-family:"Noto Serif SC","Songti SC",serif;font-weight:700;color:#c4af8b;font-size:2.6cqw;white-space:nowrap}
+.mythic-showcase-moment b{font-family:"Cormorant Garamond",Georgia,serif;font-weight:500;font-size:4.2cqw;white-space:nowrap}
+.mythic-showcase-moment-separator{color:#c8ae79;font-size:3.9cqw}
+.mythic-showcase-stats{position:absolute;z-index:4;top:83.1%;left:8%;right:8%;height:7.6%;
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;text-align:center}
+.mythic-showcase-stats>span{min-width:0}
+.mythic-showcase-stats>span+span{border-left:1px solid #c2a56c5a}
+.mythic-showcase-stats b{display:block;font-family:"Cormorant Garamond",Georgia,serif;font-weight:550;
+ font-size:7.5cqw;line-height:1.05;white-space:nowrap;overflow:hidden;text-overflow:clip}
+.mythic-showcase-stats small{display:block;color:#baa889;font-family:"Noto Serif SC","Songti SC",serif;font-weight:700;font-size:2.9cqw;line-height:1.3}
+.mythic-showcase-signature{position:absolute;top:93.8%;left:0;right:0;z-index:4;
+ display:flex;align-items:center;justify-content:center;gap:.32em;
+ color:#dac18d;text-align:center;letter-spacing:.08em;font:500 3.2cqw "Cormorant Garamond",Georgia,serif}
+.mythic-showcase-seat-light{display:block;height:3px;width:78%;margin:10px auto 0;border-radius:100%;
+ background:linear-gradient(90deg,transparent,#b9975488,transparent);filter:blur(1px)}
+.mythic-showcase-meta{position:relative;display:block;padding:12px 26px 0;min-height:46px;text-align:center}
+.mythic-showcase-meta-title{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+ font:700 clamp(12px,1.35vw,16px)/1.35 "Cinzel","Noto Serif SC",Georgia,serif;letter-spacing:-.012em;color:#e7ece2}
+.mythic-showcase-meta-date{display:block;margin-top:5px;font-size:11px;color:#95a899}
+.mythic-showcase-open-icon{position:absolute;top:14px;right:6px;color:#ceb37d}
+
+
+@media(max-width:980px){
+ .mythic-showcase-inner{padding-left:26px;padding-right:26px}
+ .mythic-showcase-seat{padding:7px 7px 10px}
+ .mythic-showcase-grid{gap:26px 14px}
+ .mythic-showcase-meta{padding:10px 19px 0;text-align:center}
+}
+@media(max-width:700px){
+ .mythic-showcase-screen{left:0}
+ .mythic-showcase-inner{padding:0 15px 64px}
+ .mythic-showcase-toolbar{height:58px}
+ .mythic-showcase-label{font-size:9px;padding:5px 8px}
+ .mythic-showcase-hero{padding:27px 0 23px;gap:6px}
+ .mythic-showcase-hero h1{font-size:26px;margin:0}
+ .mythic-showcase-hero p{font-size:11px;line-height:1.5;max-width:235px}
+ .mythic-showcase-counter .mythic-showcase-count{font-size:29px}
+ .mythic-showcase-unit{font-size:11px;padding-left:3px}
+ .mythic-showcase-rule{margin-bottom:18px}
+ .mythic-showcase-section-heading{margin-bottom:12px}
+ .mythic-showcase-section-heading strong{font-size:12px;gap:7px}
+ .mythic-showcase-section-heading>span{font-size:10px;max-width:135px}
+ .mythic-showcase-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 12px}
+ .mythic-showcase-seat{padding:3px 3px 6px;border-radius:7px}
+ .mythic-showcase-seat-light{margin-top:5px;height:2px}
+ .mythic-showcase-meta{padding:7px 0 0;min-height:37px;text-align:center}
+ .mythic-showcase-meta-title{font-size:12px}
+ .mythic-showcase-meta-date{font-size:10px;margin-top:4px}
+ .mythic-showcase-open-icon{display:none}
+ 
+}
+@media(max-width:360px){
+ .mythic-showcase-inner{padding-left:11px;padding-right:11px}
+ .mythic-showcase-grid{gap:20px 10px}
+ .mythic-showcase-hero p{max-width:210px}
+}
+@media(prefers-reduced-motion:reduce){
+ .mythic-showcase-seat{transition:none}
+}
+
+

@@ -1,6 +1,6 @@
 import {sortNintendoByPlaytime} from './nintendo-game-detail';
 'use client';
-import {lazy,memo,useCallback,useEffect,useMemo,useRef,useState} from 'react';
+import {lazy,memo,useEffect,useMemo,useState} from 'react';
 import {Gamepad2,LayoutDashboard,Library,Settings,CalendarDays,Search,Clock3,Trophy,X,ArrowRight,ChevronRight,SlidersHorizontal,EyeOff,Sun,Moon} from 'lucide-react';
 import {officialGameVisible,type Game,type RecordData} from './data';
 import {GameCard,GameCover,GameDetail,Modal} from './components/game';
@@ -12,7 +12,8 @@ import {CartridgeManager} from './components/nintendo-cartridge';
 import {loadCartridgeCatalog} from './cartridge-catalog';
 import {scheduleInspectionWarmup} from './cartridge/preload.js';
 import {useCartridgePreferences} from './use-cartridge-preferences';
-import {usePlatformHealth} from './use-platform-health';
+import {useArchiveRefresh} from './use-archive-refresh';
+import {useMobileNavigationVisibility} from './use-mobile-navigation-visibility';
 import {NintendoMark,XboxOutlineMark,PlayStationMark} from './components/platform-mark';
 import {XboxLogoMark} from './components/xbox-brand-mark';
 import {isPlayStationGame,type PlayStationLibrary} from './playstation';
@@ -27,13 +28,12 @@ import {DustyPreview,DustyDetails} from './components/dusty-games';
 import {rankDustyGames} from './dusty-games';
 import {AchievementPreview,AchievementJourney,AchievementShowcases} from './components/achievement-heatmap';
 import {createLibraryMetrics,selectLibraryGames} from './library-view';
-import {api,playtimeLedgerForBackup,pcMetascoresForDisplay,refreshCloudRecords,needsFullCloudCheckOnOpen,refreshNintendoLibrary,refreshPlayStationLibrary} from './vault';
+import {api,playtimeLedgerForBackup,pcMetascoresForDisplay} from './vault';
 import {GameLibrarySortControl,GameLibrarySearchControl} from './components/achievement-sort-control';
 import {normalizeGameLibrarySort,type GameLibraryFilter,type GameLibrarySort} from './game-library-sort';
 import {usePageNavigation} from './navigation';
 import {PullToRefresh} from './pull-to-refresh';
 import {DeferredPanel} from './components/deferred-panel';
-import {hasPendingNintendoAuthorization} from './nintendo-auth-session';
 import {applyTheme,readThemePreference,saveThemePreference,type PlaylogTheme} from './theme';
 const dt=(s:string|null)=>s?new Date(s).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'尚未同步';
 // Keep all heavily used browsing components eager. Only management and
@@ -49,8 +49,6 @@ const MythicGoldDemo=lazy(()=>import('./components/mythic-gold-demo').then(m=>({
 const MythicMomentDemo=lazy(()=>import('./components/mythic-moment-demo').then(m=>({default:m.MythicMomentDemo})));
 const ParticleLab=lazy(()=>import('./components/mythic-particle-lab'));
 const MemoGameCard=memo(GameCard);
-const MOBILE_NAV_IDLE_MS=2000;
-const MOBILE_NAV_TAP_MS=2500;
 export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:boolean}){
  const [records,setRecords]=useState<RecordData[]>([]),[modal,setModal]=useState<'sync'|'artwork'|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[loading,setLoading]=useState(true),[query,setQuery]=useState(''),[sort,setSort]=useState<GameLibrarySort>('recent'),[filter,setFilter]=useState<GameLibraryFilter>('all');
  const [playstation,setPlayStation]=useState<PlayStationLibrary|null>(null);
@@ -67,62 +65,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  const [momentDemoOpen,setMomentDemoOpen]=useState(()=>new URLSearchParams(window.location.search).get('mythic-moment-demo')==='1');
   const [hiddenIds,setHiddenIds]=useState<string[]>([]),[manageDisplay,setManageDisplay]=useState(false),[draftHidden,setDraftHidden]=useState<string[]>([]),[displayQuery,setDisplayQuery]=useState(''),[displayPlatform,setDisplayPlatform]=useState<PlatformFilter>('all'),[onlyHidden,setOnlyHidden]=useState(false),[savingDisplay,setSavingDisplay]=useState(false),[displayError,setDisplayError]=useState('');
  const {tab,navigate:setTab,back,openLibrary,openAchievementHistory,openDusty,gameId,dayId,showcase,gapShowcase,mythicShowcase,mythicPosterId,openGame,changeGame,openAchievementDay,openAchievementShowcase,openAchievementGapShowcase,openAchievementGame,openMythicShowcase,openMythicPoster,changeAchievementDay}=usePageNavigation();
- const [mobileNavVisible,setMobileNavVisible]=useState(false);
- const mobileNavHideTimer=useRef<number|undefined>(undefined);
- const ignoreMobileScrollUntil=useRef(0);
- const mobileNavKeepUntil=useRef(0);
- useEffect(()=>{
-  let touchStartX=0,touchStartY=0,lastScrollY=window.scrollY;
-  const showOnMovement=()=>{
-   if(!window.matchMedia('(max-width:700px)').matches)return;
-   setMobileNavVisible(true);
-   window.clearTimeout(mobileNavHideTimer.current);
-   // Allow time to choose a tab after movement; a recent tab tap can extend the window.
-   const remaining=mobileNavKeepUntil.current-performance.now();
-   mobileNavHideTimer.current=window.setTimeout(()=>setMobileNavVisible(false),Math.max(MOBILE_NAV_IDLE_MS,remaining));
-  };
-  const onScroll=()=>{
-   const y=window.scrollY;
-   if(Math.abs(y-lastScrollY)>1){
-    lastScrollY=y;
-    if(performance.now()>=ignoreMobileScrollUntil.current)showOnMovement();
-   }
-  };
-  const onTouchStart=(event:TouchEvent)=>{
-   if(event.touches.length!==1)return;
-   touchStartX=event.touches[0].clientX;
-   touchStartY=event.touches[0].clientY;
-  };
-  const onTouchMove=(event:TouchEvent)=>{
-   if(event.touches.length!==1)return;
-   const dx=event.touches[0].clientX-touchStartX;
-   const dy=event.touches[0].clientY-touchStartY;
-   if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx))showOnMovement();
-  };
-  const onWheel=(event:WheelEvent)=>{
-   if(Math.abs(event.deltaY)>5&&Math.abs(event.deltaY)>Math.abs(event.deltaX))showOnMovement();
-  };
-  window.addEventListener('scroll',onScroll,{passive:true});
-  window.addEventListener('touchstart',onTouchStart,{passive:true});
-  window.addEventListener('touchmove',onTouchMove,{passive:true});
-  window.addEventListener('wheel',onWheel,{passive:true});
-  return ()=>{
-   window.removeEventListener('scroll',onScroll);
-   window.removeEventListener('touchstart',onTouchStart);
-   window.removeEventListener('touchmove',onTouchMove);
-   window.removeEventListener('wheel',onWheel);
-   window.clearTimeout(mobileNavHideTimer.current);
-  };
- },[]);
- useEffect(()=>{
-  // Route restoration uses programmatic scrolling; only user movement should reveal tabs.
-  ignoreMobileScrollUntil.current=performance.now()+350;
-  // A bottom-tab tap deliberately keeps navigation on screen after the
-  // route changes. Other route transitions still hide it immediately.
-  if(performance.now()<mobileNavKeepUntil.current)return;
-  setMobileNavVisible(false);
-  window.clearTimeout(mobileNavHideTimer.current);
- },[tab,gameId,dayId,showcase,gapShowcase]);
+ const {mobileNavVisible,keepVisibleAfterTap}=useMobileNavigationVisibility(tab,gameId,dayId,showcase,gapShowcase);
  const current=records[0],games=current?.games||[];const allGames=useMemo(()=>[...games,...(nintendo?.games||[]),...(playstation?.games||[])],[current,nintendo,playstation]);const playtimeLedger=playtimeLedgerForBackup();const combinedLedger=useMemo(()=>combinedPlaytimeLedger(playtimeLedger,nintendo?.games||[]),[playtimeLedger,nintendo]);const nintendoMax=Math.max(0,...(nintendo?.games||[]).map(g=>g.minutes||0));const pcScores=pcMetascoresForDisplay();const dusty=useMemo(()=>rankDustyGames(games,pcScores,Date.now(),current?.source||''),[current,pcScores]);const dustyIds=new Set(dusty.map(item=>item.game.id));const selected=allGames.find(g=>g.id===gameId&&(tab==='achievements'||dustyIds.has(g.id)||((isNintendoGame(g)||isPlayStationGame(g)||officialGameVisible(g,current?.source||''))&&!hiddenIds.includes(g.id))));
  useEffect(()=>{api('/api/records').then(async d=>{
   try{const preferences=await api('/api/display-preferences');setHiddenIds(preferences.hiddenGameIds);}
@@ -132,77 +75,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
   const fresh=await api('/api/records');
   setRecords(previous=>previous[0]&&fresh.records[0]&&previous[0].at>fresh.records[0].at?previous:fresh.records);
  }).catch(e=>setError(e.message)).finally(()=>setLoading(false));},[]);
- // The Manage tab and resumed PWA should show the latest *published* snapshot,
- // not only the records that were decrypted when this page opened.
- // A shared promise prevents duplicate downloads from tab, focus and initial unlock.
- const [cloudChecking,setCloudChecking]=useState(false),[platformChecking,setPlatformChecking]=useState(false);
- const {feed:healthFeed,now:healthNow,refresh:refreshHealth}=usePlatformHealth(tab==='manage');
- const platformCheckPromise=useRef<Promise<void>|null>(null);
- const lastForcedCloudCheckAt=useRef(0);
- const autoRefreshPromise=useRef<Promise<boolean>|null>(null);
- const autoRefreshForced=useRef(false);
- const lastAutoRefreshAt=useRef(refreshFromCache?0:Date.now());
- const activeRef=useRef(true);
- useEffect(()=>{activeRef.current=true;return()=>{activeRef.current=false;};},[]);
- const nintendoSeenAt=useRef(''),playstationSeenAt=useRef('');
- const refreshPS=useCallback(async(force=false)=>{const next=await refreshPlayStationLibrary(cached=>{if(activeRef.current)setPlayStation(cached);},force);if(!next||!activeRef.current)return false;const changed=next.fetchedAt!==playstationSeenAt.current;playstationSeenAt.current=next.fetchedAt;setPlayStation(next);return changed;},[]);
- const refreshNintendo=useCallback(async(force=false)=>{const next=await refreshNintendoLibrary(cached=>{if(activeRef.current)setNintendo(cached);},force);if(!next||!activeRef.current)return false;const changed=next.fetchedAt!==nintendoSeenAt.current;nintendoSeenAt.current=next.fetchedAt;setNintendo(next);return changed;},[]);
- // Nintendo's manual-sync completion polling must bypass a lagging public marker.
- const refreshNintendoAfterManual=useCallback(()=>refreshNintendo(true).catch(()=>false),[refreshNintendo]);
- const refreshLatest=useCallback((minIntervalMs=15_000,force=false):Promise<boolean>=>{
-  if(autoRefreshPromise.current){
-   if(force&&!autoRefreshForced.current)return autoRefreshPromise.current.catch(()=>false).then(()=>refreshLatest(0,true));
-   return autoRefreshPromise.current;
-  }
-  if(!force&&Date.now()-lastAutoRefreshAt.current<minIntervalMs)return Promise.resolve(false);
-  lastAutoRefreshAt.current=Date.now();
-  autoRefreshForced.current=force;
-  if(force){lastForcedCloudCheckAt.current=Date.now();setCloudChecking(true);}
-  const task=refreshCloudRecords({force}).then(latest=>{
-   if(activeRef.current&&latest)setRecords(latest);
-   return !!latest;
-  }).finally(()=>{autoRefreshPromise.current=null;autoRefreshForced.current=false;if(activeRef.current)setCloudChecking(false);});
-  autoRefreshPromise.current=task;
-  return task;
- },[]);
- // Startup and manual pull share the same in-flight data check and visual feedback.
- const checkRefreshRecords=useCallback(async(startup:boolean)=>{
-  const results=await Promise.allSettled([refreshLatest(0,!startup||refreshFromCache&&needsFullCloudCheckOnOpen()),refreshNintendo(!startup),refreshPS(!startup)]);
-  if(!startup&&results.some(result=>result.status==='rejected'))throw Error('部分云端档案暂时无法读取。');
-  if(results[0].status==='rejected'&&!results.some(result=>result.status==='fulfilled'&&result.value))throw results[0].reason;
-  return results.some(result=>result.status==='fulfilled'&&result.value);
- },[refreshFromCache,refreshLatest,refreshNintendo,refreshPS]);
- const checkAllCloud=useCallback(()=>{
-  if(platformCheckPromise.current)return platformCheckPromise.current;
-  setPlatformChecking(true);
-  const task=Promise.allSettled([refreshLatest(0,true),refreshNintendo(true),refreshPS(true),refreshHealth(true)]).then(results=>{
-   if(activeRef.current&&results.some(result=>result.status==='rejected'))setError('部分云端档案暂时无法读取，请稍后重试。');
-  }).finally(()=>{platformCheckPromise.current=null;if(activeRef.current)setPlatformChecking(false);});
-  platformCheckPromise.current=task;return task;
- },[refreshLatest,refreshNintendo,refreshPS,refreshHealth]);
- useEffect(()=>{
-  if(tab!=='manage'||hasPendingNintendoAuthorization())return;
-  void refreshLatest(0,Date.now()-lastForcedCloudCheckAt.current>=5*60_000).catch(()=>{});
- },[tab,refreshLatest]);
- // One automatic clock and one resume handler for all three independent archives.
- // Manual actions bypass this throttle; the individual in-flight requests still coalesce.
- useEffect(()=>{
-  if(!current)return;
-  let last=0;
-  const run=(resume=false)=>{
-   if(document.visibilityState!=='visible'||hasPendingNintendoAuthorization()||Date.now()-last<15000)return;
-   last=Date.now();
-   void Promise.allSettled([refreshLatest(15000,resume&&Date.now()-lastForcedCloudCheckAt.current>=5*60_000),refreshNintendo(),refreshPS()]);
-  };
-  run();
-  const interval=window.setInterval(()=>run(),60000),onResume=()=>run(true);
-  document.addEventListener('visibilitychange',onResume);
-  window.addEventListener('focus',onResume);window.addEventListener('pageshow',onResume);
-  return()=>{
-   window.clearInterval(interval);document.removeEventListener('visibilitychange',onResume);
-   window.removeEventListener('focus',onResume);window.removeEventListener('pageshow',onResume);
-  };
- },[current?.profile.xuid,refreshLatest,refreshNintendo,refreshPS]);
+ const {cloudChecking,platformChecking,healthFeed,healthNow,checkRefreshRecords,checkAllCloud,refreshNintendoAfterManual}=useArchiveRefresh({refreshFromCache,tab,accountId:current?.profile.xuid,setRecords,setNintendo,setPlayStation,setError});
  const hiddenSet=useMemo(()=>new Set(hiddenIds),[hiddenIds]);
  const officialAvailableGames=useMemo(()=>allGames.filter(g=>isNintendoGame(g)||isPlayStationGame(g)||officialGameVisible(g,current?.source||'')),[allGames,current?.source]);
  const officialAvailableIds=useMemo(()=>new Set(officialAvailableGames.map(g=>g.id)),[officialAvailableGames]);
@@ -352,16 +225,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
   }}/></DeferredPanel>} 
  <nav className={'mobile-nav'+(mobileNavVisible?' is-visible':'')} aria-label="主导航">{nav.map(([id,label,Icon])=><button key={id} onClick={event=>{
    event.currentTarget.blur();
-   ignoreMobileScrollUntil.current=performance.now()+350;
-   mobileNavKeepUntil.current=performance.now()+MOBILE_NAV_TAP_MS;
-   setMobileNavVisible(true);
-   window.clearTimeout(mobileNavHideTimer.current);
-   // Each tap restarts the visibility window, even when selecting the
-   // already-active tab. This timer is shared with the scroll logic.
-   mobileNavHideTimer.current=window.setTimeout(()=>{
-    mobileNavKeepUntil.current=0;
-    setMobileNavVisible(false);
-   },MOBILE_NAV_TAP_MS);
+   keepVisibleAfterTap();
    setTab(id);
   }} aria-current={tab===id?'page':undefined}><Icon size={21}/><span>{label}</span></button>)}</nav>
 

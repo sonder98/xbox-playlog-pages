@@ -4,12 +4,13 @@ import {pathToFileURL} from 'node:url';
 
 export function recoveryPlan(published,release,runs,now=Date.now(),deployFailed=false){
  const remote=Date.parse(release?.latestAt), live=Date.parse(published?.latestAt);
- if(!Number.isFinite(remote)||remote>now+300000)return null;
+ if(!Number.isFinite(remote)||remote>now+300000||now-remote>24*60*60000)return null;
  const behind=!Number.isFinite(live)||remote>live||
   (remote===live&&release.vaultSha256!==published.vaultSha256);
  const workflow=behind?'pages':'sync';
  if(!behind&&(!Number.isFinite(live)||now-live<90*60000))return null;
  const group=runs[workflow];
+ if(!Array.isArray(group))return null;
  const latest=group[0];
  // Never automatically retry confirmed rejection or an unavailable diagnostic.
  if(workflow==='sync'&&latest?.conclusion==='failure'&&latest.authRejected!==false)return null;

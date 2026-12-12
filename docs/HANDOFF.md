@@ -1,6 +1,6 @@
 # GameTime 开发与维护交接
 
-更新：2026-12-11。以最新 main、实际源码、GitHub Actions 及正式站校验为准。本文件替代早期 Xbox 单平台交接；历史细节可从 Git 历史与各专题文档查阅。
+更新：2026-12-12。以最新 main、实际源码、GitHub Actions 及正式站校验为准。本文件替代早期 Xbox 单平台交接；历史细节可从 Git 历史与各专题文档查阅。
 
 ## 项目
 
@@ -55,7 +55,7 @@ V6 layout 1 replaces only the Nintendo detail header. Manual five-kind preferenc
 
 ### 卡带浏览性能
 
-完整卡带与倒影在 24 MiB 会话 LRU 基础上使用独立的加密 IndexedDB 成品缓存（最多 96 项，每项 1 MiB，7 天有效）；缓存命中键含版本、完整素材规格、尺寸与主题，修改材质/绘制算法须同步更新 `RASTER_VERSION`。首选素材失败时不持久化降级图；缓存读取超时或存储失败回退正常绘制，不影响原始档案。解锁后预备缓存密钥，锁定后换代；浏览器空闲时预解码两个通用 3D 模型，GPU 仍只在检视时初始化。浏览器回归输出 `CARTRIDGE_RASTER_BENCH` 与 `CARTRIDGE_MODEL_READY`，区分冷生成、重载持久化、会话内存命中；不将模拟环境耗时视作真实 iPhone 成绩。
+完整卡带与倒影在 24 MiB 会话 LRU 基础上使用独立的加密 IndexedDB 成品缓存（最多 96 项，每项 1 MiB，7 天有效）；缓存命中键含版本、完整素材规格、尺寸与主题，修改材质/绘制算法须同步更新 `RASTER_VERSION`。首选素材失败时不持久化降级图；缓存读取超时或存储失败回退正常绘制，不影响原始档案。解锁后预备缓存密钥，锁定后换代；浏览器空闲时预解码两个通用 3D 模型，GPU 仅在详情中的检视或停稳预热时初始化，不在首页分配。浏览器回归输出 `CARTRIDGE_RASTER_BENCH` 与 `CARTRIDGE_MODEL_READY`，区分冷生成、重载持久化、会话内存命中；不将模拟环境耗时视作真实 iPhone 成绩。
 
 ### 核心浏览优化（第三批）
 
@@ -67,7 +67,7 @@ V6 layout 1 replaces only the Nintendo detail header. Manual five-kind preferenc
 
 ### 授权密钥隔离
 
-Worker v2 凭据使用独立 `PLAYLOG_AUTH_ENCRYPTION_KEY` Secret，v1 兼容旧 GitHub Token 派生密钥。仅在原授权成功读取/刷新时迁移；不重新授权、不变更游戏档案密码，不轮换当前 GitHub Token。实际 Worker 部署和两份 KV 版本须另行核验，详见 [Cloudflare 迁移说明](CLOUDFLARE_CRON_SETUP.md)。
+Worker v2 凭据使用独立 `PLAYLOG_AUTH_ENCRYPTION_KEY` Secret，v1 兼容旧 GitHub Token 派生密钥。仅在原授权成功读取/刷新时迁移；不重新授权、不变更游戏档案密码，不轮换当前 GitHub Token。2026-12-12 已确认正式 Worker 与两平台长期凭据 v2 迁移及真实同步；未轮换 GitHub Token。详见 [Cloudflare 迁移说明](CLOUDFLARE_CRON_SETUP.md)。
 
 ### 小时同步合并发布
 
@@ -87,8 +87,12 @@ Xbox 每轮只读取本地 WebP 容器头及文件长度（不是完整像素解
 
 ### 前端运行效率（第十批）
 
-管理中心三平台设置、同步历史和手动同步弹窗集中为按需代码块；管理入口指针/焦点预取（不抢首屏网络），实验室按明确入口加载。游戏库、游戏详情、卡带、Mythic 正式浏览保持 eager 及已有预热。低频代码块失败由局部边界承接，不影响档案浏览；首次未访问的管理/实验室离线时可能需要网络。未打开展示管理不重复扫描管理列表；只有成就跨度排序才计算全量跨度。SW v17 只保留页面 controllerchange 的单次刷新，不再同时由 Worker 导航；视觉图片缓存保持原有分桶及容量。CI 单元测试和脚本语法检查由 desktop 一次执行，三个浏览器套件及生产构建仍独立保留（aux 有不同 VITE 环境）；减少重复计算，非跳过回归。GPU 清理机制本轮只审查不改动，需专项性能测试后才能量化长时间浏览内存。
+管理中心三平台设置、同步历史和手动同步弹窗集中为按需代码块；管理入口指针/焦点预取（不抢首屏网络），实验室按明确入口加载。游戏库、游戏详情、卡带、Mythic 正式浏览保持 eager 及已有预热。低频代码块失败由局部边界承接，不影响档案浏览；首次未访问的管理/实验室离线时可能需要网络。未打开展示管理不重复扫描管理列表；跨度计算由后续 library-view 统一管理，卡片与排序共享结果。SW v17 只保留页面 controllerchange 的单次刷新，不再同时由 Worker 导航；视觉图片缓存保持原有分桶及容量。CI 单元测试和脚本语法检查由 desktop 一次执行，三个浏览器套件及生产构建仍独立保留（aux 有不同 VITE 环境）；减少重复计算，非跳过回归。GPU 清理机制本轮只审查不改动，需专项性能测试后才能量化长时间浏览内存。
 
 ### 游戏库排序与可维护性（第十一批第一部分）
 
 `library-view.ts` 集中筛选、排序和只读派生指标。按当前档案对象/账本生命周期创建 lookup，游戏卡片与排序共享跨度，首次游玩日期一次索引，Mythic/Apex 日期按游戏与类型惰性缓存；不持久化派生结果或修改原记录。卡片通过稳定 openGame 回调与 memo 避免重复渲染，原有封面、预取、动画保持。非游戏库路径不因排序计算跨度。排序结果、缺失值、日期口径、隐藏/平台规则保留。CI LIBRARY_SORT_BENCH 测 143款、6864成就、42天账本，真实页面点击至第二个 RAF（绘制机会代理）、普通 desktop 与4倍 CPU 降速移动端 Chromium；不是实际手机物理显示延迟。
+
+### 维护收尾：源码职责与视觉级联
+
+Dashboard 中移动导航显隐及档案刷新分别交给 `use-mobile-navigation-visibility.ts`、`use-archive-refresh.ts`；刷新频率、手动入口、移动手势和原有缓存协议不变。`src/style.css` 是有序样式入口，`src/styles/01–11` 按既有级联顺序拆分；本次不改任何声明，不随意重新排序或合并跨版本覆盖，原文件逐字重建校验通过。静态 CSS 测试读取有序源。Xbox 健康监控使用稳定 workflow 文件路径（动态 run-name 不可靠），超过24小时停止额外恢复尝试，仍保留正常采集。详见 [无人值守运维](OPERATIONS.md)。

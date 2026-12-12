@@ -1,0 +1,87 @@
+import {useCallback,useEffect,useRef,useState,type Dispatch,type SetStateAction} from 'react';
+import type {RecordData} from './data';
+import type {NintendoLibrary} from './nintendo';
+import type {PlayStationLibrary} from './playstation';
+import type {PageTab} from './navigation';
+import {refreshCloudRecords,needsFullCloudCheckOnOpen,refreshNintendoLibrary,refreshPlayStationLibrary} from './vault';
+import {usePlatformHealth} from './use-platform-health';
+import {hasPendingNintendoAuthorization} from './nintendo-auth-session';
+type Setter<T>=Dispatch<SetStateAction<T>>;
+/** Refresh orchestration only. Encrypted archives and publication policy live elsewhere. */
+export function useArchiveRefresh({refreshFromCache,tab,accountId,setRecords,setNintendo,setPlayStation,setError}:{
+ refreshFromCache:boolean;tab:PageTab;accountId:string|undefined;setRecords:Setter<RecordData[]>;setNintendo:Setter<NintendoLibrary|null>;setPlayStation:Setter<PlayStationLibrary|null>;setError:Setter<string>;
+}){
+ // The Manage tab and resumed PWA should show the latest *published* snapshot,
+ // not only the records that were decrypted when this page opened.
+ // A shared promise prevents duplicate downloads from tab, focus and initial unlock.
+ const [cloudChecking,setCloudChecking]=useState(false),[platformChecking,setPlatformChecking]=useState(false);
+ const {feed:healthFeed,now:healthNow,refresh:refreshHealth}=usePlatformHealth(tab==='manage');
+ const platformCheckPromise=useRef<Promise<void>|null>(null);
+ const lastForcedCloudCheckAt=useRef(0);
+ const autoRefreshPromise=useRef<Promise<boolean>|null>(null);
+ const autoRefreshForced=useRef(false);
+ const lastAutoRefreshAt=useRef(refreshFromCache?0:Date.now());
+ const activeRef=useRef(true);
+ useEffect(()=>{activeRef.current=true;return()=>{activeRef.current=false;};},[]);
+ const nintendoSeenAt=useRef(''),playstationSeenAt=useRef('');
+ const refreshPS=useCallback(async(force=false)=>{const next=await refreshPlayStationLibrary(cached=>{if(activeRef.current)setPlayStation(cached);},force);if(!next||!activeRef.current)return false;const changed=next.fetchedAt!==playstationSeenAt.current;playstationSeenAt.current=next.fetchedAt;setPlayStation(next);return changed;},[]);
+ const refreshNintendo=useCallback(async(force=false)=>{const next=await refreshNintendoLibrary(cached=>{if(activeRef.current)setNintendo(cached);},force);if(!next||!activeRef.current)return false;const changed=next.fetchedAt!==nintendoSeenAt.current;nintendoSeenAt.current=next.fetchedAt;setNintendo(next);return changed;},[]);
+ // Nintendo's manual-sync completion polling must bypass a lagging public marker.
+ const refreshNintendoAfterManual=useCallback(()=>refreshNintendo(true).catch(()=>false),[refreshNintendo]);
+ const refreshLatest=useCallback((minIntervalMs=15_000,force=false):Promise<boolean>=>{
+  if(autoRefreshPromise.current){
+   if(force&&!autoRefreshForced.current)return autoRefreshPromise.current.catch(()=>false).then(()=>refreshLatest(0,true));
+   return autoRefreshPromise.current;
+  }
+  if(!force&&Date.now()-lastAutoRefreshAt.current<minIntervalMs)return Promise.resolve(false);
+  lastAutoRefreshAt.current=Date.now();
+  autoRefreshForced.current=force;
+  if(force){lastForcedCloudCheckAt.current=Date.now();setCloudChecking(true);}
+  const task=refreshCloudRecords({force}).then(latest=>{
+   if(activeRef.current&&latest)setRecords(latest);
+   return !!latest;
+  }).finally(()=>{autoRefreshPromise.current=null;autoRefreshForced.current=false;if(activeRef.current)setCloudChecking(false);});
+  autoRefreshPromise.current=task;
+  return task;
+ },[]);
+ // Startup and manual pull share the same in-flight data check and visual feedback.
+ const checkRefreshRecords=useCallback(async(startup:boolean)=>{
+  const results=await Promise.allSettled([refreshLatest(0,!startup||refreshFromCache&&needsFullCloudCheckOnOpen()),refreshNintendo(!startup),refreshPS(!startup)]);
+  if(!startup&&results.some(result=>result.status==='rejected'))throw Error('部分云端档案暂时无法读取。');
+  if(results[0].status==='rejected'&&!results.some(result=>result.status==='fulfilled'&&result.value))throw results[0].reason;
+  return results.some(result=>result.status==='fulfilled'&&result.value);
+ },[refreshFromCache,refreshLatest,refreshNintendo,refreshPS]);
+ const checkAllCloud=useCallback(()=>{
+  if(platformCheckPromise.current)return platformCheckPromise.current;
+  setPlatformChecking(true);
+  const task=Promise.allSettled([refreshLatest(0,true),refreshNintendo(true),refreshPS(true),refreshHealth(true)]).then(results=>{
+   if(activeRef.current&&results.some(result=>result.status==='rejected'))setError('部分云端档案暂时无法读取，请稍后重试。');
+  }).finally(()=>{platformCheckPromise.current=null;if(activeRef.current)setPlatformChecking(false);});
+  platformCheckPromise.current=task;return task;
+ },[refreshLatest,refreshNintendo,refreshPS,refreshHealth]);
+ useEffect(()=>{
+  if(tab!=='manage'||hasPendingNintendoAuthorization())return;
+  void refreshLatest(0,Date.now()-lastForcedCloudCheckAt.current>=5*60_000).catch(()=>{});
+ },[tab,refreshLatest]);
+ // One automatic clock and one resume handler for all three independent archives.
+ // Manual actions bypass this throttle; the individual in-flight requests still coalesce.
+ useEffect(()=>{
+  if(!accountId)return;
+  let last=0;
+  const run=(resume=false)=>{
+   if(document.visibilityState!=='visible'||hasPendingNintendoAuthorization()||Date.now()-last<15000)return;
+   last=Date.now();
+   void Promise.allSettled([refreshLatest(15000,resume&&Date.now()-lastForcedCloudCheckAt.current>=5*60_000),refreshNintendo(),refreshPS()]);
+  };
+  run();
+  const interval=window.setInterval(()=>run(),60000),onResume=()=>run(true);
+  document.addEventListener('visibilitychange',onResume);
+  window.addEventListener('focus',onResume);window.addEventListener('pageshow',onResume);
+  return()=>{
+   window.clearInterval(interval);document.removeEventListener('visibilitychange',onResume);
+   window.removeEventListener('focus',onResume);window.removeEventListener('pageshow',onResume);
+  };
+ },[accountId,refreshLatest,refreshNintendo,refreshPS]);
+
+ return {cloudChecking,platformChecking,healthFeed,healthNow,checkRefreshRecords,checkAllCloud,refreshNintendoAfterManual};
+}

@@ -1,9 +1,10 @@
+import {readAppCss} from './read-app-css.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 
 test('Nintendo detail primary metrics match Xbox typography and vertical rhythm',()=>{
- const css=readFileSync('src/style.css','utf8');
+ const css=readAppCss();
  const heatmap=readFileSync('src/components/nintendo-monthly-heatmap.css','utf8');
  const xboxSummary=css.match(/\.game-detail \.detail-summary\s*\{([^}]+)\}/)?.[1]||'';
  const nintendoMeta=[...css.matchAll(/\.nintendo-detail-meta\s*\{([^}]+)\}/g)].map(match=>match[1]).join(' ');
