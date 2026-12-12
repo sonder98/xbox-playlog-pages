@@ -13,6 +13,15 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
  for(const width of [1280,390]){
  const context=await browser.newContext({viewport:{width,height:844},hasTouch:width===390,serviceWorkers:'block'});
  const page=await context.newPage();
+ // Observe only this shader's actual WebGL uniform uploads, no production debug UI.
+ await page.addInitScript(()=>{
+  const locations=new WeakSet();window.__motionGlossSamples=[];
+  for(const Type of [window.WebGLRenderingContext,window.WebGL2RenderingContext]){
+   if(!Type)continue;const proto=Type.prototype,get=proto.getUniformLocation,set=proto.uniform1f;
+   proto.getUniformLocation=function(program,name){const location=get.call(this,program,name);if(location&&name==='labMotion')locations.add(location);return location;};
+   proto.uniform1f=function(location,value){if(location&&locations.has(location))window.__motionGlossSamples.push(value);return set.call(this,location,value);};
+  }
+ });
  const errors=[],shaderErrors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&/WebGLProgram|VALIDATE_STATUS|Shader Error|GL_INVALID_OPERATION/i.test(m.text()))shaderErrors.push(m.text());});
  async function checkPhysicalModel(gallery){
   await gallery.locator('.cs-rail').press('Enter');
@@ -32,7 +41,13 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
    }
   }
   assert.ok(brightRed>50&&brightRed/red>.12,'Sticker ink must retain bright saturated red; found '+brightRed+'/'+red);
+  assert.equal(await page.evaluate(()=>window.__motionGlossSamples.at(-1)),0,'Initial resting sticker has no gloss');
+  await page.evaluate(()=>{window.__motionGlossSamples.length=0;});
   await model.press('ArrowRight');await model.press('ArrowUp');const tilted=await snapshot();
+  await page.clock.runFor(400);
+  const glossSamples=await page.evaluate(()=>window.__motionGlossSamples.slice());
+  assert.ok(glossSamples.some(v=>v>.15),'Real shader receives a visible highlight during rotation');
+  assert.equal(glossSamples.at(-1),0,'Real shader fades to zero after rotation stops');
   for(let i=0;i<7;i++)await model.press('ArrowRight');const back=await snapshot();
   assert.ok(!front.equals(tilted)&&!front.equals(back),'The physical card must render different angles, not an empty/static canvas');
   assert.deepEqual(shaderErrors,[],'PBR and micrograin shaders must compile');

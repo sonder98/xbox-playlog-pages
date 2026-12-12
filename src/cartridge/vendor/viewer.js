@@ -1,4 +1,6 @@
 import {CartridgeWear} from './wear.js';
+import {motionStickerMaterial} from './motion-sticker.js';
+import {newMotion,updateMotion} from './light-motion.js';
 import {makeCartridgeEnvironment,makeStickerEnvironment,stickerMaterial,configureCartridgeMaterial} from './materials.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -42,9 +44,13 @@ export function preloadCartridgeModel(generation,modelURL){
 }
 
 export class Viewer {
-  constructor(stage, {animateReset = false, mouseDragOnly = false, enableWear = true, report = () => {}, onWearChange = () => true, modelURL = name => './models/' + name + '.glb'} = {}) {
+  constructor(stage, {animateReset = false, mouseDragOnly = false, enableWear = true, motionGloss = false, report = () => {}, onWearChange = () => true, modelURL = name => './models/' + name + '.glb'} = {}) {
     this.animateReset = animateReset;
     this.enableWear = enableWear;
+    this.motionGloss=motionGloss;
+    this.motionUniform={value:0};
+    this.lightMotion=newMotion();
+    this.motionSticker=null;
     this.report = report;
     this.reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
     this.stage = stage;
@@ -83,7 +89,7 @@ export class Viewer {
     try{this.studio=makeCartridgeEnvironment(this.renderer);this.scene.environment=this.studio.texture;}catch{this.studio=null;}
     // The printed laminate gets its own slim strip light. The shell and
     // contacts continue to use the original broad studio environment.
-    try{this.stickerStudio=makeStickerEnvironment(this.renderer);}catch{this.stickerStudio=null;}
+    if(!this.motionGloss){try{this.stickerStudio=makeStickerEnvironment(this.renderer);}catch{this.stickerStudio=null;}}
     this.renderer.domElement.addEventListener('webglcontextlost', () => this.report('detail.model',{result:'failed',phase:'context-lost',generation:this.generation}));
     this.renderer.domElement.addEventListener('webglcontextrestored', () => {
       this.render();
@@ -212,6 +218,10 @@ export class Viewer {
   get facePixels() {
     return Math.min(1344, Math.max(672, Math.ceil(this.renderer.domElement.height * 672 / 992)));
   }
+  clearLightMotion(){
+    this.motionUniform.value=0;
+    this.lightMotion=newMotion(this.yaw.rotation.y,this.pitch.rotation.x);
+  }
   render() {
     if (this.frame || !this.stage.clientWidth) return;
     this.frame = requestAnimationFrame(time => {
@@ -224,15 +234,24 @@ export class Viewer {
         this.pitch.rotation.x = motion.pitch * remaining;
         if (t === 1) this.returnMotion = null;
       }
+      // Use actual rendered rotation, including animated reset, not pointer state.
+      const fading=this.motionSticker?.material.map
+        ? (this.motionUniform.value=updateMotion(this.lightMotion,time,this.yaw.rotation.y,this.pitch.rotation.x))>0
+        : false;
       this.wear.updateTransform();
       this.renderer.render(this.scene,this.camera);
-      if (this.returnMotion) this.render();
+      if (this.returnMotion||fading) this.render();
     });
   }
   close() {
     this.version++; this.activePointer = this.last = this.returnMotion = null;
     this.tapStart = this.lastTap = this.doubleTapTime = null;
     this.wear.close();
+    if(this.motionSticker){
+      const {mesh,base,material}=this.motionSticker;
+      mesh.material=base;material.dispose();this.motionSticker=null;
+    }
+    this.clearLightMotion();
     this.yaw.clear();
     this.texture?.dispose(); this.texture = null;
   }
@@ -252,13 +271,19 @@ export class Viewer {
       return loadModel(name);
     });
     if (version !== this.version) return;
-    const material = model.getObjectByName('Sticker').material;
-    // Isolate sticker reflections from the broad environment used by the
-    // resin shell. If PMREM allocation fails, prefer a clean matte label to
-    // falling back to a full-cover wash.
-    material.envMap=this.stickerStudio?.texture??null;
-    material.envMapIntensity=this.stickerStudio ? .62 : 0;
-    material.roughness=.76;material.clearcoat=.82;material.clearcoatRoughness=.055;
+    const mesh=model.getObjectByName('Sticker');
+    const base=mesh.material;
+    const material=this.motionGloss?motionStickerMaterial(base,this.motionUniform):base;
+    if(this.motionGloss){
+      // Keep cached GLB material untouched outside this inspection instance.
+      this.motionSticker={mesh,base,material};mesh.material=material;
+      this.clearLightMotion();
+    }else{
+      // Legacy inspection retains its isolated narrow-strip environment.
+      material.envMap=this.stickerStudio?.texture??null;
+      material.envMapIntensity=this.stickerStudio ? .62 : 0;
+      material.roughness=.76;material.clearcoat=.82;material.clearcoatRoughness=.055;
+    }
     material.needsUpdate=true;
     material.map = null;
     material.color.setHex(0x292929);
@@ -297,7 +322,9 @@ export class Viewer {
     this.texture = new THREE.CanvasTexture(label);
     this.texture.colorSpace = THREE.SRGBColorSpace;
     this.texture.anisotropy = Math.min(8,this.renderer.capabilities.getMaxAnisotropy());
+    const firstFace=!material.map;
     material.map = this.texture;
+    if(firstFace&&this.motionSticker?.material===material)this.clearLightMotion();
     previous?.dispose();
     material.color.setHex(0xffffff);
     material.needsUpdate = true;

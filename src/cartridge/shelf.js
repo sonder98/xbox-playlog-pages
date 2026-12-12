@@ -60,7 +60,7 @@ export function mountCartridgeShelf(host,initialRows,initialId,onSelect,modelBas
   try{if(flat(row.kind)){const canvas=initial||await artwork;if(dead||token!==version)return;if(!canvas)throw Error('Missing face');showFlat(canvas,row.kind);status.hidden=true;
     if(initial)void artwork.then(full=>{if(!dead&&token===version&&full&&!full.missingArtwork)flatModel.querySelector('.cs-flat-front')?.replaceChildren(full);});
     return;}
-   model.hidden=false;if(!viewer){const {Viewer}=await import('./vendor/viewer.js');if(dead||token!==version)return;viewer=new Viewer(model,{animateReset:true,mouseDragOnly:true,enableWear:false,modelURL:name=>modelBase+name+'.glb'});}
+   model.hidden=false;if(!viewer){const {Viewer}=await import('./vendor/viewer.js');if(dead||token!==version)return;viewer=new Viewer(model,{animateReset:true,mouseDragOnly:true,enableWear:false,motionGloss:true,modelURL:name=>modelBase+name+'.glb'});}
    if(dead||token!==version)return;await viewer.show({id:row.id,generation:gen(row.kind),code:row.code||'',wear:0},artwork,false,initial);if(token===version&&!dead)status.hidden=true;
   }catch{if(token===version&&!dead){status.hidden=false;status.textContent='模型加载失败，请退出后重试';}}
  }
