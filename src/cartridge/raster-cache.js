@@ -1,6 +1,7 @@
 // Bounded LRU of complete rendered faces; callers own independent copies.
 export class RasterCache {
  constructor(limit,size,dispose){this.limit=limit;this.size=size;this.dispose=dispose;this.entries=new Map();this.bytes=0;}
+ clear(){for(const entry of this.entries.values())this.dispose(entry.value);this.entries.clear();this.bytes=0;}
  get(key){const entry=this.entries.get(key);if(!entry)return undefined;this.entries.delete(key);this.entries.set(key,entry);return entry.value;}
  set(key,value){
   const bytes=this.size(value);
