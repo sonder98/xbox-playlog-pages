@@ -129,7 +129,7 @@ export async function cachePlaystationArtwork(state, previous, root, options = {
         if(!oldExists)stats.missing++;
         continue;
       }
-      const priority=!old?(kind==="square"?0:1):!oldExists?(kind==="square"?1:2):3;
+      const priority=!old?(kind==="square"?0:1):!oldExists?(kind==="square"?2:3):4;
       queue.push({ game, kind, candidate, next, oldPath: oldExists ? oldPath : null, oldSource, priority });
     }
     game.artwork = next;
