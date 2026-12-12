@@ -12,6 +12,8 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
   const context=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'no-preference'});
   const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
   try{
+   const fixtureNow=Date.parse(stamp)+30*60000;
+   await page.clock.setFixedTime(new Date(fixtureNow));
    await page.route('**/status.json*',r=>r.fulfill({json:{initialized:true,latestAt:'2026-10-30T00:00:00Z'}}));
    await page.route('**/vault.json*',r=>r.fulfill({json:envelope}));
    let nintendoReads=0,psReads=0,markerReads=0;
@@ -21,11 +23,11 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
    await page.route('**/playstation-status.json*',r=>{markerReads++;return r.fulfill({json:{version:1,platform:'playstation',sha256:digest(pRaw)}});});
    await page.route('**/nintendo-vault.json*',r=>{nintendoReads++;return r.fulfill({json:nintendo});});
    await page.route('**/playstation-vault.json*',r=>{psReads++;return r.fulfill({json:ps});});
-   const healthAt=new Date(Date.now()-60000).toISOString();
+   const healthAt=new Date(fixtureNow-60000).toISOString();
    await page.route('**/actions/runs?branch=main&per_page=50',r=>r.fulfill({json:{workflow_runs:[{id:101,path:'.github/workflows/sync.yml',head_branch:'main',created_at:healthAt,updated_at:healthAt,status:'completed',conclusion:'failure'},{id:102,path:'.github/workflows/nintendo-sync.yml',head_branch:'main',created_at:healthAt,updated_at:healthAt,status:'in_progress',conclusion:null},{id:103,path:'.github/workflows/playstation-sync.yml',head_branch:'main',created_at:healthAt,updated_at:healthAt,status:'completed',conclusion:'success'}]}}));
    await page.route('**/actions/runs/101/attempts/1/jobs?per_page=30',r=>r.fulfill({json:{jobs:[{steps:[{name:'Record confirmed platform authorization rejection',conclusion:'success'}]}]}}));
    await page.route('https://playlog-worker.example.test/**',r=>r.fulfill({json:{connected:true},headers:{'Access-Control-Allow-Origin':'*'}}));
-   await page.route('**/api/psn/auth/status',r=>r.fulfill({json:{connected:true,games:4,lastVerifiedAt:'2026-12-01T00:00:00Z',refreshTokenExpiresAt:new Date(Date.now()-60000).toISOString()},headers:{'Access-Control-Allow-Origin':'*'}}));
+   await page.route('**/api/psn/auth/status',r=>r.fulfill({json:{connected:true,games:4,lastVerifiedAt:'2026-12-01T00:00:00Z',refreshTokenExpiresAt:new Date(fixtureNow-60000).toISOString()},headers:{'Access-Control-Allow-Origin':'*'}}));
    await page.route('https://covers.example.test/**',r=>r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#222"/></svg>'}));
    await page.goto('http://127.0.0.1:4173/xbox-playlog-pages/#library');
    // Real encrypted legacy entries: migration must not require a full network read.
