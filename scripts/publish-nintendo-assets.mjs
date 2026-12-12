@@ -12,5 +12,7 @@ try{
  if(existsSync('dist/nintendo-media'))rmSync('dist/nintendo-media',{recursive:true,force:true});
  const entries=git(['ls-tree','-r','--name-only','FETCH_HEAD','nintendo-media']).toString('utf8').trim().split('\n').filter(Boolean);
  for(const file of entries){if(!/^nintendo-media\/[a-f0-9]{32}\.webp$/.test(file))continue;mkdirSync('dist/nintendo-media',{recursive:true});writeFileSync('dist/'+file,git(['show','FETCH_HEAD:'+file]));}
- console.log('Nintendo checkpoint staged: '+entries.length+' artwork files, sha256='+createHash('sha256').update(data).digest('hex'));
+ const sha256=createHash('sha256').update(data).digest('hex');
+ writeFileSync('dist/nintendo-status.json',JSON.stringify({version:1,platform:'nintendo',sha256}));
+ console.log('Nintendo checkpoint staged: '+entries.length+' artwork files, sha256='+sha256);
 }catch{console.warn('::warning::Nintendo checkpoint or artwork not staged; Xbox deployment remains independent.');}

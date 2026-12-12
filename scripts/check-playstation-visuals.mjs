@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {decryptVault,encryptVault} from '../src/crypto.ts';
+import {createHash} from 'node:crypto';
 export async function runPlayStationVisualChecks({browser,envelope,password}){
  const stamp='2026-12-10T09:00:00Z',baseTrophies=[{id:'1',groupId:'default',name:'First trophy',type:'bronze',earned:true,earnedAt:'2026-12-01T00:00:00Z',rarity:12},{id:'2',groupId:'default',name:'Platinum',type:'platinum',earned:true,earnedAt:stamp,rarity:5}];
  const games=['base','full','unfinished'].map((id,i)=>({gameId:'playstation:concept:'+id,title:'PS Fixture '+id,totalPlaytimeSeconds:3600,platforms:['PS5'],lastPlayedAt:stamp,trophyTitleIds:['NPWR'+i],artwork:{}}));
@@ -13,7 +14,11 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
   try{
    await page.route('**/status.json*',r=>r.fulfill({json:{initialized:true,latestAt:'2026-10-30T00:00:00Z'}}));
    await page.route('**/vault.json*',r=>r.fulfill({json:envelope}));
-   let nintendoReads=0,psReads=0;
+   let nintendoReads=0,psReads=0,markerReads=0;
+   const digest=raw=>createHash('sha256').update(raw).digest('hex');
+   const nRaw=JSON.stringify(nintendo),pRaw=JSON.stringify(ps);
+   await page.route('**/nintendo-status.json*',r=>{markerReads++;return r.fulfill({json:{version:1,platform:'nintendo',sha256:digest(nRaw)}});});
+   await page.route('**/playstation-status.json*',r=>{markerReads++;return r.fulfill({json:{version:1,platform:'playstation',sha256:digest(pRaw)}});});
    await page.route('**/nintendo-vault.json*',r=>{nintendoReads++;return r.fulfill({json:nintendo});});
    await page.route('**/playstation-vault.json*',r=>{psReads++;return r.fulfill({json:ps});});
    const healthAt=new Date(Date.now()-60000).toISOString();
@@ -23,6 +28,8 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
    await page.route('**/api/psn/auth/status',r=>r.fulfill({json:{connected:true,games:4,lastVerifiedAt:'2026-12-01T00:00:00Z',refreshTokenExpiresAt:new Date(Date.now()-60000).toISOString()},headers:{'Access-Control-Allow-Origin':'*'}}));
    await page.route('https://covers.example.test/**',r=>r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#222"/></svg>'}));
    await page.goto('http://127.0.0.1:4173/xbox-playlog-pages/#library');
+   // Real encrypted legacy entries: migration must not require a full network read.
+   await page.evaluate(({nRaw,pRaw})=>{localStorage.setItem('playlog-nintendo-encrypted-v1:4285437',nRaw);localStorage.setItem('playlog-playstation-encrypted-v1:4285437',pRaw);},{nRaw,pRaw});
    await page.getByLabel('应用访问密码').fill(password);
    await page.getByRole('button',{name:'解锁我的游戏档案'}).click();
    const cards=page.locator('.game-card[data-platform="playstation"]');
@@ -73,6 +80,9 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
     assert.equal(await manage.getByRole('button',{name:'手动粘贴'}).count(),1);
     await psBadge.click();
    }else{assert.match(await manage.locator('.inline-error').innerText(),/尚未配置/);}
+   await page.waitForFunction(async()=>{const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('playlog-encrypted-history-v1',1);r.onsuccess=()=>resolve(r.result);r.onerror=reject;});try{const tx=db.transaction('snapshots','readonly'),s=tx.objectStore('snapshots');const get=k=>new Promise(resolve=>{const r=s.get(k);r.onsuccess=()=>resolve(r.result);});const [n,p]=await Promise.all([get('aux:nintendo:4285437'),get('aux:playstation:4285437')]);return typeof n==='string'&&typeof p==='string'&&JSON.parse(n).algorithm==='AES-GCM'&&JSON.parse(p).algorithm==='AES-GCM';}finally{db.close();}});
+   assert.ok(markerReads>=2);assert.equal(nintendoReads+psReads,0,'Unchanged archives on cached startup require only markers');
+   console.log('PLATFORM_CACHE_BENCH '+JSON.stringify({width,markerReads,fullReads:nintendoReads+psReads,avoidedBytes:Buffer.byteLength(nRaw)+Buffer.byteLength(pRaw),legacyMigrated:true}));
    const check=page.getByRole('button',{name:'检查云端更新'});
    await check.waitFor();const beforeN=nintendoReads,beforePS=psReads;
    await check.click();

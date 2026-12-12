@@ -1,0 +1,92 @@
+// A public marker is only a bandwidth hint, never proof of valid game data.
+// A full read always authenticates the encrypted payload before replacing state.
+import type {AuxiliaryPlatform} from './encrypted-history.ts';
+type Context={scope:string;secret:string};
+type Library={fetchedAt:string};
+type Dependencies<T extends Library>={
+ platform:AuxiliaryPlatform;base:string;request:typeof fetch;
+ readLocal:(scope:string)=>Promise<string|null>;
+ readLegacy:(scope:string)=>string|null;
+ saveLocal:(scope:string,raw:string,current:()=>boolean)=>Promise<unknown>;
+ decode:(raw:string,secret:string)=>Promise<T>;
+ now?:()=>number;
+};
+const MAX_RAW=20_000_000,FULL_INTERVAL=15*60_000,STALE_START=70*60_000;
+export async function archiveDigest(raw:string){
+ const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw));
+ return Array.from(new Uint8Array(hash),v=>v.toString(16).padStart(2,'0')).join('');
+}
+export function matchingArchiveMarker(value:unknown,platform:AuxiliaryPlatform,digest:string){
+ const marker=value as {version?:unknown;platform?:unknown;sha256?:unknown}|null;
+ return !!marker&&marker.version===1&&marker.platform===platform&&/^[a-f0-9]{64}$/.test(digest)&&marker.sha256===digest;
+}
+export function createAuxiliaryArchive<T extends Library>(deps:Dependencies<T>){
+ let generation=0,scope='',secret='',library:T|null=null,digest='',nextFullAt=0;
+ let pending:{force:boolean;promise:Promise<T|null>}|null=null;
+ const now=deps.now||Date.now;
+ function reset(){generation++;scope='';secret='';library=null;digest='';nextFullAt=0;pending=null;}
+ function refresh(context:Context,onCached?:(value:T)=>void,force=false):Promise<T|null>{
+  if(scope!==context.scope||secret!==context.secret){reset();scope=context.scope;secret=context.secret;}
+  if(!scope||!secret)return Promise.resolve(null);
+  if(pending){
+   if(force&&!pending.force)return pending.promise.catch(()=>null).then(()=>scope===context.scope&&secret===context.secret?refresh(context,onCached,true):null);
+   return pending.promise;
+  }
+  const started=generation,owner=scope,password=secret;
+  const current=()=>started===generation&&scope===owner&&secret===password;
+  async function accept(raw:string){
+   if(!raw||raw.length>MAX_RAW)throw Error('平台加密档案容量无效。');
+   const hash=await archiveDigest(raw);
+   if(!current())return false;
+   if(library&&digest===hash)return true;
+   const next=await deps.decode(raw,password);
+   if(!current())return false;
+   if(library&&Date.parse(next.fetchedAt)<Date.parse(library.fetchedAt))return false;
+   library=next;digest=hash;
+   return true;
+  }
+  async function run(){
+   if(!library){
+    // Prefer the new database; a corrupt or missing entry falls back to the
+    // previous version's encrypted localStorage. Keep the old key for rollback.
+    let raw:string|null=null;
+    try{raw=await deps.readLocal(owner);if(raw)await accept(raw);}catch{}
+    if(!current())return null;
+    if(!library){
+     try{const legacy=deps.readLegacy(owner);if(legacy&&await accept(legacy)&&current()){raw=legacy;void deps.saveLocal(owner,legacy,current).catch(()=>{});}}catch{}
+    }
+    if(!current())return null;
+    if(library){
+     onCached?.(library);
+     nextFullAt=now()-Date.parse(library.fetchedAt)>=STALE_START?0:now()+FULL_INTERVAL;
+    }
+   }
+   if(!current())return null;
+   try{
+    // An unchanged marker suppresses the full transfer and PBKDF2 work. A
+    // periodic direct read and all explicit checks bypass stale CDN markers.
+    if(library&&!force&&now()<nextFullAt){
+     try{
+      const response=await deps.request(deps.base+deps.platform+'-status.json?check='+now(),{cache:'no-store',signal:AbortSignal.timeout(3000)});
+      if(response.ok&&matchingArchiveMarker(await response.json(),deps.platform,digest))return current()?library:null;
+     }catch{/* Old deployment, unavailable marker, or offline: direct fallback. */}
+    }
+    if(!current())return null;
+    const response=await deps.request(deps.base+deps.platform+'-vault.json?check='+now(),{cache:'no-store',signal:AbortSignal.timeout(10000)});
+    if(response.status===404&&!library)return null;
+    if(!response.ok)throw Error('平台云端档案暂不可用。');
+    const raw=await response.text(),before=digest;
+    if(!await accept(raw)||!current())return current()?library:null;
+    nextFullAt=now()+FULL_INTERVAL;
+    if(before!==digest)void deps.saveLocal(owner,raw,current).catch(()=>{});
+    return library;
+   }catch(error){if(!current())return null;if(force)throw error;return library;}
+  }
+  const task=run();
+  const entry={force,promise:task};pending=entry;
+  const clear=()=>{if(pending===entry)pending=null;};
+  void task.then(clear,clear);
+  return task;
+ }
+ return {refresh,reset};
+}

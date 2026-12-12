@@ -201,7 +201,8 @@ jobs:
           expected=$(sha256sum dist/nintendo-vault.json | cut -d' ' -f1)
           for attempt in $(seq 1 8); do
             actual=$(curl -fsS --max-time 10 "https://sonder98.github.io/xbox-playlog-pages/nintendo-vault.json?verify=$GITHUB_RUN_ID-$attempt" | sha256sum | cut -d' ' -f1) || actual=''
-            if [ "$actual" = "$expected" ]; then echo "Published Nintendo encrypted checkpoint verified"; exit 0; fi
+            marker=$(curl -fsS --max-time 10 "https://sonder98.github.io/xbox-playlog-pages/nintendo-status.json?verify=$GITHUB_RUN_ID-$attempt" | jq -r 'select(.version==1 and .platform=="nintendo") | .sha256') || marker=''
+            if [ "$actual" = "$expected" ] && [ "$marker" = "$expected" ]; then echo "Published Nintendo encrypted checkpoint and marker verified"; exit 0; fi
             sleep 3
           done
           echo "::error::Nintendo checkpoint did not match deployed data"
@@ -213,7 +214,8 @@ jobs:
           expected=$(sha256sum dist/playstation-vault.json | cut -d' ' -f1)
           for attempt in $(seq 1 12); do
             actual=$(curl -fsS --max-time 10 "https://sonder98.github.io/xbox-playlog-pages/playstation-vault.json?verify=$GITHUB_RUN_ID-$attempt" | sha256sum | cut -d' ' -f1) || actual=''
-            if [ "$actual" = "$expected" ]; then echo "Published PlayStation encrypted checkpoint verified"; exit 0; fi
+            marker=$(curl -fsS --max-time 10 "https://sonder98.github.io/xbox-playlog-pages/playstation-status.json?verify=$GITHUB_RUN_ID-$attempt" | jq -r 'select(.version==1 and .platform=="playstation") | .sha256') || marker=''
+            if [ "$actual" = "$expected" ] && [ "$marker" = "$expected" ]; then echo "Published PlayStation encrypted checkpoint and marker verified"; exit 0; fi
             sleep 5
           done
           echo "::error::PlayStation checkpoint did not match deployed data"
