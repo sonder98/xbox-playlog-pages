@@ -43,6 +43,10 @@ export function mountCartridgeShelf(host,initialRows,initialId,onSelect,modelBas
  function go(i,animate=true){if(!step||!rows.length)return;i=clamp(i,0,rows.length-1);rail.scrollTo({left:i*step,behavior:animate&&!reduced.matches?'smooth':'instant'});if(animate)schedule();else{lastPosition=NaN;paint(i);}}
  function measure(){if(dead)return;const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;const next=Math.min(w*(w<600?.50:.38),h*.49,292);if(next===width)return;width=next;step=Math.max(1,Math.round(width*.82));anchorKey=-1;depthKey='';lastPosition=NaN;rail.style.setProperty('--cs-step',step+'px');stack.style.setProperty('--cs-face',width+'px');warm(shown);for(const face of faces.values()){face.poseKey='';void face.querySelector('vault-face').draw();}if(!mode)go(shown,false);}
  const observer=new ResizeObserver(measure);observer.observe(host);
+ // Theme changes redraw only the already-mounted physical face rasters. Artwork
+ // stays cached, and the shelf pose and 360-degree viewer are left alone.
+ const themeObserver=new MutationObserver(()=>{if(dead)return;for(const face of faces.values())if(!face.classList.contains('cs-flat-card'))void face.querySelector('vault-face').draw();});
+ themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
  function hit(x,y){return [...faces.keys()].sort((a,b)=>Math.abs(a-position())-Math.abs(b-position())).find(i=>{const r=faces.get(i).getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;});}
  listen(rail,'scroll',()=>{render();schedule();},{passive:true});listen(rail,'scrollend',()=>{render();commit();},{passive:true});
  listen(rail,'click',e=>{if(skipClick){skipClick=false;return;}const i=e.detail===0?Number(e.target.closest('.cs-tile')?.dataset.index):hit(e.clientX,e.clientY);if(!Number.isInteger(i))return;if(i===index()){if(i!==shown){shown=i;onSelect(rows[i].id);}void enter();}else go(i);});
@@ -75,5 +79,5 @@ export function mountCartridgeShelf(host,initialRows,initialId,onSelect,modelBas
    if(changed){if(mode)leave();for(const face of faces.values())disposeFace(face);faces.clear();tiles();shown=target;anchorKey=-1;depthKey='';lastPosition=NaN;warm(shown);go(shown,false);warmModel();return;}
    let dirty=false;for(const [i,face] of faces){const r=rows[i],p=old[i];if(r.kind!==p.kind||r.name!==p.name||r.code!==p.code||r.region!==p.region||r.artwork.join('|')!==p.artwork.join('|')||(r.quickArtwork||[]).join('|')!==(p.quickArtwork||[]).join('|')){if(mode&&i===shown)leave();kind(face,r);const img=face.querySelector('vault-face');img.setFace(spec(r));void img.draw();face.poseKey='';dirty=true;}}
    if(target!==shown){if(mode)leave();shown=target;go(shown,false);warmModel();}else if(dirty){lastPosition=NaN;paint(position());warmModel();}
-  },destroy(){dead=true;version++;clearTimeout(settleTimer);clearTimeout(preloadTimer);if(frame)cancelAnimationFrame(frame);observer.disconnect();abort.abort();viewer?.destroy();for(const face of faces.values())disposeFace(face);faces.clear();host.replaceChildren();}};
+  },destroy(){dead=true;version++;clearTimeout(settleTimer);clearTimeout(preloadTimer);if(frame)cancelAnimationFrame(frame);observer.disconnect();themeObserver.disconnect();abort.abort();viewer?.destroy();for(const face of faces.values())disposeFace(face);faces.clear();host.replaceChildren();}};
 }

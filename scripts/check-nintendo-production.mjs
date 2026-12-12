@@ -173,6 +173,23 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.equal(await gallery.locator('.cs-face.cs-flat-card').count(),0,'Unconfirmed cards use visual-only physical shells');
   assert.deepEqual(await gallery.locator('.cs-tile').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('aria-label'))),['检视 Nintendo Fixture','检视 Nintendo Empty'],'Shelf follows descending playtime');
   assert.ok(await gallery.locator('vault-face').evaluateAll(nodes=>nodes.every(n=>!!n.firstElementChild)),'Each mounted face has immediate visible cover or raster');
+  // Compare the actual baked shell pixels, not just CSS. The front center
+  // top edge is away from the molded notch and the printed label.
+  const originalTheme=await page.locator('html').getAttribute('data-theme');
+  const assertShelfRim=async(theme)=>{
+   await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;},theme);
+   await page.waitForFunction(theme=>['physical1','physical2'].every(kind=>{
+    const canvas=document.querySelector('.cs-face[data-cartridge-kind="'+kind+'"] vault-face canvas');
+    if(!canvas||!canvas.width)return false;
+    const x=Math.floor(canvas.width/2),scale=canvas.width/672;
+    const ctx=canvas.getContext('2d'),rim=ctx.getImageData(x,Math.round(8*scale),1,1).data,body=ctx.getImageData(x,Math.round(24*scale),1,1).data;
+    const contrast=Math.max(...[0,1,2].map(i=>Math.abs(rim[i]-body[i])));
+    return rim[3]>240&&body[3]>240&&(theme==='dark'?contrast<=3:contrast>=20);
+   }),theme,{timeout:20000});
+  };
+  await assertShelfRim('light');
+  await assertShelfRim('dark');
+  if(originalTheme==='light')await assertShelfRim('light');
   await checkPhysicalModel(gallery);
   const detailProgress=detail.locator('.nintendo-detail-progress');
   assert.equal(await detailProgress.getAttribute('aria-valuenow'),'100','The highest-playtime Nintendo game fills the shared library scale');
