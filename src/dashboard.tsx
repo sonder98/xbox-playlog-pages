@@ -1,6 +1,6 @@
 import {sortNintendoByPlaytime} from './nintendo-game-detail';
 'use client';
-import {lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState} from 'react';
+import {lazy,useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Gamepad2,LayoutDashboard,Library,Settings,CalendarDays,Search,Clock3,Trophy,X,ArrowRight,ChevronRight,SlidersHorizontal,EyeOff,Sun,Moon} from 'lucide-react';
 import {officialGameVisible,type Game,type RecordData} from './data';
 import {GameCard,GameCover,GameDetail,Modal} from './components/game';
@@ -8,23 +8,16 @@ import {preloadDetailArtwork} from './cover-artwork';
 import {NintendoGameCard,NintendoGameDetail} from './components/nintendo-game';
 import {PlatformFilters} from './components/platform-filter';
 import {PlatformOverview} from './components/platform-overview';
-import {NintendoManage} from './components/nintendo-manage';
 import {CartridgeManager} from './components/nintendo-cartridge';
 import {loadCartridgeCatalog} from './cartridge-catalog';
 import {scheduleInspectionWarmup} from './cartridge/preload.js';
 import {useCartridgePreferences} from './use-cartridge-preferences';
-import {PlayStationManage} from './components/playstation-manage';
-import {XboxManage} from './components/xbox-manage';
-import {SyncHistory} from './components/sync-history';
 import {usePlatformHealth} from './use-platform-health';
 import {NintendoMark,XboxOutlineMark,PlayStationMark} from './components/platform-mark';
 import {XboxLogoMark} from './components/xbox-brand-mark';
 import {isPlayStationGame,type PlayStationLibrary} from './playstation';
 import {combinedPlaytimeLedger,isNintendoGame,matchesPlatform,type NintendoLibrary,type PlatformFilter} from './nintendo';
 import {MythicPosterWall} from './components/mythic-wall';
-import {MythicFontDemo} from './components/mythic-font-demo';
-import {MythicGoldDemo} from './components/mythic-gold-demo';
-import {MythicMomentDemo} from './components/mythic-moment-demo';
 import {MythicShowcase} from './components/mythic-showcase';
 import {mythicPosterWall} from './mythic-posters';
 import {mythicTitleFoil,useMythicRotationDay,warmMythicFonts,warmMythicPoster} from './mythic-assets';
@@ -37,14 +30,25 @@ import {completion} from './completion';
 import {achievementTimeSpan,compareAchievementTimeSpans} from './achievement-time-span';
 import {compareGameCompletionDates} from './game-completion-date';
 import {api,playtimeLedgerForBackup,pcMetascoresForDisplay,refreshCloudRecords,needsFullCloudCheckOnOpen,refreshNintendoLibrary,refreshPlayStationLibrary} from './vault';
-import {ManualSyncDialog} from './components/manual-sync';
 import {GameLibrarySortControl,GameLibrarySearchControl} from './components/achievement-sort-control';
 import {normalizeGameLibrarySort,type GameLibraryFilter,type GameLibrarySort} from './game-library-sort';
 import {usePageNavigation} from './navigation';
 import {PullToRefresh} from './pull-to-refresh';
+import {DeferredPanel} from './components/deferred-panel';
 import {hasPendingNintendoAuthorization} from './nintendo-auth-session';
 import {applyTheme,readThemePreference,saveThemePreference,type PlaylogTheme} from './theme';
 const dt=(s:string|null)=>s?new Date(s).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'尚未同步';
+// Keep all heavily used browsing components eager. Only management and
+// explicitly opened design labs are split from the initial application.
+const loadManagement=()=>import('./components/management-panels');
+const NintendoManage=lazy(()=>loadManagement().then(m=>({default:m.NintendoManage})));
+const PlayStationManage=lazy(()=>loadManagement().then(m=>({default:m.PlayStationManage})));
+const XboxManage=lazy(()=>loadManagement().then(m=>({default:m.XboxManage})));
+const SyncHistory=lazy(()=>loadManagement().then(m=>({default:m.SyncHistory})));
+const ManualSyncDialog=lazy(()=>loadManagement().then(m=>({default:m.ManualSyncDialog})));
+const MythicFontDemo=lazy(()=>import('./components/mythic-font-demo').then(m=>({default:m.MythicFontDemo})));
+const MythicGoldDemo=lazy(()=>import('./components/mythic-gold-demo').then(m=>({default:m.MythicGoldDemo})));
+const MythicMomentDemo=lazy(()=>import('./components/mythic-moment-demo').then(m=>({default:m.MythicMomentDemo})));
 const ParticleLab=lazy(()=>import('./components/mythic-particle-lab'));
 const MOBILE_NAV_IDLE_MS=2000;
 const MOBILE_NAV_TAP_MS=2500;
@@ -227,12 +231,13 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
   const selectedPoster=mythicPosters.find(p=>p.game.id===selected?.id);
   if(selectedPoster)warmMythicPoster(selectedPoster,current.profile,true);
  },[mythicPosters,current?.profile,selected?.id]);
- const managementPlatformGames=officialAvailableGames.filter(g=>matchesPlatform(g,displayPlatform));
- const managementGames=managementPlatformGames.filter(g=>g.name.toLowerCase().includes(displayQuery.trim().toLowerCase())&&(!onlyHidden||draftHidden.includes(g.id)));
+ const managementPlatformGames=useMemo(()=>manageDisplay?officialAvailableGames.filter(g=>matchesPlatform(g,displayPlatform)):[],[manageDisplay,officialAvailableGames,displayPlatform]);
+ const managementGames=useMemo(()=>managementPlatformGames.filter(g=>g.name.toLowerCase().includes(displayQuery.trim().toLowerCase())&&(!onlyHidden||draftHidden.includes(g.id))),[managementPlatformGames,displayQuery,onlyHidden,draftHidden]);
  function openDisplayManager(){setDisplayError('');setDraftHidden([...hiddenIds]);setDisplayQuery('');setDisplayPlatform('all');setOnlyHidden(false);setManageDisplay(true);}
  async function saveDisplay(){setSavingDisplay(true);setDisplayError('');try{const saved=await api('/api/display-preferences',{hiddenGameIds:draftHidden});setHiddenIds(saved.hiddenGameIds);setManageDisplay(false);setNotice('游戏库显示设置已保存。');}catch(e){setDisplayError('显示设置保存失败：'+(e as Error).message);}finally{setSavingDisplay(false);}}
 
- const achievementSpans=useMemo(()=>new Map([...(current?.games||[]),...(playstation?.games||[])].map(g=>[g.id,achievementTimeSpan(g,playtimeLedger)])),[current,playtimeLedger,playstation]);
+ const spanSort=sort==='span-desc'||sort==='span-asc';
+ const achievementSpans=useMemo(()=>new Map(spanSort?[...(current?.games||[]),...(playstation?.games||[])].map(g=>[g.id,achievementTimeSpan(g,playtimeLedger)] as const):[]),[spanSort,current,playtimeLedger,playstation]);
  const visible=useMemo(()=>displayGames.filter(g=>matchesPlatform(g,platform)&&g.name.toLowerCase().includes(query.toLowerCase())&&(filter==='all'||!isNintendoGame(g)&&(filter==='mythic'&&completion(g).mythic||filter==='full'&&completion(g).full||filter==='playing'&&!completion(g).mythic))).sort((a,b)=>{
   if(sort==='span-desc'||sort==='span-asc'){
    const difference=compareAchievementTimeSpans(achievementSpans.get(a.id)??null,achievementSpans.get(b.id)??null,sort==='span-desc'?'longest':'shortest');
@@ -263,7 +268,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
   },500);
   return()=>window.clearTimeout(timer);
  },[tab,visible,recent]);
- return <div className="shell"><PullToRefresh checkRecords={checkRefreshRecords}/><aside className="sidebar"><a className="brand" href={import.meta.env.BASE_URL}><span className="brand-icon"><XboxLogoMark className="brand-xbox-mark"/></span><span>GameTime</span></a><nav>{nav.map(([id,label,Icon])=><button key={id} onClick={()=>setTab(id)} className={tab===id?'active':''}><Icon size={19}/>{label}{tab===id&&<span className="nav-dot"/>}</button>)}</nav></aside><main><div className="content">
+ return <div className="shell"><PullToRefresh checkRecords={checkRefreshRecords}/><aside className="sidebar"><a className="brand" href={import.meta.env.BASE_URL}><span className="brand-icon"><XboxLogoMark className="brand-xbox-mark"/></span><span>GameTime</span></a><nav>{nav.map(([id,label,Icon])=><button key={id} onPointerEnter={id==='manage'?()=>void loadManagement().catch(()=>{}):undefined} onFocus={id==='manage'?()=>void loadManagement().catch(()=>{}):undefined} onClick={()=>setTab(id)} className={tab===id?'active':''}><Icon size={19}/>{label}{tab===id&&<span className="nav-dot"/>}</button>)}</nav></aside><main><div className="content">
  {tab!=='dusty'&&(tab!=='achievements'||(!dayId&&!showcase&&!gapShowcase))&&<div className="title-row app-page-heading">
   <div className="page-heading-actions"><h1>{tab==='overview'?'我的游戏档案':tab==='library'?'全部游戏':tab==='achievements'?'成就热力图':'管理中心'}</h1><button className="theme-toggle" type="button" aria-label={theme==='dark'?'切换至浅色模式':'切换至深色模式'} title={theme==='dark'?'切换至浅色模式':'切换至深色模式'} onClick={toggleTheme}>{theme==='dark'?<Sun size={19} aria-hidden="true"/>:<Moon size={19} aria-hidden="true"/>}</button></div>
   <div className="account page-account"><span className="gamertag">{current?.profile.gamertag||'Xbox 尚未连接'}</span><span className="avatar">{current?.profile.avatar&&<img src={current.profile.avatar} alt="玩家头像" onError={e=>{e.currentTarget.style.display='none';}}/>}<Gamepad2 size={18} aria-hidden="true"/></span></div>
@@ -281,7 +286,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  {tab==='dusty'&&<DustyDetails items={dusty} onGame={openGame}/>}
  {tab==='achievements'&&<AchievementJourney games={allGames} records={records} playtimeLedger={combinedLedger} dayId={dayId} showcase={showcase} gapShowcase={gapShowcase} onBack={dayId?back:()=>setTab('overview')} onOpenDay={openAchievementDay} onChangeDay={changeAchievementDay} onOpenGame={openAchievementGame}/>} 
  {tab==='library'&&<section className="panel games-panel library-games-panel" data-title-foil={mythicTitleFoil(mythicRotationDay)}><div className="toolbar"><div className="filters"><PlatformFilters filter={filter} platform={platform} onFilter={changeLibraryFilter} onPlatform={changePlatform} onOpenMythic={openMythicShowcase} mythicDisabled={!mythicPosters.length} hasPlayStation={!!playstation?.games.length}/><div className="library-toolbar-actions"><GameLibrarySortControl sort={sort} filter={filter} platform={platform} onChange={setSort}/><GameLibrarySearchControl query={query} onChange={setQuery}/><span className="library-game-count" role="status" aria-live="polite">游戏数：{visible.length}</span></div></div></div>{renderGames(visible)}</section>}
- {tab==='manage'&&<div className="manage-page" data-page="manage">
+ {tab==='manage'&&<DeferredPanel><div className="manage-page" data-page="manage">
   <section className="manage-section" aria-label="Xbox 同步设置">
    <XboxManage record={current} loading={loading} phase={manualPhase} onSync={sync} onArtwork={()=>setModal('artwork')} healthFeed={healthFeed} healthNow={healthNow} onCheckHealth={()=>void checkAllCloud()}/>
   </section>
@@ -301,9 +306,9 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
    <SyncHistory records={records} nintendoHistory={nintendo?.history||[]} playstationHistory={playstation?.history||[]} checking={cloudChecking||platformChecking}
     onCheckCloud={()=>void checkAllCloud()}/>
   </section>
- </div>}
+ </div></DeferredPanel>}
  {tab!=='manage'&&<footer><span><span className="dot green"/>GameTime</span><span>{current?'最后记录 '+dt(current.at):'连接账号后开始记录'} · 时间显示为北京时间</span></footer>}</div></main>
- {modal&&<ManualSyncDialog onClose={()=>setModal(null)} mode={modal} lastArtworkRefresh={current?.artworkRefresh} lastAt={current?.at||null} onUpdated={setRecords} onPhase={setManualPhase}/>}
+ {modal&&<DeferredPanel onClose={()=>setModal(null)}><ManualSyncDialog onClose={()=>setModal(null)} mode={modal} lastArtworkRefresh={current?.artworkRefresh} lastAt={current?.at||null} onUpdated={setRecords} onPhase={setManualPhase}/></DeferredPanel>}
  {manageDisplay&&<Modal title="游戏库显示管理" onClose={()=>{if(!savingDisplay)setManageDisplay(false);}} className="display-manager">
    <h2>管理展示</h2>
    <div className="display-platform-filter" role="group" aria-label="展示管理平台筛选">{([["all","全部"],["xbox","Xbox"],["nintendo","Switch"],["playstation","PlayStation"]] as const).map(([id,label])=><button key={id} type="button" aria-pressed={displayPlatform===id} disabled={savingDisplay} onClick={()=>setDisplayPlatform(id)}>{id==="xbox"?<XboxOutlineMark/>:id==="nintendo"?<NintendoMark/>:id==='playstation'?<PlayStationMark/>:null}<span>{label}</span></button>)}</div>
@@ -333,32 +338,32 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
     initialGameId={mythicPosterId} allowNavigation={mythicShowcase}
     onClose={back}/>} 
  {fontDemoOpen&&current&&mythicPosters.length>0&&
-  <MythicFontDemo posters={mythicPosters} profile={current.profile} onClose={()=>{
+  <DeferredPanel onClose={()=>setFontDemoOpen(false)}><MythicFontDemo posters={mythicPosters} profile={current.profile} onClose={()=>{
    const url=new URL(window.location.href);
    url.searchParams.delete('mythic-font-demo');
    window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash);
    setFontDemoOpen(false);
-  }}/>} 
+  }}/></DeferredPanel>} 
  {goldDemoOpen&&current&&mythicPosters.length>0&&
-  <MythicGoldDemo posters={mythicPosters} profile={current.profile} onClose={()=>{
+  <DeferredPanel onClose={()=>setGoldDemoOpen(false)}><MythicGoldDemo posters={mythicPosters} profile={current.profile} onClose={()=>{
    const url=new URL(window.location.href);
    url.searchParams.delete('mythic-gold-demo');
    window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash);
    setGoldDemoOpen(false);
-  }}/>} 
- {particleLabOpen&&!loading&&current&&<Suspense fallback={null}><ParticleLab posters={mythicPosters} profile={current.profile} onClose={()=>{
+  }}/></DeferredPanel>} 
+ {particleLabOpen&&!loading&&current&&<DeferredPanel onClose={()=>setParticleLabOpen(false)}><ParticleLab posters={mythicPosters} profile={current.profile} onClose={()=>{
    const url=new URL(window.location.href);
    url.searchParams.delete('mythic-particle-lab');
    window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash);
    setParticleLabOpen(false);
-  }}/></Suspense>}
+  }}/></DeferredPanel>}
  {momentDemoOpen&&current&&mythicPosters.length>0&&
-  <MythicMomentDemo posters={mythicPosters} profile={current.profile} onClose={()=>{
+  <DeferredPanel onClose={()=>setMomentDemoOpen(false)}><MythicMomentDemo posters={mythicPosters} profile={current.profile} onClose={()=>{
    const url=new URL(window.location.href);
    url.searchParams.delete('mythic-moment-demo');
    window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash);
    setMomentDemoOpen(false);
-  }}/>} 
+  }}/></DeferredPanel>} 
  <nav className={'mobile-nav'+(mobileNavVisible?' is-visible':'')} aria-label="主导航">{nav.map(([id,label,Icon])=><button key={id} onClick={event=>{
    event.currentTarget.blur();
    ignoreMobileScrollUntil.current=performance.now()+350;
