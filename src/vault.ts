@@ -13,7 +13,7 @@ export const repo='https://github.com/sonder98/xbox-playlog-pages';
 export const workflow=repo+'/actions/workflows/sync.yml';
 /** EdgeOne serves the same encrypted envelope through a Blob-backed Function; Pages keeps its static snapshot URL. */
 export const cloudVaultUrl=()=>import.meta.env.VITE_VAULT_ENDPOINT||import.meta.env.BASE_URL+'vault.json';
-let records:RecordData[]=[],password='',cloudLatestAt='';
+let records:RecordData[]=[],password='',cloudLatestAt='',xboxGeneration=0;
 let nintendoOwnerProofPromise:Promise<string>|null=null;
 function prepareNintendoOwnerProof(secret:string){
  if(!nintendoOwnerProofPromise){
@@ -28,16 +28,17 @@ let designPreferences:DisplayPreferences|null=null;
 const localKey='playlog-pages-encrypted-imports-v1';
 /** Install an already-decrypted archive. Refresh must never run expensive
  * PBKDF2 + AES-GCM + JSON expansion twice for the same cloud envelope. */
-async function applyDecryptedVault(secret:string,envelope:unknown,payload:any,fromCache=false){if(!Array.isArray(payload.records))throw Error('记录内容无效。');const cloud=payload.records.map((r:any)=>{const valid=validateRecord(r);if(typeof r.id!=='string'||!Number.isFinite(Date.parse(r.at)))throw Error('记录时间无效。');return {...valid,id:r.id,at:r.at};});const local=localStorage.getItem(localKey);let extra:RecordData[]=[];if(local){try{extra=(await decryptVault(JSON.parse(local),secret)).records||[]}catch{throw Error('本机加密导入记录与当前密码不匹配，请先导出或清除本机记录。');}}if(password!==secret)nintendoOwnerProofPromise=null;password=secret;void prepareNintendoOwnerProof(secret).catch(()=>{});cloudLatestAt=cloud[0]?.at||'';dailyPlaytime=payload.playtimeLedger||null;pcMetascores=validatedPcMetascores(payload.metacriticScores);records=[...new Map([...extra,...cloud].map(r=>[r.id,r])).values()].sort((a,b)=>b.at.localeCompare(a.at));if(!fromCache)await saveEncryptedHistory(envelope);}
+async function applyDecryptedVault(secret:string,envelope:unknown,payload:any,fromCache=false,generation=xboxGeneration){if(!Array.isArray(payload.records))throw Error('记录内容无效。');const cloud=payload.records.map((r:any)=>{const valid=validateRecord(r);if(typeof r.id!=='string'||!Number.isFinite(Date.parse(r.at)))throw Error('记录时间无效。');return {...valid,id:r.id,at:r.at};});const local=localStorage.getItem(localKey);let extra:RecordData[]=[];if(local){try{extra=(await decryptVault(JSON.parse(local),secret)).records||[]}catch{throw Error('本机加密导入记录与当前密码不匹配，请先导出或清除本机记录。');}}if(generation!==xboxGeneration)return false;if(password!==secret)nintendoOwnerProofPromise=null;password=secret;void prepareNintendoOwnerProof(secret).catch(()=>{});cloudLatestAt=cloud[0]?.at||'';dailyPlaytime=payload.playtimeLedger||null;pcMetascores=validatedPcMetascores(payload.metacriticScores);records=[...new Map([...extra,...cloud].map(r=>[r.id,r])).values()].sort((a,b)=>b.at.localeCompare(a.at));if(!fromCache)await saveEncryptedHistory(envelope);return generation===xboxGeneration;}
 export async function unlock(secret:string,envelope:unknown,{fromCache=false}:{fromCache?:boolean}={}){
- await applyDecryptedVault(secret,envelope,await decryptVault(envelope,secret),fromCache);
+ const generation=++xboxGeneration;
+ await applyDecryptedVault(secret,envelope,await decryptVault(envelope,secret),fromCache,generation);
 }
 /** A cached archive can open immediately, but an hour-old copy must verify
  * the real encrypted vault rather than trusting a potentially stale marker. */
 export function needsFullCloudCheckOnOpen(){return cachedSnapshotNeedsFullCheck(cloudLatestAt);}
 let nintendoCache:NintendoLibrary|null=null,nintendoEnvelopeRaw='',nintendoRequest:Promise<NintendoLibrary|null>|null=null;
 let nintendoGeneration=0;
-export function lock(){psGeneration++;psCache=null;psRaw='';psRequest=null;nintendoGeneration++;nintendoCache=null;nintendoEnvelopeRaw='';nintendoRequest=null;records=[];password='';nintendoOwnerProofPromise=null;cloudLatestAt='';dailyPlaytime=null;pcMetascores={};}
+export function lock(){xboxGeneration++;psGeneration++;psCache=null;psRaw='';psRequest=null;nintendoGeneration++;nintendoCache=null;nintendoEnvelopeRaw='';nintendoRequest=null;records=[];password='';nintendoOwnerProofPromise=null;cloudLatestAt='';dailyPlaytime=null;pcMetascores={};}
 export function pcMetascoresForDisplay(){return pcMetascores;}
 export function playtimeLedgerForBackup(){return dailyPlaytime;}
 export async function api(path:string,body?:any):Promise<any>{if(!password)throw Error('请先解锁游戏档案。');if(path==='/api/records'&&!body)return {records};if(path==='/api/display-preferences'){if(import.meta.env.DEV&&designPreferences){if(body)designPreferences=normalizeDisplayPreferences(body);return designPreferences;}const xuid=records[0]?.profile.xuid;if(!xuid)throw Error('请先读取游戏档案。');return body?saveDisplayPreferences(xuid,password,body,localStorage):readDisplayPreferences(xuid,password,localStorage);}if(path==='/api/records'&&body){const data=validateRecord(body);if(records[0]&&records[0].profile.xuid!==data.profile.xuid)throw Error('导入记录属于另一个 Xbox 账号。');const record={...data,id:crypto.randomUUID(),at:new Date().toISOString()};const existing=localStorage.getItem(localKey);const imported=existing?(await decryptVault(JSON.parse(existing),password)).records:[];localStorage.setItem(localKey,JSON.stringify(await encryptVault({records:[record,...imported]},password)));records=[record,...records];return {record};}throw Error('此功能已迁移到 GitHub 同步任务。');}
@@ -65,31 +66,36 @@ export const nintendoOwnerProof=archiveOwnerProof;
 /** Fetch the newly deployed encrypted archive; leave the old view untouched until validated. */
 export async function refreshCloudRecords({force=false}:{force?:boolean}={}):Promise<RecordData[]|null>{
  if(!password)throw Error('请先解锁档案。');
+ const secret=password,generation=xboxGeneration;
+ const current=()=>generation===xboxGeneration&&password===secret;
  // A small public marker avoids re-downloading the entire encrypted history
  // when an already-open PWA is resumed or the Manage tab is visited.
  // Third-party vault endpoints are checked directly because their release
  // timeline may differ from the Pages status marker.
  if(cloudVaultUrl()===import.meta.env.BASE_URL+'vault.json'){
   try{
-   const status=await fetch(import.meta.env.BASE_URL+'status.json?check='+Date.now(),{cache:'no-store'});
+   const status=await fetch(import.meta.env.BASE_URL+'status.json?check='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(10000)});
    if(status.ok&&publishedSnapshotNewer(await status.json(),cloudLatestAt)===false&&!force)return null;
   }catch{/* Old/missing status: use the encrypted cloud snapshot as before. */}
  }
- const response=await fetch(cloudVaultUrl()+'?refresh='+Date.now(),{cache:'no-store'});
+ if(!current())return null;
+ const response=await fetch(cloudVaultUrl()+'?refresh='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(30000)});
  if(!response.ok)throw Error('还无法从网站获取最新快照。');
  const envelope=await response.json();
- const payload=await decryptVault(envelope,password);
+ if(!current())return null;
+ const payload=await decryptVault(envelope,secret);
+ if(!current())return null;
  if(!Array.isArray(payload.records)||typeof payload.records[0]?.at!=='string')throw Error('新快照格式无效。');
  const nextTime=Date.parse(payload.records[0].at),oldTime=Date.parse(cloudLatestAt||'');
  if(!Number.isFinite(nextTime)||nextTime<=oldTime)return null;
- await applyDecryptedVault(password,envelope,payload);
- return records;
+ if(!await applyDecryptedVault(secret,envelope,payload,false,generation))return null;
+ return current()?records:null;
 }
 
 export function loadDesignPreview(preview:RecordData[]){if(!import.meta.env.DEV)throw Error('Preview unavailable');records=preview;password='local-preview-only';dailyPlaytime=null;pcMetascores={};designPreferences={hiddenGameIds:[]};}
 
 /** Independent Nintendo archive: Xbox unlock and refresh never depend on it. */
-export function refreshNintendoLibrary():Promise<NintendoLibrary|null>{
+export function refreshNintendoLibrary(onCached?:(value:NintendoLibrary)=>void):Promise<NintendoLibrary|null>{
  if(!password)return Promise.resolve(null);
  if(nintendoRequest)return nintendoRequest;
  const secret=password,generation=nintendoGeneration,scope=records[0]?.profile.xuid;
@@ -102,7 +108,7 @@ export function refreshNintendoLibrary():Promise<NintendoLibrary|null>{
   return stillCurrent()?nintendoCache:null;
  };
  const task=(async()=>{
-  if(!nintendoCache&&scope){try{const raw=localStorage.getItem(key);if(raw)await read(raw);}catch{}}
+  if(!nintendoCache&&scope){try{const raw=localStorage.getItem(key);if(raw){const cached=await read(raw);if(cached&&stillCurrent())onCached?.(cached);}}catch{}}
   try{
    const response=await fetch(import.meta.env.BASE_URL+'nintendo-vault.json?check='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(10000)});
    if(!response.ok)return stillCurrent()?nintendoCache:null;
@@ -119,7 +125,7 @@ export function refreshNintendoLibrary():Promise<NintendoLibrary|null>{
 }
 
 let psCache:PlayStationLibrary|null=null,psRaw='',psRequest:Promise<PlayStationLibrary|null>|null=null,psGeneration=0;
-export function refreshPlayStationLibrary():Promise<PlayStationLibrary|null>{
+export function refreshPlayStationLibrary(onCached?:(value:PlayStationLibrary)=>void):Promise<PlayStationLibrary|null>{
  if(!password)return Promise.resolve(null);
  if(psRequest)return psRequest;
  const secret=password,generation=psGeneration,scope=records[0]?.profile.xuid,key='playlog-playstation-encrypted-v1:'+scope;
@@ -131,7 +137,7 @@ export function refreshPlayStationLibrary():Promise<PlayStationLibrary|null>{
   return current()?psCache:null;
  };
  const task=(async()=>{
-  if(!psCache&&scope)try{const raw=localStorage.getItem(key);if(raw)await read(raw);}catch{}
+  if(!psCache&&scope)try{const raw=localStorage.getItem(key);if(raw){const cached=await read(raw);if(cached&&current())onCached?.(cached);}}catch{}
   try{
    const response=await fetch(import.meta.env.BASE_URL+'playstation-vault.json?check='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(10000)});
    if(!response.ok)return current()?psCache:null;
@@ -148,9 +154,11 @@ let cartridgeCacheTail:Promise<unknown>=Promise.resolve();
 function cartridgeCacheOperation<T>(task:()=>Promise<T>):Promise<T>{const p=cartridgeCacheTail.then(task,task);cartridgeCacheTail=p.catch(()=>{});return p;}
 function cartridgeContext(){const scope=records[0]?.profile.xuid,secret=password;if(!scope||!secret)throw Error('请先解锁游戏档案。');return {scope,secret};}
 async function cartridgeRequest(path:string,body:Record<string,unknown>){const proof=await archiveOwnerProof();const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);try{const response=await fetch(cartridgeCloudUrl+'/api/cartridges/'+path,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({...body,ownerProof:proof}),cache:'no-store',signal:controller.signal});if(!response.ok)throw Error('卡带版本云同步失败（HTTP '+response.status+'）');return await response.json();}finally{clearTimeout(timeout);}}
-export async function loadCartridgePreferences(ids:readonly string[]):Promise<{preferences:CartridgePreferences;error:string}>{
+export async function loadCartridgePreferences(ids:readonly string[],onCached?:(value:CartridgePreferences)=>void):Promise<{preferences:CartridgePreferences;error:string}>{
  const {scope,secret}=cartridgeContext();
  const local=await cartridgeCacheOperation(()=>readCartridgePreferences(scope,secret,localStorage)).catch(()=>({} as CartridgePreferences));
+ if(password!==secret||records[0]?.profile.xuid!==scope)throw Error('档案已切换。');
+ onCached?.(local);
  if(!cartridgeCloudUrl)return {preferences:local,error:''};
  try{let remote:CartridgePreferences={};const unique=[...new Set(ids)].filter(isCartridgeId);for(let i=0;i<unique.length;i+=35){const result=await cartridgeRequest('read',{ids:unique.slice(i,i+35)});remote=mergeCartridgePreferences(remote,normalizeCartridgePreferences(result.preferences));}
   if(password!==secret||records[0]?.profile.xuid!==scope)throw Error('档案已切换。');

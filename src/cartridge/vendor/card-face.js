@@ -1,5 +1,13 @@
 import {paintShelfShell} from '../shelf-material.js';
 import {diagnostic} from './diagnostics.js';
+import {RasterCache,cartridgeRasterKey} from '../raster-cache.js';
+
+// Session-only, exact-resolution cache; do not persist private edition selections on disk.
+const shelfRasters=new RasterCache(24*1024*1024,canvas=>canvas.width*canvas.height*4,canvas=>{canvas.width=0;canvas.height=0;});
+function copyRaster(source){
+ const canvas=document.createElement('canvas');canvas.width=source.width;canvas.height=source.height;
+ const ctx=canvas.getContext('2d');if(!ctx)return null;ctx.drawImage(source,0,0);return canvas;
+}
 
 // Geometry in the Mac card template's 672 × 992 coordinate space.
 const images=new Map();
@@ -354,7 +362,11 @@ class VaultFace extends HTMLElement{
   this.pixelWidth=width;this.rasterTheme=theme;
   const token=++this.token;
   try{
-   const canvas=await paintFace(this.spec,this.small,width,false,this.reflect,theme);
+   const key=this.shelfFace?cartridgeRasterKey(this.spec,this.small,width,this.reflect,theme):null;
+   const saved=key?shelfRasters.get(key):null;
+   const hit=saved?copyRaster(saved):null;
+   const canvas=hit||await paintFace(this.spec,this.small,width,false,this.reflect,theme);
+   if(key&&!hit&&!canvas.missingArtwork&&token===this.token){const copy=copyRaster(canvas);if(copy)shelfRasters.set(key,copy);}
    if(token!==this.token){disposeCanvas(canvas);return;}
    // A failed canvas image must never replace a working DOM cover.
    if(this.shelfFace&&canvas.missingArtwork){disposeCanvas(canvas);if(!this.firstChild)this.append(immediateFace(this.spec));this.retryDraw(token);return;}
