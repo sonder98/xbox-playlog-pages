@@ -103,23 +103,37 @@ async function requireNintendoOwner(request,kv,providedProof){
  for(let i=0;i<actual.length;i++)difference|=actual.charCodeAt(i)^(expected.charCodeAt(i)||0);
  if(difference)throw Object.assign(new Error('档案安全校验失败，请重新解锁最新档案。'),{status:403});
 }
-async function deriveEncryptionKey(env){
- if(typeof env?.GITHUB_ACTIONS_TOKEN!=='string'||!env.GITHUB_ACTIONS_TOKEN)throw new Error('Worker GitHub secret is not configured.');
- const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(env.GITHUB_ACTIONS_TOKEN),'HKDF',false,['deriveKey']);
- return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:new TextEncoder().encode('xbox-playlog-nintendo-auth-v1'),info:new TextEncoder().encode('nintendo-session-token')},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+// Version 1 is the existing PAT-derived envelope. Version 2 uses only the
+// dedicated Worker secret. Separate HKDF domains prevent cross-platform reuse.
+const credentialDomains={
+ nintendo:{salt:'xbox-playlog-nintendo-auth-v1',info:'nintendo-session-token',aad:'xbox-playlog:nintendo-session'},
+ psn:{salt:'xbox-playlog-psn-auth-v1',info:'psn-refresh-token',aad:'xbox-playlog:psn-refresh-token'}
+};
+const hasDedicatedKey=env=>typeof env?.PLAYLOG_AUTH_ENCRYPTION_KEY==='string'&&env.PLAYLOG_AUTH_ENCRYPTION_KEY.length>=43;
+const credentialVersion=env=>hasDedicatedKey(env)?2:1;
+async function credentialKey(env,domain,version){
+ const secret=version===2?(hasDedicatedKey(env)?env.PLAYLOG_AUTH_ENCRYPTION_KEY:null):env?.GITHUB_ACTIONS_TOKEN;
+ if(typeof secret!=='string'||!secret)throw Error('Worker credential encryption secret is not configured.');
+ const enc=new TextEncoder();
+ const material=await crypto.subtle.importKey('raw',enc.encode(secret),'HKDF',false,['deriveKey']);
+ return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:enc.encode(domain.salt),info:enc.encode(domain.info)},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
 }
-async function encryptSessionToken(sessionToken,env){
- const key=await deriveEncryptionKey(env),iv=crypto.getRandomValues(new Uint8Array(12));
- const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:new TextEncoder().encode('xbox-playlog:nintendo-session:v1')},key,new TextEncoder().encode(sessionToken));
- return JSON.stringify({version:1,iv:bytesToBase64Url(iv),ciphertext:bytesToBase64Url(new Uint8Array(ciphertext))});
+async function encryptCredential(value,env,platform){
+ const version=credentialVersion(env),domain=credentialDomains[platform],enc=new TextEncoder();
+ const key=await credentialKey(env,domain,version),iv=crypto.getRandomValues(new Uint8Array(12));
+ const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:enc.encode(domain.aad+':v'+version)},key,enc.encode(value));
+ return JSON.stringify({version,iv:bytesToBase64Url(iv),ciphertext:bytesToBase64Url(new Uint8Array(ciphertext))});
 }
-async function decryptSessionToken(envelope,env){
+async function decryptCredential(envelope,env,platform){
  const parsed=typeof envelope==='string'?JSON.parse(envelope):envelope;
- if(parsed?.version!==1||typeof parsed.iv!=='string'||typeof parsed.ciphertext!=='string')throw new Error('Nintendo authorization record is invalid.');
- const key=await deriveEncryptionKey(env);
- const plaintext=await crypto.subtle.decrypt({name:'AES-GCM',iv:base64UrlToBytes(parsed.iv),additionalData:new TextEncoder().encode('xbox-playlog:nintendo-session:v1')},key,base64UrlToBytes(parsed.ciphertext));
+ if(![1,2].includes(parsed?.version)||typeof parsed.iv!=='string'||typeof parsed.ciphertext!=='string')throw Error('Worker credential record is invalid.');
+ const domain=credentialDomains[platform],key=await credentialKey(env,domain,parsed.version);
+ const plaintext=await crypto.subtle.decrypt({name:'AES-GCM',iv:base64UrlToBytes(parsed.iv),additionalData:new TextEncoder().encode(domain.aad+':v'+parsed.version)},key,base64UrlToBytes(parsed.ciphertext));
  return new TextDecoder().decode(plaintext);
 }
+const needsCredentialMigration=(envelope,env)=>hasDedicatedKey(env)&&JSON.parse(envelope).version===1;
+const encryptSessionToken=(value,env)=>encryptCredential(value,env,'nintendo');
+const decryptSessionToken=(value,env)=>decryptCredential(value,env,'nintendo');
 async function dispatchNintendoSync(env,request=fetch,requestId){
  if(!env?.GITHUB_ACTIONS_TOKEN)throw new Error('Missing GITHUB_ACTIONS_TOKEN Worker Secret');
  const response=await request(nintendoDispatchEndpoint,{method:'POST',headers:{'Authorization':'Bearer '+env.GITHUB_ACTIONS_TOKEN,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'XBOX-Playlog-Nintendo-Authorization','Content-Type':'application/json'},body:JSON.stringify({ref:'main',inputs:{request_id:requestId,sync_mechanism:'mobile-auth',force_artwork:'false'}})});
@@ -275,23 +289,8 @@ async function readPsnReport(accessToken,fetchImpl,now=new Date().toISOString())
  const definedTotals=trophyTitles.reduce((sum,t)=>sum+['bronze','silver','gold','platinum'].reduce((n,k)=>n+(Number(t?.definedTrophies?.[k])||0),0),0);
  return {fetchedAt:now,gameCount:games.length,totalGameCount:totalGames,ps4Count,ps5Count,totalHours:Math.round(totalSeconds/360)/10,earliestFirstPlayed:firstDates[0]||null,latestLastPlayed:lastDates.at(-1)||null,trophyTitleCount:trophyTitles.length,totalTrophyTitles:trophyTitles.length,earnedTrophies:earnedTotals,definedTrophies:definedTotals,sampleTrophy:sampleReport,topGames};
 }
-async function derivePsnEncryptionKey(env){
- if(typeof env?.GITHUB_ACTIONS_TOKEN!=='string'||!env.GITHUB_ACTIONS_TOKEN)throw new Error('Worker encryption secret is not configured.');
- const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(env.GITHUB_ACTIONS_TOKEN),'HKDF',false,['deriveKey']);
- return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:new TextEncoder().encode('xbox-playlog-psn-auth-v1'),info:new TextEncoder().encode('psn-refresh-token')},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
-}
-async function encryptPsnRefreshToken(token,env){
- const key=await derivePsnEncryptionKey(env),iv=crypto.getRandomValues(new Uint8Array(12));
- const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:new TextEncoder().encode('xbox-playlog:psn-refresh-token:v1')},key,new TextEncoder().encode(token));
- return JSON.stringify({version:1,iv:bytesToBase64Url(iv),ciphertext:bytesToBase64Url(new Uint8Array(ciphertext))});
-}
-async function decryptPsnRefreshToken(envelope,env){
- const value=typeof envelope==='string'?JSON.parse(envelope):envelope;
- if(value?.version!==1||typeof value.iv!=='string'||typeof value.ciphertext!=='string')throw new Error('PlayStation credential record is invalid.');
- const key=await derivePsnEncryptionKey(env);
- const plaintext=await crypto.subtle.decrypt({name:'AES-GCM',iv:base64UrlToBytes(value.iv),additionalData:new TextEncoder().encode('xbox-playlog:psn-refresh-token:v1')},key,base64UrlToBytes(value.ciphertext));
- return new TextDecoder().decode(plaintext);
-}
+const encryptPsnRefreshToken=(value,env)=>encryptCredential(value,env,'psn');
+const decryptPsnRefreshToken=(value,env)=>decryptCredential(value,env,'psn');
 async function dispatchPlaystationSync(env,request=fetch,requestId,forceArtwork=false){
  if(!env?.GITHUB_ACTIONS_TOKEN)throw new Error('Missing GITHUB_ACTIONS_TOKEN Worker Secret');
  const response=await request(psnDispatchEndpoint,{method:'POST',headers:{'Authorization':'Bearer '+env.GITHUB_ACTIONS_TOKEN,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'XBOX-Playlog-PlayStation-Authorization','Content-Type':'application/json'},body:JSON.stringify({ref:'main',inputs:{request_id:requestId,force_artwork:forceArtwork?'true':'false'}})});
@@ -312,7 +311,7 @@ async function handlePsnRequest(request,env,path){
   const subject=psnSubject(tokens.id_token);
   if(!subject||await psnSubjectDigest(subject)!==metadata.subjectHash)throw Object.assign(new Error('PlayStation account identity changed; refusing to issue a sync token.'),{status:409});
   const nextRefreshToken=typeof tokens.refresh_token==='string'&&tokens.refresh_token?tokens.refresh_token:refreshToken;
-  if(nextRefreshToken!==refreshToken)await kv.put('psn:refresh-token',await encryptPsnRefreshToken(nextRefreshToken,env));
+  if(nextRefreshToken!==refreshToken||needsCredentialMigration(envelope,env))await kv.put('psn:refresh-token',await encryptPsnRefreshToken(nextRefreshToken,env));
   const refreshTokenExpiresAt=Number.isFinite(tokens.refresh_token_expires_in)?new Date(Date.now()+tokens.refresh_token_expires_in*1000).toISOString():metadata.refreshTokenExpiresAt||null;
   await kv.put('psn:metadata',JSON.stringify({...metadata,refreshTokenExpiresAt,lastTokenIssuedAt:new Date().toISOString()}));
   return jsonResponse(request,{accessToken:tokens.access_token,accountHash:metadata.subjectHash,refreshTokenExpiresAt});
@@ -354,7 +353,8 @@ async function handlePsnRequest(request,env,path){
   const tokens=await refreshPsnTokens(refreshToken,fetchImpl);
   const report=await readPsnReport(tokens.access_token,fetchImpl);
   const metadataText=await kv.get('psn:metadata');let metadata={};try{metadata=metadataText?JSON.parse(metadataText):{};}catch{}
-  if(typeof tokens.refresh_token==='string'&&tokens.refresh_token&&tokens.refresh_token!==refreshToken)await kv.put('psn:refresh-token',await encryptPsnRefreshToken(tokens.refresh_token,env));
+  const nextRefreshToken=typeof tokens.refresh_token==='string'&&tokens.refresh_token?tokens.refresh_token:refreshToken;
+  if(nextRefreshToken!==refreshToken||needsCredentialMigration(envelope,env))await kv.put('psn:refresh-token',await encryptPsnRefreshToken(nextRefreshToken,env));
   const refreshTokenExpiresAt=Number.isFinite(tokens.refresh_token_expires_in)?new Date(Date.now()+tokens.refresh_token_expires_in*1000).toISOString():metadata.refreshTokenExpiresAt;
   await kv.put('psn:metadata',JSON.stringify({...metadata,lastVerifiedAt:report.fetchedAt,games:report.gameCount,trophyTitles:report.trophyTitleCount,refreshTokenExpiresAt}));
   return jsonResponse(request,{ok:true,report});
@@ -459,6 +459,12 @@ async function handleNintendoRequest(request,env,path){
   const envelope=await kv.get('nintendo:session');
   if(!envelope)throw Object.assign(new Error('Nintendo account has not been connected.'),{status:404});
   const sessionToken=await decryptSessionToken(envelope,env);
+  // Both session read and authorization finish are restricted to the same
+  // serialized Nintendo workflow. Do not replace a newly changed record.
+  if(needsCredentialMigration(envelope,env)&&await kv.get('nintendo:session')===envelope){
+   try{await kv.put('nintendo:session',await encryptSessionToken(sessionToken,env));}
+   catch{console.warn('Nintendo credential migration deferred.');}
+  }
   return jsonResponse(request,{sessionToken});
  }
  throw Object.assign(new Error('Not found.'),{status:404});

@@ -213,3 +213,25 @@ test("PlayStation sync dispatch requires the unlocked archive proof and targets 
   assert.equal(denied.status, 401);
   assert.equal(calls.length, 1);
 });
+
+test("PSN migrates a legacy refresh token without rotation and reads it after a simulated PAT replacement",async()=>{
+ const {privateKey,publicKey}=generateKeyPairSync("rsa",{modulusLength:2048});
+ const kid="psn-dedicated-key-fixture",jwk=publicKey.export({format:"jwk"});
+ const idToken="e30."+Buffer.from(JSON.stringify({sub:subject})).toString("base64url")+".signature";
+ const kv=fakeKv(new Map([["psn:refresh-token",await encryptRefreshToken("unchanged-token")],["psn:metadata",JSON.stringify({subjectHash:accountHash})]]));
+ const fetchImpl=async(url,init={})=>{
+  if(String(url).includes("/.well-known/jwks"))return Response.json({keys:[{...jwk,kid}]});
+  assert.match(String(init.body),/refresh_token=unchanged-token/);
+  return Response.json({access_token:"access-fixture",id_token:idToken});
+ };
+ const dedicated="a".repeat(64);
+ const invoke=(pat,key=dedicated)=>worker.fetch(new Request("https://worker.example/api/psn/internal/access-token",{headers:{Authorization:"Bearer "+makeOidc(privateKey,kid)}}),{NINTENDO_AUTH:kv,GITHUB_ACTIONS_TOKEN:pat,PLAYLOG_AUTH_ENCRYPTION_KEY:key,__testFetch:fetchImpl});
+ assert.equal((await invoke(secret)).status,200);
+ const migrated=await kv.get("psn:refresh-token");
+ assert.equal(JSON.parse(migrated).version,2);
+ assert.ok(!migrated.includes("unchanged-token"));
+ assert.equal((await invoke("new-pat-fixture")).status,200);
+ assert.equal(await kv.get("psn:refresh-token"),migrated);
+ assert.equal((await invoke("new-pat-fixture","b".repeat(64))).status,502);
+ assert.equal(await kv.get("psn:refresh-token"),migrated);
+});

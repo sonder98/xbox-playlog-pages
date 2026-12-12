@@ -102,3 +102,7 @@ GitHub 同步工作流已删除 `on.schedule`，但保留 `workflow_dispatch`、
 - 若剪贴板 API 不可用，点「无法读取剪贴板？手动粘贴」，在文本框长按并选择「粘贴」，再点「确认授权」。
 
 授权会话 10 分钟过期。Worker 在保存新 Session Token 前会验证两次 Play Activity；成功后自动派发 Nintendo 同步。整个流程不需要 Codespace、终端或手动编辑 GitHub Secrets。
+
+## 独立授权加密密钥（v2 迁移）
+
+Worker 的 `PLAYLOG_AUTH_ENCRYPTION_KEY` 必须是独立高熵随机 Secret（至少 32 随机字节编码为 43+ 字符），不可使用 GitHub Token 或档案密码，不写入仓库或日志。现有 v1 仍使用原 GitHub Token 解密；v2 只使用独立密钥，并通过版本化 AAD 验证。先添加 Secret（不替换原 Token），部署兼容 v1/v2 的代码，然后通过正常 Nintendo 同步和 PSN 成功刷新迁移两份长期凭据。临时 Nintendo 授权任务 v1 仍能读取直至自然过期。确认两个 KV 长期凭据仅有 v2（只核对版本、不输出内容），且两平台真实同步成功后才允许轮换 GitHub Token。等待至少 15 分钟避免遗留的旧授权任务；如需回退代码，必须回退到支持 v2 的版本，不可回退到仅支持 v1 的旧 Worker。独立密钥丢失需重新授权，不影响已保存的加密游戏档案。保持三条 Cron 和 KV 绑定不变。
