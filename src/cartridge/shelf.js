@@ -1,5 +1,6 @@
 import {shellProfile} from './shelf-material.js';
-import {faceElement,paintFace} from './vendor/card-face.js';
+import {faceElement,prepareInspectionFace} from './vendor/card-face.js';
+import {warmInspectionModel} from './preload.js';
 import {shelfTransform,shelfGloss,dragScrollLeft,snapIndex} from './gesture.js';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),flat=k=>k==='unknown'||k.startsWith('digital'),gen=k=>k.endsWith('2')?2:1;
 const mask='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 672 992"><rect x="4" y="4" width="664" height="984" rx="76" fill="white"/></svg>');
@@ -35,7 +36,7 @@ export function mountCartridgeShelf(host,initialRows,initialId,onSelect,modelBas
   // Wait for the shelf to settle. No renderer/GPU allocation until inspection.
   preloadTimer=setTimeout(()=>{
    if(dead||mode||rows[shown]?.id!==row.id||rows[shown]?.kind!==row.kind)return;
-   void import('./vendor/viewer.js').then(m=>m.preloadCartridgeModel(gen(row.kind),name=>modelBase+name+'.glb')).catch(()=>{});
+   void warmInspectionModel(gen(row.kind),modelBase);
   },180);
  }
  function commit(){clearTimeout(settleTimer);if(dead||mode||pointer?.moved||!rows.length)return;const i=index();if(i!==shown){shown=i;onSelect(rows[i].id);}warmModel();}
@@ -60,7 +61,7 @@ export function mountCartridgeShelf(host,initialRows,initialId,onSelect,modelBas
  async function enter(){if(mode||dead||!rows.length)return;commit();const row=rows[shown];clearTimeout(settleTimer);clearTimeout(preloadTimer);
   const initial=faces.get(shown)?.querySelector('vault-face')?.inspectionFace();
   // Start artwork preparation before importing Three.js or constructing PMREM.
-  const artwork=paintFace(spec(row),false,672,true,false).catch(()=>null);
+  const artwork=prepareInspectionFace(spec(row)).catch(()=>null);
   setMode(true);const token=++version;status.hidden=false;status.textContent='正在加载…';
   try{if(flat(row.kind)){const canvas=initial||await artwork;if(dead||token!==version)return;if(!canvas)throw Error('Missing face');showFlat(canvas,row.kind);status.hidden=true;
     if(initial)void artwork.then(full=>{if(!dead&&token===version&&full&&!full.missingArtwork)flatModel.querySelector('.cs-flat-front')?.replaceChildren(full);});

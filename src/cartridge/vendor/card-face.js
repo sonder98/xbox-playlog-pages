@@ -1,12 +1,28 @@
 import {paintShelfShell} from '../shelf-material.js';
 import {diagnostic} from './diagnostics.js';
 import {RasterCache,cartridgeRasterKey} from '../raster-cache.js';
+import {rasterSessionEpoch,readStoredRaster,writeStoredRaster} from '../raster-storage.js';
 
-// Session-only, exact-resolution cache; do not persist private edition selections on disk.
+// Exact-resolution session cache backed by encrypted, disposable shelf rasters.
 const shelfRasters=new RasterCache(24*1024*1024,canvas=>canvas.width*canvas.height*4,canvas=>{canvas.width=0;canvas.height=0;});
+let rasterEpoch=rasterSessionEpoch();
+function currentRasterEpoch(){const next=rasterSessionEpoch();if(next!==rasterEpoch){shelfRasters.clear();rasterEpoch=next;}return next;}
 function copyRaster(source){
  const canvas=document.createElement('canvas');canvas.width=source.width;canvas.height=source.height;
  const ctx=canvas.getContext('2d');if(!ctx)return null;ctx.drawImage(source,0,0);return canvas;
+}
+// Cache unavailability or a slow disk must never indefinitely block rendering.
+async function diskRaster(key,width){
+ let timer,expired=false;const read=async()=>{const blob=await readStoredRaster(key);if(!blob)return null;const bitmap=await createImageBitmap(blob);try{if(bitmap.width!==width||bitmap.height>width*2||bitmap.height<width)return null;return copyRaster(bitmap);}finally{bitmap.close();}};
+ const pending=read().catch(()=>null).then(canvas=>{if(expired&&canvas){canvas.width=canvas.height=0;return null;}return canvas;});
+ try{return await Promise.race([pending,new Promise(resolve=>{timer=setTimeout(()=>{expired=true;resolve(null);},250);})]);}finally{clearTimeout(timer);}
+}
+export async function prepareInspectionFace(spec){
+ const epoch=currentRasterEpoch(),key='inspection:'+cartridgeRasterKey(spec,false,672,false,'light');
+ const stored=shelfRasters.get(key),hit=stored?copyRaster(stored):null;if(hit)return hit;
+ const face=await paintFace(spec,false,672,true,false);
+ if(epoch===currentRasterEpoch()&&!face.missingArtwork&&face.cacheableArtwork){const copy=copyRaster(face);if(copy)shelfRasters.set(key,copy);}
+ return face;
 }
 
 // Geometry in the Mac card template's 672 × 992 coordinate space.
@@ -172,11 +188,11 @@ function mirrorCanvas(canvas,width,height,reflectionHeight,gap){
 }
 async function paintFlatFace(spec,width,reflect){
  const {release,displayKind}=spec,unknown=displayKind==='unknown';
- const source=release.original,urls=[source,...(release.alternates||[])].filter(Boolean);let image=null;
+ const source=release.original,urls=[source,...(release.alternates||[])].filter(Boolean);let image=null,preferred=false;
  warmCoverFallback(urls);
- for(const url of urls){image=await load(url).catch(()=>null);if(image)break;}
+ for(const url of urls){image=await load(url).catch(()=>null);if(image){preferred=url===urls[0];break;}}
  const canvas=document.createElement('canvas'),height=width,reflectionHeight=reflect?Math.round(height*.28):0,gap=reflect?Math.max(1,Math.round(width/160)):0;
- canvas.width=width;canvas.height=height+gap+reflectionHeight;canvas.missingArtwork=!!source&&!image;
+ canvas.width=width;canvas.height=height+gap+reflectionHeight;canvas.missingArtwork=!!source&&!image;canvas.cacheableArtwork=preferred;
  const ctx=canvas.getContext('2d');ctx.scale(width/672,width/672);ctx.imageSmoothingQuality='high';
  ctx.save();ctx.beginPath();ctx.roundRect(3,3,666,666,35);ctx.clip();
  ctx.fillStyle='#202a39';ctx.fillRect(0,0,672,672);
@@ -197,7 +213,7 @@ async function paintFlatFace(spec,width,reflect){
 }
 export async function paintFace({release,region,code,fan,crop,language,base='',displayKind,format},small=false,width=672,retainSourcePixels=true,reflect=false,shelfTheme='light'){
  if(displayKind==='unknown'||displayKind?.startsWith('digital'))return paintFlatFace({release,displayKind},width,reflect);
- let art=release,parody=false,image;
+ let art=release,parody=false,image,preferred=false;
  const sources=coverSources(release,region,fan,crop);
  const customCover=release.custom?.cover;
  if(displayKind&&!customCover)warmCoverFallback(sources.map(([,path])=>base+path));
@@ -209,7 +225,7 @@ export async function paintFace({release,region,code,fan,crop,language,base='',d
  }else for(const [source,path,isParody] of sources){
   const thumbnail=small&&width<=192&&!(crop&&!isParody&&source.bounds);
   image=await (thumbnail?load(base+'thumbs/'+path).catch(()=>load(base+path)):load(base+path)).catch(()=>null);
-  if(image){art=source;parody=isParody;break}
+  if(image){art=source;parody=isParody;preferred=path===sources[0]?.[1];break}
  }
  const shell=art.whole&&image?null:await shellImage;
  const canvas=document.createElement('canvas');
@@ -225,6 +241,7 @@ export async function paintFace({release,region,code,fan,crop,language,base='',d
   throw Error('Card canvas is unavailable');
  }
  canvas.missingArtwork=!image&&(!!customCover||sources.length>0);
+ canvas.cacheableArtwork=!!image&&(preferred||!!customCover);
  if(canvas.missingArtwork)diagnostic('cover.art',{result:'missing',phase:'cover-source',generation:release.gen});
  ctx.imageSmoothingQuality='high';
  ctx.scale(width/672,height/992);
@@ -362,12 +379,16 @@ class VaultFace extends HTMLElement{
   this.pixelWidth=width;this.rasterTheme=theme;
   const token=++this.token;
   try{
-   const key=this.shelfFace?cartridgeRasterKey(this.spec,this.small,width,this.reflect,theme):null;
+   const epoch=currentRasterEpoch(),key=this.shelfFace?cartridgeRasterKey(this.spec,this.small,width,this.reflect,theme):null;
    const saved=key?shelfRasters.get(key):null;
    const hit=saved?copyRaster(saved):null;
-   const canvas=hit||await paintFace(this.spec,this.small,width,false,this.reflect,theme);
-   if(key&&!hit&&!canvas.missingArtwork&&token===this.token){const copy=copyRaster(canvas);if(copy)shelfRasters.set(key,copy);}
-   if(token!==this.token){disposeCanvas(canvas);return;}
+   const disk=key&&!hit?await diskRaster(key,width):null;
+   if(token!==this.token||epoch!==currentRasterEpoch()){disposeCanvas(disk);disposeCanvas(hit);return;}
+   const canvas=hit||disk||await paintFace(this.spec,this.small,width,false,this.reflect,theme);
+   if(token!==this.token||epoch!==currentRasterEpoch()){disposeCanvas(canvas);return;}
+   canvas.dataset.rasterSource=hit?'memory':disk?'disk':'render';
+   if(key&&!hit&&!canvas.missingArtwork){const copy=copyRaster(canvas);if(copy)shelfRasters.set(key,copy);}
+   if(key&&!hit&&!disk&&canvas.cacheableArtwork&&!canvas.missingArtwork)void writeStoredRaster(key,canvas).then(ok=>{if(ok)canvas.dataset.rasterPersisted='true';});
    // A failed canvas image must never replace a working DOM cover.
    if(this.shelfFace&&canvas.missingArtwork){disposeCanvas(canvas);if(!this.firstChild)this.append(immediateFace(this.spec));this.retryDraw(token);return;}
    for(const child of this.children)disposeCanvas(child);

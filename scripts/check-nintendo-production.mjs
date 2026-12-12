@@ -26,10 +26,12 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
  const expectedSwitch=await (async()=>({viewBox:'0 0 24 24',fill:'currentColor',stroke:null,shapes:[['path',['d','M10.7 2H8.2A6.2 6.2 0 0 0 2 8.2v7.6A6.2 6.2 0 0 0 8.2 22h2.5V2ZM8.7 4v16h-.5A4.2 4.2 0 0 1 4 15.8V8.2A4.2 4.2 0 0 1 8.2 4h.5Z']],['circle',['cx','6.4'],['cy','9.1'],['r','1.7']],['path',['fill-rule','evenodd'],['d','M13.3 2h2.5A6.2 6.2 0 0 1 22 8.2v7.6a6.2 6.2 0 0 1-6.2 6.2h-2.5V2Zm4.2 12.1a1.9 1.9 0 1 0 0-3.8 1.9 1.9 0 0 0 0 3.8Z']]]}))();
  const errors=[],shaderErrors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&/WebGLProgram|VALIDATE_STATUS|Shader Error|GL_INVALID_OPERATION/i.test(m.text()))shaderErrors.push(m.text());});
  async function checkPhysicalModel(gallery){
+  const modelStarted=performance.now();
   await gallery.locator('.cs-rail').press('Enter');
   const model=gallery.locator('.cs-model'),canvas=model.locator('canvas');
   await canvas.waitFor({state:'visible',timeout:20000});
   await gallery.locator('.cs-status').waitFor({state:'hidden',timeout:30000});
+  console.log('CARTRIDGE_MODEL_READY '+JSON.stringify({width,ms:Math.round(performance.now()-modelStarted)}));
   const snapshot=async()=>{await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));return canvas.screenshot({animations:'disabled'});};
   const front=await snapshot();
   // The known red console wordmark strip is a useful color reference: its
@@ -541,6 +543,23 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await page.getByRole('dialog',{name:'游戏库显示管理'}).waitFor({state:'hidden'});
   await switchTab('游戏库');
   await page.locator('.game-card[data-game-id="nintendo:title:fixture"]').waitFor();
+  // Compare cold rendering and cross-reload reuse with the same fixture, edition and theme.
+  async function clearRasters(){await page.evaluate(()=>new Promise((resolve,reject)=>{const req=indexedDB.deleteDatabase('playlog-cartridge-raster-v1');req.onsuccess=resolve;req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('cache blocked'));}));}
+  async function reloadLibrary(){await page.reload();await page.locator('.app-page-heading,.entry-screen input[type="password"]').first().waitFor();if(await passwordField.isVisible()){await passwordField.fill(password);await page.getByRole('button',{name:'解锁我的游戏档案'}).click();}await page.locator('.game-card[data-game-id="nintendo:title:fixture"]').waitFor();}
+  async function measureFace(expected){
+   const start=performance.now();await page.locator('.game-card[data-game-id="nintendo:title:fixture"]').click();
+   await page.waitForFunction(({expected})=>{const c=document.querySelector('.cs-face[data-index="0"] vault-face canvas');return c?.faceSpec?.code==='LN-AB123-JPN-0'&&c.dataset.rasterSource===expected;},{expected},{timeout:20000});
+   const ms=Math.round(performance.now()-start);
+   const face=page.locator('.cs-face[data-index="0"] vault-face canvas');
+   if(expected==='render')await page.waitForFunction(()=>document.querySelector('.cs-face[data-index="0"] vault-face canvas')?.dataset.rasterPersisted==='true');
+   const raster=await face.evaluate(c=>c.toDataURL('image/png'));
+   await page.getByRole('dialog',{name:'Nintendo Fixture · 游戏详情'}).getByRole('button',{name:'关闭详情'}).click();return {ms,raster};
+  }
+  await reloadLibrary();await clearRasters();const cold=await measureFace('render');
+  await reloadLibrary();const disk=await measureFace('disk');
+  assert.equal(disk.raster,cold.raster,'Persistent cache retains exact PNG pixels, not a lower-quality substitute');
+  const memory=await measureFace('memory');assert.equal(memory.raster,disk.raster);
+  console.log('CARTRIDGE_RASTER_BENCH '+JSON.stringify({width,coldMs:cold.ms,diskMs:disk.ms,memoryMs:memory.ms}));
   assert.deepEqual(errors,[]);
  }finally{await context.close();}
  }

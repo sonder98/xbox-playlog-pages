@@ -52,3 +52,7 @@
 
 ## Nintendo cartridge gallery
 V6 layout 1 replaces only the Nintendo detail header. Manual five-kind preferences are separate from play activity, default unknown, keyed by stable Nintendo game ID. A dedicated Worker verifies the existing archive owner proof (code reads only the existing owner-proof digest) and stores encrypted records in a separate KV. Existing scheduler and credential writes are unchanged. Gallery preserves detail route depth, filters hidden games, caches nearby rasters, and uses official existing artwork without invented region codes. NSVault MIT notice retained; pinned models staged with Git blob integrity checks.
+
+### 卡带浏览性能
+
+完整卡带与倒影在 24 MiB 会话 LRU 基础上使用独立的加密 IndexedDB 成品缓存（最多 96 项，每项 1 MiB，7 天有效）；缓存命中键含版本、完整素材规格、尺寸与主题，修改材质/绘制算法须同步更新 `RASTER_VERSION`。首选素材失败时不持久化降级图；缓存读取超时或存储失败回退正常绘制，不影响原始档案。解锁后预备缓存密钥，锁定后换代；浏览器空闲时预解码两个通用 3D 模型，GPU 仍只在检视时初始化。浏览器回归输出 `CARTRIDGE_RASTER_BENCH` 与 `CARTRIDGE_MODEL_READY`，区分冷生成、重载持久化、会话内存命中；不将模拟环境耗时视作真实 iPhone 成绩。
