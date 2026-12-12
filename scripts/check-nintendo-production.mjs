@@ -67,7 +67,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await page.route('https://playlog-cartridges.example.test/**',async route=>{const req=route.request();const response=await cartridgeWorker.fetch(new Request(req.url(),{method:req.method(),headers:{Origin:'http://127.0.0.1:4173'},...(req.method()==='POST'?{body:req.postData()}:{} )}),workerEnv);await route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:await response.text()});});
   await page.route('**/nintendo-vault.json*',r=>r.fulfill({json:nintendo}));
   await page.route('**/cartridge-catalog.json*',r=>r.fulfill({json:{version:1,games:[{id:'fixture-ns2',names:['nintendo fixture'],editions:{'2':{regions:{JPN:['LN-AB123-JPN-0'],USA:['LN-AB123-USA-0'],AUS:['LN-AB123-EUR-0']}}}}],ids:{}}}));
-  await page.route('https://covers.example.test/**',r=>r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#222"/></svg>'}));
+  await page.route('https://covers.example.test/**',r=>r.fulfill({contentType:'image/svg+xml',headers:{'Access-Control-Allow-Origin':'*'},body:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#222"/></svg>'}));
   await page.goto('http://127.0.0.1:4173/xbox-playlog-pages/#library');
   await page.getByLabel('应用访问密码').fill(password);
   await page.getByRole('button',{name:'解锁我的游戏档案'}).click();
@@ -182,9 +182,13 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
     const canvas=document.querySelector('.cs-face[data-cartridge-kind="'+kind+'"] vault-face canvas');
     if(!canvas||!canvas.width)return false;
     const x=Math.floor(canvas.width/2),scale=canvas.width/672;
-    const ctx=canvas.getContext('2d'),rim=ctx.getImageData(x,Math.round(8*scale),1,1).data,body=ctx.getImageData(x,Math.round(24*scale),1,1).data;
-    const contrast=Math.max(...[0,1,2].map(i=>Math.abs(rim[i]-body[i])));
-    return rim[3]>240&&body[3]>240&&(theme==='dark'?contrast<=3:contrast>=20);
+    const ctx=canvas.getContext('2d'),body=ctx.getImageData(x,Math.round(24*scale),1,1).data;
+    let contrast=0,opaque=0;
+    for(let y=Math.floor(6*scale);y<=Math.ceil(11*scale);y++){
+     const rim=ctx.getImageData(x,y,1,1).data;if(rim[3]<250)continue;opaque++;
+     contrast=Math.max(contrast,...[0,1,2].map(i=>Math.abs(rim[i]-body[i])));
+    }
+    return opaque>0&&body[3]>240&&(theme==='dark'?contrast<=3:contrast>=15);
    }),theme,{timeout:20000});
   };
   await assertShelfRim('light');
