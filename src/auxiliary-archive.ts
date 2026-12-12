@@ -56,9 +56,11 @@ export function createAuxiliaryArchive<T extends Library>(deps:Dependencies<T>){
      try{const legacy=deps.readLegacy(owner);if(legacy&&await accept(legacy)&&current()){raw=legacy;void deps.saveLocal(owner,legacy,current).catch(()=>{});}}catch{}
     }
     if(!current())return null;
-    if(library){
-     onCached?.(library);
-     nextFullAt=now()-Date.parse(library.fetchedAt)>=STALE_START?0:now()+FULL_INTERVAL;
+    // accept() updates the closure asynchronously; capture its resulting value.
+    const cached=library as T|null;
+    if(cached){
+     onCached?.(cached);
+     nextFullAt=now()-Date.parse(cached.fetchedAt)>=STALE_START?0:now()+FULL_INTERVAL;
     }
    }
    if(!current())return null;
