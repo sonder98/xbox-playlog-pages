@@ -60,7 +60,7 @@ jobs:
       - name: Dispatch independent Nintendo hourly sync
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run nintendo-sync.yml --repo "$GITHUB_REPOSITORY" --ref main -f sync_mechanism=schedule -f request_id="cloudflare-$GITHUB_RUN_ID"
+        run: gh workflow run nintendo-sync.yml --repo "$GITHUB_REPOSITORY" --ref main -f sync_mechanism=schedule -f request_id="cloudflare-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" -f hourly_batch="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
   # Reuse the same proven Cloudflare tick without modifying the deployed Worker.
   # PSN remains isolated: manual sync, recovery runs and day-boundary samples
   # do not dispatch PSN; its collection/authorization failures cannot block Xbox.
@@ -76,7 +76,7 @@ jobs:
       - name: Dispatch independent PlayStation hourly sync
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run playstation-sync.yml --repo "$GITHUB_REPOSITORY" --ref main -f request_id="playstation-cloudflare-$GITHUB_RUN_ID"
+        run: gh workflow run playstation-sync.yml --repo "$GITHUB_REPOSITORY" --ref main -f request_id="playstation-cloudflare-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" -f hourly_batch="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
   sync:
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -179,6 +179,7 @@ jobs:
         run: node scripts/live-assets.mjs publish
 
       - name: Trigger Pages explicitly (bot pushes do not start push workflows)
+        if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.force_sweep != 'true' && inputs.request_id == '' && (inputs.sync_mechanism == 'cloudflare' || inputs.sync_mechanism == '')) }}
         env:
           GH_TOKEN: ${{ github.token }}
           SYNC_REQUEST_ID: ${{ inputs.request_id }}
@@ -200,3 +201,27 @@ jobs:
         run: |
           npm install --no-save --ignore-scripts @edgeone/pages-blob@0.0.18
           node scripts/edgeone-blob.mjs publish
+
+  publish_hourly:
+    name: Publish hourly round
+    needs: [sync, dispatch_nintendo, dispatch_playstation]
+    if: always() && !cancelled() && (github.event_name == 'workflow_dispatch' && inputs.force_sweep != 'true' && inputs.request_id == '' && (inputs.sync_mechanism == 'cloudflare' || inputs.sync_mechanism == ''))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Wait for independent hourly checkpoints
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/hourly-publish.mjs wait "$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+      - name: Publish successful checkpoints together
+        if: always() && !cancelled()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main -f data_only=true -f request_id="hourly-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"

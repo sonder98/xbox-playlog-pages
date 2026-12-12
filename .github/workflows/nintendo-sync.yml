@@ -10,6 +10,10 @@ on:
         type: string
         required: false
         default: 'manual'
+      hourly_batch:
+        description: Internal hourly coordinator run and attempt; omit for independent publication
+        type: string
+        required: false
       force_artwork:
         type: string
         default: 'false'
@@ -140,7 +144,14 @@ jobs:
         if: steps.authorization.outputs.configured == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run pages.yml --ref main -f data_only=true -f request_id="nintendo-${GITHUB_RUN_ID}"
+          HOURLY_BATCH: ${{ inputs.hourly_batch }}
+          REQUEST_ID: ${{ inputs.request_id }}
+        run: |
+          if node scripts/hourly-publish.mjs defer nintendo "$HOURLY_BATCH" "$REQUEST_ID"; then
+            echo "Checkpoint committed; publication delegated to the active hourly round."
+          else
+            gh workflow run pages.yml --ref main -f data_only=true -f request_id="nintendo-${GITHUB_RUN_ID}"
+          fi
 
   metadata_probe:
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' && github.event.head_commit.message == 'Run read-only Nintendo metadata probe')

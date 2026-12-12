@@ -68,3 +68,7 @@ V6 layout 1 replaces only the Nintendo detail header. Manual five-kind preferenc
 ### 授权密钥隔离
 
 Worker v2 凭据使用独立 `PLAYLOG_AUTH_ENCRYPTION_KEY` Secret，v1 兼容旧 GitHub Token 派生密钥。仅在原授权成功读取/刷新时迁移；不重新授权、不变更游戏档案密码，不轮换当前 GitHub Token。实际 Worker 部署和两份 KV 版本须另行核验，详见 [Cloudflare 迁移说明](CLOUDFLARE_CRON_SETUP.md)。
+
+### 小时同步合并发布
+
+Cloudflare 定时入口及三个采集器保持独立。普通小时轮次由 Xbox workflow 的 `publish_hourly` 在 Xbox 完成后等待两辅助采集器结束（最多额外等待120秒），统一派发一次 data-only Pages。轮次由 run ID + attempt 关联，不将手动、跨日、授权或补采误并入。辅助采集器保存检查点后才决定委托发布；协调任务已结束、等待已结束或无法核实身份时，仍独立派发 Pages，宁可异常时多一次发布。单平台失败不阻止发布其余已保存档案；健康监控仍负责补发未发布检查点。正常每小时目标从3次降至1次，异常和手动不计入。部署后必须实查真实小时轮次，不能把模拟测试或理论67%当作线上成绩。

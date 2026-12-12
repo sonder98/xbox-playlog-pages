@@ -16,6 +16,10 @@ on:
         description: Optional manual request identifier
         required: false
         type: string
+      hourly_batch:
+        description: Internal hourly coordinator run and attempt; omit for independent publication
+        type: string
+        required: false
       force_artwork:
         description: Force refresh of cached PlayStation artwork
         required: false
@@ -112,4 +116,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REQUEST_ID: ${{ inputs.request_id }}
-        run: gh workflow run pages.yml --ref main -f data_only=true -f request_id="$REQUEST_ID"
+          HOURLY_BATCH: ${{ inputs.hourly_batch }}
+        run: |
+          if node scripts/hourly-publish.mjs defer playstation "$HOURLY_BATCH" "$REQUEST_ID"; then
+            echo "Checkpoint committed; publication delegated to the active hourly round."
+          else
+            gh workflow run pages.yml --ref main -f data_only=true -f request_id="$REQUEST_ID"
+          fi
