@@ -186,7 +186,7 @@ async function paintFlatFace(spec,width,reflect){
  ctx.restore();ctx.strokeStyle='rgba(255,255,255,.92)';ctx.lineWidth=4;ctx.beginPath();ctx.roundRect(3,3,666,666,35);ctx.stroke();
  return mirrorCanvas(canvas,width,height,reflectionHeight,gap);
 }
-export async function paintFace({release,region,code,fan,crop,language,base='',displayKind,format},small=false,width=672,retainSourcePixels=true,reflect=false){
+export async function paintFace({release,region,code,fan,crop,language,base='',displayKind,format},small=false,width=672,retainSourcePixels=true,reflect=false,shelfTheme='light'){
  if(displayKind==='unknown'||displayKind?.startsWith('digital'))return paintFlatFace({release,displayKind},width,reflect);
  let art=release,parody=false,image;
  const sources=coverSources(release,region,fan,crop);
@@ -246,7 +246,9 @@ export async function paintFace({release,region,code,fan,crop,language,base='',d
  if(image&&art.whole)recordingLabel(ctx,image,release.gen);
  if(displayKind&&!art.whole){
   recordingLabel(ctx,image,release.gen,false);
-  ctx.strokeStyle=release.gen===2?'#e94a5b':'#626164';ctx.lineWidth=5;ctx.beginPath();ctx.roundRect(8,8,656,976,72);ctx.stroke();
+  // In dark shelves the shell silhouette and side wall already define its
+  // volume; a bright painted outline looks like a UI border, not molded resin.
+  if(shelfTheme!=='dark'){ctx.strokeStyle=release.gen===2?'#e94a5b':'#626164';ctx.lineWidth=5;ctx.beginPath();ctx.roundRect(8,8,656,976,72);ctx.stroke();}
   ctx.strokeStyle=release.gen===2?'#9b1028':'#181719';ctx.lineWidth=4;ctx.beginPath();ctx.roundRect(48,71,576,804,27);ctx.stroke();
   ctx.fillStyle=release.gen===2?'#a60c27':'#1c1b1e';ctx.beginPath();ctx.roundRect(225,40,222,20,5);ctx.fill();
   ctx.beginPath();ctx.moveTo(275,908);ctx.lineTo(397,908);ctx.lineTo(336,953);ctx.closePath();ctx.fill();
@@ -345,11 +347,12 @@ class VaultFace extends HTMLElement{
   // Keep a full label for tilted faces. Tiny list thumbnails only need display resolution.
   const pixels = Math.ceil(this.clientWidth * devicePixelRatio);
   const width = Math.min(this.shelfMaxPixels||1344, this.small ? pixels : Math.ceil(pixels * 1.25));
-  if(width===this.pixelWidth)return;
-  this.pixelWidth=width;
+  const theme=this.shelfFace&&document.documentElement.dataset.theme!=='light'?'dark':'light';
+  if(width===this.pixelWidth&&theme===this.rasterTheme)return;
+  this.pixelWidth=width;this.rasterTheme=theme;
   const token=++this.token;
   try{
-   const canvas=await paintFace(this.spec,this.small,width,false,this.reflect);
+   const canvas=await paintFace(this.spec,this.small,width,false,this.reflect,theme);
    if(token!==this.token){disposeCanvas(canvas);return;}
    // A failed canvas image must never replace a working DOM cover.
    if(this.shelfFace&&canvas.missingArtwork){disposeCanvas(canvas);if(!this.firstChild)this.append(immediateFace(this.spec));this.retryDraw(token);return;}
