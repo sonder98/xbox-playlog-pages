@@ -72,6 +72,7 @@ export function classifyCartridgeMaterial(material){
 // Filter the detail as its projected footprint shrinks to avoid shimmer.
 const grainGLSL=`
 varying vec3 vCartridgeGrain;
+varying vec3 vCartridgeLocalNormal;
 float cartridgeHash(vec3 p){
   p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);
 }
@@ -84,15 +85,22 @@ float cartridgeNoise(vec3 p){
 }
 `;
 const grainNormal=`
-vec3 grainPoint=vCartridgeGrain*105.0;
+vec3 grainPoint=vCartridgeGrain*58.0;
 float grainFootprint=max(length(dFdx(grainPoint)),length(dFdy(grainPoint)));
-float grainFade=1.0-smoothstep(.45,1.35,grainFootprint);
-float grainHeight=(cartridgeNoise(grainPoint)-.5)*.0019;
+// Remove unresolved detail before it can shimmer. Keep the front/back resin
+// texture, but strongly suppress the thin edge and grazing-angle normals.
+float grainFade=1.0-smoothstep(.30,.85,grainFootprint);
+float broadFace=smoothstep(.35,.85,abs(normalize(vCartridgeLocalNormal).z));
+float viewFade=smoothstep(.15,.55,abs(normal.z));
+float grainHeight=(cartridgeNoise(grainPoint)-.5)*.0012;
 vec3 grainDX=dFdx(-vViewPosition),grainDY=dFdy(-vViewPosition);
 vec3 grainR1=cross(grainDY,normal),grainR2=cross(normal,grainDX);
 float grainDet=dot(grainDX,grainR1);
 vec3 grainGradient=sign(grainDet)*(dFdx(grainHeight)*grainR1+dFdy(grainHeight)*grainR2);
-if(abs(grainDet)>1e-12)normal=normalize(abs(grainDet)*normal-grainGradient*grainFade);
+// Normalize against the projected area with a bounded maximum slope.
+vec3 grainSlope=grainGradient/max(abs(grainDet),1e-9);
+grainSlope*=min(1.0,.095/max(length(grainSlope),1e-6));
+normal=normalize(normal-grainSlope*grainFade*broadFace*viewFade);
 `;
 export function configureCartridgeMaterial(material){
   const kind=classifyCartridgeMaterial(material);
@@ -101,10 +109,10 @@ export function configureCartridgeMaterial(material){
     const previous=material.onBeforeCompile;
     material.onBeforeCompile=function(shader,renderer){
       previous?.call(this,shader,renderer);
-      shader.vertexShader='varying vec3 vCartridgeGrain;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvCartridgeGrain=position;');
+      shader.vertexShader='varying vec3 vCartridgeGrain; varying vec3 vCartridgeLocalNormal;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvCartridgeGrain=position; vCartridgeLocalNormal=normal;');
       shader.fragmentShader=grainGLSL+shader.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+grainNormal);
     };
-    material.customProgramCacheKey=()=> 'cartridge-matte-grain-v1';
+    material.customProgramCacheKey=()=> 'cartridge-matte-grain-v2-filtered';
   }else if(kind==='contact'){
     material.roughness=.30;material.metalness=.87;material.envMapIntensity=1.1;
   }

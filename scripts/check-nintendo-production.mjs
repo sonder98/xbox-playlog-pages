@@ -188,7 +188,20 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
      const rim=ctx.getImageData(x,y,1,1).data;if(rim[3]<250)continue;opaque++;
      contrast=Math.max(contrast,...[0,1,2].map(i=>Math.abs(rim[i]-body[i])));
     }
-    return opaque>0&&body[3]>240&&(theme==='dark'?contrast<=3:contrast>=15);
+    if(theme==='light')return opaque>0&&body[3]>240&&contrast>=15;
+    // The approved C resin has subtle grain; allow its small variation, not a
+    // bright artificial outline. Check actual baked colors and molded recesses.
+    const mean=(cx,cy,w,h)=>{
+     const bytes=ctx.getImageData(Math.round(cx*scale),Math.round(cy*scale),Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale))).data;
+     const rgb=[0,0,0];for(let i=0;i<bytes.length;i+=4)for(let c=0;c<3;c++)rgb[c]+=bytes[i+c];
+     return rgb.map(v=>v/(bytes.length/4));
+    };
+    const top=mean(285,20,100,10),bottom=mean(170,920,70,20),slot=mean(305,46,60,8),arrow=mean(326,915,20,8);
+    const expected=kind==='physical2'?[179,26,31]:[39,39,40];
+    const close=top.every((v,i)=>Math.abs(v-expected[i])<10);
+    const recessed=slot[0]<top[0]-8&&arrow[0]<bottom[0]-3;
+    const side=getComputedStyle(canvas.closest('.cs-face')).getPropertyValue('--cs-shell-dark').trim();
+    return opaque>0&&body[3]>240&&contrast<=14&&close&&recessed&&side===(kind==='physical2'?'#8b141a':'#1d1d1e');
    }),theme,{timeout:20000});
   };
   await assertShelfRim('light');
