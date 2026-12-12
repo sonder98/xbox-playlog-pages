@@ -120,3 +120,18 @@ test("new PlayStation square and detail assets precede old periodic refreshes",a
   assert.equal(calls.length,6);
  }finally{await rm(root,{recursive:true,force:true});}
 });
+
+test("PlayStation repairs a corrupted archived role even during its refresh cooldown",async()=>{
+ const root=await mkdtemp(path.join(tmpdir(),"ps-corrupt-")),now=Date.now();
+ const {writeFile}=await import('node:fs/promises');
+ const png=await sharp({create:{width:80,height:120,channels:3,background:"#334455"}}).png().toBuffer();
+ try{
+  const first={games:[{gameId:"new",artworkCandidates:candidates}]};
+  await cachePlaystationArtwork(first,null,root,{now,fetcher:async()=>new Response(png)});
+  const square=first.games[0].artwork.square;await writeFile(path.join(root,square),'corrupt');
+  const next={games:[{gameId:"new",artworkCandidates:candidates}]};
+  const calls=[];const stats=await cachePlaystationArtwork(next,first,root,{now:now+1000,fetcher:async url=>{calls.push(url);return new Response(png);}});
+  assert.equal(stats.invalidFiles,1);assert.deepEqual(calls,[squareUrl]);assert.equal(next.games[0].artwork.square,square);
+  assert.equal((await sharp(await readFile(path.join(root,square))).metadata()).format,'webp');
+ }finally{await rm(root,{recursive:true,force:true});}
+});

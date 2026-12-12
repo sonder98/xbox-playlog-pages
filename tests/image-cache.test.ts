@@ -252,3 +252,22 @@ test('new Xbox cover and hero requests precede routine artwork and achievement r
   assert.deepEqual(calls.slice(0,2),[record.games[1].image,record.games[1].detailImage]);assert.ok(record.games.every(g=>g.cachedImage&&g.cachedDetailImage));
  }finally{fs.rmSync(directory,{recursive:true,force:true});}
 });
+
+test('Xbox cache detects truncation, retains verified prior artwork on failed source change and matches reordered screenshot URLs',async()=>{
+ const directory=fs.mkdtempSync(path.join(os.tmpdir(),'playlog-integrity-'));
+ const now=Date.parse('2026-12-12T00:00:00Z'),url=(n:string)=>'https://store-images.s-microsoft.com/image/'+n;
+ const record={id:'a',at:new Date(now).toISOString(),source:'Xbox',warnings:[],profile:{xuid:'1',gamertag:'fixture',avatar:''},games:[{id:'1',name:'Fixture',image:url('square'),detailImage:url('hero'),posterImage:url('shot1'),posterScreenshots:[url('shot1'),url('shot2')],posterRotationStartDay:'2026-11-06',devices:[],minutes:1,lastPlayed:null,total:1,earned:1,score:1,maxScore:1}]} as RecordData;
+ const png=async(s:string)=>sharp({create:{width:96,height:64,channels:3,background:s}}).png().toBuffer();
+ try{
+  await cacheRecordImages(record,{directory,now,fetchImage:async u=>png(u.endsWith('shot2')?'#456789':'#123456')});
+  const previous=structuredClone(record),g=record.games[0];
+  const filename=g.cachedImage!.split('/').at(-1)!;fs.truncateSync(path.join(directory,filename),20);
+  const repaired=await cacheRecordImages(record,{directory,now,retainedRecords:[previous],fetchImage:async()=>png('#123456')});
+  assert.equal(repaired.invalidFiles,1);assert.equal((await sharp(fs.readFileSync(path.join(directory,filename))).metadata()).format,'webp');
+  g.image=url('new-square');g.detailImage=url('new-hero');g.posterScreenshots=[url('shot2'),url('shot1')];g.artworkCheckedAt=record.at;
+  const next=await cacheRecordImages(record,{directory,now:now+IMAGE_CACHE_REFRESH_MS,retainedRecords:[previous],fetchImage:async()=>{throw Error('offline');}});
+  assert.equal(g.image,previous.games[0].image);assert.equal(g.detailImage,previous.games[0].detailImage);assert.equal(g.cachedImage,previous.games[0].cachedImage);
+  assert.equal(g.artworkCheckedAt,undefined);assert.deepEqual(g.cachedPosterScreenshots,[...previous.games[0].cachedPosterScreenshots!].reverse());
+  assert.equal(g.posterRotationStartDay,'2026-11-06');assert.ok(next.byRole.screenshot.failed>0);
+ }finally{fs.rmSync(directory,{recursive:true,force:true});}
+});

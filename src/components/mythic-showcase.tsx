@@ -7,8 +7,9 @@ import {isPlayStationGame} from '../playstation';
 import {PlayStationTrophy} from './playstation-art';
 import {PlayStationMark} from './platform-mark';
 import {XboxBrandMark} from './xbox-brand-mark';
-import {mythicAvatar,mythicBackdropPreview,mythicCover,prepareMythicPoster,useMythicRotationDay,warmMythicFonts} from '../mythic-assets';
+import {mythicAvatar,mythicBackdropPreview,mythicCover,mythicBackdropCandidates,mythicCoverCandidates,prepareMythicPoster,useMythicRotationDay,warmMythicFonts} from '../mythic-assets';
 
+function nextImage(img:HTMLImageElement,urls:string[]){const index=urls.findIndex(url=>new URL(url,document.baseURI).href===img.src);if(index>=0&&index+1<urls.length)img.src=urls[index+1];}
 function CollectionPreview({entry,profile,index,total,rotationDay,onOpen,onPrefetch}:{
  entry:MythicPoster;profile:Profile;index:number;total:number;rotationDay:number;
  onOpen:()=>void;onPrefetch:()=>void;
@@ -24,12 +25,12 @@ function CollectionPreview({entry,profile,index,total,rotationDay,onOpen,onPrefe
   onPointerEnter={onPrefetch} onFocus={onPrefetch} onPointerDown={onPrefetch}>
   <div className="mythic-showcase-seat">
    <div className="mythic-showcase-poster">
-    {background&&<img className="mythic-showcase-backdrop" src={background} alt="" loading="lazy" decoding="async"/>}
+    {background&&<img key={background} className="mythic-showcase-backdrop" src={background} alt="" loading="lazy" decoding="async" onError={e=>nextImage(e.currentTarget,mythicBackdropCandidates(game,rotationDay,true))}/> }
     <div className="mythic-showcase-shade" aria-hidden="true"/>
     <div className="mythic-showcase-engraving" aria-hidden="true"/>
     <div className="mythic-showcase-card-caption"><span>{ps?'PLATINUM':'MYTHIC'}</span><span>NO. {String(total-index).padStart(3,'0')}</span></div>
     <div className="mythic-showcase-portrait">
-     {cover?<img src={cover} alt="" loading="lazy" decoding="async" width={256} height={256}/>:
+     {cover?<img key={cover} src={cover} alt="" loading="lazy" decoding="async" width={256} height={256} onError={e=>nextImage(e.currentTarget,mythicCoverCandidates(game))}/>:
       <Diamond size={24} strokeWidth={1} aria-hidden="true"/>}
     </div>
     <span className="mythic-showcase-emblem">

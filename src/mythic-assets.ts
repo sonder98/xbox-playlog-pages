@@ -70,7 +70,18 @@ export function mythicBackdropPreview(game:Game,day=beijingDay(Date.now())){
  const index=rotatingScreenshotIndex(game,day);
  return (index!==null?game.cachedPosterScreenshotsSmall?.[index]:undefined)||mythicBackdrop(game,day);
 }
+// Normal rotation is unchanged. Only when the selected image fails, try
+// that exact frame's other representation, then verified same-game wide art.
+export function mythicBackdropCandidates(game:Game,day:number,preview=false):string[]{
+ const i=rotatingScreenshotIndex(game,day);
+ return [...new Set([preview?mythicBackdropPreview(game,day):mythicBackdrop(game,day),
+  ...(i===null?[]:[game.cachedPosterScreenshots?.[i],game.cachedPosterScreenshotsSmall?.[i],game.posterScreenshots?.[i]]),
+  game.cachedPosterImage,game.posterImage,
+  ...((game.detailImagePurpose==='SuperHeroArt'||game.detailImagePurpose==='TitledHeroArt')?[game.cachedDetailImage,game.detailImage]:[])
+ ].filter((v):v is string=>!!v))];
+}
 export function mythicAvatar(profile:Profile){return profile.cachedAvatar||profile.avatar;}
+export function mythicCoverCandidates(game:Game){return [...new Set([game.cachedImage,game.cachedImageLarge,game.image3x,game.image2x,game.image].filter((v):v is string=>!!v))];}
 export function mythicCover(game:Game){
  // The circular art is at most 141 CSS pixels wide; the existing 480px WebP
  // is sharp even on 3x screens and usually far smaller than the 1600px variant.

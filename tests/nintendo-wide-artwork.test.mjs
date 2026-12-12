@@ -3,6 +3,10 @@ import assert from 'node:assert/strict';
 import {mkdtemp,mkdir,writeFile,readFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
+import sharp from 'sharp';
+import {createHash} from 'node:crypto';
+const webp=async color=>sharp({create:{width:64,height:64,channels:3,background:color}}).webp().toBuffer();
+const artPath=bytes=>'nintendo-media/'+createHash('sha256').update(bytes).digest('hex').slice(0,32)+'.webp';
 import {parseStoreArtwork,storeImageUrl,createWideArtworkResolver} from '../tools/nintendo-wide-artwork.mjs';
 import {cacheNintendoArtwork} from '../tools/nintendo-artwork.mjs';
 
@@ -17,18 +21,19 @@ test('Nintendo artwork parser requires exact title IDs and official image URLs',
 test('cache adds landscape without changing square images, retries misses daily, and retains previous art when refresh fails',async()=>{
  const root=await mkdtemp(path.join(tmpdir(),'nintendo-art-test-'));
  try{
-  const square='nintendo-media/'+'1'.repeat(32)+'.webp',large='nintendo-media/'+'2'.repeat(32)+'.webp';
+  const squareBytes=await webp('#112233'),largeBytes=await webp('#223344'),wideBytes=await webp('#334455');
+  const square=artPath(squareBytes),large=artPath(largeBytes);
   await mkdir(path.join(root,'nintendo-media'));
-  for(const p of [square,large])await writeFile(path.join(root,p),'existing image');
+  await writeFile(path.join(root,square),squareBytes);await writeFile(path.join(root,large),largeBytes);
   const gameId='nintendo:title:'+id,game={gameId,titleIds:[id],imageUrl:null};
   const previous={games:[{...game,artwork:{source:url,square,large}}]},state={games:[{...game}]};
   let calls=0;
   const now=Date.parse('2026-12-08T00:00:00Z');
-  const resolveWide=async()=>{calls++;return {buffer:Buffer.from('new wide asset'),source:url,kind:'store_banner'};};
+  const resolveWide=async()=>{calls++;return {buffer:wideBytes,source:url,kind:'store_banner'};};
   const result=await cacheNintendoArtwork(state,previous,root,{resolveWide,now});
   assert.equal(result.wide,1);assert.equal(result.wideDownloaded,1);assert.equal(calls,1);
   assert.equal(state.games[0].artwork.square,square);assert.equal(state.games[0].artwork.large,large);
-  assert.equal((await readFile(path.join(root,state.games[0].artwork.wide))).toString(),'new wide asset');
+  assert.deepEqual(await readFile(path.join(root,state.games[0].artwork.wide)),wideBytes);
   assert.deepEqual(JSON.parse(JSON.stringify(state)),state);
   const next={games:[{...game}]};
   await cacheNintendoArtwork(next,state,root,{resolveWide,now:now+3600000});
@@ -56,15 +61,26 @@ test('new Nintendo square art precedes old missing landscape work; partial exist
  const root=await mkdtemp(path.join(tmpdir(),'nintendo-priority-'));
  const sharp=(await import('sharp')).default;
  const png=await sharp({create:{width:64,height:64,channels:3,background:'#445566'}}).png().toBuffer();
- const square='nintendo-media/'+'1'.repeat(32)+'.webp';
+ const squareBytes=await webp('#112233'),square=artPath(squareBytes);
  const old={gameId:'old',imageUrl:url,artwork:{source:url,square}};
  const fresh={gameId:'new',imageUrl:url+'?new=1'};
  const calls=[];
  try{
-  await mkdir(path.join(root,'nintendo-media'));await writeFile(path.join(root,square),'existing');
+  await mkdir(path.join(root,'nintendo-media'));await writeFile(path.join(root,square),squareBytes);
   const state={games:[{gameId:'old',imageUrl:url},{...fresh}]};
   await cacheNintendoArtwork(state,{games:[old]},root,{fetcher:async u=>{calls.push(u);if(u===url)throw Error('offline');return new Response(png);},resolveWide:async g=>{calls.push('wide:'+g.gameId);return null;}});
   assert.equal(calls[0],fresh.imageUrl);assert.ok(calls.indexOf('wide:new')>calls.indexOf(fresh.imageUrl));
   assert.equal(state.games[0].artwork.square,square);assert.ok(state.games[1].artwork.square);
+ }finally{await rm(root,{recursive:true,force:true});}
+});
+
+test('Nintendo repairs corrupted content-addressed wide art without waiting for daily retry',async()=>{
+ const root=await mkdtemp(path.join(tmpdir(),'nintendo-corrupt-'));
+ try{
+  const bytes=await webp('#123456'),wide=artPath(bytes),now=Date.now();
+  await mkdir(path.join(root,'nintendo-media'));await writeFile(path.join(root,wide),Buffer.from('truncated'));
+  const game={gameId:'test',imageUrl:null},next={games:[{...game}]};
+  const result=await cacheNintendoArtwork(next,{games:[{...game,artwork:{wide,wideCheckedAt:new Date(now-1000).toISOString()}}]},root,{now,resolveWide:async()=>({buffer:bytes,source:url,kind:'store_banner'})});
+  assert.equal(result.invalidFiles,1);assert.equal(result.wide,1);assert.deepEqual(await readFile(path.join(root,wide)),bytes);
  }finally{await rm(root,{recursive:true,force:true});}
 });
