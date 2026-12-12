@@ -29,7 +29,10 @@ export function createAuxiliaryArchive<T extends Library>(deps:Dependencies<T>){
   if(scope!==context.scope||secret!==context.secret){reset();scope=context.scope;secret=context.secret;}
   if(!scope||!secret)return Promise.resolve(null);
   if(pending){
-   if(force&&!pending.force)return pending.promise.catch(()=>null).then(()=>scope===context.scope&&secret===context.secret?refresh(context,onCached,true):null);
+   if(force&&!pending.force){
+    const requestedGeneration=generation;
+    return pending.promise.catch(()=>null).then(()=>requestedGeneration===generation&&scope===context.scope&&secret===context.secret?refresh(context,onCached,true):null);
+   }
    return pending.promise;
   }
   const started=generation,owner=scope,password=secret;

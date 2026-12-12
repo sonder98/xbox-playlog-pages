@@ -46,3 +46,6 @@ test('marker must match exact encrypted bytes and platform',async()=>{
  const digest=await archiveDigest(first);assert.equal(matchingArchiveMarker({version:1,platform:'nintendo',sha256:digest},'nintendo',digest),true);
  for(const v of [null,{}, {version:2,platform:'nintendo',sha256:digest},{version:1,platform:'playstation',sha256:digest}])assert.equal(matchingArchiveMarker(v,'nintendo',digest),false);
 });
+
+test('explicit refresh queued behind an automatic check still reads the full archive',async()=>{const f=fixture();const auto=f.archive.refresh(ctx),manual=f.archive.refresh(ctx,undefined,true);await Promise.all([auto,manual]);assert.equal(f.reads.length,2);assert.ok(f.reads[0].endsWith('-status.json'));assert.ok(f.reads[1].endsWith('-vault.json'));assert.equal(f.decodes,1);});
+test('queued explicit refresh cannot resume an old generation after locking',async()=>{const f=fixture();const auto=f.archive.refresh(ctx),manual=f.archive.refresh(ctx,undefined,true);f.archive.reset();const fresh=f.archive.refresh(ctx);assert.equal(await auto,null);assert.equal(await manual,null);await fresh;assert.equal(f.reads.length,1);});
