@@ -24,7 +24,7 @@
 - .github/workflows/ci.yml：PR 单测、构建和 desktop/mobile/aux 浏览器回归。
 - .github/workflows/pages.yml：代码发布构建、保存已验证 frontend shell；常规数据发布复用 shell，覆盖最新加密数据及素材。发布后验证 Xbox status 与实际 vault SHA-256、应用版本（完整构建）、Nintendo/PSN 密文。Xbox 线上回读使用禁缓存请求与最多 24 次尝试，不能跳过校验；日志仅输出密文摘要和时间。
 - scripts/live-assets.mjs：恢复最新有效 Release/A-B 槽位和独立检查点；不使用 Git 初始化密文作为正式回退。
-- scripts/recover-sync.mjs / sync-health.yml：Xbox 快照和日界健康监测、有界补采/补发；不能将 Xbox 健康成功等同 Nintendo/PSN 健康。
+- scripts/recover-sync.mjs / sync-health.yml：Xbox 快照和日界健康监测、有界补采/补发；另由 scripts/independent-platform-health.mjs 逐个校验 Nintendo/PSN 数据分支的 Git blob 与线上密文，不解密。三个平台单独告警。
 - 采集成功但线上旧：先查对应独立档案或 Release 是否更新，再查 Pages 构建、上传、部署、实际密文回读。Nintendo 触发的 Pages 曾出现 Xbox 回读校验失败；已确认没有并行 Pages 执行，尚未证明 CDN 缓存为唯一原因。
 
 ## 统计与源码
@@ -60,3 +60,7 @@ V6 layout 1 replaces only the Nintendo detail header. Manual five-kind preferenc
 ### 核心浏览优化（第三批）
 
 详情封面与预取共享候选顺序，空闲只预取最多三个首屏游戏的详情图，指针/焦点意图触发有界低优先级请求。游戏库过滤排序复用 memo。Mythic 完整背景仅对选中与相邻卡预热，预览队列仍使用小图。卡带陈列架停稳后尝试提前构建单个隐藏检视实例并编译实际材质；弱设备、节流网络、后台和拖拽期间跳过。普通首页仍不分配 GPU；详情关闭销毁实例，选中规格变更撤销预热，失败回退点击时正常初始化。性能日志标明 prepared/direct 路径。
+
+### 无人值守：三平台监控与恢复
+
+每小时 :37 及相关任务结束检查独立数据分支和 Pages 实际密文。采集失败且确认不是授权拒绝时仅补采受影响平台；采集已保存但发布不一致则仅补发 Pages（不重新访问平台）。每个 checkpoint、每种恢复最多两次、间隔至少30分钟；超过24小时仅告警，正常小时采集仍继续。等待正在运行的任务及发布缓冲期（10分钟），同一轮最多派发一次辅助平台补发。明确拒绝授权时不自动重试采集，管理页重新授权即可；诊断接口不可用则不猜测。网络/元数据不可验证时不派发、不关闭已有告警。告警使用仓库 Issue，只有确认恢复才关闭；不输出私有明文、令牌或账号。Xbox 日界和 A/B 保护不变。独立监控不读取 Worker 密钥，也不修改线上 Worker。

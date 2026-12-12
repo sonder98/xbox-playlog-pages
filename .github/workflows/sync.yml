@@ -49,7 +49,7 @@ jobs:
   # Separate job: dispatch only on the existing hourly Cloudflare tick, never
   # wait for Nintendo or let a dispatch failure block the Xbox snapshot.
   dispatch_nintendo:
-    if: github.event_name == 'workflow_dispatch' && inputs.force_sweep != 'true' && (inputs.sync_mechanism == 'cloudflare' || (inputs.sync_mechanism == '' && inputs.request_id == ''))
+    if: github.event_name == 'workflow_dispatch' && inputs.force_sweep != 'true' && inputs.request_id == '' && (inputs.sync_mechanism == 'cloudflare' || inputs.sync_mechanism == '')
     runs-on: ubuntu-latest
     timeout-minutes: 2
     continue-on-error: true

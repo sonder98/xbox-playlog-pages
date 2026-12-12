@@ -10,6 +10,9 @@ export function recoveryPlan(published,release,runs,now=Date.now(),deployFailed=
  const workflow=behind?'pages':'sync';
  if(!behind&&(!Number.isFinite(live)||now-live<90*60000))return null;
  const group=runs[workflow];
+ const latest=group[0];
+ // Never automatically retry confirmed rejection or an unavailable diagnostic.
+ if(workflow==='sync'&&latest?.conclusion==='failure'&&latest.authRejected!==false)return null;
  if(group.some(r=>r.status!=='completed'))return null;
  // A newly dispatched deploy may not be visible in Actions yet.
  if(behind&&!deployFailed&&now-remote<10*60000)return null;
@@ -30,6 +33,12 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
    'repos/'+repo+'/actions/workflows/'+workflow+'.yml/runs?branch=main&per_page=100&created=%3E%3D'+
     new Date(Math.min(Date.now(),Date.parse(release.latestAt))-3600000).toISOString()));
   runs[workflow]=pages.flatMap(p=>p.workflow_runs);
+ }
+ const latest=runs.sync[0];
+ if(latest?.conclusion==='failure'){
+  try{const {jobs}=JSON.parse(gh('api','repos/'+repo+'/actions/runs/'+latest.id+'/attempts/'+(latest.run_attempt||1)+'/jobs?per_page=100'));
+   latest.authRejected=jobs.some(j=>j.steps?.some(s=>s.name==='Record confirmed platform authorization rejection'&&s.conclusion==='success'));
+  }catch{/* Unknown authorization status must not trigger an automatic collection. */}
  }
  const plan=recoveryPlan(published,release,runs,Date.now(),process.env.DEPLOY_FAILED==='true');
  if(plan){

@@ -17,3 +17,10 @@ test('stale collection dispatches sync only when neither a newer checkpoint nor 
  assert.equal(recoveryPlan(status(180),status(180),{...runs,sync:[{status:'in_progress'}]},now),null);
  assert.equal(recoveryPlan(status(30),status(120),runs,now),null);
 });
+
+test('Xbox recovery distinguishes explicit rejection, unknown diagnostics and transient failures',()=>{
+ const failure={status:'completed',conclusion:'failure',created_at:status(30).latestAt};
+ for(const authRejected of [true,undefined])assert.equal(recoveryPlan(status(180),status(180),{...runs,sync:[{...failure,authRejected}]},now),null);
+ assert.equal(recoveryPlan(status(180),status(180),{...runs,sync:[{...failure,authRejected:false}]},now).workflow,'sync');
+ assert.equal(recoveryPlan(status(180),status(30),{...runs,sync:[{...failure,authRejected:true}]},now).workflow,'pages');
+});
