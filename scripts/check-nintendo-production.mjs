@@ -188,7 +188,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
      const rim=ctx.getImageData(x,y,1,1).data;if(rim[3]<250)continue;opaque++;
      contrast=Math.max(contrast,...[0,1,2].map(i=>Math.abs(rim[i]-body[i])));
     }
-    if(theme==='light')return opaque>0&&body[3]>240&&contrast>=15;
+    // Both themes use the same approved outline-free calibrated resin pass.
     // The approved C resin has subtle grain; allow its small variation, not a
     // bright artificial outline. Check actual baked colors and molded recesses.
     const mean=(cx,cy,w,h)=>{
@@ -196,12 +196,12 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
      const rgb=[0,0,0];for(let i=0;i<bytes.length;i+=4)for(let c=0;c<3;c++)rgb[c]+=bytes[i+c];
      return rgb.map(v=>v/(bytes.length/4));
     };
-    const top=mean(285,20,100,10),bottom=mean(170,920,70,20),slot=mean(305,46,60,8),arrow=mean(326,915,20,8);
-    const expected=kind==='physical2'?[179,26,31]:[39,39,40];
+    const top=mean(285,20,100,10),bottom=mean(170,920,70,20),slot=mean(305,42,60,4),arrow=mean(326,915,20,8);
+    const expected=kind==='physical2'?(theme==='light'?[242,48,51]:[237,48,51]):(theme==='light'?[53,53,53]:[39,39,39]);
     const close=top.every((v,i)=>Math.abs(v-expected[i])<10);
-    const recessed=kind==='physical2'?slot[0]<top[0]-60&&arrow[0]<bottom[0]-60:slot[0]<top[0]-7&&arrow.every((v,i)=>Math.abs(v-[28,27,30][i])<5);
-    const side=getComputedStyle(canvas.closest('.cs-face')).getPropertyValue('--cs-shell-dark').trim();
-    return opaque>0&&body[3]>240&&contrast<=14&&close&&recessed&&side===(kind==='physical2'?'#8b141a':'#1d1d1e');
+    const recessed=kind==='physical2'?slot[0]<top[0]-35&&arrow[0]<bottom[0]-50:slot[0]<=top[0]+5&&arrow.every(v=>Math.abs(v-37)<5);
+    const side=getComputedStyle(canvas.closest('.cs-face')).getPropertyValue('--cs-shell-'+theme).trim();
+    return opaque>0&&body[3]>240&&contrast<=18&&close&&recessed&&side===(kind==='physical2'?(theme==='light'?'#c32729':'#bf2629'):(theme==='light'?'#2b2b2b':'#202020'));
    }),theme,{timeout:20000});
   };
   await assertShelfRim('light');

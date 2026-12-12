@@ -1,7 +1,7 @@
 import {CartridgeWear} from './wear.js';
 import {motionStickerMaterial} from './motion-sticker.js';
 import {newMotion,updateMotion} from './light-motion.js';
-import {makeCartridgeEnvironment,makeStickerEnvironment,stickerMaterial,configureCartridgeMaterial} from './materials.js';
+import {makeCartridgeEnvironment,makeStickerEnvironment,stickerMaterial,configureCartridgeMaterial,applyReferenceResin} from './materials.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -271,6 +271,7 @@ export class Viewer {
       return loadModel(name);
     });
     if (version !== this.version) return;
+    applyReferenceResin(model,card.generation,document.documentElement.dataset.theme!=='light'?'dark':'light',this.motionGloss);
     const mesh=model.getObjectByName('Sticker');
     const base=mesh.material;
     const material=this.motionGloss?motionStickerMaterial(base,this.motionUniform):base;
@@ -312,6 +313,7 @@ export class Viewer {
     }
     this.report('detail.model',{result:'failed',phase:'texture',generation:this.generation});
   }
+  updateReferenceResin(){for(const model of this.yaw.children)applyReferenceResin(model,this.generation,document.documentElement.dataset.theme!=='light'?'dark':'light',this.motionGloss);this.render();}
   applyFace(material,img) {
     const label = document.createElement('canvas');
     label.width=Math.round(576*img.width/672);label.height=Math.round(804*img.height/992);

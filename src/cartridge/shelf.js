@@ -14,7 +14,7 @@ export function mountCartridgeShelf(host,initialRows,initialId,onSelect,modelBas
  model.hidden=flatModel.hidden=status.hidden=exit.hidden=true;host.dataset.mode='shelf';host.replaceChildren(stack,rail,model,flatModel,status,exit);
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');listen(reduced,'change',()=>{lastPosition=NaN;render();});
  function tiles(){rail.replaceChildren(...rows.map((r,i)=>{const t=el('button','cs-tile');t.type='button';t.dataset.index=i;t.tabIndex=-1;t.setAttribute('aria-label','检视 '+r.name);return t;}));}
- function kind(face,row){face.dataset.cartridgeKind=row.kind;face.classList.toggle('cs-flat-card',flat(row.kind));face.style.setProperty('--cs-shell',row.kind==='physical2'?'#951829':'#302f32');const p=shellProfile(gen(row.kind));face.style.setProperty('--cs-shell-dark',p.side);face.style.setProperty('--cs-front-dark',`linear-gradient(145deg,${p.colors[0]},${p.colors[1]} 45%,${p.colors[2]})`);}
+ function kind(face,row){face.dataset.cartridgeKind=row.kind;face.classList.toggle('cs-flat-card',flat(row.kind));face.style.setProperty('--cs-shell',row.kind==='physical2'?'#951829':'#302f32');for(const theme of ['light','dark']){const p=shellProfile(gen(row.kind),theme);face.style.setProperty('--cs-shell-'+theme,p.side);face.style.setProperty('--cs-front-'+theme,p.base);}}
  function disposeFace(face){const image=face.querySelector('vault-face');image.shelfFace=false;image.releaseRaster();face.remove();}
  function warm(position){const mid=Math.round(position);
   for(const i of [mid,mid-1,mid+1,mid-2,mid+2,mid-3,mid+3].filter(i=>i>=0&&i<rows.length)){if(faces.has(i))continue;
@@ -46,7 +46,7 @@ export function mountCartridgeShelf(host,initialRows,initialId,onSelect,modelBas
  const observer=new ResizeObserver(measure);observer.observe(host);
  // Theme changes redraw only the already-mounted physical face rasters. Artwork
  // stays cached, and the shelf pose and 360-degree viewer are left alone.
- const themeObserver=new MutationObserver(()=>{if(dead)return;for(const face of faces.values())if(!face.classList.contains('cs-flat-card'))void face.querySelector('vault-face').draw();});
+ const themeObserver=new MutationObserver(()=>{if(dead)return;viewer?.updateReferenceResin();for(const face of faces.values())if(!face.classList.contains('cs-flat-card'))void face.querySelector('vault-face').draw();});
  themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
  function hit(x,y){return [...faces.keys()].sort((a,b)=>Math.abs(a-position())-Math.abs(b-position())).find(i=>{const r=faces.get(i).getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom;});}
  listen(rail,'scroll',()=>{render();schedule();},{passive:true});listen(rail,'scrollend',()=>{render();commit();},{passive:true});

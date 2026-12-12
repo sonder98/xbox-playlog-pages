@@ -26,6 +26,6 @@ test('material classification preserves PCB distinction and sticker has dielectr
  sticker.dispose();
  const shell=new THREE.MeshStandardMaterial();shell.name='material2';configureCartridgeMaterial(shell);
  assert.equal(shell.metalness,0);assert.ok(shell.roughness>.65);
- const shader={vertexShader:'#include <begin_vertex>',fragmentShader:'#include <normal_fragment_maps>'};shell.onBeforeCompile(shader);
- assert.match(shader.vertexShader,/vCartridgeGrain=position/);assert.match(shader.fragmentShader,/grainGradient/);assert.match(shader.vertexShader,/vCartridgeLocalNormal=normal/);assert.match(shader.fragmentShader,/vCartridgeGrain\*58\.0/);assert.match(shader.fragmentShader,/grainFade\*broadFace\*viewFade/);assert.match(shader.fragmentShader,/\.095\/max\(length\(grainSlope\)/);shell.dispose();
+ const shader={uniforms:{},vertexShader:'#include <begin_vertex>',fragmentShader:'#include <normal_fragment_maps>\n#include <opaque_fragment>'};shell.onBeforeCompile(shader);
+ assert.match(shader.vertexShader,/vCartridgeGrain=position/);assert.match(shader.fragmentShader,/grainGradient/);assert.match(shader.vertexShader,/vCartridgeLocalNormal=normal/);assert.match(shader.fragmentShader,/vCartridgeGrain\*58\.0/);assert.match(shader.fragmentShader,/grainFade\*broadFace\*viewFade/);assert.match(shader.fragmentShader,/\.095\/max\(length\(grainSlope\)/);assert.match(shader.fragmentShader,/mix\(resinSide,resinBase,faceWeight\)/);assert.equal(shader.uniforms.resinFrequency.value,92);shell.dispose();
 });

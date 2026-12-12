@@ -1,4 +1,4 @@
-import {paintDarkShelfShell} from '../shelf-material.js';
+import {paintShelfShell} from '../shelf-material.js';
 import {diagnostic} from './diagnostics.js';
 
 // Geometry in the Mac card template's 672 × 992 coordinate space.
@@ -262,7 +262,7 @@ export async function paintFace({release,region,code,fan,crop,language,base='',d
  }
  ctx.font='700 35px monospace';ctx.textBaseline='middle';ctx.textAlign='center';ctx.fillStyle='#f0f0f0';
  ctx.fillText((format==='gameKey'?'KEY · ':'')+(code||cardLabel(release,region)),336,832,552);
- if(reflect&&shelfTheme==='dark'&&displayKind?.startsWith('physical'))paintDarkShelfShell(ctx,release.gen);
+ if(reflect&&displayKind?.startsWith('physical'))paintShelfShell(ctx,release.gen,shelfTheme);
  if(reflect){
   // The mirror is static artwork. Rasterize its visible strip once with its face.
   const strip=document.createElement('canvas');

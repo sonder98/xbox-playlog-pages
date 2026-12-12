@@ -29,3 +29,7 @@ The production physical shelf viewer uses the approved B profile (core .24, halo
 
 ### Approved dark shelf resin (independent lab V6.4, C)
 Both physical generations use the approved C shell swatches and deterministic baked grain in dark shelves, with calibrated NS2 recess colors and sidewall shade. The shell pass is restricted to the existing label-exterior mask and precedes reflection baking; the cover and motion gloss are unchanged. The immediate loading face uses the same gradient and side color. Light-mode shelf art and digital cards remain unchanged, as in the approved laboratory. The V6.3/6.4 inspection shader uses lower-frequency normal noise, footprint filtering, bounded slopes and local-face/view-angle attenuation. Camera depth range is 10–30; the approved B motion gloss and contacts are unchanged. No A/B/C experimental controls or data modifications.
+
+
+### Approved reference resin (independent lab V6.6, D)
+Both light and dark physical shelves and the production inspection shader use the shared reference-resin module and exact approved V6.6 swatches, correlated cached grain, filtered object-space texture, and matched side shades. Theme changes update already mounted shelf faces and active inspection material uniforms. The physical loading face matches the same base/side swatches. No experimental controls. The earlier B motion gloss, digital cards, camera, contacts, cover artwork and data remain unchanged.
