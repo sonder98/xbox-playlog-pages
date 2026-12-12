@@ -4,6 +4,7 @@ import {lazy,Suspense,useCallback,useEffect,useMemo,useRef,useState} from 'react
 import {Gamepad2,LayoutDashboard,Library,Settings,CalendarDays,Search,Clock3,Trophy,X,ArrowRight,ChevronRight,SlidersHorizontal,EyeOff,Sun,Moon} from 'lucide-react';
 import {officialGameVisible,type Game,type RecordData} from './data';
 import {GameCard,GameCover,GameDetail,Modal} from './components/game';
+import {preloadDetailArtwork} from './cover-artwork';
 import {NintendoGameCard,NintendoGameDetail} from './components/nintendo-game';
 import {PlatformFilters} from './components/platform-filter';
 import {PlatformOverview} from './components/platform-overview';
@@ -198,10 +199,10 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
    window.removeEventListener('pageshow',onResume);
   };
  },[refreshLatest]);
- const hiddenSet=new Set(hiddenIds);
- const officialAvailableGames=allGames.filter(g=>isNintendoGame(g)||isPlayStationGame(g)||officialGameVisible(g,current?.source||''));
- const officialAvailableIds=new Set(officialAvailableGames.map(g=>g.id));
- const displayGames=officialAvailableGames.filter(g=>!hiddenSet.has(g.id));
+ const hiddenSet=useMemo(()=>new Set(hiddenIds),[hiddenIds]);
+ const officialAvailableGames=useMemo(()=>allGames.filter(g=>isNintendoGame(g)||isPlayStationGame(g)||officialGameVisible(g,current?.source||'')),[allGames,current?.source]);
+ const officialAvailableIds=useMemo(()=>new Set(officialAvailableGames.map(g=>g.id)),[officialAvailableGames]);
+ const displayGames=useMemo(()=>officialAvailableGames.filter(g=>!hiddenSet.has(g.id)),[officialAvailableGames,hiddenSet]);
  const hiddenCount=officialAvailableGames.length-displayGames.length;
  const [manageCartridges,setManageCartridges]=useState(false);
  const cartridge=useCartridgePreferences(current?.profile.xuid,nintendo?.games);
@@ -223,7 +224,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
   for(const poster of mythicPosters.slice(0,2))warmMythicPoster(poster,current.profile);
   // The details page can open any Mythic, not just the latest on the wall.
   const selectedPoster=mythicPosters.find(p=>p.game.id===selected?.id);
-  if(selectedPoster)warmMythicPoster(selectedPoster,current.profile);
+  if(selectedPoster)warmMythicPoster(selectedPoster,current.profile,true);
  },[mythicPosters,current?.profile,selected?.id]);
  const managementPlatformGames=officialAvailableGames.filter(g=>matchesPlatform(g,displayPlatform));
  const managementGames=managementPlatformGames.filter(g=>g.name.toLowerCase().includes(displayQuery.trim().toLowerCase())&&(!onlyHidden||draftHidden.includes(g.id)));
@@ -231,7 +232,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  async function saveDisplay(){setSavingDisplay(true);setDisplayError('');try{const saved=await api('/api/display-preferences',{hiddenGameIds:draftHidden});setHiddenIds(saved.hiddenGameIds);setManageDisplay(false);setNotice('游戏库显示设置已保存。');}catch(e){setDisplayError('显示设置保存失败：'+(e as Error).message);}finally{setSavingDisplay(false);}}
 
  const achievementSpans=useMemo(()=>new Map([...(current?.games||[]),...(playstation?.games||[])].map(g=>[g.id,achievementTimeSpan(g,playtimeLedger)])),[current,playtimeLedger,playstation]);
- const visible=displayGames.filter(g=>matchesPlatform(g,platform)&&g.name.toLowerCase().includes(query.toLowerCase())&&(filter==='all'||!isNintendoGame(g)&&(filter==='mythic'&&completion(g).mythic||filter==='full'&&completion(g).full||filter==='playing'&&!completion(g).mythic))).sort((a,b)=>{
+ const visible=useMemo(()=>displayGames.filter(g=>matchesPlatform(g,platform)&&g.name.toLowerCase().includes(query.toLowerCase())&&(filter==='all'||!isNintendoGame(g)&&(filter==='mythic'&&completion(g).mythic||filter==='full'&&completion(g).full||filter==='playing'&&!completion(g).mythic))).sort((a,b)=>{
   if(sort==='span-desc'||sort==='span-asc'){
    const difference=compareAchievementTimeSpans(achievementSpans.get(a.id)??null,achievementSpans.get(b.id)??null,sort==='span-desc'?'longest':'shortest');
    if(difference!==0)return difference;
@@ -243,7 +244,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
    if(difference!==0)return difference;
   }else if(sort==='time')return (b.minutes??-1)-(a.minutes??-1);
   return Date.parse(b.lastPlayed||'1970')-Date.parse(a.lastPlayed||'1970');
- });
+ }),[displayGames,platform,query,filter,sort,achievementSpans]);
  function changeLibraryFilter(next:GameLibraryFilter){
   setFilter(next);
   setSort(current=>normalizeGameLibrarySort(next,current,platform));
@@ -252,7 +253,15 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  function sync(){setModal('sync');}
  function loadAchievements(g:Game){openGame(g.id);}
  const nav=[['overview','概览',LayoutDashboard],['library','游戏库',Library],['achievements','成就',CalendarDays],['manage','管理',Settings]] as const;
- const recent=[...displayGames].filter(g=>g.lastPlayed).sort((a,b)=>Date.parse(b.lastPlayed!)-Date.parse(a.lastPlayed!)||a.name.localeCompare(b.name)).slice(0,10);
+ const recent=useMemo(()=>displayGames.filter(g=>g.lastPlayed).sort((a,b)=>Date.parse(b.lastPlayed!)-Date.parse(a.lastPlayed!)||a.name.localeCompare(b.name)).slice(0,10),[displayGames]);
+ useEffect(()=>{
+  if(tab!=='overview'&&tab!=='library')return;
+  const timer=window.setTimeout(()=>{
+   if(document.hidden)return;
+   for(const game of (tab==='library'?visible:recent).filter(g=>!isNintendoGame(g)).slice(0,3))preloadDetailArtwork(game,import.meta.env.BASE_URL);
+  },500);
+  return()=>window.clearTimeout(timer);
+ },[tab,visible,recent]);
  return <div className="shell"><PullToRefresh checkRecords={checkRefreshRecords}/><aside className="sidebar"><a className="brand" href={import.meta.env.BASE_URL}><span className="brand-icon"><XboxLogoMark className="brand-xbox-mark"/></span><span>GameTime</span></a><nav>{nav.map(([id,label,Icon])=><button key={id} onClick={()=>setTab(id)} className={tab===id?'active':''}><Icon size={19}/>{label}{tab===id&&<span className="nav-dot"/>}</button>)}</nav></aside><main><div className="content">
  {tab!=='dusty'&&(tab!=='achievements'||(!dayId&&!showcase&&!gapShowcase))&&<div className="title-row app-page-heading">
   <div className="page-heading-actions"><h1>{tab==='overview'?'我的游戏档案':tab==='library'?'全部游戏':tab==='achievements'?'成就热力图':'管理中心'}</h1><button className="theme-toggle" type="button" aria-label={theme==='dark'?'切换至浅色模式':'切换至深色模式'} title={theme==='dark'?'切换至浅色模式':'切换至深色模式'} onClick={toggleTheme}>{theme==='dark'?<Sun size={19} aria-hidden="true"/>:<Moon size={19} aria-hidden="true"/>}</button></div>

@@ -20,8 +20,9 @@ export function warmMythicImage(url:string|undefined|null,priority:'auto'|'high'
  picture.fetchPriority=priority;
  picture.src=url;
  const promise=picture.decode().then(()=>true,()=>false).then(ok=>{
-  if(ok)decoded.add(url);
-  else pending.delete(url); // Failed networks may recover on the next open.
+  pending.delete(url);
+  if(ok){decoded.add(url);if(decoded.size>512)decoded.delete(decoded.values().next().value!);}
+  // Failed networks may recover on the next open.
   return ok;
  });
  pending.set(url,promise);
@@ -75,7 +76,7 @@ export function mythicCover(game:Game){
  // is sharp even on 3x screens and usually far smaller than the 1600px variant.
  return game.cachedImage||game.cachedImageLarge||game.image3x||game.image2x||game.image;
 }
-export function warmMythicPoster(entry:MythicPoster,profile:Profile){
+export function warmMythicPoster(entry:MythicPoster,profile:Profile,fullBackdrop=false){
  // Start the tiny player identity and circle art *before* the 1600px
  // screenshot, so the biggest request cannot get a head start on avatars.
  for(const url of [mythicAvatar(profile),MYTHIC_BADGE_URL,mythicCover(entry.game)])
@@ -85,8 +86,9 @@ export function warmMythicPoster(entry:MythicPoster,profile:Profile){
   entry.lastBaseAchievement?.cachedImage||entry.lastBaseAchievement?.image,
   entry.lastFullAchievement?.cachedImage||entry.lastFullAchievement?.image])
   void warmMythicImage(url);
- // The full-resolution background is fetched only for the open card or on
- // deliberate hover, not for every item on a 70-card wall.
+ // Only the selected and adjacent posters request their full art; the wall's
+ // background queue remains preview-only.
+ if(fullBackdrop)void warmMythicImage(mythicBackdrop(entry.game));
 }
 
 /** Warm fast preview art for the wall's idle queue. High-res screenshots are

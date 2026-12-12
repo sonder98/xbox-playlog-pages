@@ -26,12 +26,15 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
  const expectedSwitch=await (async()=>({viewBox:'0 0 24 24',fill:'currentColor',stroke:null,shapes:[['path',['d','M10.7 2H8.2A6.2 6.2 0 0 0 2 8.2v7.6A6.2 6.2 0 0 0 8.2 22h2.5V2ZM8.7 4v16h-.5A4.2 4.2 0 0 1 4 15.8V8.2A4.2 4.2 0 0 1 8.2 4h.5Z']],['circle',['cx','6.4'],['cy','9.1'],['r','1.7']],['path',['fill-rule','evenodd'],['d','M13.3 2h2.5A6.2 6.2 0 0 1 22 8.2v7.6a6.2 6.2 0 0 1-6.2 6.2h-2.5V2Zm4.2 12.1a1.9 1.9 0 1 0 0-3.8 1.9 1.9 0 0 0 0 3.8Z']]]}))();
  const errors=[],shaderErrors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&/WebGLProgram|VALIDATE_STATUS|Shader Error|GL_INVALID_OPERATION/i.test(m.text()))shaderErrors.push(m.text());});
  async function checkPhysicalModel(gallery){
+  // A settled card should prepare its actual material, not merely fetch a GLB.
+  await page.waitForFunction(()=>document.querySelector('.cartridge-gallery')?.dataset.inspectionWarm==='ready',null,{timeout:20000});
   const modelStarted=performance.now();
   await gallery.locator('.cs-rail').press('Enter');
   const model=gallery.locator('.cs-model'),canvas=model.locator('canvas');
   await canvas.waitFor({state:'visible',timeout:20000});
   await gallery.locator('.cs-status').waitFor({state:'hidden',timeout:30000});
-  console.log('CARTRIDGE_MODEL_READY '+JSON.stringify({width,ms:Math.round(performance.now()-modelStarted)}));
+  console.log('CARTRIDGE_MODEL_READY '+JSON.stringify({width,ms:Math.round(performance.now()-modelStarted),path:await gallery.getAttribute('data-inspection-path')}));
+  assert.equal(await gallery.getAttribute('data-inspection-path'),'prepared');
   const snapshot=async()=>{await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));return canvas.screenshot({animations:'disabled'});};
   const front=await snapshot();
   // The known red console wordmark strip is a useful color reference: its

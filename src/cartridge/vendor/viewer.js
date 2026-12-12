@@ -313,6 +313,11 @@ export class Viewer {
     }
     this.report('detail.model',{result:'failed',phase:'texture',generation:this.generation});
   }
+  // Compile the exact model/material program while its shelf is idle.
+  async preparePrograms(){
+    if(this.texture)this.renderer.initTexture(this.texture);
+    await this.renderer.compileAsync(this.scene,this.camera);
+  }
   updateReferenceResin(){for(const model of this.yaw.children)applyReferenceResin(model,this.generation,document.documentElement.dataset.theme!=='light'?'dark':'light',this.motionGloss);this.render();}
   applyFace(material,img) {
     const label = document.createElement('canvas');
