@@ -26,6 +26,10 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     });
     await page.route('**/status.json*',route=>route.fulfill({json:{initialized:true,...(simulatedStatusAt?{latestAt:simulatedStatusAt}:{})}}));
     await page.route('**/vault.json*',route=>route.fulfill({json:activeEnvelope}));
+    // Xbox-only fixture: the independent archives are not published yet.
+    // Vite's SPA fallback otherwise returns HTML with HTTP 200 for these URLs.
+    await page.route('**/nintendo-vault.json*',route=>route.fulfill({status:404,body:''}));
+    await page.route('**/playstation-vault.json*',route=>route.fulfill({status:404,body:''}));
     await page.route('**/actions/runs?branch=main&per_page=50',route=>route.fulfill({json:{workflow_runs:[]}}));
     // Most visual regressions inject a fresh network fixture on each login.
     // Clear only the encrypted local snapshot before those fixture resets.
@@ -3256,6 +3260,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       activeEnvelope=await encryptVault(updated,password);
       await firePull();
       await page.locator('.recent-game-card').first().getByText('累计游玩 3 h').waitFor();
+      await page.locator('[data-pull-refresh="done"]').waitFor({timeout:15000});
       assert.equal(await page.locator('[data-pull-refresh="done"]').count(),1,
         'Pull-to-refresh updates new encrypted Xbox data without reloading or locking the page');
       assert.ok(page.url().endsWith('#overview'),'In-place data refresh preserves the active page');
