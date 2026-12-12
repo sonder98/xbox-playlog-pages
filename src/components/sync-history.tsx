@@ -2,7 +2,7 @@ import {useMemo} from 'react';
 import {compareRecords,syncMechanismLabel,type RecordData} from '../data';
 import type {NintendoSyncEntry} from '../nintendo';
 import type {PlayStationSyncEntry} from '../playstation';
-import {NintendoOutlineMark,XboxOutlineMark,PlayStationMark} from './platform-mark';
+import {NintendoMark,XboxOutlineMark,PlayStationMark} from './platform-mark';
 
 type HistoryItem={
  key:string;
@@ -58,7 +58,7 @@ export function SyncHistory({records,nintendoHistory,playstationHistory,checking
   </div>
   {items.length?<div className="sync-history-list">
    {items.map(item=><div className="history-row sync-history-row" key={item.key} data-platform={item.platform}>
-    <span className="history-icon sync-history-icon" role="img" aria-label={platformNames[item.platform]} title={platformNames[item.platform]}>{item.platform==='nintendo'?<NintendoOutlineMark/>:item.platform==='playstation'?<PlayStationMark/>:<XboxOutlineMark/>}</span>
+    <span className="history-icon sync-history-icon" role="img" aria-label={platformNames[item.platform]} title={platformNames[item.platform]}>{item.platform==='nintendo'?<NintendoMark/>:item.platform==='playstation'?<PlayStationMark/>:<XboxOutlineMark/>}</span>
     <div className="sync-history-copy">
      <div className="sync-history-heading"><span className="history-sync-mechanism">{item.mechanism}</span></div>
      <time dateTime={item.at}>{timestamp(item.at)}</time>
