@@ -106,3 +106,7 @@ GitHub 同步工作流已删除 `on.schedule`，但保留 `workflow_dispatch`、
 ## 独立授权加密密钥（v2 迁移）
 
 Worker 的 `PLAYLOG_AUTH_ENCRYPTION_KEY` 必须是独立高熵随机 Secret（至少 32 随机字节编码为 43+ 字符），不可使用 GitHub Token 或档案密码，不写入仓库或日志。现有 v1 仍使用原 GitHub Token 解密；v2 只使用独立密钥，并通过版本化 AAD 验证。先添加 Secret（不替换原 Token），部署兼容 v1/v2 的代码，然后通过正常 Nintendo 同步和 PSN 成功刷新迁移两份长期凭据。临时 Nintendo 授权任务 v1 仍能读取直至自然过期。确认两个 KV 长期凭据仅有 v2（只核对版本、不输出内容），且两平台真实同步成功后才允许轮换 GitHub Token。等待至少 15 分钟避免遗留的旧授权任务；如需回退代码，必须回退到支持 v2 的版本，不可回退到仅支持 v1 的旧 Worker。独立密钥丢失需重新授权，不影响已保存的加密游戏档案。保持三条 Cron 和 KV 绑定不变。
+
+## 小时合并发布
+
+常规 Cloudflare tick 不改变 Worker 或 Cron；Xbox workflow 派发两辅助采集器时附带 `hourly_batch`，正常三个检查点共用一次 Pages 发布。协调器最多额外等待120秒；晚到或无法核实协调器的采集器仍独立发布。手动、跨日、授权和自动恢复保持独立。
