@@ -1,0 +1,22 @@
+.dialog.cartridge-light-lab{width:min(100%,720px);max-height:94dvh}
+.cartridge-light-lab .dialog-body{padding:0 20px 20px}
+.cartridge-light-lab .dialog-toolbar{border:0;min-height:48px;height:48px;padding:4px 16px}
+.light-lab-header{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.light-lab-header h2{font-size:20px;margin:0}.light-lab-header span,.light-lab-note{font-size:12px;color:var(--text-secondary)}
+.light-lab-selects{display:grid;grid-template-columns:minmax(0,1fr) 92px;gap:10px;margin-bottom:12px}
+.light-lab-selects label{display:grid;gap:5px;font-size:12px;color:var(--text-secondary);min-width:0}
+.light-lab-selects select{font:inherit;font-size:14px;min-height:40px;padding:7px;border-radius:9px;border:1px solid var(--border);background:var(--surface-raised);color:var(--text-primary);width:100%;min-width:0}
+.light-lab-stage{height:clamp(280px,48vh,420px);position:relative;overflow:hidden;border-radius:16px;background:radial-gradient(ellipse at 50% 42%,#3b3d41 12%,#27292d 65%,#1a1c20 100%)}
+:root[data-theme=light] .light-lab-stage{background:radial-gradient(ellipse at 50% 42%,#fdfdfd 12%,#efefef 65%,#e1e1e1 100%)}
+.light-lab-stage #viewer{position:absolute;inset:0;touch-action:none;cursor:grab}.light-lab-stage canvas{display:block;width:100%;height:100%}
+.light-lab-status{position:absolute;inset:0;display:grid;place-items:center;color:var(--text-secondary);font-size:13px;pointer-events:none}
+.light-lab-error{color:#e34c55}
+.light-lab-variants{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.light-lab-variants button,.light-lab-presets button{background:var(--surface-raised);color:var(--text-primary);border:1px solid var(--border);box-shadow:none;border-radius:10px;padding:9px 6px;min-height:42px;font-size:13px}
+.light-lab-variants button{display:flex;justify-content:center;align-items:center;gap:7px}
+.light-lab-variants button[aria-pressed=true]{border-color:var(--accent-text);color:var(--accent-text)}
+.light-lab-angles{display:grid;gap:8px}.light-lab-angles label{display:grid;grid-template-columns:1fr auto;gap:4px;color:var(--text-secondary);font-size:12px}
+.light-lab-angles input{grid-column:1/-1;width:100%;accent-color:var(--accent-text);margin:0;min-height:24px}
+.light-lab-presets{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:10px 0}
+.light-lab-note{line-height:1.55;margin:10px 0 0}
+@media(max-width:700px){.cartridge-light-lab .dialog-body{padding:0 14px 14px}.light-lab-stage{height:clamp(250px,39dvh,370px)}.light-lab-header h2{font-size:18px}.light-lab-variants button{font-size:12px;gap:4px}}
