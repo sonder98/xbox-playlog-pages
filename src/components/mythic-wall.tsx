@@ -207,7 +207,7 @@ export function MythicPosterWall({posters,profile,initialGameId,allowNavigation=
  },[]);
  useEffect(()=>{
   for(let i=Math.max(0,index-1);i<=Math.min(posters.length-1,index+1);i++)
-   warmMythicPoster(posters[i],profile);
+   warmMythicPoster(posters[i],profile,true);
  },[index,posters,profile,rotationDay]);
  const [celebrate,setCelebrate]=useState(()=>!window.matchMedia('(prefers-reduced-motion: reduce)').matches);
  const touchStart=useRef<{x:number;y:number}|null>(null);

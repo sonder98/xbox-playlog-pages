@@ -15,7 +15,7 @@ const GAME_JOURNEY_ENABLED = false;
 import {AchievementSortControl,AchievementUnlockFilterControl} from './achievement-sort-control';
 import {sortAchievements,filterAchievements,type AchievementSort,type AchievementUnlockFilter} from '../achievement-sort';
 import type {Game,Achievement} from '../data';
-import {detailArtworkOverride} from '../detail-artwork-override';
+import {coverArtwork,preloadDetailArtwork} from '../cover-artwork';
 import {achievementTimeSpan,formatAchievementTimeSpan} from '../achievement-time-span';
 import type {DailyPlaytimeLedger} from '../playtime-ledger';
 import {achievementRarityTier} from '../rare-achievements';
@@ -46,14 +46,9 @@ export function Progress({earned,total,label,complete=false,className='',minimum
   return <span className={'progress'+(complete?' complete':'')+(className?' '+className:'')} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><span style={{width:percent+'%',...(minimumFill&&earned>0&&total>0?{minWidth:2}:{})}}/></span>;
 }
 export function GameCover({game,wide=false,priority=false}:{game:Game;wide?:boolean;priority?:boolean}){
-  const override=wide?detailArtworkOverride(game):null;
-  // An audited edition-specific replacement bypasses both cached and remote
-  // hero candidates. If it fails, fall back to this game's own square artwork.
-  const landscapes=wide?(override?[import.meta.env.BASE_URL+override]:[game.cachedDetailImage,game.detailImage,game.imageWide]).filter((url):url is string=>!!url):[];
-  const squares=[wide?game.cachedImageLarge:game.cachedImage,wide?game.cachedImage:game.cachedImageLarge,game.image3x,game.image2x,game.image].filter((url):url is string=>!!url);
-  const candidates=[...new Set([...landscapes,...squares])];
+  const {landscapes,candidates}=coverArtwork(game,wide,import.meta.env.BASE_URL);
   const [attempt,setAttempt]=useState(0);
-  useEffect(()=>setAttempt(0),[game.id,game.cachedImage,game.cachedImageLarge,game.cachedDetailImage,game.detailImage,game.image3x,game.image]);
+  useEffect(()=>setAttempt(0),[game.id,wide,candidates.join('|')]);
   const source=candidates[attempt],landscape=wide&&landscapes.includes(source),state=completion(game),completed=state.mythic,ps=isPlayStationGame(game);
   return <span className={'game-cover'+(wide?' detail-cover':'')+(landscape?' has-landscape':'')+(completed?' completion-frame':'')+(state.apexVisual?' full-completion':'')+(ps?' playstation-cover':'')}>
     {wide&&source&&!landscape&&<img className="detail-backdrop" src={source} alt="" aria-hidden="true" decoding="async"/>}
@@ -98,7 +93,7 @@ export function GameCard({game,onOpen,priority=false,playtimeLedger}:{game:Game;
   useEffect(()=>{if(state.mythic&&cardRef.current)return observeLibraryProgress(cardRef.current);},[state.mythic]);
   const span=achievementTimeSpan(game,playtimeLedger);
   const extra=state.base?{earned:game.earned-state.base.earned,total:game.total-state.base.total}:null;
-  return <button ref={cardRef} className="game-card" data-game-id={game.id} data-platform={isPlayStationGame(game)?'playstation':undefined} data-mythic={state.mythic?"true":undefined} data-apex={state.apexVisual?"true":undefined} onClick={onOpen} aria-label={`查看 ${game.name} 的游戏详情${state.mythic?'，本体全成就':''}`}>
+  return <button ref={cardRef} className="game-card" data-game-id={game.id} data-platform={isPlayStationGame(game)?'playstation':undefined} data-mythic={state.mythic?"true":undefined} data-apex={state.apexVisual?"true":undefined} onPointerEnter={()=>preloadDetailArtwork(game,import.meta.env.BASE_URL)} onFocus={()=>preloadDetailArtwork(game,import.meta.env.BASE_URL)} onPointerDown={()=>preloadDetailArtwork(game,import.meta.env.BASE_URL)} onClick={onOpen} aria-label={`查看 ${game.name} 的游戏详情${state.mythic?'，本体全成就':''}`}>
     <span className="game-art"><GameCover game={game} priority={priority}/></span>
     <span className="game-copy"><span className="game-title">{game.name}</span><span className="game-last"><span className="game-last-played">最近游玩 {date(game.lastPlayed)}</span><span className="game-time-span" title={span?(span.basis==='first-play'?'首次记录游玩：'+span.firstPlayedDate+'；按上海自然日计算':'首次解锁成就：'+new Date(span.firstUnlockedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})+'；按成就解锁时间间隔计算')+'；最后解锁成就：'+new Date(span.lastUnlockedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'}):'没有可用的已解锁成就时间'}>时间跨度：{formatAchievementTimeSpan(span)}</span></span></span>
     <span className="game-progress"><span className="game-achievement"><span className="achievement-metric" aria-label={`${state.base?'本体':'已同步'}成就 ${state.earned}/${state.total}`} title={state.base?'本体成就':'成就总数 · 本体分组待确认'}><Trophy size={14}/><span>{state.earned}/{state.total}</span></span>{extra&&extra.total>0&&<span className="achievement-metric" aria-label={`追加内容成就 ${extra.earned}/${extra.total}`} title="DLC 与更新成就"><span className="dlc-mark">DLC</span><span>{extra.earned}/{extra.total}</span></span>}<span className="achievement-metric game-playtime" aria-label={'游玩时长 '+hours(game.minutes)}><Clock3 size={13}/>{hours(game.minutes)}</span></span><Progress earned={state.earned} total={state.total} complete={state.mythic} label={game.name+' 成就完成度'}/></span>
