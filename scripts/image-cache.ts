@@ -85,21 +85,28 @@ export async function cacheRecordImages(record:RecordData,options:Options={}){
     while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>8_000_000){await reader.cancel();throw Error('图片过大。');}chunks.push(value);}
     return Buffer.concat(chunks);
   });
-  const jobs=new Map<string,{url:string;generation:number;widths:Set<number>;artworkWidths:Set<number>;apply:Array<(urls:Map<number,string>)=>void>}>();
-  function add(source:string,widths:number[],apply:(urls:Map<number,string>)=>void,artwork=false){
+  const jobs=new Map<string,{url:string;generation:number;priority:number;widths:Set<number>;artworkWidths:Set<number>;apply:Array<(urls:Map<number,string>)=>void>}>();
+  const previousById=new Map((retained[0]?.games||[]).map(g=>[g.id,g]));
+  function add(source:string,widths:number[],apply:(urls:Map<number,string>)=>void,artwork=false,priority=5){
     const url=imageSource(source);if(!url){if(artwork&&source)pendingArtwork++;return;}
     const revision=artwork?artworkGeneration:generation,key=revision+':'+url;
-    const job=jobs.get(key)||{url,generation:revision,widths:new Set<number>(),artworkWidths:new Set<number>(),apply:[]};
+    const job=jobs.get(key)||{url,generation:revision,priority,widths:new Set<number>(),artworkWidths:new Set<number>(),apply:[]};
+    job.priority=Math.min(job.priority,priority);
     widths.forEach(w=>{job.widths.add(w);if(artwork)job.artworkWidths.add(w);});job.apply.push(apply);jobs.set(key,job);
   }
   for(const game of record.games){
+    const prior=previousById.get(game.id),newGame=retained.length>0&&!prior;
+    const known=fallbackGames.get(game.id)||[];
+    const hasCover=known.some(g=>existsCached(g.cachedImage)&&existsCached(g.cachedImageLarge));
+    const hasHero=known.some(g=>existsCached(g.cachedDetailImage));
+    const hasPoster=known.some(g=>existsCached(g.cachedPosterImage)&&(!game.posterScreenshots?.length||g.cachedPosterScreenshots?.length===game.posterScreenshots.length&&g.cachedPosterScreenshots.every(existsCached)));
     delete game.cachedImage;delete game.cachedImageLarge;delete game.cachedDetailImage;
     delete game.cachedPosterImage;delete game.cachedPosterScreenshots;delete game.cachedPosterScreenshotsSmall;
     const source=game.image3x||game.image2x||game.image;
-    add(source,[480,1600],urls=>{game.cachedImage=urls.get(480);game.cachedImageLarge=urls.get(1600);},true);
+    add(source,[480,1600],urls=>{game.cachedImage=urls.get(480);game.cachedImageLarge=urls.get(1600);},true,newGame?0:hasCover?3:1);
     const landscape=game.detailImage||game.imageWide;
-    if(landscape)add(landscape,[1600],urls=>{game.cachedDetailImage=urls.get(1600);},true);
-    if(game.posterImage)add(game.posterImage,[1600],urls=>{game.cachedPosterImage=urls.get(1600);},true);
+    if(landscape)add(landscape,[1600],urls=>{game.cachedDetailImage=urls.get(1600);},true,newGame?0:hasHero?3:1);
+    if(game.posterImage)add(game.posterImage,[1600],urls=>{game.cachedPosterImage=urls.get(1600);},true,newGame?1:hasPoster?4:2);
     // One WebP per official Screenshot; keep array indices aligned with API order.
     // Non-Mythic games don't carry the gallery and cause no extra downloads.
     if(game.posterScreenshots?.length){
@@ -111,7 +118,7 @@ export async function cacheRecordImages(record:RecordData,options:Options={}){
         add(url,[480,1600],urls=>{
           cached[index]=urls.get(1600)||'';
           small[index]=urls.get(480)||'';
-        },true));
+        },true,newGame?1:hasPoster?4:2));
     }
   }
   for(const game of record.games)for(const a of game.achievements||[]){delete a.cachedImage;add(a.image,[168],urls=>{a.cachedImage=urls.get(168);});}
@@ -120,7 +127,7 @@ export async function cacheRecordImages(record:RecordData,options:Options={}){
   delete record.profile.cachedAvatar;
   add(record.profile.avatar,[96],urls=>{record.profile.cachedAvatar=urls.get(96);});
 
-  const tasks=[...jobs.values()];let cursor=0;
+  const tasks=[...jobs.values()].sort((a,b)=>a.priority-b.priority);let cursor=0;
   async function worker(){
     while(cursor<tasks.length){
       const job=tasks[cursor++],url=job.url,urls=new Map<number,string>(),nameFor=(source:string,width:number)=>imageCacheName(source,width,job.generation);

@@ -285,3 +285,12 @@ test('force refresh retains old artwork if Store returns invalid metadata',async
  assert.equal(result.failures,1);assert.equal(result.resolved,0);
  assert.equal(fresh.games[0].image,old.games[0].image);assert.equal(fresh.games[0].detailImage,old.games[0].detailImage);assert.equal(fresh.games[0].posterImage,old.games[0].posterImage);
 });
+
+test('new Xbox games are looked up before established titles without reordering the archive',async()=>{
+ const old={id:'old',name:'Old',image:'https://store-images.s-microsoft.com/image/old'};
+ const fresh={id:'new',name:'New',image:''};
+ const record={games:[{...old},{...fresh}]} as RecordData;
+ const calls:string[]=[];
+ await australianArtwork(record,async input=>{calls.push(new URL(String(input)).searchParams.get('Value')!);return Response.json({Products:[]});},{games:[old]} as RecordData);
+ assert.deepEqual(calls,['new','old']);assert.deepEqual(record.games.map(g=>g.id),['old','new']);
+});

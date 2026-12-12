@@ -239,3 +239,16 @@ test('manual artwork refresh fetches identical source URLs with new cache keys, 
   assert.equal(degraded.pendingArtwork,3);assert.equal(failed.games[0].cachedImage,next.games[0].cachedImage);assert.equal(failed.games[0].cachedDetailImage,next.games[0].cachedDetailImage);assert.equal(failed.games[0].cachedPosterImage,next.games[0].cachedPosterImage);
  }finally{fs.rmSync(directory,{recursive:true,force:true});}
 });
+
+test('new Xbox cover and hero requests precede routine artwork and achievement refresh',async()=>{
+ const directory=fs.mkdtempSync(path.join(os.tmpdir(),'playlog-new-art-'));
+ const make=(id:string)=>({id,name:id,image:'https://store-images.s-microsoft.com/image/'+id,detailImage:'https://store-images.s-microsoft.com/image/'+id+'-hero',devices:[],lastPlayed:null,minutes:0,total:0,earned:0,score:0,maxScore:0});
+ const profile={xuid:'4285437',gamertag:'fixture',avatar:''};
+ const old:RecordData={id:'old',at:new Date().toISOString(),profile,games:[make('old')],source:'Xbox',warnings:[]};
+ const record:RecordData={...old,id:'next',games:[make('old'),make('new')]};
+ const calls:string[]=[],bytes=await sharp({create:{width:64,height:64,channels:3,background:'#123456'}}).png().toBuffer();
+ try{
+  await cacheRecordImages(record,{directory,retainedRecords:[old],fetchImage:async url=>{calls.push(url);return bytes;}});
+  assert.deepEqual(calls.slice(0,2),[record.games[1].image,record.games[1].detailImage]);assert.ok(record.games.every(g=>g.cachedImage&&g.cachedDetailImage));
+ }finally{fs.rmSync(directory,{recursive:true,force:true});}
+});

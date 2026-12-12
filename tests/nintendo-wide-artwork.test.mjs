@@ -51,3 +51,20 @@ test('resolver refuses redirects to unrelated hosts without sending requests',as
  assert.equal(await resolve({titleIds:[id]}),null);
  assert.ok(!calls.some(u=>u.includes('example.com')));
 });
+
+test('new Nintendo square art precedes old missing landscape work; partial existing square is retained when repair fails',async()=>{
+ const root=await mkdtemp(path.join(tmpdir(),'nintendo-priority-'));
+ const sharp=(await import('sharp')).default;
+ const png=await sharp({create:{width:64,height:64,channels:3,background:'#445566'}}).png().toBuffer();
+ const square='nintendo-media/'+'1'.repeat(32)+'.webp';
+ const old={gameId:'old',imageUrl:url,artwork:{source:url,square}};
+ const fresh={gameId:'new',imageUrl:url+'?new=1'};
+ const calls=[];
+ try{
+  await mkdir(path.join(root,'nintendo-media'));await writeFile(path.join(root,square),'existing');
+  const state={games:[{gameId:'old',imageUrl:url},{...fresh}]};
+  await cacheNintendoArtwork(state,{games:[old]},root,{fetcher:async u=>{calls.push(u);if(u===url)throw Error('offline');return new Response(png);},resolveWide:async g=>{calls.push('wide:'+g.gameId);return null;}});
+  assert.equal(calls[0],fresh.imageUrl);assert.ok(calls.indexOf('wide:new')>calls.indexOf(fresh.imageUrl));
+  assert.equal(state.games[0].artwork.square,square);assert.ok(state.games[1].artwork.square);
+ }finally{await rm(root,{recursive:true,force:true});}
+});

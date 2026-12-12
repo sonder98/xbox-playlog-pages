@@ -43,6 +43,9 @@ jobs:
       - run: npm run build
       - name: Verify desktop and mobile navigation and Mythic cover geometry
         run: node --experimental-strip-types scripts/check-navigation.mjs ${{ matrix.suite }}
+      - name: Verify durable artwork cache under library and achievement pressure
+        if: matrix.suite == 'aux'
+        run: node scripts/check-artwork-cache.mjs
       - name: Check release and EdgeOne publishing script syntax without credentials
         run: |
           node --check scripts/live-assets.mjs

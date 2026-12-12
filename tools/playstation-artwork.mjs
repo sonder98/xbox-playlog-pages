@@ -93,14 +93,22 @@ export async function cachePlaystationArtwork(state, previous, root, options = {
     const oldArt = old?.artwork || game.artwork || {};
     const selected = selectPlaystationArtwork(game);
     const next = { ...oldArt };
-    const checked = Date.parse(oldArt.checkedAt || "");
-    const canRetry = force || !Number.isFinite(checked) || now - checked >= RETRY_MS;
-    const dueForRefresh = force || !Number.isFinite(checked) || now - checked >= ARTWORK_CHECK_MS;
     for (const kind of ["square", "portrait", "wide"]) {
       const candidate = selected[kind];
       const oldPath = oldArt[kind];
       const oldSource = oldArt[kind + "Source"];
       const oldExists = validPath(oldPath) && await exists(path.join(root, oldPath));
+      // Track checks and failures per image role, not per hourly sync.
+      // Existing legacy assets inherit their previous check timestamp once;
+      // missing files without a real attempt remain immediately eligible.
+      const checkedAt = oldArt[kind + "CheckedAt"] || (oldExists ? oldArt.checkedAt : undefined);
+      if(checkedAt)next[kind + "CheckedAt"]=checkedAt;
+      const checked=Date.parse(checkedAt||"");
+      const dueForRefresh=force||!Number.isFinite(checked)||now-checked>=ARTWORK_CHECK_MS;
+      const attempted=Date.parse(oldArt[kind+"AttemptedAt"]||"");
+      const sameAttempt=oldArt[kind+"AttemptedSource"]===candidate?.url;
+      const canRetry=force||!sameAttempt||!Number.isFinite(attempted)||now-attempted>=RETRY_MS;
+      if(!oldExists){delete next[kind];delete next[kind+"Source"];delete next[kind+"Role"];}
       if (oldExists && candidate && oldSource === candidate.url && !dueForRefresh) {
         next[kind] = oldPath;
         next[kind + "Source"] = oldSource;
@@ -117,30 +125,32 @@ export async function cachePlaystationArtwork(state, previous, root, options = {
         }
         continue;
       }
-      if (!canRetry && !oldExists) {
-        delete next[kind];
-        delete next[kind + "Source"];
-        delete next[kind + "Role"];
-        stats.missing++;
+      if (!canRetry) {
+        if(!oldExists)stats.missing++;
         continue;
       }
-      queue.push({ game, kind, candidate, next, oldPath: oldExists ? oldPath : null, oldSource });
+      const priority=!old?(kind==="square"?0:1):!oldExists?(kind==="square"?1:2):3;
+      queue.push({ game, kind, candidate, next, oldPath: oldExists ? oldPath : null, oldSource, priority });
     }
     game.artwork = next;
-    game.artwork.checkedAt = new Date(now).toISOString();
   }
 
+  queue.sort((a,b)=>a.priority-b.priority);
   let cursor = 0;
   const concurrency = Math.max(1, Math.min(6, options.concurrency ?? 4));
   const workers = Array.from({ length: concurrency }, async () => {
     while (cursor < queue.length && Date.now() < stopAt) {
       const item = queue[cursor++];
       try {
+        item.next[item.kind+'AttemptedAt']=new Date(now).toISOString();
+        item.next[item.kind+'AttemptedSource']=item.candidate.url;
         const result = await download(item.candidate, item.kind);
         if (result) {
           item.next[item.kind] = result.path;
           item.next[item.kind + "Source"] = result.source;
           item.next[item.kind + "Role"] = result.role;
+          item.next[item.kind + "CheckedAt"] = new Date(now).toISOString();
+          item.next.checkedAt = new Date(now).toISOString();
           stats.downloaded++;
           stats.roleCoverage[result.role] = (stats.roleCoverage[result.role] || 0) + 1;
         }

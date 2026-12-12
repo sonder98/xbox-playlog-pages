@@ -26,7 +26,15 @@ export async function australianArtwork(record:RecordData,request:typeof fetch=f
   if(old.artworkCheckedAt)game.artworkCheckedAt=old.artworkCheckedAt;
  };
  const deadline=Date.now()+(options.budgetMs??60_000);
- for(const game of record.games){
+ // New titles and missing visual assets must not wait behind periodic refreshes.
+ const priority=(game:RecordData['games'][number])=>{
+  const old=oldById.get(game.id);
+  if(!old)return 0;
+  if(!old.image||!old.detailImage)return 1;
+  if(completion(game).mythic&&(!completion(old).mythic||!old.posterScreenshots?.length))return 2;
+  return 3;
+ };
+ for(const game of [...record.games].sort((a,b)=>priority(a)-priority(b))){
   const old=oldById.get(game.id);
   const reusable=old?.detailImagePurpose==='TitledHeroArt'&&old.detailImage&&old.posterImage&&old.image.includes('store-images.s-microsoft.com/image/')&&
    (old.posterSelectionVersion===3&&(!completion(game).mythic||Array.isArray(old.posterScreenshots))||!completion(game).mythic&&old.posterSelectionVersion===2);
