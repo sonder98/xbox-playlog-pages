@@ -199,7 +199,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
     const top=mean(285,20,100,10),bottom=mean(170,920,70,20),slot=mean(305,46,60,8),arrow=mean(326,915,20,8);
     const expected=kind==='physical2'?[179,26,31]:[39,39,40];
     const close=top.every((v,i)=>Math.abs(v-expected[i])<10);
-    const recessed=slot[0]<top[0]-8&&arrow[0]<bottom[0]-3;
+    const recessed=kind==='physical2'?slot[0]<top[0]-60&&arrow[0]<bottom[0]-60:slot[0]<top[0]-7&&arrow.every((v,i)=>Math.abs(v-[28,27,30][i])<5);
     const side=getComputedStyle(canvas.closest('.cs-face')).getPropertyValue('--cs-shell-dark').trim();
     return opaque>0&&body[3]>240&&contrast<=14&&close&&recessed&&side===(kind==='physical2'?'#8b141a':'#1d1d1e');
    }),theme,{timeout:20000});
