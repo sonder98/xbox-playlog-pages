@@ -15,7 +15,7 @@ import {PlayStationManage} from './components/playstation-manage';
 import {XboxManage} from './components/xbox-manage';
 import {SyncHistory} from './components/sync-history';
 import {usePlatformHealth} from './use-platform-health';
-import {NintendoOutlineMark,XboxOutlineMark,PlayStationMark} from './components/platform-mark';
+import {NintendoMark,XboxOutlineMark,PlayStationMark} from './components/platform-mark';
 import {XboxLogoMark} from './components/xbox-brand-mark';
 import {isPlayStationGame,type PlayStationLibrary} from './playstation';
 import {combinedPlaytimeLedger,isNintendoGame,matchesPlatform,type NintendoLibrary,type PlatformFilter} from './nintendo';
@@ -294,7 +294,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  {modal&&<ManualSyncDialog onClose={()=>setModal(null)} mode={modal} lastArtworkRefresh={current?.artworkRefresh} lastAt={current?.at||null} onUpdated={setRecords} onPhase={setManualPhase}/>}
  {manageDisplay&&<Modal title="游戏库显示管理" onClose={()=>{if(!savingDisplay)setManageDisplay(false);}} className="display-manager">
    <h2>管理展示</h2>
-   <div className="display-platform-filter" role="group" aria-label="展示管理平台筛选">{([["all","全部"],["xbox","Xbox"],["nintendo","Switch"],["playstation","PlayStation"]] as const).map(([id,label])=><button key={id} type="button" aria-pressed={displayPlatform===id} disabled={savingDisplay} onClick={()=>setDisplayPlatform(id)}>{id==="xbox"?<XboxOutlineMark/>:id==="nintendo"?<NintendoOutlineMark/>:id==='playstation'?<PlayStationMark/>:null}<span>{label}</span></button>)}</div>
+   <div className="display-platform-filter" role="group" aria-label="展示管理平台筛选">{([["all","全部"],["xbox","Xbox"],["nintendo","Switch"],["playstation","PlayStation"]] as const).map(([id,label])=><button key={id} type="button" aria-pressed={displayPlatform===id} disabled={savingDisplay} onClick={()=>setDisplayPlatform(id)}>{id==="xbox"?<XboxOutlineMark/>:id==="nintendo"?<NintendoMark/>:id==='playstation'?<PlayStationMark/>:null}<span>{label}</span></button>)}</div>
    <label className="search"><Search size={17}/><input aria-label="搜索展示管理中的游戏" placeholder="搜索游戏名称…" value={displayQuery} onChange={e=>setDisplayQuery(e.target.value)}/></label>
    <div className="display-manager-actions"><label><input type="checkbox" checked={onlyHidden} onChange={e=>setOnlyHidden(e.target.checked)}/>仅看已隐藏</label><button className="text-button" disabled={savingDisplay} onClick={()=>setDraftHidden(ids=>ids.filter(id=>!officialAvailableIds.has(id)))}>{displayPlatform==='all'?'全部展示':'全部平台展示'}</button></div>
    <p className="display-manager-count" role="status">展示 {managementPlatformGames.filter(g=>!draftHidden.includes(g.id)).length} · 隐藏 {managementPlatformGames.filter(g=>draftHidden.includes(g.id)).length}</p>
@@ -302,7 +302,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
     const group=managementGames.filter(g=>matchesPlatform(g,p));
     if(!group.length)return null;
     return <section key={p} className="display-platform-group" data-platform={p} aria-label={p==='xbox'?'Xbox':p==='playstation'?'PlayStation':'Nintendo Switch'}>
-     <h3 className="display-platform-heading">{p==='xbox'?<XboxOutlineMark/>:p==='playstation'?<PlayStationMark/>:<NintendoOutlineMark/>}<span>{p==='xbox'?'Xbox':p==='playstation'?'PlayStation':'Nintendo Switch'}</span><small>{group.length} 款</small></h3>
+     <h3 className="display-platform-heading">{p==='xbox'?<XboxOutlineMark/>:p==='playstation'?<PlayStationMark/>:<NintendoMark/>}<span>{p==='xbox'?'Xbox':p==='playstation'?'PlayStation':'Nintendo Switch'}</span><small>{group.length} 款</small></h3>
      {group.map(g=><label key={g.id} className={'display-game-choice'+(draftHidden.includes(g.id)?' is-hidden':'')}><input type="checkbox" aria-label={'显示 '+g.name} checked={!draftHidden.includes(g.id)} disabled={savingDisplay} onChange={e=>setDraftHidden(ids=>e.target.checked?ids.filter(id=>id!==g.id):[...ids,g.id])}/><span className="display-game-cover"><GameCover game={g}/></span><span className="display-game-name">{g.name}</span>{draftHidden.includes(g.id)&&<EyeOff size={16} aria-label="已隐藏"/>}</label>)}
     </section>;
    }):<p className="small-empty">{onlyHidden?'没有符合条件的已隐藏游戏':'没有匹配的游戏'}</p>}</div>

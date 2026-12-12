@@ -22,6 +22,8 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
    proto.uniform1f=function(location,value){if(location&&locations.has(location))window.__motionGlossSamples.push(value);return set.call(this,location,value);};
   }
  });
+ const switchArtwork=async locator=>locator.evaluate(svg=>({viewBox:svg.getAttribute('viewBox'),fill:svg.getAttribute('fill'),stroke:svg.getAttribute('stroke'),shapes:Array.from(svg.children).map(node=>[node.tagName,...Array.from(node.attributes).map(a=>[a.name,a.value])])}));
+ const expectedSwitch=await (async()=>({viewBox:'0 0 24 24',fill:'currentColor',stroke:null,shapes:[['path',['d','M10.7 2H8.2A6.2 6.2 0 0 0 2 8.2v7.6A6.2 6.2 0 0 0 8.2 22h2.5V2ZM8.7 4v16h-.5A4.2 4.2 0 0 1 4 15.8V8.2A4.2 4.2 0 0 1 8.2 4h.5Z']],['circle',['cx','6.4'],['cy','9.1'],['r','1.7']],['path',['fill-rule','evenodd'],['d','M13.3 2h2.5A6.2 6.2 0 0 1 22 8.2v7.6a6.2 6.2 0 0 1-6.2 6.2h-2.5V2Zm4.2 12.1a1.9 1.9 0 1 0 0-3.8 1.9 1.9 0 0 0 0 3.8Z']]]}))();
  const errors=[],shaderErrors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&/WebGLProgram|VALIDATE_STATUS|Shader Error|GL_INVALID_OPERATION/i.test(m.text()))shaderErrors.push(m.text());});
  async function checkPhysicalModel(gallery){
   await gallery.locator('.cs-rail').press('Enter');
@@ -71,6 +73,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await page.getByRole('button',{name:'解锁我的游戏档案'}).click();
   const row=page.locator('.library-filter-row');
   await row.waitFor();
+  assert.deepEqual(await switchArtwork(row.getByRole('button',{name:'Nintendo Switch',exact:true}).locator('svg')),expectedSwitch,'Library filter uses solid Joy-Con artwork');
   assert.equal(await row.locator('.library-mythic-wall-entry').count(),1,'Mythic wall entry shares the filter row');
   const entry=row.locator('.library-mythic-wall-entry');
   assert.equal(await entry.innerText(),'');
@@ -189,6 +192,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   const titleTypography=await title.evaluate(el=>{const s=getComputedStyle(el);return {fontFamily:s.fontFamily,fontSize:s.fontSize,fontWeight:s.fontWeight,fontStyle:s.fontStyle,lineHeight:s.lineHeight};});
   assert.deepEqual(titleTypography,xboxTitleTypography,'Nintendo title typography exactly matches Xbox');
   const nintendoMark=title.locator('.detail-platform-mark[data-platform="nintendo"]');
+  assert.deepEqual(await switchArtwork(nintendoMark.locator('svg')),expectedSwitch,'Detail uses the same solid Joy-Con artwork');
   assert.equal(await nintendoMark.count(),1);
   assert.equal(await nintendoMark.evaluate(el=>getComputedStyle(el).color),'rgb(230, 0, 18)');
   assert.equal(await nintendoMark.evaluate(el=>getComputedStyle(el).display),'inline-flex');
@@ -314,6 +318,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.equal(await playedRows.locator('.platform-badge svg').count(),2,
     'Both platform badges render their platform-specific marks');
   const switchMark=playedRows.locator('.platform-badge[data-platform="nintendo"] svg');
+  assert.deepEqual(await switchArtwork(switchMark),expectedSwitch,'Overview preserves its exact Joy-Con artwork');
   assert.equal(await switchMark.getAttribute('fill'),'currentColor',
     'Overview monthly-played list uses the solid monochrome Joy-Con mark');
   assert.equal(await switchMark.getAttribute('stroke'),null,
@@ -338,6 +343,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
    assert.equal(await reauthorize.isDisabled(),true,'Unconfigured Worker disables reconnect');
    assert.match(await page.locator('.nintendo-auth-message').innerText(),/尚未配置/);
   }
+  assert.deepEqual(await switchArtwork(page.locator('.nintendo-sync-card .platform-sync-mark svg')),expectedSwitch,'Management uses solid Joy-Con artwork');
   const checkSyncMarks=async(expected)=>{
    const marks=await page.locator('.platform-sync-mark').evaluateAll(els=>els.map(el=>{
     const svg=el.querySelector('svg'),path=svg.querySelector('path'),style=getComputedStyle(path);
@@ -361,6 +367,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.equal(await page.locator('.sync-history-row[data-platform="xbox"]').count(),1);
   assert.equal(await page.locator('.sync-history-row[data-platform="nintendo"]').count(),1);
   const historyNintendo=page.locator('.sync-history-row[data-platform="nintendo"]');
+  assert.deepEqual(await switchArtwork(historyNintendo.locator('.sync-history-icon svg')),expectedSwitch,'Sync history uses solid Joy-Con artwork');
   assert.equal(await historyNintendo.locator('.history-delta').innerText(),'2 款');
   assert.doesNotMatch(await historyNintendo.innerText(),/Nintendo Switch|已保存游玩记录|游戏数据/);
   assert.equal(await historyNintendo.locator('.sync-history-icon').getAttribute('aria-label'),'Nintendo Switch');
@@ -452,6 +459,8 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.deepEqual(await page.locator('.display-platform-group').evaluateAll(groups=>groups.map(g=>g.dataset.platform)),['xbox','nintendo']);
   assert.equal(await page.locator('.display-platform-group[data-platform="nintendo"] .display-game-choice').count(),2);
   const filter=page.getByRole('group',{name:'展示管理平台筛选'});
+  assert.deepEqual(await switchArtwork(filter.getByRole('button',{name:'Switch',exact:true}).locator('svg')),expectedSwitch,'Display filter uses solid Joy-Con artwork');
+  assert.deepEqual(await switchArtwork(page.locator('.display-platform-group[data-platform="nintendo"] .display-platform-heading svg')),expectedSwitch,'Display group uses solid Joy-Con artwork');
   await filter.getByRole('button',{name:'Switch',exact:true}).click();
   assert.equal(await page.locator('.display-platform-group[data-platform="xbox"]').count(),0);
   assert.equal(await page.locator('.display-game-choice').count(),2);

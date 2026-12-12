@@ -2,7 +2,7 @@ import {useState,useEffect,useRef} from 'react';
 import {RefreshCw,Image as ImageIcon,Link2,Copy,ClipboardPaste,X} from 'lucide-react';
 import {manualSyncToken,nintendoOwnerProof} from '../vault';
 import {readNintendoAuthSession,writeNintendoAuthSession,type NintendoAuthSession,readNintendoAuthJob,writeNintendoAuthJob,type NintendoAuthJob} from '../nintendo-auth-session';
-import {NintendoOutlineMark} from './platform-mark';
+import {NintendoMark} from './platform-mark';
 import type {NintendoLibrary} from '../nintendo';
 import {platformHealth,type HealthFeed} from '../platform-health';
 import {PlatformHealthBadge} from './platform-health-badge';
@@ -140,7 +140,7 @@ export function NintendoManage({library,onRefresh,healthFeed,healthNow,onCheckHe
  const lastSync=library?new Date(library.fetchedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'尚未同步';
  return <section className="panel platform-sync-card nintendo-sync-card" data-platform="nintendo">
   <header className="platform-sync-card-header">
-   <span className="platform-sync-mark"><NintendoOutlineMark/></span>
+   <span className="platform-sync-mark"><NintendoMark/></span>
    <div className="platform-sync-identity"><h2>Nintendo Switch</h2></div>
    <PlatformHealthBadge health={health} onCheck={onCheckHealth}/>
   </header>
