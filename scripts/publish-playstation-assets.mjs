@@ -12,5 +12,7 @@ try{
  if(existsSync('dist/playstation-media'))rmSync('dist/playstation-media',{recursive:true,force:true});
  const entries=git(['ls-tree','-r','--name-only','FETCH_HEAD','playstation-media']).toString('utf8').trim().split('\n').filter(Boolean);
  for(const file of entries){if(!/^playstation-media\/[a-f0-9]{32}\.webp$/.test(file))continue;mkdirSync('dist/playstation-media',{recursive:true});writeFileSync('dist/'+file,git(['show','FETCH_HEAD:'+file]));}
- console.log('PlayStation checkpoint staged: '+entries.length+' artwork files, sha256='+createHash('sha256').update(data).digest('hex'));
+ const sha256=createHash('sha256').update(data).digest('hex');
+ writeFileSync('dist/playstation-status.json',JSON.stringify({version:1,platform:'playstation',sha256}));
+ console.log('PlayStation checkpoint staged: '+entries.length+' artwork files, sha256='+sha256);
 }catch{console.warn('::warning::PlayStation checkpoint or artwork not staged; Xbox deployment remains independent.');}

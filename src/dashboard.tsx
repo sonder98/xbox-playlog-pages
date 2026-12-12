@@ -142,10 +142,10 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  const activeRef=useRef(true);
  useEffect(()=>{activeRef.current=true;return()=>{activeRef.current=false;};},[]);
  const nintendoSeenAt=useRef(''),playstationSeenAt=useRef('');
- const refreshPS=useCallback(async()=>{const next=await refreshPlayStationLibrary(cached=>{if(activeRef.current)setPlayStation(cached);});if(!next||!activeRef.current)return false;const changed=next.fetchedAt!==playstationSeenAt.current;playstationSeenAt.current=next.fetchedAt;setPlayStation(next);return changed;},[]);
- useEffect(()=>{if(!current)return;void refreshPS();const resume=()=>{if(document.visibilityState==='visible')void refreshPS();};const timer=window.setInterval(resume,60000);window.addEventListener('focus',resume);document.addEventListener('visibilitychange',resume);return()=>{window.clearInterval(timer);window.removeEventListener('focus',resume);document.removeEventListener('visibilitychange',resume);};},[current?.profile.xuid,refreshPS]);
- const refreshNintendo=useCallback(async()=>{const next=await refreshNintendoLibrary(cached=>{if(activeRef.current)setNintendo(cached);});if(!next||!activeRef.current)return false;const changed=next.fetchedAt!==nintendoSeenAt.current;nintendoSeenAt.current=next.fetchedAt;setNintendo(next);return changed;},[]);
- useEffect(()=>{if(!current)return;void refreshNintendo();const timer=window.setInterval(()=>{if(document.visibilityState==='visible'&&!hasPendingNintendoAuthorization())void refreshNintendo();},60000);const resume=()=>{if(document.visibilityState==='visible'&&!hasPendingNintendoAuthorization())void refreshNintendo();};window.addEventListener('focus',resume);document.addEventListener('visibilitychange',resume);return()=>{window.clearInterval(timer);window.removeEventListener('focus',resume);document.removeEventListener('visibilitychange',resume);};},[current?.profile.xuid,refreshNintendo]);
+ const refreshPS=useCallback(async(force=false)=>{const next=await refreshPlayStationLibrary(cached=>{if(activeRef.current)setPlayStation(cached);},force);if(!next||!activeRef.current)return false;const changed=next.fetchedAt!==playstationSeenAt.current;playstationSeenAt.current=next.fetchedAt;setPlayStation(next);return changed;},[]);
+ const refreshNintendo=useCallback(async(force=false)=>{const next=await refreshNintendoLibrary(cached=>{if(activeRef.current)setNintendo(cached);},force);if(!next||!activeRef.current)return false;const changed=next.fetchedAt!==nintendoSeenAt.current;nintendoSeenAt.current=next.fetchedAt;setNintendo(next);return changed;},[]);
+ // Nintendo's manual-sync completion polling must bypass a lagging public marker.
+ const refreshNintendoAfterManual=useCallback(()=>refreshNintendo(true).catch(()=>false),[refreshNintendo]);
  const refreshLatest=useCallback((minIntervalMs=15_000,force=false):Promise<boolean>=>{
   if(autoRefreshPromise.current){
    if(force&&!autoRefreshForced.current)return autoRefreshPromise.current.catch(()=>false).then(()=>refreshLatest(0,true));
@@ -164,14 +164,15 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  },[]);
  // Startup and manual pull share the same in-flight data check and visual feedback.
  const checkRefreshRecords=useCallback(async(startup:boolean)=>{
-  const results=await Promise.allSettled([refreshLatest(0,startup&&refreshFromCache&&needsFullCloudCheckOnOpen()),refreshNintendo(),refreshPS()]);
+  const results=await Promise.allSettled([refreshLatest(0,!startup||refreshFromCache&&needsFullCloudCheckOnOpen()),refreshNintendo(!startup),refreshPS(!startup)]);
+  if(!startup&&results.some(result=>result.status==='rejected'))throw Error('部分云端档案暂时无法读取。');
   if(results[0].status==='rejected'&&!results.some(result=>result.status==='fulfilled'&&result.value))throw results[0].reason;
   return results.some(result=>result.status==='fulfilled'&&result.value);
  },[refreshFromCache,refreshLatest,refreshNintendo,refreshPS]);
  const checkAllCloud=useCallback(()=>{
   if(platformCheckPromise.current)return platformCheckPromise.current;
   setPlatformChecking(true);
-  const task=Promise.allSettled([refreshLatest(0,true),refreshNintendo(),refreshPS(),refreshHealth(true)]).then(results=>{
+  const task=Promise.allSettled([refreshLatest(0,true),refreshNintendo(true),refreshPS(true),refreshHealth(true)]).then(results=>{
    if(activeRef.current&&results.some(result=>result.status==='rejected'))setError('部分云端档案暂时无法读取，请稍后重试。');
   }).finally(()=>{platformCheckPromise.current=null;if(activeRef.current)setPlatformChecking(false);});
   platformCheckPromise.current=task;return task;
@@ -180,25 +181,25 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
   if(tab!=='manage'||hasPendingNintendoAuthorization())return;
   void refreshLatest(0,Date.now()-lastForcedCloudCheckAt.current>=5*60_000).catch(()=>{});
  },[tab,refreshLatest]);
+ // One automatic clock and one resume handler for all three independent archives.
+ // Manual actions bypass this throttle; the individual in-flight requests still coalesce.
  useEffect(()=>{
-  const interval=window.setInterval(()=>{
-   if(document.visibilityState==='visible'&&!hasPendingNintendoAuthorization())void refreshLatest().catch(()=>{});
-  },60_000);
-  return()=>window.clearInterval(interval);
- },[refreshLatest]);
- useEffect(()=>{
-  const onResume=()=>{
-   if(document.visibilityState==='visible'&&!hasPendingNintendoAuthorization())void refreshLatest(0,Date.now()-lastForcedCloudCheckAt.current>=5*60_000).catch(()=>{});
+  if(!current)return;
+  let last=0;
+  const run=(resume=false)=>{
+   if(document.visibilityState!=='visible'||hasPendingNintendoAuthorization()||Date.now()-last<15000)return;
+   last=Date.now();
+   void Promise.allSettled([refreshLatest(15000,resume&&Date.now()-lastForcedCloudCheckAt.current>=5*60_000),refreshNintendo(),refreshPS()]);
   };
+  run();
+  const interval=window.setInterval(()=>run(),60000),onResume=()=>run(true);
   document.addEventListener('visibilitychange',onResume);
-  window.addEventListener('focus',onResume);
-  window.addEventListener('pageshow',onResume);
+  window.addEventListener('focus',onResume);window.addEventListener('pageshow',onResume);
   return()=>{
-   document.removeEventListener('visibilitychange',onResume);
-   window.removeEventListener('focus',onResume);
-   window.removeEventListener('pageshow',onResume);
+   window.clearInterval(interval);document.removeEventListener('visibilitychange',onResume);
+   window.removeEventListener('focus',onResume);window.removeEventListener('pageshow',onResume);
   };
- },[refreshLatest]);
+ },[current?.profile.xuid,refreshLatest,refreshNintendo,refreshPS]);
  const hiddenSet=useMemo(()=>new Set(hiddenIds),[hiddenIds]);
  const officialAvailableGames=useMemo(()=>allGames.filter(g=>isNintendoGame(g)||isPlayStationGame(g)||officialGameVisible(g,current?.source||'')),[allGames,current?.source]);
  const officialAvailableIds=useMemo(()=>new Set(officialAvailableGames.map(g=>g.id)),[officialAvailableGames]);
@@ -285,7 +286,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
    <XboxManage record={current} loading={loading} phase={manualPhase} onSync={sync} onArtwork={()=>setModal('artwork')} healthFeed={healthFeed} healthNow={healthNow} onCheckHealth={()=>void checkAllCloud()}/>
   </section>
   <section className="manage-section" aria-label="Nintendo Switch 同步设置">
-   <NintendoManage library={nintendo} onRefresh={refreshNintendo} healthFeed={healthFeed} healthNow={healthNow} onCheckHealth={()=>void checkAllCloud()} onManageCartridges={()=>setManageCartridges(true)}/>
+   <NintendoManage library={nintendo} onRefresh={refreshNintendoAfterManual} healthFeed={healthFeed} healthNow={healthNow} onCheckHealth={()=>void checkAllCloud()} onManageCartridges={()=>setManageCartridges(true)}/>
   </section>
   <section className="manage-section" aria-label="PlayStation 同步设置">
    <PlayStationManage library={playstation} healthFeed={healthFeed} healthNow={healthNow} onCheckHealth={()=>void checkAllCloud()}/>

@@ -87,3 +87,5 @@ test('standalone iOS uses a non-layout, theme-matched top edge rather than trans
  for(const rule of ['display:none','position:fixed','top:0','left:0','right:0','height:12px','pointer-events:none','background-color:var(--bg)','background-clip:text'])assert.ok(edge.includes(rule),rule);
  assert.match(css,/@media\s*\(display-mode:standalone\)\s*\{\s*\.pwa-top-edge\s*\{display:block;\}/);
 });
+
+test('auxiliary freshness markers bypass the public shell cache',()=>{const worker=readFileSync('public/sw.js','utf8');assert.match(worker,/nintendo-status\|playstation-status/);});
