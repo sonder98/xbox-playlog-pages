@@ -1,3 +1,4 @@
+import {referenceResin,RESIN_FREQUENCY} from '../reference-resin.js';
 import * as THREE from 'three';
 
 // Shared procedural studio, not an external HDR image. All coordinates stay
@@ -73,6 +74,11 @@ export function classifyCartridgeMaterial(material){
 const grainGLSL=`
 varying vec3 vCartridgeGrain;
 varying vec3 vCartridgeLocalNormal;
+uniform float resinEnabled;
+uniform vec3 resinBase;
+uniform vec3 resinSide;
+uniform float resinContrast;
+uniform float resinFrequency;
 float cartridgeHash(vec3 p){
   p=fract(p*.1031);p+=dot(p,p.yzx+33.33);return fract((p.x+p.y)*p.z);
 }
@@ -106,15 +112,34 @@ export function configureCartridgeMaterial(material){
   const kind=classifyCartridgeMaterial(material);
   if(kind==='shell'){
     material.roughness=.76;material.metalness=0;material.envMapIntensity=.75;
+    const resin={resinEnabled:{value:0},resinBase:{value:new THREE.Color()},resinSide:{value:new THREE.Color()},resinContrast:{value:0},resinFrequency:{value:RESIN_FREQUENCY}};material.userData.referenceResin=resin;
     const previous=material.onBeforeCompile;
     material.onBeforeCompile=function(shader,renderer){
       previous?.call(this,shader,renderer);
+      Object.assign(shader.uniforms,resin);
       shader.vertexShader='varying vec3 vCartridgeGrain; varying vec3 vCartridgeLocalNormal;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvCartridgeGrain=position; vCartridgeLocalNormal=normal;');
-      shader.fragmentShader=grainGLSL+shader.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+grainNormal);
+      shader.fragmentShader=grainGLSL+shader.fragmentShader.replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+grainNormal).replace('#include <opaque_fragment>',`
+      // Calibrated diffuse resin, with bounded object-space grain and stable
+      // directional shading. Side/grazing detail fades before undersampling.
+      if(resinEnabled>0.5){
+        vec3 rp=vCartridgeGrain*resinFrequency;
+        float fp=max(length(dFdx(rp)),length(dFdy(rp)));
+        float grainMask=(1.0-smoothstep(.38,1.1,fp))*broadFace*viewFade;
+        float grainValue=(cartridgeNoise(rp)-.5)*resinContrast*2.2*grainMask;
+        float faceWeight=smoothstep(.18,.94,abs(normalize(vCartridgeLocalNormal).z));
+        float shapeLight=0.92+0.08*abs(normal.z);
+        float detailLight=clamp(dot(outgoingLight,vec3(.2126,.7152,.0722))/max(dot(diffuseColor.rgb,vec3(.2126,.7152,.0722)),.001),.3,1.3);
+        float relief=mix(1.0,detailLight,mix(.18,.035,faceWeight));
+        outgoingLight=mix(resinSide,resinBase,faceWeight)*shapeLight*relief*(1.0+grainValue);
+      }
+      #include <opaque_fragment>
+      `);
     };
-    material.customProgramCacheKey=()=> 'cartridge-matte-grain-v2-filtered';
+    material.customProgramCacheKey=()=> 'cartridge-matte-grain-v4-icc-reference';
   }else if(kind==='contact'){
     material.roughness=.30;material.metalness=.87;material.envMapIntensity=1.1;
   }
   material.needsUpdate=true;
 }
+
+export function applyReferenceResin(model,gen,theme,enabled){const p=referenceResin(gen,theme);model.traverse(node=>{if(!node.isMesh)return;for(const m of [].concat(node.material)){const u=m.userData?.referenceResin;if(!u)continue;u.resinEnabled.value=enabled?1:0;u.resinBase.value.set(p.base);u.resinSide.value.set(p.side);u.resinContrast.value=p.contrast;}});}
