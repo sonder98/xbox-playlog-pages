@@ -1,4 +1,4 @@
-import {useEffect,useLayoutEffect,useRef,useState} from 'react';
+import {useCallback,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {
  isNestedRoute,isStaleNavigationEntry,navigationDepth,navigationScrollY,parsePageRoute,planTabNavigation,withNavigationState,
  type PageTab
@@ -12,7 +12,7 @@ export function usePageNavigation(){
  const pendingTab=useRef<PageTab|null>(null);
  const activeEpoch=useRef('');
  const scrollPositions=useRef<Record<PageTab,number>>({overview:0,library:0,achievements:0,manage:0,dusty:0});
- const commitRoute=()=>{const next=route();currentRef.current=next;setCurrent(next);return next;};
+ const commitRoute=useCallback(()=>{const next=route();currentRef.current=next;setCurrent(next);return next;},[]);
  useEffect(()=>{
   const old=history.state;
   // Entries created before tab navigation was fixed have no epoch and may contain
@@ -66,7 +66,7 @@ export function usePageNavigation(){
  useLayoutEffect(()=>{
   if(!current.gameId)window.scrollTo(0,navigationScrollY(history.state,0));
  },[current]);
- function push(hash:string){
+ const push=useCallback((hash:string)=>{
   const old=history.state;
   const depth=navigationDepth(old);
   const scroll=window.scrollY;
@@ -74,7 +74,7 @@ export function usePageNavigation(){
   history.replaceState(withNavigationState(old,activeEpoch.current,depth,scroll),'');
   history.pushState(withNavigationState(null,activeEpoch.current,depth+1,hash.includes('/game/')?scroll:0),'',hash);
   commitRoute();
- }
+ },[commitRoute]);
  function navigate(next:PageTab){
   if(pendingTab.current){pendingTab.current=next;return;}
   const plan=planTabNavigation(currentRef.current,next,history.state);
@@ -96,7 +96,7 @@ export function usePageNavigation(){
  function openLibrary(){push('#library');}
  function openAchievementHistory(){push('#achievements');}
  function openDusty(){push('#dusty');}
- function openGame(id:string){push('#'+currentRef.current.tab+'/game/'+id);}
+ const openGame=useCallback((id:string)=>{push('#'+currentRef.current.tab+'/game/'+id);},[push]);
  function changeGame(id:string){if(!currentRef.current.gameId)return;history.replaceState(history.state,'','#'+currentRef.current.tab+'/game/'+id);commitRoute();}
  function openAchievementGame(id:string){push('#achievements/game/'+id);}
  function openAchievementDay(day:string){push('#achievements/day/'+day);}

@@ -18,7 +18,8 @@ export type AchievementTimeSpan={
  */
 export function achievementTimeSpan(
  game:Pick<Game,'id'|'achievements'>,
- ledger:DailyPlaytimeLedger|null|undefined
+ ledger:DailyPlaytimeLedger|null|undefined,
+ firstPlay:(id:string)=>string|null=id=>firstRecordedPlayDate(ledger,id)
 ):AchievementTimeSpan|null{
  let first=Infinity,last=-Infinity;
  for(const achievement of game.achievements??[]){
@@ -31,7 +32,7 @@ export function achievementTimeSpan(
  if(!Number.isFinite(first))return null;
  const firstUnlockedAt=new Date(first).toISOString();
  const lastUnlockedAt=new Date(last).toISOString();
- const firstPlayedDate=firstRecordedPlayDate(ledger,game.id);
+ const firstPlayedDate=firstPlay(game.id);
 
  // A play-day observed after the first unlock is a return visit, not
  // the game's original start. Fall back to the historical calculation.

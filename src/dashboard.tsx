@@ -1,6 +1,6 @@
 import {sortNintendoByPlaytime} from './nintendo-game-detail';
 'use client';
-import {lazy,useCallback,useEffect,useMemo,useRef,useState} from 'react';
+import {lazy,memo,useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {Gamepad2,LayoutDashboard,Library,Settings,CalendarDays,Search,Clock3,Trophy,X,ArrowRight,ChevronRight,SlidersHorizontal,EyeOff,Sun,Moon} from 'lucide-react';
 import {officialGameVisible,type Game,type RecordData} from './data';
 import {GameCard,GameCover,GameDetail,Modal} from './components/game';
@@ -26,9 +26,7 @@ import {OverviewHeading} from './components/overview-link';
 import {DustyPreview,DustyDetails} from './components/dusty-games';
 import {rankDustyGames} from './dusty-games';
 import {AchievementPreview,AchievementJourney,AchievementShowcases} from './components/achievement-heatmap';
-import {completion} from './completion';
-import {achievementTimeSpan,compareAchievementTimeSpans} from './achievement-time-span';
-import {compareGameCompletionDates} from './game-completion-date';
+import {createLibraryMetrics,selectLibraryGames} from './library-view';
 import {api,playtimeLedgerForBackup,pcMetascoresForDisplay,refreshCloudRecords,needsFullCloudCheckOnOpen,refreshNintendoLibrary,refreshPlayStationLibrary} from './vault';
 import {GameLibrarySortControl,GameLibrarySearchControl} from './components/achievement-sort-control';
 import {normalizeGameLibrarySort,type GameLibraryFilter,type GameLibrarySort} from './game-library-sort';
@@ -50,6 +48,7 @@ const MythicFontDemo=lazy(()=>import('./components/mythic-font-demo').then(m=>({
 const MythicGoldDemo=lazy(()=>import('./components/mythic-gold-demo').then(m=>({default:m.MythicGoldDemo})));
 const MythicMomentDemo=lazy(()=>import('./components/mythic-moment-demo').then(m=>({default:m.MythicMomentDemo})));
 const ParticleLab=lazy(()=>import('./components/mythic-particle-lab'));
+const MemoGameCard=memo(GameCard);
 const MOBILE_NAV_IDLE_MS=2000;
 const MOBILE_NAV_TAP_MS=2500;
 export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:boolean}){
@@ -236,21 +235,8 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  function openDisplayManager(){setDisplayError('');setDraftHidden([...hiddenIds]);setDisplayQuery('');setDisplayPlatform('all');setOnlyHidden(false);setManageDisplay(true);}
  async function saveDisplay(){setSavingDisplay(true);setDisplayError('');try{const saved=await api('/api/display-preferences',{hiddenGameIds:draftHidden});setHiddenIds(saved.hiddenGameIds);setManageDisplay(false);setNotice('游戏库显示设置已保存。');}catch(e){setDisplayError('显示设置保存失败：'+(e as Error).message);}finally{setSavingDisplay(false);}}
 
- const spanSort=sort==='span-desc'||sort==='span-asc';
- const achievementSpans=useMemo(()=>new Map(spanSort?[...(current?.games||[]),...(playstation?.games||[])].map(g=>[g.id,achievementTimeSpan(g,playtimeLedger)] as const):[]),[spanSort,current,playtimeLedger,playstation]);
- const visible=useMemo(()=>displayGames.filter(g=>matchesPlatform(g,platform)&&g.name.toLowerCase().includes(query.toLowerCase())&&(filter==='all'||!isNintendoGame(g)&&(filter==='mythic'&&completion(g).mythic||filter==='full'&&completion(g).full||filter==='playing'&&!completion(g).mythic))).sort((a,b)=>{
-  if(sort==='span-desc'||sort==='span-asc'){
-   const difference=compareAchievementTimeSpans(achievementSpans.get(a.id)??null,achievementSpans.get(b.id)??null,sort==='span-desc'?'longest':'shortest');
-   if(difference!==0)return difference;
-  }else if(sort==='full-date-asc'||sort==='full-date-desc'){
-   const difference=compareGameCompletionDates(a,b,'full',sort==='full-date-asc'?'asc':'desc');
-   if(difference!==0)return difference;
-  }else if(sort==='mythic-date-asc'||sort==='mythic-date-desc'){
-   const difference=compareGameCompletionDates(a,b,'mythic',sort==='mythic-date-asc'?'asc':'desc');
-   if(difference!==0)return difference;
-  }else if(sort==='time')return (b.minutes??-1)-(a.minutes??-1);
-  return Date.parse(b.lastPlayed||'1970')-Date.parse(a.lastPlayed||'1970');
- }),[displayGames,platform,query,filter,sort,achievementSpans]);
+ const libraryMetrics=useMemo(()=>createLibraryMetrics(playtimeLedger),[current,playstation,playtimeLedger]);
+ const visible=useMemo(()=>selectLibraryGames(displayGames,{platform,query,filter,sort},libraryMetrics),[displayGames,platform,query,filter,sort,libraryMetrics]);
  function changeLibraryFilter(next:GameLibraryFilter){
   setFilter(next);
   setSort(current=>normalizeGameLibrarySort(next,current,platform));
@@ -380,7 +366,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
   }} aria-current={tab===id?'page':undefined}><Icon size={21}/><span>{label}</span></button>)}</nav>
 
  </div>;
- function renderGames(list:Game[]){return list.length?<div className="game-cards">{list.map((g,index)=>isNintendoGame(g)?<NintendoGameCard key={g.id} game={g} max={nintendoMax} priority={index<2} onOpen={()=>loadAchievements(g)}/>:<GameCard key={g.id} game={g} priority={index<2} playtimeLedger={playtimeLedger} onOpen={()=>loadAchievements(g)}/>)}</div>:<Empty title={loading?'正在读取记录…':hiddenCount===officialAvailableGames.length&&officialAvailableGames.length?'所有游戏已隐藏':query||filter!=='all'?'没有匹配的游戏':'游戏故事，从连接开始'} text={hiddenCount===officialAvailableGames.length&&officialAvailableGames.length?'前往「管理」页面，恢复想展示的游戏。':query||filter!=='all'?'试试其他名称或筛选条件。':'微软 首次同步成功后，你的游戏会出现在这里。'}/>;}
+ function renderGames(list:Game[]){return list.length?<div className="game-cards">{list.map((g,index)=>isNintendoGame(g)?<NintendoGameCard key={g.id} game={g} max={nintendoMax} priority={index<2} onOpen={()=>loadAchievements(g)}/>:<MemoGameCard key={g.id} game={g} priority={index<2} span={libraryMetrics.span(g)} onOpen={openGame}/>)}</div>:<Empty title={loading?'正在读取记录…':hiddenCount===officialAvailableGames.length&&officialAvailableGames.length?'所有游戏已隐藏':query||filter!=='all'?'没有匹配的游戏':'游戏故事，从连接开始'} text={hiddenCount===officialAvailableGames.length&&officialAvailableGames.length?'前往「管理」页面，恢复想展示的游戏。':query||filter!=='all'?'试试其他名称或筛选条件。':'微软 首次同步成功后，你的游戏会出现在这里。'}/>;}
 
 }
 function Empty({title,text,action}:{title:string;text:string;action?:React.ReactNode}){return <div className="empty"><div className="empty-icon"><Gamepad2 size={32}/></div><h3>{title}</h3><p>{text}</p>{action}</div>}
