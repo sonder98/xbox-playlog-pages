@@ -229,3 +229,22 @@ test('PSN validation requires the unlocked archive proof and does not call Sony 
  const denied=await mod.default.fetch(request('/api/psn/auth/verify',{method:'POST',body:{npsso:'A'.repeat(64)}}),{NINTENDO_AUTH:kv,__testFetch:async()=>{calls++;return Response.json({});}});
  assert.equal(denied.status,401);assert.equal(calls,0);assert.equal(await kv.get('psn:refresh-token'),null);
 });
+
+test('Nintendo legacy credential migrates to dedicated key and survives a simulated GitHub token rotation',async()=>{
+ const {privateKey,publicKey}=generateKeyPairSync('rsa',{modulusLength:2048});
+ const kid='nintendo-key-migration-fixture',jwk=publicKey.export({format:'jwk'}),now=Math.floor(Date.now()/1000);
+ const header=Buffer.from(JSON.stringify({alg:'RS256',kid})).toString('base64url');
+ const claims={iss:'https://token.actions.githubusercontent.com',aud:'playlog-nintendo-sync',repository:'sonder98/xbox-playlog-pages',ref:'refs/heads/main',workflow_ref:'sonder98/xbox-playlog-pages/.github/workflows/nintendo-sync.yml@refs/heads/main',iat:now,exp:now+300};
+ const input=header+'.'+Buffer.from(JSON.stringify(claims)).toString('base64url');
+ const token=input+'.'+sign('RSA-SHA256',Buffer.from(input),privateKey).toString('base64url');
+ const kv=fakeKv(),old='old-pat-fixture',dedicated='a'.repeat(64);
+ kv.values.set('nintendo:session',await encryptFixtureSessionToken(old,'fixture-session'));
+ const invoke=(pat:string,key:string=dedicated)=>mod.default.fetch(request('/api/nintendo/internal/session-token',{headers:{Authorization:'Bearer '+token}}),{NINTENDO_AUTH:kv,GITHUB_ACTIONS_TOKEN:pat,PLAYLOG_AUTH_ENCRYPTION_KEY:key,__testFetch:async()=>Response.json({keys:[{...jwk,kid}]})});
+ assert.deepEqual(await (await invoke(old)).json(),{sessionToken:'fixture-session'});
+ const migrated=(await kv.get('nintendo:session'))!;
+ assert.equal(JSON.parse(migrated).version,2);assert.ok(!migrated.includes('fixture-session'));
+ assert.deepEqual(await (await invoke('new-pat-fixture')).json(),{sessionToken:'fixture-session'});
+ assert.equal(await kv.get('nintendo:session'),migrated);
+ assert.equal((await invoke('new-pat-fixture','b'.repeat(64))).status,502);
+ assert.equal(await kv.get('nintendo:session'),migrated);
+});

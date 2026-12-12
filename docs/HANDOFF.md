@@ -64,3 +64,7 @@ V6 layout 1 replaces only the Nintendo detail header. Manual five-kind preferenc
 ### 无人值守：三平台监控与恢复
 
 每小时 :37 及相关任务结束检查独立数据分支和 Pages 实际密文。采集失败且确认不是授权拒绝时仅补采受影响平台；采集已保存但发布不一致则仅补发 Pages（不重新访问平台）。每个 checkpoint、每种恢复最多两次、间隔至少30分钟；超过24小时仅告警，正常小时采集仍继续。等待正在运行的任务及发布缓冲期（10分钟），同一轮最多派发一次辅助平台补发。明确拒绝授权时不自动重试采集，管理页重新授权即可；诊断接口不可用则不猜测。网络/元数据不可验证时不派发、不关闭已有告警。告警使用仓库 Issue，只有确认恢复才关闭；不输出私有明文、令牌或账号。Xbox 日界和 A/B 保护不变。独立监控不读取 Worker 密钥，也不修改线上 Worker。
+
+### 授权密钥隔离
+
+Worker v2 凭据使用独立 `PLAYLOG_AUTH_ENCRYPTION_KEY` Secret，v1 兼容旧 GitHub Token 派生密钥。仅在原授权成功读取/刷新时迁移；不重新授权、不变更游戏档案密码，不轮换当前 GitHub Token。实际 Worker 部署和两份 KV 版本须另行核验，详见 [Cloudflare 迁移说明](CLOUDFLARE_CRON_SETUP.md)。
