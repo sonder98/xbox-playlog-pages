@@ -4,14 +4,14 @@ import path from 'node:path';
 import {createWideArtworkResolver,safeNintendoImage} from './nintendo-wide-artwork.mjs';
 const exists=async f=>{try{await access(f);return true;}catch{return false;}};
 const RETRY_MS=24*60*60*1000;
-export async function cacheNintendoArtwork(state,previous,root,{force=false,resolveWide,now=Date.now()}={}){
+export async function cacheNintendoArtwork(state,previous,root,{force=false,resolveWide,now=Date.now(),fetcher=fetch,budgetMs=120000}={}){
  let sharp;
  try{sharp=(await import('sharp')).default;}catch{}
  const old=new Map((previous?.games||[]).map(g=>[g.gameId,g.artwork]));
  let cached=0,wide=0,downloaded=0,wideDownloaded=0,wideAttempted=0;
  const kinds={};
  const output=path.join(root,'nintendo-media');
- const stop=Date.now()+120000;
+ const stop=Date.now()+budgetMs;
  const resolve=resolveWide||createWideArtworkResolver({deadline:stop});
  const safePath=p=>typeof p==='string'&&/^nintendo-media\/[a-f0-9]{32}\.webp$/.test(p);
  const available=async p=>safePath(p)&&await exists(path.join(root,p));
@@ -21,15 +21,18 @@ export async function cacheNintendoArtwork(state,previous,root,{force=false,reso
   const prior=old.get(g.gameId);if(!prior)continue;
   const {wide:oldWide,wideSource,wideKind,isLandscape,...rest}=prior;
   const [square,large,hasWide]=await Promise.all([available(prior.square),available(prior.large),available(oldWide)]);
-  if(square&&large)g.artwork={...rest};
-  else if(prior.wideCheckedAt)g.artwork={wideCheckedAt:prior.wideCheckedAt};
+  if(square||large){
+   g.artwork={...rest};
+   if(!square)delete g.artwork.square;
+   if(!large)delete g.artwork.large;
+  }else if(prior.wideCheckedAt)g.artwork={wideCheckedAt:prior.wideCheckedAt};
   if(hasWide)g.artwork={...g.artwork,wide:oldWide,...(wideSource?{wideSource}:{}),...(wideKind?{wideKind}:{}),...(isLandscape?{isLandscape:true}:{})};
  }
- async function one(g){
-  const prior=old.get(g.gameId),source=safeNintendoImage(g.imageUrl);
-  if(sharp&&source&&Date.now()<stop&&(force||!g.artwork?.square||g.artwork.source!==source)){
+ async function squareArt(g){
+  const source=safeNintendoImage(g.imageUrl);
+  if(sharp&&source&&Date.now()<stop&&(force||!g.artwork?.square||!g.artwork?.large||g.artwork.source!==source)){
    try{
-    const response=await fetch(source,{redirect:'error',signal:AbortSignal.timeout(Math.max(1,Math.min(10000,stop-Date.now())))});
+    const response=await fetcher(source,{redirect:'error',signal:AbortSignal.timeout(Math.max(1,Math.min(10000,stop-Date.now())))});
     if(!response.ok)throw Error('image');
     const raw=Buffer.from(await response.arrayBuffer());if(raw.length>12*1024*1024)throw Error('image size');
     const decoder=sharp(raw,{limitInputPixels:25_000_000}),meta=await decoder.metadata();
@@ -41,7 +44,9 @@ export async function cacheNintendoArtwork(state,previous,root,{force=false,reso
     downloaded++;
    }catch{}
   }
-  const attempted=Date.parse(prior?.wideCheckedAt||'');
+ }
+ async function wideArt(g){
+  const prior=old.get(g.gameId),attempted=Date.parse(prior?.wideCheckedAt||'');
   // Retry misses at most daily. Force refresh can improve any cached image;
   // a failed refresh never removes the previously valid wide image.
   if(sharp&&Date.now()<stop&&(force||(!g.artwork?.wide&&(!Number.isFinite(attempted)||now-attempted>=RETRY_MS)))){
@@ -55,7 +60,16 @@ export async function cacheNintendoArtwork(state,previous,root,{force=false,reso
    }catch{}
   }
  }
- for(let i=0;i<state.games.length&&Date.now()<stop;i+=5)await Promise.all(state.games.slice(i,i+5).map(one));
+ // First fill new/missing square art, then new/missing wide art; only
+ // after that spend the remaining budget on optional refreshes.
+ const ordered=[...state.games].sort((a,b)=>Number(old.has(a.gameId))-Number(old.has(b.gameId)));
+ const missing=ordered.filter(g=>!g.artwork?.square||!g.artwork?.large);
+ const ready=ordered.filter(g=>g.artwork?.square&&g.artwork?.large);
+ const run=async(list,fn)=>{for(let i=0;i<list.length&&Date.now()<stop;i+=5)await Promise.all(list.slice(i,i+5).map(fn));};
+ await run(missing,squareArt);
+ await run(ordered.filter(g=>!g.artwork?.wide),wideArt);
+ await run(ready,squareArt);
+ if(force)await run(ordered.filter(g=>g.artwork?.wide&&(!g.artwork.wideCheckedAt||g.artwork.wideCheckedAt!==new Date(now).toISOString())),wideArt);
  for(const g of state.games){
   if(g.artwork?.square&&g.artwork?.large)cached++;
   if(g.artwork?.wide){wide++;const k=g.artwork.wideKind||'legacy';kinds[k]=(kinds[k]||0)+1;}

@@ -90,3 +90,33 @@ test("cache writes independent content-addressed WebP assets and retains old art
     await rm(root, { recursive: true, force: true });
   }
 });
+
+test("failed new artwork retries after a day despite hourly scans, successful roles refresh after seven days",async()=>{
+ const root=await mkdtemp(path.join(tmpdir(),"ps-art-retry-"));
+ const start=Date.parse("2026-12-01T00:00:00Z"),day=86400000;
+ const png=await sharp({create:{width:64,height:64,channels:3,background:"#445566"}}).png().toBuffer();
+ let calls=[];
+ const run=async(previous,now,fail=false)=>{
+  const next={games:[{gameId:"new",artworkCandidates:candidates}]};
+  const stats=await cachePlaystationArtwork(next,previous,root,{now,concurrency:1,fetcher:async url=>{calls.push(url);if(fail)throw Error("offline");return new Response(png);}});
+  return {next,stats};
+ };
+ try{
+  let {next}=await run(null,start,true);assert.equal(calls.length,3);
+  for(let h=1;h<24;h++){const result=await run(next,start+h*3600000);next=result.next;}
+  assert.equal(calls.length,3);
+  let result=await run(next,start+day);assert.equal(result.stats.downloaded,3);next=result.next;
+  for(let d=2;d<8;d++){result=await run(next,start+d*day);assert.equal(result.stats.downloaded,0);next=result.next;}
+  result=await run(next,start+8*day);assert.equal(result.stats.downloaded,3);
+ }finally{await rm(root,{recursive:true,force:true});}
+});
+test("new PlayStation square and detail assets precede old periodic refreshes",async()=>{
+ const root=await mkdtemp(path.join(tmpdir(),"ps-art-priority-"));
+ const old={gameId:"old",artworkCandidates:candidates},fresh={gameId:"new",artworkCandidates:candidates.map(c=>({...c,url:c.url+"?new=1"}))};
+ const calls=[],png=await sharp({create:{width:64,height:64,channels:3,background:"#445566"}}).png().toBuffer();
+ try{
+  await cachePlaystationArtwork({games:[old,fresh]},{games:[old]},root,{concurrency:1,fetcher:async url=>{calls.push(url);return new Response(png);}});
+  assert.ok(calls[0].endsWith("new=1"));assert.ok(calls[1].endsWith("new=1"));
+  assert.equal(calls.length,6);
+ }finally{await rm(root,{recursive:true,force:true});}
+});
