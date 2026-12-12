@@ -80,21 +80,32 @@ export function appendPlaytimeSamples(existing:unknown,samples:PlaytimeSample[])
 /** Earliest calendar day on which this game has a recorded positive playtime increase.
  * The ledger begins at PLAYTIME_SINCE; this is a first *recorded* play day,
  * not proof of the game's lifetime first session if it was played earlier. */
+function* recordedPlayBuckets(ledger:DailyPlaytimeLedger){
+ for(const [day,games] of Object.entries(ledger.days||{}))yield [day,games] as const;
+ for(const [interval,games] of Object.entries(ledger.crossDay||{}))yield [interval.split('..')[0],games] as const;
+}
+const validRecordedDay=(day:string,ledger:DailyPlaytimeLedger)=>/^\d{4}-\d{2}-\d{2}$/.test(day)&&day>=ledger.since;
+const positiveMinutes=(minutes:unknown)=>Number.isSafeInteger(minutes)&&Number(minutes)>0;
 export function firstRecordedPlayDate(ledger:DailyPlaytimeLedger|null|undefined,id:string):string|null{
  if(!ledger||!/^\d{1,15}$/.test(id))return null;
- const dates:string[]=[];
- for(const [day,games] of Object.entries(ledger.days||{})){
-  const minutes=games?.[id];
-  if(/^\d{4}-\d{2}-\d{2}$/.test(day)&&day>=ledger.since&&Number.isSafeInteger(minutes)&&minutes>0)
-   dates.push(day);
+ let earliest:string|null=null;
+ for(const [day,games] of recordedPlayBuckets(ledger)){
+  if(validRecordedDay(day,ledger)&&positiveMinutes(games?.[id])&&(!earliest||day<earliest))earliest=day;
  }
- // Read pre-migration cross-day buckets too; they are assigned to their start day.
- for(const [interval,games] of Object.entries(ledger.crossDay||{})){
-  const day=interval.split('..')[0],minutes=games?.[id];
-  if(/^\d{4}-\d{2}-\d{2}$/.test(day)&&day>=ledger.since&&Number.isSafeInteger(minutes)&&minutes>0)
-   dates.push(day);
+ return earliest;
+}
+/** Same first-recorded-play rule, indexed in one pass for a library view. */
+export function firstRecordedPlayDates(ledger:DailyPlaytimeLedger|null|undefined):Map<string,string>{
+ const dates=new Map<string,string>();
+ if(!ledger)return dates;
+ for(const [day,games] of recordedPlayBuckets(ledger)){
+  if(!validRecordedDay(day,ledger))continue;
+  for(const [id,minutes] of Object.entries(games||{})){
+   if(!/^\d{1,15}$/.test(id)||!positiveMinutes(minutes))continue;
+   const prior=dates.get(id);if(!prior||day<prior)dates.set(id,day);
+  }
  }
- return dates.length?dates.sort()[0]:null;
+ return dates;
 }
 
 /** A missing measured increase is unknown, not zero minutes of playtime. */

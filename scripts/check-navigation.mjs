@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {runAuxiliaryChecks} from './check-navigation-aux.mjs';
+import {runLibrarySortPerformance} from './check-library-sort-performance.mjs';
 import {runNavigationChecks} from './check-navigation-ui.mjs';
 import {runNintendoPreviewChecks} from './check-nintendo-preview.mjs';
 import {runNintendoProductionChecks} from './check-nintendo-production.mjs';
@@ -42,5 +43,8 @@ try{
     await runNintendoProductionChecks(fixtures);
     await runPlayStationVisualChecks(fixtures);
   }
-  if(suite!=='aux')await runNavigationChecks(fixtures);
+  if(suite!=='aux'){
+   await runLibrarySortPerformance({browser,mobile:suite==='mobile',password});
+   await runNavigationChecks(fixtures);
+  }
 }finally{await browser?.close();server.kill();}
