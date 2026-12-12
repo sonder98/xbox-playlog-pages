@@ -39,7 +39,9 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm install --no-save --ignore-scripts playwright
       - run: npx playwright install --with-deps chromium
+      # Identical Node fixtures do not depend on the browser-only VITE URLs.
       - run: npm test
+        if: matrix.suite == 'desktop'
       - run: npm run build
       - name: Verify desktop and mobile navigation and Mythic cover geometry
         run: node --experimental-strip-types scripts/check-navigation.mjs ${{ matrix.suite }}
@@ -47,6 +49,7 @@ jobs:
         if: matrix.suite == 'aux'
         run: node scripts/check-artwork-cache.mjs
       - name: Check release and EdgeOne publishing script syntax without credentials
+        if: matrix.suite == 'desktop'
         run: |
           node --check scripts/live-assets.mjs
           node --check scripts/edgeone-blob.mjs

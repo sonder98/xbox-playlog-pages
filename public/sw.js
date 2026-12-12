@@ -1,7 +1,7 @@
 // Cache only public app-shell assets. Xbox records are encrypted but must always be fetched fresh.
 // Refresh old cache-first manifests/icons without evicting the potentially
 // large public screenshot cache; encrypted Xbox snapshots remain uncached.
-const VERSION = 'playlog-pwa-v16';
+const VERSION = 'playlog-pwa-v17';
 const SHELL = VERSION + '-shell';
 // Preserve the old 120-entry cache as a read-only migration source.
 const IMAGES = 'playlog-pwa-v1-art';
@@ -68,10 +68,8 @@ self.addEventListener('activate', event => {
    if (key.startsWith('playlog-pwa-') && key !== SHELL && !artCaches.has(key)) await caches.delete(key);
   }
   await self.clients.claim();
-  if(APP.hostname==='sonder98.github.io'){
-   const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});
-   await Promise.all(clients.map(client=>client.navigate(client.url).catch(()=>null)));
-  }
+  // The page's existing controllerchange listener owns reloads.
+  // Navigating clients here as well caused a second, competing reload.
  })());
 });
 async function store(cacheName, request, response, limit) {
