@@ -1,3 +1,4 @@
+import {readAppCss} from './read-app-css.ts';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -83,7 +84,7 @@ test('standalone iOS uses a non-layout, theme-matched top edge rather than trans
  assert.match(html,/name="apple-mobile-web-app-status-bar-style" content="default"/);
  assert.doesNotMatch(html,/black-translucent/);
  assert.match(html,/<body><div class="pwa-top-edge" aria-hidden="true"><\/div><div id="root">/);
- const css=readFileSync('src/style.css','utf8');
+ const css=readAppCss();
  const edge=css.match(/\.pwa-top-edge\s*\{([^}]+)\}/)?.[1]||'';
  for(const rule of ['display:none','position:fixed','top:0','left:0','right:0','height:12px','pointer-events:none','background-color:var(--bg)','background-clip:text'])assert.ok(edge.includes(rule),rule);
  assert.match(css,/@media\s*\(display-mode:standalone\)\s*\{\s*\.pwa-top-edge\s*\{display:block;\}/);

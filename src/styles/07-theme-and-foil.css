@@ -1,0 +1,603 @@
+/* Theme control sits immediately after every top-level tab title.
+   This is an icon-only action; the tooltip and aria-label explain its action. */
+.page-heading-actions {display:flex;align-items:center;gap:13px;min-width:0;flex:0 0 auto;}
+.page-heading-actions h1 {min-width:0;white-space:nowrap;}
+.theme-toggle {
+  display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;
+  border-radius:50%;border:1px solid var(--border);
+  background:var(--surface-raised);color:var(--text-primary);
+  padding:0;transition:background .18s,color .18s,border-color .18s;
+}
+.theme-toggle:hover,.theme-toggle:focus-visible {
+  background:var(--surface-hover);color:var(--accent-text);border-color:var(--accent);
+}
+.theme-toggle svg {display:block;}
+@media(max-width:700px) {
+  .page-heading-actions {gap:9px;}
+  .theme-toggle {flex-basis:36px;width:36px;height:36px;}
+}
+@media(max-width:360px) {
+  .page-heading-actions h1 {font-size:25px;letter-spacing:-.9px;}
+  .page-heading-actions {gap:6px;}
+  .theme-toggle {flex-basis:34px;width:34px;height:34px;}
+}
+
+/* Light is an alternative skin for the existing GameTime architecture.
+   Typography, game artwork and the shared Mythic border glow stay intact. */
+:root[data-theme="light"] {
+  color-scheme:light;
+  --bg:#F4F6F3;
+  --surface:#FFFFFF;
+  --surface-raised:#EDF1EC;
+  --surface-hover:#E2E9E1;
+  --text-primary:#19271D;
+  --text-secondary:#59695E;
+  --text-muted:#78867A;
+  --border:rgba(29,69,40,.14);
+  --accent-text:#107C10;
+  --rarity-accent:#266991;
+  --danger:#B4252A;
+}
+:root[data-theme="light"] .sidebar {background:#FFFFFF;}
+:root[data-theme="light"] .shell > main > header {background:var(--bg);}
+:root[data-theme="light"] .panel,
+:root[data-theme="light"] .stat,
+:root[data-theme="light"] .dialog,
+:root[data-theme="light"] .ah-month-card {
+  box-shadow:0 1px 2px rgba(22,52,27,.035),0 7px 24px rgba(28,57,32,.028);
+}
+:root[data-theme="light"] .stat:first-child {background:var(--surface);}
+:root[data-theme="light"] .secondary:hover,
+:root[data-theme="light"] .icon-button:hover,
+:root[data-theme="light"] .text-button:hover {color:var(--text-primary);}
+:root[data-theme="light"] .field input {color:var(--text-primary);}
+:root[data-theme="light"] .game-card+.game-card {border-color:var(--border);}
+:root[data-theme="light"] .dlc-mark {border-color:rgba(35,65,39,.23);}
+:root[data-theme="light"] .game-detail .achievement-progress-track,
+:root[data-theme="light"] .recent-game-progress-track {background:#DCE5DB;}
+:root[data-theme="light"] .game-detail .achievement-image:not(.ah-rarity-gold):not(.ah-rarity-ultra) {
+  background:var(--surface-raised);
+}
+:root[data-theme="light"] .game-detail .achievement-sort-option.selected,
+:root[data-theme="light"] .ah-day-detail .achievement-sort-option.selected,
+:root[data-theme="light"] .game-library-sort .achievement-sort-option.selected {
+  background:#DAE9DA;color:var(--text-primary);
+}
+:root[data-theme="light"] .game-detail .achievement-sort-option.selected:hover,
+:root[data-theme="light"] .game-detail .achievement-sort-option.selected:focus-visible,
+:root[data-theme="light"] .game-library-sort .achievement-sort-option.selected:hover,
+:root[data-theme="light"] .game-library-sort .achievement-sort-option.selected:focus-visible {
+  background:#CFDFCF;
+}
+:root[data-theme="light"] .ah-day-detail .achievement-sort-option:hover,
+:root[data-theme="light"] .ah-day-detail .achievement-sort-option:focus-visible {
+  background:var(--surface-hover);color:var(--text-primary);
+}
+/* Keep the heatmap's five activity levels and legible day numbers in both modes. */
+:root[data-theme="light"] .ah-level-0 {background:#E6EBE5;}
+:root[data-theme="light"] .ah-level-1 {background:#D9EBDA;}
+:root[data-theme="light"] .ah-level-2 {background:#9ED4A6;}
+:root[data-theme="light"] .ah-level-3 {background:#39864C;}
+:root[data-theme="light"] .ah-level-4 {background:#107C10;}
+:root[data-theme="light"] .ah-month-calendar .ah-cell .ah-dot.ah-level-1,
+:root[data-theme="light"] .ah-month-calendar .ah-cell .ah-dot.ah-level-2,
+:root[data-theme="light"] .ah-preview-cell .ah-dot.ah-level-1,
+:root[data-theme="light"] .ah-preview-cell .ah-dot.ah-level-2 {color:#193C24;}
+:root[data-theme="light"] .ah-cell:disabled,
+:root[data-theme="light"] .ah-blank-day {background:#ECEFEB;}
+:root[data-theme="light"] .ah-month-calendar .ah-cell:disabled .ah-dot {background:#ECEFEB;color:#9CA99D;}
+:root[data-theme="light"] .ah-year-jump button {background:var(--surface);border-color:var(--border);}
+:root[data-theme="light"] .ah-year-jump button.is-active,
+:root[data-theme="light"] .ah-year-jump button[aria-current="location"] {
+  color:var(--on-accent);background:var(--accent);
+}
+:root[data-theme="light"] .ah-sheet {border-color:var(--border);}
+:root[data-theme="light"] .ah-sheet-grab i {background:#ABB8AC;}
+:root[data-theme="light"] .ah-showcase {border-color:var(--border);}
+:root[data-theme="light"] .ah-showcase-art.ah-rarity-common,
+:root[data-theme="light"] .ah-achievement-art.ah-rarity-common {border-color:var(--border);}
+:root[data-theme="light"] .ah-showcase-rank {border-color:var(--border);}
+:root[data-theme="light"] .ah-month-played-list {
+  background:#FBFCFA;border-color:var(--border);
+}
+:root[data-theme="light"] .ah-month-played-game+.ah-month-played-game {border-color:var(--border);}
+:root[data-theme="light"] .ah-month-played-game:hover,
+:root[data-theme="light"] .ah-month-played-game:focus-visible {background:var(--surface-raised);}
+:root[data-theme="light"] .recent-game-card {
+  background:#FAFBF9;border-color:var(--border);
+}
+:root[data-theme="light"] .recent-game-card:hover,
+:root[data-theme="light"] .recent-game-card:focus-visible {
+  background:var(--surface-raised);border-color:rgba(var(--accent-rgb),.35);
+}
+:root[data-theme="light"] .ah-gap-tile {
+  background:#F8FAF8;border-color:var(--border);
+}
+:root[data-theme="light"] .ah-gap-tile:hover,
+:root[data-theme="light"] .ah-gap-tile:focus-visible {
+  background:#EFF5EF;border-color:rgba(var(--accent-rgb),.32);
+}
+:root[data-theme="light"] .ah-gap-icon {background:#E8EFF6;color:#476480;}
+:root[data-theme="light"] .ah-gap-tile-duration {color:#53695A;}
+:root[data-theme="light"] .ah-gap-detail-card {background:var(--surface);border-color:var(--border);}
+:root[data-theme="light"] .ah-gap-side {background:#F5F8F4;border-color:var(--border);}
+:root[data-theme="light"] .ah-gap-side time {color:var(--text-secondary);}
+:root[data-theme="light"] .ah-gap-duo-arrow {background:#E0E9DF;color:var(--text-primary);border-color:var(--border);}
+:root[data-theme="light"] .ah-gap-achievement-condition {border-color:var(--border);}
+:root[data-theme="light"] .ah-gap-stack-rank {background:#DFE8E0;color:var(--text-primary);border-color:var(--border);}
+:root[data-theme="light"] .ah-gap-side-rarity.is-rare,
+:root[data-theme="light"] .ah-showcase-rarity-value.is-rare,
+:root[data-theme="light"] .game-detail .achievement-rarity.rare {color:#997226;}
+:root[data-theme="light"] .ah-achievement-meta .ah-rare,
+:root[data-theme="light"] .ah-achievement-meta .ah-rare svg {color:#997226;}
+:root[data-theme="light"] .pull-refresh-indicator {
+  background:rgba(255,255,255,.96);box-shadow:0 6px 26px rgba(18,49,26,.13);
+}
+:root[data-theme="light"] .pull-refresh-install {color:var(--on-accent);}
+
+
+/* The detail Mythic launch badge is dark by default. In light mode it
+   should follow the ivory-and-gold collectible palette, at both desktop
+   and compact phone widths, without changing the badge's dimensions. */
+:root[data-theme="light"] .game-detail .detail-mythic-trigger {
+  background:linear-gradient(120deg,#FFF9EA,#F1E5C9);
+  border-color:#B99457;
+  color:#74531F;
+}
+:root[data-theme="light"] .game-detail .detail-mythic-trigger:hover,
+:root[data-theme="light"] .game-detail .detail-mythic-trigger:focus-visible {
+  background:linear-gradient(120deg,#FFF4D5,#EBD6A9);
+  border-color:#9C7235;
+  box-shadow:0 0 0 2px rgba(165,121,53,.14);
+}
+:root[data-theme="light"] .game-detail .detail-mythic-trigger svg {
+  color:#8B672C;
+}
+
+/* Light-theme surfaces that were missed by the first pass.
+   The game detail is a modal, not a dark full-screen destination: keep the
+   surrounding page visible through a gentle shadow instead of a black scrim. */
+:root[data-theme="light"] .modal-backdrop,
+:root[data-theme="light"] .overlay {
+  background:rgba(29,48,33,.24);
+}
+:root[data-theme="light"] .dialog.game-detail {
+  background:var(--surface);
+  color:var(--text-primary);
+  box-shadow:0 20px 70px rgba(26,48,31,.21);
+}
+:root[data-theme="light"] .dialog.game-detail .dialog-toolbar {
+  background:var(--surface);
+  border-color:var(--border);
+}
+:root[data-theme="light"] .game-detail .achievement {
+  background:#FBFCFA;
+  border-color:var(--border);
+}
+:root[data-theme="light"] .game-detail .achievement-sort-menu {
+  background:var(--surface);
+  border-color:var(--border);
+  box-shadow:0 12px 32px rgba(27,46,31,.13);
+}
+/* The daily summary sheet was also explicitly hardcoded dark. */
+:root[data-theme="light"] .ah-sheet {
+  background:var(--surface);
+  border-color:var(--border);
+  color:var(--text-primary);
+  box-shadow:0 15px 55px rgba(26,47,30,.18);
+}
+
+/* Mythic in light mode: a warm collectible cabinet and ivory/gold edition
+   of the SAME card. Frame geometry, portrait-to-medal junction, screenshot
+   loading, badge art, fonts and animation timelines are untouched. */
+:root[data-theme="light"] .mythic-showcase-screen {
+  background:radial-gradient(ellipse at 64% -17%,rgba(207,190,139,.19),transparent 51%),
+    linear-gradient(180deg,#FAF8F2 0%,#F2F2EC 55%,#EAEEE8 100%);
+  color:#382F23;
+  scrollbar-color:#C7B995 #F2F2EC;
+}
+:root[data-theme="light"] .mythic-showcase-toolbar {
+  border-bottom-color:rgba(112,93,53,.18);
+}
+:root[data-theme="light"] .mythic-showcase-back,
+:root[data-theme="light"] .mythic-showcase-hero p,
+:root[data-theme="light"] .mythic-showcase-section-heading>span,
+:root[data-theme="light"] .mythic-showcase-meta-date,
+:root[data-theme="light"] .mythic-showcase-bottom {
+  color:#766B56;
+}
+:root[data-theme="light"] .mythic-showcase-back:hover {color:#8F652D;}
+:root[data-theme="light"] .mythic-showcase-hero h1,
+:root[data-theme="light"] .mythic-showcase-section-heading strong span,
+:root[data-theme="light"] .mythic-showcase-meta-title {
+  color:#302F25;
+}
+:root[data-theme="light"] .mythic-showcase-counter,
+:root[data-theme="light"] .mythic-showcase-section-heading strong,
+:root[data-theme="light"] .mythic-showcase-open-icon {
+  color:#8D6B30;
+}
+:root[data-theme="light"] .mythic-showcase-label {
+  color:#846C44;
+  border-color:rgba(130,105,54,.38);
+}
+:root[data-theme="light"] .mythic-showcase-seat {
+  background:linear-gradient(156deg,rgba(255,255,255,.88),rgba(241,236,225,.65));
+  border-color:rgba(171,140,83,.39);
+  box-shadow:0 5px 18px rgba(70,69,47,.065);
+}
+:root[data-theme="light"] .mythic-showcase-item:hover .mythic-showcase-seat,
+:root[data-theme="light"] .mythic-showcase-item:focus-visible .mythic-showcase-seat {
+  border-color:#B8955B;
+  box-shadow:0 8px 30px rgba(136,103,47,.14);
+}
+:root[data-theme="light"] .mythic-showcase-poster {
+  background:radial-gradient(ellipse at 50% 23%,#DAD6BE,#F4EAD7 52%,#F2E9D8 100%);
+  color:#332E22;
+  box-shadow:inset 0 0 0 1px #F7E8CB,0 7px 22px rgba(62,54,34,.19);
+}
+:root[data-theme="light"] .mythic-showcase-shade {
+  background:linear-gradient(180deg,
+    rgba(10,16,12,.25) 0%,rgba(13,18,14,.08) 22%,
+    rgba(248,239,216,.48) 35%,rgba(246,236,217,.97) 45%,
+    #F3EAD8 58%,#F3EAD8 100%);
+}
+:root[data-theme="light"] .mythic-showcase-greeting,
+:root[data-theme="light"] .mythic-showcase-game-name,
+:root[data-theme="light"] .mythic-showcase-stats b {
+  color:#3B3123;
+  text-shadow:none;
+}
+:root[data-theme="light"] .mythic-showcase-greeting span,
+:root[data-theme="light"] .mythic-showcase-moment-separator {color:#9A7842;}
+:root[data-theme="light"] .mythic-showcase-player,
+:root[data-theme="light"] .mythic-showcase-achievements {
+  background:rgba(255,255,255,.66);
+  color:#423829;
+  border-color:rgba(153,123,70,.4);
+}
+:root[data-theme="light"] .mythic-showcase-moment small,
+:root[data-theme="light"] .mythic-showcase-stats small {color:#817153;}
+:root[data-theme="light"] .mythic-showcase-signature {color:#89682F;}
+
+:root[data-theme="light"] .mythic-wall-overlay {
+  background:radial-gradient(ellipse at 50% 21%,#FFFDF7 0%,#F3F0E6 49%,#E7E9E1 100%);
+  color:#413729;
+}
+:root[data-theme="light"] .mythic-wall-header strong {color:#7B5B2E;}
+:root[data-theme="light"] .mythic-wall-counter {color:#887454;}
+:root[data-theme="light"] .mythic-wall-close {
+  border-color:rgba(129,105,65,.35);
+  background:rgba(255,255,255,.84);
+  color:#644D2B;
+}
+:root[data-theme="light"] .mythic-wall-close:hover {
+  border-color:#AF8B52;background:#FFF9EB;
+}
+:root[data-theme="light"] .mythic-wall-controls button {
+  border-color:rgba(134,108,66,.42);
+  background:#FFFDF6;color:#82643B;
+}
+:root[data-theme="light"] .mythic-wall-controls button:hover:not(:disabled) {
+  border-color:#AC864D;background:#FFF5DC;
+}
+:root[data-theme="light"] .mythic-wall-controls>span {color:#86765C;}
+:root[data-theme="light"] .mythic-poster {
+  background:radial-gradient(ellipse at 55% 20%,#DAD2B7 0%,#F8EDDA 52%,#F1E7D5 100%);
+  color:#392F22;
+  box-shadow:0 0 0 1px #A98753,0 0 0 3px #E9DEC9,
+    0 18px 65px rgba(54,47,30,.23),0 0 25px rgba(173,133,69,.15);
+}
+:root[data-theme="light"] .mythic-poster-backdrop-shade {
+  background:linear-gradient(180deg,
+    rgba(6,12,9,.26) 0%,rgba(6,13,9,.04) 15%,
+    rgba(235,227,208,.23) 27%,rgba(246,236,214,.78) 37%,
+    #F4EBD9 47%,#F4EBD9 100%);
+}
+:root[data-theme="light"] .mythic-poster-congratulations {
+  color:#8F6B30;text-shadow:none;
+}
+:root[data-theme="light"] .mythic-poster-title {
+  color:#342C21;text-shadow:none;
+}
+:root[data-theme="light"] .mythic-poster-gold-line:before {background:#A68A55A8;}
+:root[data-theme="light"] .mythic-poster-player,
+:root[data-theme="light"] .mythic-poster-achievement-pair {
+  background:rgba(255,255,255,.62);
+  color:#423526;
+  border-color:rgba(147,118,66,.45);
+}
+:root[data-theme="light"] .mythic-poster-achievement small,
+:root[data-theme="light"] .mythic-poster-achievement>span:last-child,
+:root[data-theme="light"] .mythic-poster-stats small,
+:root[data-theme="light"] .mythic-poster-stats span {color:#756950;}
+:root[data-theme="light"] .mythic-poster-achievement:nth-child(3) small,
+:root[data-theme="light"] .mythic-poster-bridge,
+:root[data-theme="light"] .mythic-poster-footer {color:#90723B;}
+:root[data-theme="light"] .mythic-poster-stats>div+div:before {background:rgba(146,121,75,.33);}
+:root[data-theme="light"] .mythic-poster-brand {border-color:#B79A66;}
+
+/* Light-theme gap audit: image-backed recaps and branded collectible artwork
+   deliberately retain their artwork treatment; ordinary chrome, ranking chips,
+   sticky navigation and day-summary game rows must follow the light surface. */
+
+:root[data-theme="light"] .ah-showcase-rank:not(.is-top) {
+  background:#F7FAF5;
+  border-color:rgba(28,70,37,.23);
+  color:#24432E;
+  box-shadow:0 2px 8px rgba(20,40,25,.11);
+}
+:root[data-theme="light"] .ah-year-jump {
+  background:rgba(248,250,247,.94);
+  border-color:var(--border);
+  box-shadow:0 9px 25px rgba(26,50,32,.10),inset 0 1px 0 #fff;
+}
+:root[data-theme="light"] .ah-sheet-backdrop {background:rgba(27,42,30,.27);}
+:root[data-theme="light"] .ah-sheet .ah-sheet-game {
+  background:#F7FAF6;
+  border-color:var(--border);
+  color:var(--text-primary);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.85);
+}
+:root[data-theme="light"] .ah-sheet .ah-sheet-game:hover,
+:root[data-theme="light"] .ah-sheet .ah-sheet-game:focus-visible {
+  background:#EDF5EC;
+}
+:root[data-theme="light"] .ah-sheet-game-cover {background:var(--surface-raised);}
+:root[data-theme="light"] .ah-sheet-game-name,
+:root[data-theme="light"] .ah-sheet-game-achievements b {color:var(--text-primary);}
+:root[data-theme="light"] .ah-sheet-game-sub,
+:root[data-theme="light"] .ah-sheet .ah-sheet-game-hours,
+:root[data-theme="light"] .ah-sheet-game-achievements small,
+:root[data-theme="light"] .ah-sheet-game-hours svg,
+:root[data-theme="light"] .ah-sheet-game-chevron {color:var(--text-secondary);}
+:root[data-theme="light"] .ah-sheet .ah-sheet-game-count {border-color:var(--border);}
+:root[data-theme="light"] .ah-month-calendar .ah-cell:disabled {color:var(--text-muted);}
+
+
+/* Use the same high-contrast green in both themes. The gold border shimmer
+   is masked to the 2px edge and is present on every Mythic cover. */
+.game-cover.completion-frame {
+  border-color:#2D8C62;
+  box-shadow:0 0 0 1px rgba(20,89,57,.25),
+    0 0 7px rgba(44,137,92,.26),
+    0 0 17px rgba(51,151,99,.17),
+    inset 0 0 0 .5px rgba(241,255,247,.55);
+}
+.completion-ornament {
+  color:#2D8C62;
+  filter:drop-shadow(0 1px 1px rgba(18,86,53,.46))
+    drop-shadow(0 0 3px rgba(35,125,81,.24));
+}
+
+/* No generic page-header fill may bleed into a caption or a day picker. */
+:root[data-theme="light"] .mythic-poster-caption,
+:root[data-theme="light"] .ah-sheet .ah-sheet-heading {
+  background:transparent;
+}
+:root[data-theme="light"] .mythic-poster-caption {
+  border:0;
+}
+
+/* Stronger ink on the pale heatmap-day game rows: body text, play time
+   and achievement counts all remain legible without changing sizes. */
+:root[data-theme="light"] .ah-sheet-game-name,
+:root[data-theme="light"] .ah-sheet-game-achievements b,
+:root[data-theme="light"] .ah-sheet .ah-sheet-game-hours b {color:#183523;}
+:root[data-theme="light"] .ah-sheet-game-sub,
+:root[data-theme="light"] .ah-sheet .ah-sheet-game-hours,
+:root[data-theme="light"] .ah-sheet-game-achievements small,
+:root[data-theme="light"] .ah-sheet-game-hours svg,
+:root[data-theme="light"] .ah-sheet-game-chevron {color:#344F3D;}
+
+
+/* Mythic posters, library names, and detail titles share the approved A/D foil,
+   Beijing-day rotation, and uninterrupted 2.6 / 4.5-second sweep. */
+:is(.mythic-wall-overlay[data-title-foil] :where(.mythic-poster:not([data-platform="playstation"])) .mythic-poster-title,
+    .library-games-panel[data-title-foil] .game-card[data-mythic="true"] .game-title,
+    .game-detail .detail-heading[data-title-foil] h2){
+ background-repeat:no-repeat;
+ background-size:280% 100%;
+ -webkit-background-clip:text;
+ background-clip:text;
+ -webkit-text-fill-color:transparent;
+ color:transparent;
+ will-change:background-position;
+}
+:is(.mythic-wall-overlay[data-title-foil="satin"] :where(.mythic-poster:not([data-platform="playstation"])) .mythic-poster-title,
+    .library-games-panel[data-title-foil="satin"] .game-card[data-mythic="true"] .game-title,
+    .game-detail .detail-heading[data-title-foil="satin"] h2){
+ background-image:linear-gradient(105deg,
+  #fcf5e8 0%,#f8eedb 35%,#d9aa5d 44%,#fffcee 48.5%,
+  #f9d88a 51.5%,#d4a158 55%,#fcf2e1 64%,#fff7eb 100%);
+ animation:mythic-title-continuous-satin 2.6s linear infinite alternate;
+}
+:is(.mythic-wall-overlay[data-title-foil="ember"] :where(.mythic-poster:not([data-platform="playstation"])) .mythic-poster-title,
+    .library-games-panel[data-title-foil="ember"] .game-card[data-mythic="true"] .game-title,
+    .game-detail .detail-heading[data-title-foil="ember"] h2){
+ background-image:linear-gradient(115deg,
+  #c58b41 0%,#f7ce77 29%,#8f5f28 39%,
+  #ffe0a0 47%,#fff8d7 51%,#e6a84b 60%,#9c682c 73%,#f6d38d 100%);
+ animation:mythic-title-continuous-ember 4.5s linear infinite alternate;
+}
+@keyframes mythic-title-continuous-satin{
+ from{background-position:100% 50%}
+ to{background-position:0% 50%}
+}
+@keyframes mythic-title-continuous-ember{
+ 0%{background-position:100% 50%;filter:brightness(.96) drop-shadow(0 0 0 transparent)}
+ 50%{background-position:50% 50%;filter:brightness(1.12) drop-shadow(0 0 6px #f7cb6475)}
+ 100%{background-position:0% 50%;filter:brightness(.96) drop-shadow(0 0 0 transparent)}
+}
+.mythic-wall-overlay[data-title-foil] .mythic-poster:not(.is-active) .mythic-poster-title,
+.mythic-wall-overlay[data-title-foil] .mythic-poster.is-type-loading .mythic-poster-title{
+ animation-play-state:paused;
+}
+:root[data-theme="light"] :is(.mythic-wall-overlay[data-title-foil="satin"] :where(.mythic-poster:not([data-platform="playstation"])) .mythic-poster-title,
+    .library-games-panel[data-title-foil="satin"] .game-card[data-mythic="true"] .game-title,
+    .game-detail .detail-heading[data-title-foil="satin"] h2){
+ background-image:linear-gradient(105deg,
+  #805224 0%,#895b28 35%,#93612a 44%,#b37b31 47.8%,
+  #d3a352 49%,#d3a352 50.2%,#b17c32 51.5%,#91612a 54%,
+  #805224 64%,#895b28 100%);
+}
+:root[data-theme="light"] :is(.mythic-wall-overlay[data-title-foil="ember"] :where(.mythic-poster:not([data-platform="playstation"])) .mythic-poster-title,
+    .library-games-panel[data-title-foil="ember"] .game-card[data-mythic="true"] .game-title,
+    .game-detail .detail-heading[data-title-foil="ember"] h2){
+ background-image:linear-gradient(115deg,
+  #805224 0%,#98652b 29%,#74491f 39%,#93612a 45%,
+  #c18c3e 49%,#d1a04a 50%,#d1a04a 51.2%,#b37b31 52.5%,
+  #91612a 55%,#7c4e21 73%,#8d5b25 100%);
+}
+/* Balanced light foil: legible amber body, localized brighter gold glint.
+   No pale-white stop or extra brightness filter. Keep the original dark theme
+   and both daily A/D timings. */
+@media(prefers-reduced-motion:no-preference){
+ :root[data-theme="light"] :is(.mythic-wall-overlay[data-title-foil="ember"] :where(.mythic-poster:not([data-platform="playstation"])) .mythic-poster-title,
+     .library-games-panel[data-title-foil="ember"] .game-card[data-mythic="true"] .game-title,
+     .game-detail .detail-heading[data-title-foil="ember"] h2){
+  animation-name:mythic-title-continuous-ember-light;
+  filter:none;
+ }
+}
+@keyframes mythic-title-continuous-ember-light{
+ from{background-position:100% 50%}
+ to{background-position:0% 50%}
+}
+@media(prefers-reduced-motion:reduce){
+ :is(.mythic-wall-overlay[data-title-foil] :where(.mythic-poster:not([data-platform="playstation"])) .mythic-poster-title,
+     .library-games-panel[data-title-foil] .game-card[data-mythic="true"] .game-title,
+    .game-detail .detail-heading[data-title-foil] h2){
+  animation:none;filter:none;background-position:50% 50%;will-change:auto;
+ }
+}
+
+/* Approved Mythic achievement presentation.
+   Cactus Classical Serif labels, Noto Serif SC achievement names, and the
+   original Cormorant Garamond date/time hierarchy. */
+.mythic-poster .mythic-poster-achievement{
+ gap:1.5px;line-height:1.13;
+}
+.mythic-poster .mythic-poster-achievement-art{
+ width:31%;min-width:30px;max-width:40px;margin-bottom:1px;
+}
+.mythic-poster .mythic-poster-achievement small{
+ font-family:"Cactus Classical Serif","Noto Serif SC","Songti SC",serif;
+ font-size:2.7cqw;font-weight:400;line-height:1.25;letter-spacing:.045em;
+ color:#bcb09a;
+}
+.mythic-poster .mythic-poster-achievement-name{
+ display:-webkit-box;max-width:100%;min-width:0;width:100%;
+ -webkit-box-orient:vertical;-webkit-line-clamp:2;
+ overflow:hidden;overflow-wrap:anywhere;word-break:break-word;
+ font-family:"Noto Serif SC","Songti SC",Georgia,serif;
+ font-size:3.8cqw;font-weight:700;line-height:1.12;letter-spacing:-.012em;
+ color:#f3ddb4;text-align:center;
+}
+.mythic-poster .mythic-poster-achievement>span.mythic-poster-achievement-datetime{
+ display:flex;align-items:baseline;justify-content:center;gap:.18em;
+ font-family:"Cormorant Garamond",Georgia,serif;
+ font-variant-numeric:lining-nums tabular-nums;
+ font-size:2.4cqw;line-height:1.05;font-weight:400;letter-spacing:0;
+ color:#aaa69b;white-space:nowrap;
+}
+.mythic-poster .mythic-poster-achievement-date{
+ font-size:3.2cqw;line-height:1.05;font-weight:650;letter-spacing:.005em;
+}
+.mythic-poster .mythic-poster-achievement-time,
+.mythic-poster .mythic-poster-achievement-separator{
+ font-size:2.4cqw;line-height:1.05;font-weight:400;
+}
+:root[data-theme="light"] .mythic-poster .mythic-poster-achievement small{
+ color:#8a8377;
+}
+:root[data-theme="light"] .mythic-poster .mythic-poster-achievement-name{
+ color:#684719;
+}
+:root[data-theme="light"] .mythic-poster .mythic-poster-achievement>span.mythic-poster-achievement-datetime{
+ color:#888276;
+}
+@media(max-width:375px),(max-height:700px){
+ .mythic-poster .mythic-poster-achievement-pair{padding:4px 5px;}
+ .mythic-poster .mythic-poster-achievement-art{
+  width:28%;min-width:25px;max-width:34px;margin-bottom:0;
+ }
+}
+
+/* Library game-list metrics: keep achievement counts at their existing start
+   position while pinning the lifetime playtime to the far right of the row. */
+.library-games-panel .game-card .game-achievement > .game-playtime {
+  margin-left: auto;
+  text-align: right;
+}
+
+/* Apex keeps the original frame and enhances only the bottom ornament. */
+.game-cover.full-completion .completion-ornament{
+ filter:drop-shadow(0 1px 1px rgba(56,40,10,.5)) drop-shadow(0 0 3px rgba(222,177,80,.4));
+}
+
+/* Keep the previously approved A/D animation unchanged for Apex.
+   Mythic-only names retain a static metallic gold gradient, with no bright
+   traveling highlight. The existing reduced-motion rules still apply to Apex. */
+:root :is(.mythic-wall-overlay[data-title-foil] .mythic-poster:where(:not([data-platform="playstation"])):not([data-apex="true"]) .mythic-poster-title,
+ .library-games-panel[data-title-foil] .game-card[data-mythic="true"]:not([data-apex="true"]) .game-title,
+ .game-detail .detail-heading[data-title-foil]:not([data-apex="true"]) h2){
+ background-image:linear-gradient(115deg,#f0d7a4 0%,#d3a45e 42%,#eacb8e 70%,#c89c55 100%);
+ background-size:100% 100%;background-position:50% 50%;
+ animation:none;filter:none;will-change:auto;
+}
+:root[data-theme="light"] :is(.mythic-wall-overlay[data-title-foil] .mythic-poster:where(:not([data-platform="playstation"])):not([data-apex="true"]) .mythic-poster-title,
+ .library-games-panel[data-title-foil] .game-card[data-mythic="true"]:not([data-apex="true"]) .game-title,
+ .game-detail .detail-heading[data-title-foil]:not([data-apex="true"]) h2){
+ background-image:linear-gradient(115deg,#805224 0%,#98652b 42%,#895b28 70%,#805224 100%);
+ animation:none;filter:none;
+}
+
+/* DLC-complete commemorative cards: preserve the original transparent circular
+   ring and portrait cutout. Only the inner jewel is recolored; leaves are
+   independent vector accents, with no opaque disk or new outer frame. */
+.mythic-poster-emblem .apex-medal-center{
+ position:absolute;inset:0;display:block;z-index:1;overflow:hidden;border-radius:50%;pointer-events:none;
+ -webkit-mask-image:radial-gradient(ellipse 40% 44% at 50% 50%,#000 0%,#000 82%,#000d 91%,transparent 100%);
+ mask-image:radial-gradient(ellipse 40% 44% at 50% 50%,#000 0%,#000 82%,#000d 91%,transparent 100%);
+ filter:grayscale(1) sepia(1) saturate(2.5) hue-rotate(350deg) brightness(1.12);
+}
+.mythic-poster-emblem .apex-medal-laurel{
+ position:absolute;inset:0;width:100%;height:100%;overflow:visible;z-index:3;pointer-events:none;
+ filter:drop-shadow(0 1px .65px #271908);
+}
+.mythic-poster .mythic-poster-achievement-pair[data-moments="3"]{
+ grid-template-columns:minmax(0,1fr) 6px minmax(0,1fr) 6px minmax(0,1fr);gap:2px;padding:5px 4px;
+}
+.mythic-poster [data-moments="3"] .mythic-poster-achievement-art{width:44%;min-width:0;max-width:36px}
+.mythic-poster [data-moments="3"] .mythic-poster-achievement-name{font-size:3.25cqw;line-height:1.12}
+.mythic-poster [data-moments="3"] .mythic-poster-achievement-date{font-size:2.75cqw}
+.mythic-poster [data-moments="3"] .mythic-poster-achievement-time,
+.mythic-poster [data-moments="3"] .mythic-poster-achievement-separator{font-size:2.2cqw}
+.mythic-poster [data-moments="3"] .mythic-poster-achievement small{font-size:2.5cqw;letter-spacing:0}
+.mythic-poster [data-moments="3"] .mythic-poster-bridge{font-size:2.6cqw}
+.mythic-poster [data-moments="3"] .apex-moment small,
+.mythic-poster [data-moments="3"] .apex-moment .mythic-poster-achievement-name{color:#f7d58c}
+.mythic-poster .apex-moment .mythic-poster-achievement-art{border-color:#f1ce81;box-shadow:0 0 7px #dfb45e4d}
+:root[data-theme="light"] .mythic-poster [data-moments="3"] .apex-moment small,
+:root[data-theme="light"] .mythic-poster [data-moments="3"] .apex-moment .mythic-poster-achievement-name{color:#805321}
+@media(max-width:375px),(max-height:700px){
+ .mythic-poster [data-moments="3"] .mythic-poster-achievement-art{max-width:29px;margin-bottom:0}
+ .mythic-poster .mythic-poster-achievement-pair[data-moments="3"]{padding:3px 3px}
+}
+
+/* Rare showcase uses the existing library filter pills, without changing other screens. */
+.ah-rare-filters {margin:0 0 16px;}
+@media(max-width:700px){.ah-rare-filters{width:100%;max-width:360px;}}
+
+/* Only fully completed titles with verified additional achievements need a fourth counter.
+   Keep the existing three-column layout, card geometry, and bottom inscription intact. */
+.mythic-poster-stats[data-stats="4"]{
+ grid-template-columns:minmax(0,1.2fr) minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);
+}
+.mythic-poster-stats[data-stats="4"]>div{column-gap:1px;padding-inline:2px}
+.mythic-poster-stats[data-stats="4"] strong{font-size:5.85cqw}
+.mythic-poster-stats[data-stats="4"]>div:first-child strong{font-size:5.4cqw}
+.mythic-poster-stats[data-stats="4"] small{font-size:2.4cqw}
+.mythic-poster-stats[data-stats="4"] span{font-size:2.45cqw;overflow-wrap:anywhere}
+

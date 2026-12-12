@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {recoveryPlan} from '../scripts/recover-sync.mjs';
@@ -23,4 +24,16 @@ test('Xbox recovery distinguishes explicit rejection, unknown diagnostics and tr
  for(const authRejected of [true,undefined])assert.equal(recoveryPlan(status(180),status(180),{...runs,sync:[{...failure,authRejected}]},now),null);
  assert.equal(recoveryPlan(status(180),status(180),{...runs,sync:[{...failure,authRejected:false}]},now).workflow,'sync');
  assert.equal(recoveryPlan(status(180),status(30),{...runs,sync:[{...failure,authRejected:true}]},now).workflow,'pages');
+});
+
+
+test('old incidents stop generating extra retries; missing run metadata does not dispatch',()=>{
+ for(const live of [null,status(1500)])assert.equal(recoveryPlan(live,status(1500),runs,now),null);
+ assert.equal(recoveryPlan(status(180),status(30),{sync:[]},now),null);
+});
+test('monitor routes events by stable workflow path rather than mutable display titles',()=>{
+ const workflow=fs.readFileSync('.github/workflows/sync-health.yml','utf8');
+ assert.match(workflow,/startsWith\(github.event.workflow_run.path, '\.github\/workflows\/pages.yml'\)/);
+ assert.match(workflow,/startsWith\(github.event.workflow_run.path, '\.github\/workflows\/sync.yml'\)/);
+ assert.doesNotMatch(workflow,/github.event.workflow_run.name ==/);
 });

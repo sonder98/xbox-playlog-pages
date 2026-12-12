@@ -1,0 +1,593 @@
+/* The mobile artwork and information columns have the same width. */
+.game-art { display: contents; }
+.game-card { grid-template-columns: 152px minmax(0,1fr) 210px 56px; }
+.game-card .game-cover { grid-column: 1; grid-row: 1; }
+.game-card .game-copy { grid-column: 2; grid-row: 1; }
+.game-card .game-progress { grid-column: 3; grid-row: 1; }
+.game-card .game-badge {
+  grid-column: 4;
+  grid-row: 1;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--surface-raised);
+  border: 1px solid rgba(var(--accent-rgb),.24);
+}
+.game-card .game-badge .mythic-badge { width: 48px; height: 48px; }
+.detail-heading > .mythic-badge { width: 64px; height: 64px; }
+@media (min-width: 701px) and (max-width: 1150px) {
+  .game-card { grid-template-columns: 128px minmax(0,1fr) 170px 56px; }
+}
+@media (max-width: 700px) {
+  .game-card { grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 0 16px; padding: 20px 0; }
+  .game-card .game-art { display: block; position: relative; grid-column: 1; grid-row: 1 / 3; align-self: center; min-width: 0; }
+  .game-card .game-copy { grid-column: 2; grid-row: 1; align-self: end; }
+  .game-card .game-progress { grid-column: 2; grid-row: 2; align-self: start; margin-top: 12px; }
+  .game-card .game-badge { margin: 8px auto 0; }
+  .game-card .game-last { margin-top: 8px; font-size: 12px; }
+  .game-card .game-achievement { gap: 4px 6px; }
+  .game-card .game-achievement > span:last-child { flex-basis: 100%; color: var(--text-secondary); }
+  .game-card .game-achievement .meta-separator { display: none; }
+  .game-card .game-extra { margin-top: 8px; }
+}
+@media (max-width: 700px) {
+  .game-card .game-art, .game-card .game-copy { align-self: start; }
+}
+
+/* A fitted frame, with no extra pedestal or change to the artwork ratio. */
+.game-card { grid-template-columns: 136px minmax(0,1fr) 210px; }
+.game-card .game-art { display: block; grid-column: 1; grid-row: 1; align-self: center; }
+.game-cover.completion-frame {
+  position: relative;
+  padding: 0;
+  border: 1.5px solid #98cbb0;
+  border-radius: 10px;
+  overflow: visible;
+  background: transparent;
+  box-shadow: 0 0 5px rgba(112,199,150,.15), inset 0 0 0 .5px rgba(235,255,244,.35);
+}
+.game-cover.completion-frame::before { content: none; }
+.completion-frame > img { border-radius: 8px; }
+.completion-ornament {
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 88px;
+  height: 22px;
+  color: #a7d5b9;
+  filter: drop-shadow(0 1px 1px #0f2018);
+  pointer-events: none;
+}
+.detail-cover .completion-ornament { width: 112px; height: 28px; }
+@media (min-width: 701px) and (max-width: 1150px) {
+  .game-card { grid-template-columns: 120px minmax(0,1fr) 170px; }
+}
+@media (max-width: 700px) {
+  .game-card { grid-template-columns: 120px minmax(0,1fr); gap: 0 16px; padding: 16px 0; }
+  .game-card .game-art { grid-row: 1 / 3; align-self: center; }
+  .game-card .game-copy { align-self: start; }
+  .game-card .game-progress { margin-top: 8px; }
+  .game-card .game-achievement > span:last-child { flex-basis: auto; }
+  .game-card .game-achievement .meta-separator { display: inline; }
+  .game-card .game-extra { margin-top: 6px; }
+  .game-card .game-last { margin-top: 6px; }
+}
+
+/* Compact inline achievement and playtime metrics. */
+.game-cover.completion-frame {
+  border-color: #9bf0b9;
+  box-shadow: 0 0 4px rgba(173,255,207,.8), 0 0 12px rgba(67,223,137,.48), 0 0 22px rgba(47,198,115,.2), inset 0 0 0 .5px rgba(235,255,244,.6);
+}
+.completion-ornament { filter: drop-shadow(0 0 3px rgba(93,236,157,.65)) drop-shadow(0 1px 1px #0f2018); }
+.game-card .game-achievement { gap: 6px 12px; margin-bottom: 8px; }
+.game-card .game-achievement > .achievement-metric { display: inline-flex; align-items: center; gap: 5px; flex-basis: auto; white-space: nowrap; }
+.dlc-mark { font-size: 10px; line-height: 1; letter-spacing: .3px; font-weight: 600; padding: 3px 4px; border: 1px solid rgba(255,255,255,.2); border-radius: 4px; color: var(--text-secondary); }
+.game-playtime { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); margin-top: 8px; }
+
+.game-card .game-achievement { column-gap: 8px; }
+.game-card .game-achievement > .game-playtime { display: inline-flex; margin: 0; gap: 4px; font-size: inherit; }
+@media (max-width: 370px) {
+  .game-card { grid-template-columns: 96px minmax(0,1fr); gap: 0 12px; }
+  .game-card .game-art { grid-row: 1; }
+  .game-card .game-progress { grid-column: 1 / -1; grid-row: 2; margin-top: 12px; }
+}
+
+/* Achievement tools sort each base/add-on group independently. */
+.achievement-tools { display:flex; gap:12px; margin:24px 0 0; flex-wrap:wrap; }
+.achievement-tools label { display:flex; flex:1 1 130px; min-width:0; flex-direction:column; gap:6px; color:var(--text-muted); font-size:12px; }
+.achievement-tools select { width:100%; min-width:0; min-height:44px; padding:10px 12px; border:1px solid var(--border); border-radius:16px; color:var(--text-primary); background:var(--surface-raised); font:inherit; font-size:13px; cursor:pointer; }
+.achievement-tools + .achievement-groups .achievement-group { margin-top:24px; }
+
+.hidden-count { display:inline-grid; min-width:20px; height:20px; padding:0 5px; place-items:center; border-radius:999px; color:var(--text-secondary); background:var(--surface-hover); font-size:11px; }
+.display-manager { width:min(100%,640px); }
+.display-manager h2 { padding-right:32px; }
+.display-manager .search { width:100%; margin:16px 0 8px; }
+.display-manager-actions { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.display-manager-actions label { display:flex; align-items:center; gap:8px; min-height:44px; color:var(--text-secondary); font-size:13px; cursor:pointer; }
+.display-manager input[type=checkbox] { accent-color:var(--accent); width:18px; height:18px; flex-shrink:0; }
+.display-manager-count { margin:4px 0 12px; color:var(--text-muted); font-size:12px; }
+.display-manager-list { max-height:42dvh; overflow:auto; overscroll-behavior:contain; }
+.display-game-choice { display:flex; align-items:center; gap:12px; min-height:52px; padding:12px; border-radius:12px; cursor:pointer; }
+.display-game-choice:hover { background:var(--surface-raised); }
+.display-game-choice > .display-game-name { flex:1; min-width:0; font-size:14px; overflow-wrap:anywhere; }
+.display-game-choice.is-hidden > .display-game-name,.display-game-choice svg { color:var(--text-muted); }
+.display-game-choice svg { flex-shrink:0; }
+.display-manager-footer { display:flex; gap:12px; justify-content:flex-end; margin-top:20px; }
+
+/* A fixed dialog toolbar and a separately scrolling body keep exit within reach. */
+.dialog:has(> .dialog-toolbar) { display:flex; flex-direction:column; overflow:hidden; padding:0; }
+.dialog-toolbar { flex:0 0 auto; display:flex; align-items:center; justify-content:flex-end; min-height:60px; padding:8px 16px; border-bottom:1px solid var(--border); background:var(--surface); z-index:3; }
+.dialog .dialog-toolbar .close { position:static; width:44px; height:44px; background:var(--surface-raised); }
+.dialog-body { overflow:auto; overscroll-behavior:contain; min-height:0; padding:24px; scrollbar-gutter:stable; }
+.display-manager .dialog-body { padding-top:8px; }
+.dialog.game-detail .dialog-body { padding-top:16px; }
+/* Keep the fast close action in a compact, dedicated strip above the
+   artwork. It stays fixed while the detail body scrolls and never covers the cover. */
+.dialog.game-detail .dialog-toolbar:not(:has(.journey-view-switch)) {
+  position:relative;
+  flex:0 0 48px;
+  height:48px;
+  min-height:48px;
+  padding:4px 16px;
+  border:0;
+  background:var(--surface);
+  overflow:visible;
+}
+.dialog.game-detail .dialog-toolbar:not(:has(.journey-view-switch)) .close {
+  position:static;
+  width:40px;
+  height:40px;
+  min-height:40px;
+  flex:0 0 40px;
+  padding:0;
+  border-radius:50%;
+  z-index:auto;
+}
+.dialog.game-detail .dialog-toolbar:not(:has(.journey-view-switch)) + .dialog-body {
+  padding-top:0;
+}
+
+@media(max-width:700px) {
+  .dialog-body { padding:16px; scrollbar-gutter:auto; }
+  .dialog-toolbar { min-height:56px; padding:6px 12px; }
+}
+
+/* iOS focuses small form text by zooming the viewport; keep touch form text >=16px.
+   Preserve normal pinch zoom and accessibility zoom instead of disabling scaling. */
+@media (max-width:700px), (pointer:coarse) {
+  :root input:not([type="checkbox"]):not([type="radio"]),
+  :root textarea,
+  :root select { font-size:16px; }
+}
+
+@media (max-width:700px) { .achievement-tools label { flex-basis:100%; } }
+
+/* Native square Xbox artwork: one fitted jewel frame, no cropped poster. */
+.game-cover,.detail-cover { aspect-ratio:1; }
+.game-cover img,.detail-cover img { width:100%;height:100%;object-fit:contain; }
+.game-cover.completion-frame { border:2px solid #a6f3c8;box-shadow:0 0 4px #c5ffe1,0 0 15px rgba(81,236,151,.55),inset 0 0 7px rgba(157,255,201,.5); }
+.completion-ornament { bottom:-5px;width:76%;height:30px;filter:drop-shadow(0 0 4px #65eaa0); }
+@media(max-width:700px){.game-card {grid-template-columns:112px minmax(0,1fr);gap:0 16px}.game-card .game-art {width:112px}.game-card .game-copy {min-width:0}}
+
+/* Detail-only widescreen artwork: never stretch a square cover into a landscape. */
+.game-detail .detail-cover {
+  position:relative;
+  width:100%;
+  aspect-ratio:16/9;
+  margin-bottom:24px;
+  border-radius:16px;
+  background:linear-gradient(135deg,#243025,#0d1511 55%,#26372a);
+  isolation:isolate;
+}
+.game-detail .detail-cover .cover-artwork {
+  position:relative;
+  z-index:1;
+  display:block;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+  border-radius:14px;
+}
+.game-detail .detail-cover.has-landscape .cover-artwork { object-fit:cover; }
+.game-detail .detail-cover .detail-backdrop {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  filter:blur(22px) brightness(.42);
+  clip-path:inset(0 round 14px);
+  opacity:.85;
+}
+.game-detail .detail-cover .cover-fallback { height:100%;aspect-ratio:auto; }
+.game-detail .detail-cover .completion-ornament { z-index:2; }
+
+/* Achievement cards: a genuine 16:9 media column, title and points above copy. */
+.game-detail .achievement {
+  display:grid;
+  grid-template-columns:148px minmax(0,1fr);
+  align-items:center;
+  gap:18px;
+  min-width:0;
+  margin-top:12px;
+  padding:16px;
+  min-height:112px;
+  border:1px solid rgba(255,255,255,.04);
+  border-radius:18px;
+}
+.game-detail .achievement-image {
+  position:relative;
+  width:100%;
+  height:auto;
+  aspect-ratio:16/9;
+  border-radius:12px;
+  background:linear-gradient(135deg,#242b32,#14181d);
+  overflow:hidden;
+}
+.game-detail .achievement-image img {
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  object-fit:contain;
+}
+.game-detail .achievement-title-row { display:flex;align-items:flex-start;justify-content:space-between;gap:10px; }
+.game-detail .achievement-title-row h4 { flex:1;min-width:0;margin:0 0 8px; }
+.game-detail .achievement-points {
+  flex-shrink:0;
+  padding:3px 6px;
+  color:var(--accent-text);
+  background:rgba(var(--accent-rgb),.08);
+  border-radius:6px;
+  font-size:11px;
+  white-space:nowrap;
+}
+.game-detail .achievement-description-row { gap:14px; }
+.game-detail .achievement-unlock { margin-top:10px; }
+.game-detail .achievement-status-row {
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:8px;
+  min-width:0;
+}
+.game-detail .achievement-progress-value {
+  flex-shrink:0;
+  margin-top:10px;
+  color:var(--text-muted);
+  font-size:12px;
+  font-weight:500;
+  line-height:1.5;
+  font-variant-numeric:tabular-nums;
+}
+.game-detail .achievement-progress-track {
+  width:100%;
+  height:4px;
+  margin-top:7px;
+  overflow:hidden;
+  border-radius:999px;
+  background:rgba(255,255,255,.12);
+}
+.game-detail .achievement-progress-track>span {
+  display:block;
+  height:100%;
+  border-radius:inherit;
+  background:var(--progress-mint);
+}
+@media(max-width:700px) {
+  .game-detail .detail-cover { margin-bottom:20px; }
+  .game-detail .achievement { grid-template-columns:110px minmax(0,1fr);gap:12px;padding:12px;align-items:start;min-height:90px; }
+  .game-detail .achievement-title-row { gap:6px; }
+  .game-detail .achievement-title-row h4 { font-size:14px;line-height:1.35; }
+  .game-detail .achievement-points { font-size:10px;padding:2px 4px; }
+  .game-detail .achievement-description-row { flex-wrap:wrap;gap:5px 8px; }
+  .game-detail .achievement-description { flex-basis:100%; }
+  .game-detail .achievement-rarity { margin-left:0; }
+  .game-detail .achievement .achievement-description { font-size:12px;line-height:1.45; }
+  .game-detail .achievement .achievement-unlock { font-size:11px;margin-top:8px; }
+}
+@media(max-width:370px) {
+  .game-detail .achievement { grid-template-columns:94px minmax(0,1fr);gap:10px;padding:10px; }
+}
+
+
+/* Keep achievement group and sort controls side by side on desktop and mobile. */
+.game-detail .achievement-tools {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+}
+.game-detail .achievement-tools label {
+  width:100%;
+  min-width:0;
+  flex-basis:auto;
+}
+.game-detail .achievement-tools label:only-child { grid-column:1 / -1; }
+.game-detail .achievement-tools select { max-width:100%; }
+
+
+/* Transparent outline Gamerscore mark, matching the Lucide time/trophy icons. */
+.gamerscore-icon {
+  display:block;
+  flex-shrink:0;
+  vertical-align:middle;
+}
+.game-detail .detail-summary .detail-gamerscore {
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  font-weight:inherit;
+  font-variant-numeric:tabular-nums;
+  color:inherit;
+  white-space:nowrap;
+}
+.game-detail .achievement-points {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:5px;
+  font-variant-numeric:tabular-nums;
+  color:var(--text-primary);
+}
+.game-detail .achievement-points .gamerscore-icon {
+  flex-shrink:0;
+}
+
+
+/* Figma interaction spec: unified one-line metrics, conditional classification tabs,
+   and a compact native, keyboard accessible sort control above a single progress row. */
+.game-detail .detail-heading h2{
+  margin:0;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  font-size:28px;
+  font-weight:700;
+  letter-spacing:-.5px;
+  line-height:1.32;
+}
+.game-detail .detail-summary{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  column-gap:18px;
+  width:100%;
+  margin:20px 0 28px;
+  font-size:17px;
+  font-weight:600;
+  color:var(--text-secondary);
+  font-variant-numeric:tabular-nums;
+  min-width:0;
+}
+.game-detail .detail-summary .detail-metrics{
+  display:flex;
+  flex-wrap:nowrap;
+  align-items:center;
+  height:36px;
+  min-width:0;
+  overflow-x:auto;
+  overflow-y:hidden;
+  overscroll-behavior-x:contain;
+  scrollbar-width:none;
+  gap:28px;
+}
+.game-detail .detail-summary .detail-metrics::-webkit-scrollbar{display:none}
+.game-detail .detail-summary .detail-stat{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  flex:0 0 auto;
+  white-space:nowrap;
+  color:inherit;
+  font-weight:inherit;
+}
+.game-detail .detail-summary .detail-stat > span{display:inline;white-space:nowrap}
+.game-detail .detail-summary .detail-stat svg{flex:0 0 auto}
+.game-detail .achievement-tabs{
+  display:flex;
+  flex-wrap:nowrap;
+  gap:8px;
+  overflow-x:auto;
+  scrollbar-width:none;
+  margin:2px 0 16px;
+}
+.game-detail .achievement-tabs::-webkit-scrollbar{display:none}
+.game-detail .achievement-tab{
+  flex:0 0 auto;
+  min-height:36px;
+  padding:7px 14px;
+  border:1px solid rgba(255,255,255,.09);
+  border-radius:15px;
+  color:var(--text-muted);
+  background:var(--surface-raised);
+  font-size:14px;
+  font-weight:400;
+  white-space:nowrap;
+}
+.game-detail .achievement-tab.active{
+  color:var(--text-primary);
+  background:var(--surface-raised);
+  border-color:rgba(255,255,255,.16);
+  font-weight:600;
+}
+.game-detail .achievement-tab:hover{color:var(--text-primary);background:var(--surface-hover)}
+.game-detail .detail-achievement-section{margin-top:0}
+.game-detail .achievement-sort-row{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  min-height:32px;
+  margin:0 0 12px;
+  color:var(--text-secondary);
+  font-size:14px;
+  font-weight:500;
+}
+.game-detail .achievement-sort-toggle{
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  position:relative;
+  cursor:pointer;
+  padding:4px 5px 4px 0;
+  min-height:32px;
+  color:var(--text-muted);
+}
+.game-detail .achievement-sort-toggle:hover{color:var(--text-primary)}
+.game-detail .achievement-sort-toggle select{
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  border:0;
+  margin:0;
+  padding:0;
+  opacity:0;
+  cursor:pointer;
+  appearance:none;
+}
+.game-detail .achievement-filter-count{white-space:nowrap;font-variant-numeric:tabular-nums}
+.game-detail .detail-achievement-section>.progress{
+  display:block;
+  margin:0 0 16px;
+  height:5px;
+}
+.game-detail .detail-achievement-section .achievement-list{
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+.game-detail .detail-achievement-section .achievement{
+  margin-top:0;
+}
+@media(max-width:700px){
+  .game-detail .detail-heading h2{font-size:22px}
+  .game-detail .detail-summary{
+    column-gap:8px;
+    font-size:13px;
+    margin:16px 0 23px;
+  }
+  .game-detail .detail-summary .detail-metrics{gap:13px}
+  .game-detail .detail-summary .detail-stat{gap:5px;flex-shrink:0}
+  .game-detail .detail-summary .detail-stat svg{width:15px;height:15px}
+  .game-detail .achievement-tab{font-size:13px}
+}
+@media(max-width:370px){
+  .game-detail .detail-summary{column-gap:6px;font-size:11px}
+  .game-detail .detail-summary .detail-metrics{gap:8px}
+  .game-detail .detail-summary .detail-stat{gap:4px}
+  .game-detail .detail-summary .detail-stat svg{width:13px;height:13px}
+  .game-detail .achievement-tab{padding:7px 10px;font-size:12px}
+}
+
+
+/* Refined product-native achievement sorting: grey selection, generous hover padding. */
+.game-detail .achievement-sort-control { position:relative; flex:0 0 auto; z-index:4; }
+.game-detail .achievement-sort-toggle {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  min-height:36px;
+  padding:7px 15px;
+  border:0;
+  border-radius:12px;
+  color:var(--text-muted);
+  background:transparent;
+  cursor:pointer;
+  transition:background 160ms,color 160ms;
+}
+.game-detail .achievement-sort-toggle:hover,
+.game-detail .achievement-sort-toggle.is-open,
+.game-detail .achievement-sort-toggle:focus-visible {
+  background:var(--surface-hover);
+  color:var(--text-primary);
+  outline:none;
+  box-shadow:none;
+}
+.game-detail .achievement-sort-menu {
+  position:absolute;
+  z-index:20;
+  top:calc(100% + 8px);
+  left:0;
+  width:max-content;
+  min-width:232px;
+  max-width:min(270px,calc(100vw - 48px));
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  padding:7px;
+  border:1px solid var(--border);
+  border-radius:16px;
+  background:var(--surface-raised);
+  box-shadow:0 12px 34px rgba(0,0,0,.48);
+}
+.game-detail .achievement-sort-option {
+  width:100%;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  min-height:40px;
+  padding:9px 15px;
+  border:0;
+  border-radius:10px;
+  background:transparent;
+  color:var(--text-secondary);
+  text-align:left;
+  font-size:13px;
+  font-weight:500;
+  white-space:nowrap;
+}
+.game-detail .achievement-sort-option svg { flex:none; }
+.game-detail .achievement-sort-option:hover,
+.game-detail .achievement-sort-option:focus-visible {
+  background:var(--surface-hover);
+  color:var(--text-primary);
+  outline:none;
+  box-shadow:none;
+}
+.game-detail .achievement-sort-option.selected {
+  background:#393939;
+  color:var(--text-primary);
+}
+.game-detail .achievement-sort-option.selected:hover,
+.game-detail .achievement-sort-option.selected:focus-visible { background:#444; }
+/* Unlock filter shares the existing sort control; both stay beside the completion count. */
+.game-detail .achievement-sort-actions {display:flex;align-items:center;gap:4px;min-width:0;}
+.game-detail .achievement-sort-control:focus-within {z-index:6;}
+.game-detail .achievement-sort-actions>.achievement-sort-control:last-child .achievement-sort-menu {
+  left:auto;right:0;min-width:172px;
+}
+.game-detail .achievement-filter-empty {padding:18px 8px;text-align:center;color:var(--text-muted);font-size:13px;}
+@media(max-width:370px) {
+  .game-detail .achievement-sort-actions{gap:0;}
+  .game-detail .achievement-sort-toggle{gap:5px;padding:7px 10px;}
+}
+.game-detail .achievement-tab { padding-left:19px; padding-right:19px; }
+.game-detail .achievement-tab:hover { background:var(--surface-hover); }
+@media(max-width:700px) {
+  .manage-toolbar .overview-refresh {
+    display:grid;
+    place-items:center;
+    width:44px;
+    min-width:44px;
+    height:44px;
+    min-height:44px;
+    padding:0;
+    flex:0 0 44px;
+    line-height:1;
+    align-self:flex-start;
+  }
+  .manage-toolbar .overview-refresh svg {
+    display:block;
+    width:20px;
+    height:20px;
+    margin:0;
+  }
+  .manage-toolbar .overview-refresh .refresh-label { display:none; }
+  .game-detail .achievement-tab { padding-left:16px; padding-right:16px; }
+}
+
+

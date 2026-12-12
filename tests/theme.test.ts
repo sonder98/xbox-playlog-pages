@@ -1,3 +1,4 @@
+import {readAppCss} from './read-app-css.ts';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -23,7 +24,7 @@ test('theme persists without writing Xbox records or other user preferences',()=
 });
 
 test('light-mode detail Mythic trigger overrides the shared dark background without changing compact layout',()=>{
-  const css=readFileSync(new URL('../src/style.css',import.meta.url),'utf8');
+  const css=readAppCss();
   assert.match(css,/\.mythic-wall-entry,\.detail-mythic-trigger\{[^}]*background:linear-gradient\(120deg,#332819,#171c1a\)/);
   const scoped=css.match(/:root\[data-theme="light"\] \.game-detail \.detail-mythic-trigger \{([^}]+)\}/);
   assert.ok(scoped,'light theme must override the detail badge specifically');
@@ -39,7 +40,7 @@ test('light-mode detail Mythic trigger overrides the shared dark background with
 
 test('decoded Mythic badge displays exactly one emblem, never the Gem behind it',()=>{
   const component=readFileSync(new URL('../src/components/mythic-badge.tsx',import.meta.url),'utf8');
-  const css=readFileSync(new URL('../src/style.css',import.meta.url),'utf8');
+  const css=readAppCss();
   assert.match(component,/\{!ready&&<Gem[^>]+className="mythic-badge-placeholder"\/>\}/,
     'the Gem fallback must unmount as soon as the image is ready');
   assert.match(component,/className=\{ready\?'is-ready':''\}/,
@@ -62,6 +63,6 @@ test('PWA uses non-translucent status bar preferences and a small mobile heading
     assert.equal(attributes.get('meta[name="apple-mobile-web-app-status-bar-style"]'),'default');
     assert.equal(attributes.get('meta[name="theme-color"]'),THEME_BAR_COLORS[mode]);
   }
-  const css=readFileSync(new URL('../src/style.css',import.meta.url),'utf8');
+  const css=readAppCss();
   assert.match(css,/\.shell > main > \.content\{padding-top:28px;\}/);
 });

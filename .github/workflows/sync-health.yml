@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   monitor:
-    if: github.event_name != 'workflow_run' || github.event.workflow_run.name == 'Deploy Playlog' || github.event.workflow_run.name == 'Sync Xbox records'
+    if: github.event_name != 'workflow_run' || startsWith(github.event.workflow_run.path, '.github/workflows/pages.yml') || startsWith(github.event.workflow_run.path, '.github/workflows/sync.yml')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -65,7 +65,7 @@ jobs:
         if: always() && (github.event_name != 'workflow_run' || github.event.workflow_run.conclusion != 'success')
         env:
           GH_TOKEN: ${{ github.token }}
-          DEPLOY_FAILED: ${{ github.event.workflow_run.name == 'Deploy Playlog' && github.event.workflow_run.conclusion == 'failure' }}
+          DEPLOY_FAILED: ${{ startsWith(github.event.workflow_run.path, '.github/workflows/pages.yml') && github.event.workflow_run.conclusion == 'failure' }}
         run: node scripts/recover-sync.mjs /tmp/playlog-published.json
 
   independent:
