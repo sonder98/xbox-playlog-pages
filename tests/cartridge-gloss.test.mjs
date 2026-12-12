@@ -27,5 +27,5 @@ test('material classification preserves PCB distinction and sticker has dielectr
  const shell=new THREE.MeshStandardMaterial();shell.name='material2';configureCartridgeMaterial(shell);
  assert.equal(shell.metalness,0);assert.ok(shell.roughness>.65);
  const shader={vertexShader:'#include <begin_vertex>',fragmentShader:'#include <normal_fragment_maps>'};shell.onBeforeCompile(shader);
- assert.match(shader.vertexShader,/vCartridgeGrain=position/);assert.match(shader.fragmentShader,/grainGradient/);shell.dispose();
+ assert.match(shader.vertexShader,/vCartridgeGrain=position/);assert.match(shader.fragmentShader,/grainGradient/);assert.match(shader.vertexShader,/vCartridgeLocalNormal=normal/);assert.match(shader.fragmentShader,/vCartridgeGrain\*58\.0/);assert.match(shader.fragmentShader,/grainFade\*broadFace\*viewFade/);assert.match(shader.fragmentShader,/\.095\/max\(length\(grainSlope\)/);shell.dispose();
 });

@@ -77,7 +77,7 @@ export class Viewer {
     });
     this.scene.add(this.pitch);
     this.modelFieldOfView = 2 * Math.atan(2.22 / 20) * 180 / Math.PI;
-    this.camera = new THREE.PerspectiveCamera(this.modelFieldOfView,1,.1,30);
+    this.camera = new THREE.PerspectiveCamera(this.modelFieldOfView,1,10,30);
     this.camera.position.z = 20.165;
     this.scene.add(new THREE.HemisphereLight(0xffffff,0xbabecc,.72));
     for (const [x,y,z,power] of [[-2,3,4,.85],[4,1,2,.35],[-1,2,-3,.85]]) {
