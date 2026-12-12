@@ -483,6 +483,37 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await page.getByRole('dialog',{name:'游戏库显示管理'}).waitFor({state:'hidden'});
   await switchTab('游戏库');
   await page.locator('.game-card[data-game-id="nintendo:title:fixture"]').waitFor();
+  // Private experiment uses real fixture artwork and the production GLB models.
+  await page.goto('http://127.0.0.1:4173/xbox-playlog-pages/?cartridge-light-lab=1#library');
+  await page.locator('.app-page-heading,.entry-screen input[type="password"]').first().waitFor();
+  if(await page.getByLabel('应用访问密码').isVisible()){
+   await page.getByLabel('应用访问密码').fill(password);
+   await page.getByRole('button',{name:'解锁我的游戏档案'}).click();
+  }
+  const lab=page.getByRole('dialog',{name:'卡带光泽实验室'});
+  await lab.waitFor({timeout:30000});
+  await lab.locator('input[aria-label="左右旋转"]').waitFor();
+  await page.waitForFunction(()=>!document.querySelector('[aria-label="左右旋转"]').disabled);
+  assert.equal(await lab.getByRole('alert').count(),0);
+  const labCanvas=lab.locator('canvas');
+  const snap=async()=>{await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));return labCanvas.screenshot({animations:'disabled'});};
+  await lab.getByRole('button',{name:'右斜',exact:true}).click();
+  await lab.getByRole('button',{name:'A 现网'}).click();const a=await snap();
+  await lab.getByRole('button',{name:'B 柔和连续'}).click();const b=await snap();
+  await lab.getByRole('button',{name:'C 高光增强'}).click();const c=await snap();
+  assert.ok(!a.equals(b)&&!b.equals(c),'Experiment variants must render distinct real shader output');
+  assert.equal(await lab.locator('input[aria-label="左右旋转"]').inputValue(),'35');
+  await lab.getByRole('button',{name:'反面',exact:true}).click();const rearC=await snap();
+  await lab.getByRole('button',{name:'A 现网'}).click();const rearA=await snap();
+  assert.ok(rearA.equals(rearC),'Sticker experiments must not change the back of the card');
+  await lab.getByLabel('实验模型').selectOption('1');
+  await page.waitForFunction(()=>!document.querySelector('[aria-label="左右旋转"]').disabled);
+  assert.equal(await lab.getByRole('alert').count(),0);
+  await lab.getByRole('button',{name:'B 柔和连续'}).click();await lab.getByRole('button',{name:'左斜',exact:true}).click();await snap();
+  assert.deepEqual(shaderErrors,[],'Experimental sticker shaders compile on both generations');
+  await lab.getByRole('button',{name:'关闭详情'}).click();
+  assert.equal(await lab.count(),0);
+  console.log('Cartridge light lab: PASS A/B/C same-pose comparison, rear isolation and NS1/NS2 shader compilation at '+width+'px');
   assert.deepEqual(errors,[]);
  }finally{await context.close();}
  }
