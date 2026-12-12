@@ -38,7 +38,7 @@ try{
  const load=urls=>page.evaluate(async urls=>{const start=performance.now();await Promise.all(urls.map(async url=>{const img=new Image();img.src=url;await img.decode();if(img.naturalWidth!==480)throw Error('Bad image');}));return performance.now()-start;},urls);
  const awaitStored=urls=>page.waitForFunction(async urls=>{for(const url of urls)if(!await caches.match(url))return false;return true;},urls,{timeout:30000});
  await load([legacy]);assert.equal(requests.get('/app/'+legacy)||0,0);
- const covers=Array.from({length:184},(_,i)=>url(i+1,480));
+ const covers=Array.from({length:500},(_,i)=>url(i+1,480));
  const hd=[url(401,1600),url(402,1600)];
  const auxiliary=['nintendo-media/'+hash(501)+'.webp','playstation-media/'+hash(502)+'.webp'];
  const critical=[...covers.slice(0,4),...hd,...auxiliary];
@@ -46,9 +46,11 @@ try{
  await awaitStored(critical);
  for(let i=0;i<covers.length;i+=16)await load(covers.slice(i,i+16));
  await awaitStored(covers);
- const awards=Array.from({length:150},(_,i)=>url(i+1000,168));
+ const awards=Array.from({length:550},(_,i)=>url(i+1000,168));
  for(let i=0;i<awards.length;i+=16)await load(awards.slice(i,i+16));
- await awaitStored(awards);
+ // Writes within each parallel batch can finish in a different order.
+ await awaitStored(awards.slice(-6));
+ await page.waitForFunction(async()=> (await (await caches.open('playlog-pwa-art-v2-award')).keys()).length===512);
  const before=critical.reduce((s,u)=>s+(requests.get('/app/'+u)||0),0);
  await page.reload();const warm=await load(critical);
  const after=critical.reduce((s,u)=>s+(requests.get('/app/'+u)||0),0);

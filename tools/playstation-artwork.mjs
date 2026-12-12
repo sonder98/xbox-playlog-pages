@@ -1,5 +1,5 @@
-import { createHash } from "node:crypto";
-import { mkdir, access, writeFile, rename } from "node:fs/promises";
+import { createHash, randomUUID } from "node:crypto";
+import { mkdir, writeFile, rename } from "node:fs/promises";
 import path from "node:path";
 
 const RETRY_MS = 24 * 60 * 60 * 1000;
@@ -11,7 +11,7 @@ const allowedHosts = new Set([
   "psnobj.prod.dl.playstation.net",
   "tmdb.np.dl.playstation.net"
 ]);
-const exists = async file => { try { await access(file); return true; } catch { return false; } };
+import {verifyWebp} from '../scripts/artwork-integrity.mjs';
 const validPath = value => typeof value === "string" &&
   /^playstation-media\/[a-f0-9]{32}\.webp$/.test(value);
 
@@ -52,18 +52,21 @@ export async function cachePlaystationArtwork(state, previous, root, options = {
   const now = options.now ?? Date.now();
   const fetcher = options.fetcher || fetch;
   const force = options.force === true;
-  const stats = { games: state.games.length, square: 0, portrait: 0, wide: 0, downloaded: 0, reused: 0, failed: 0, missing: 0, roleCoverage: {} };
+  const stats = { games: state.games.length, square: 0, portrait: 0, wide: 0, downloaded: 0, reused: 0, failed: 0, missing: 0, roleCoverage: {}, invalidFiles: 0 };
 
+  const verified=new Map();
+  function available(relative){if(!validPath(relative))return false;if(!verified.has(relative)){const ok=verifyWebp(path.join(root,relative),true);verified.set(relative,ok);if(!ok)stats.invalidFiles++;}return verified.get(relative);}
   async function save(buffer) {
     await mkdir(output, { recursive: true });
     const digest = createHash("sha256").update(buffer).digest("hex").slice(0, 32);
     const relative = "playstation-media/" + digest + ".webp";
     const target = path.join(root, relative);
-    if (!await exists(target)) {
-      const temporary = target + "." + process.pid + ".tmp";
+    if (!verifyWebp(target,true)) {
+      const temporary = target + "." + randomUUID() + ".tmp";
       await writeFile(temporary, buffer);
       await rename(temporary, target);
     }
+    verified.set(relative,true);
     return relative;
   }
 
@@ -97,7 +100,7 @@ export async function cachePlaystationArtwork(state, previous, root, options = {
       const candidate = selected[kind];
       const oldPath = oldArt[kind];
       const oldSource = oldArt[kind + "Source"];
-      const oldExists = validPath(oldPath) && await exists(path.join(root, oldPath));
+      const oldExists = available(oldPath);
       // Track checks and failures per image role, not per hourly sync.
       // Existing legacy assets inherit their previous check timestamp once;
       // missing files without a real attempt remain immediately eligible.
@@ -107,7 +110,7 @@ export async function cachePlaystationArtwork(state, previous, root, options = {
       const dueForRefresh=force||!Number.isFinite(checked)||now-checked>=ARTWORK_CHECK_MS;
       const attempted=Date.parse(oldArt[kind+"AttemptedAt"]||"");
       const sameAttempt=oldArt[kind+"AttemptedSource"]===candidate?.url;
-      const canRetry=force||!sameAttempt||!Number.isFinite(attempted)||now-attempted>=RETRY_MS;
+      const canRetry=force||!!oldPath&&!oldExists||!sameAttempt||!Number.isFinite(attempted)||now-attempted>=RETRY_MS;
       if(!oldExists){delete next[kind];delete next[kind+"Source"];delete next[kind+"Role"];}
       if (oldExists && candidate && oldSource === candidate.url && !dueForRefresh) {
         next[kind] = oldPath;
@@ -169,7 +172,7 @@ export async function cachePlaystationArtwork(state, previous, root, options = {
   for (const game of state.games) {
     const art = game.artwork || {};
     for (const kind of ["square", "portrait", "wide"]) {
-      if (validPath(art[kind]) && await exists(path.join(root, art[kind]))) stats[kind]++;
+      if (available(art[kind])) stats[kind]++;
     }
     game.artwork = art;
   }

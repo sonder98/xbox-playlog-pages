@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import sharp from 'sharp';
+import {verifyWebp} from './artwork-integrity.mjs';
 import type {RecordData,Game} from '../src/data.ts';
 
 const version='webp-v2';
@@ -68,12 +69,22 @@ export async function cacheRecordImages(record:RecordData,options:Options={}){
   const artworkGeneration=Number.isFinite(refreshedAt)&&refreshedAt<=now&&imageCacheGeneration(refreshedAt)===generation?refreshedAt:generation;
   const retained=options.retainedRecords||[],fallbackGames=new Map<string,Game[]>();
   const addFallback=(game:Game)=>fallbackGames.set(game.id,[...(fallbackGames.get(game.id)||[]),cloneGame(game)]);
-  for(const game of record.games)addFallback(game);
+  // Retained snapshots are authoritative source-to-cache associations.
+  // Current scan metadata may have changed while still carrying stale cached URLs.
   for(const snapshot of retained)for(const game of snapshot.games)addFallback(game);
+  for(const game of record.games)if(!fallbackGames.has(game.id))addFallback(game);
   const fallbackProfiles=[{...record.profile},...retained.map(s=>({...s.profile}))];
+  const inspected=new Map<string,boolean>();
+  let invalidFiles=0;
+  function validFile(name:string){
+   if(inspected.has(name))return inspected.get(name)!;
+   const file=path.join(directory,name),valid=verifyWebp(file);
+   if(!valid&&fs.existsSync(file))invalidFiles++;
+   inspected.set(name,valid);return valid;
+  }
   const existsCached=(value:unknown)=>{
     if(typeof value!=='string'||!value)return false;
-    try{const name=new URL(value).pathname.split('/').at(-1)||'';return /^[a-f0-9]{32}-\d+\.webp$/.test(name)&&fs.existsSync(path.join(directory,name));}catch{return false;}
+    try{const name=new URL(value).pathname.split('/').at(-1)||'';return /^[a-f0-9]{32}-\d+\.webp$/.test(name)&&validFile(name);}catch{return false;}
   };
   let downloaded=0,reused=0,derived=0,failures=0,pendingArtwork=0,originalBytes=0,webpBytes=0,blocked=false;
   const deadline=Date.now()+(options.budgetMs??300_000);
@@ -85,13 +96,15 @@ export async function cacheRecordImages(record:RecordData,options:Options={}){
     while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>8_000_000){await reader.cancel();throw Error('图片过大。');}chunks.push(value);}
     return Buffer.concat(chunks);
   });
-  const jobs=new Map<string,{url:string;generation:number;priority:number;widths:Set<number>;artworkWidths:Set<number>;apply:Array<(urls:Map<number,string>)=>void>}>();
+  type Role='cover'|'detail'|'poster'|'screenshot'|'achievement'|'avatar';
+  const byRole:Record<Role,{failed:number;deferred:number;missing:number}> = Object.fromEntries(['cover','detail','poster','screenshot','achievement','avatar'].map(role=>[role,{failed:0,deferred:0,missing:0}])) as Record<Role,{failed:number;deferred:number;missing:number}>;
+  const jobs=new Map<string,{url:string;generation:number;priority:number;roles:Set<Role>;widths:Set<number>;artworkWidths:Set<number>;apply:Array<(urls:Map<number,string>)=>void>}>();
   const previousById=new Map((retained[0]?.games||[]).map(g=>[g.id,g]));
-  function add(source:string,widths:number[],apply:(urls:Map<number,string>)=>void,artwork=false,priority=5){
-    const url=imageSource(source);if(!url){if(artwork&&source)pendingArtwork++;return;}
+  function add(source:string,widths:number[],apply:(urls:Map<number,string>)=>void,artwork=false,priority=5,role:Role='achievement'){
+    const url=imageSource(source);if(!url){if(source){byRole[role].missing++;if(artwork)pendingArtwork++;}return;}
     const revision=artwork?artworkGeneration:generation,key=revision+':'+url;
-    const job=jobs.get(key)||{url,generation:revision,priority,widths:new Set<number>(),artworkWidths:new Set<number>(),apply:[]};
-    job.priority=Math.min(job.priority,priority);
+    const job=jobs.get(key)||{url,generation:revision,priority,roles:new Set<Role>(),widths:new Set<number>(),artworkWidths:new Set<number>(),apply:[]};
+    job.priority=Math.min(job.priority,priority);job.roles.add(role);
     widths.forEach(w=>{job.widths.add(w);if(artwork)job.artworkWidths.add(w);});job.apply.push(apply);jobs.set(key,job);
   }
   for(const game of record.games){
@@ -103,10 +116,10 @@ export async function cacheRecordImages(record:RecordData,options:Options={}){
     delete game.cachedImage;delete game.cachedImageLarge;delete game.cachedDetailImage;
     delete game.cachedPosterImage;delete game.cachedPosterScreenshots;delete game.cachedPosterScreenshotsSmall;
     const source=game.image3x||game.image2x||game.image;
-    add(source,[480,1600],urls=>{game.cachedImage=urls.get(480);game.cachedImageLarge=urls.get(1600);},true,newGame?0:hasCover?3:1);
+    add(source,[480,1600],urls=>{game.cachedImage=urls.get(480);game.cachedImageLarge=urls.get(1600);},true,newGame?0:hasCover?3:1,'cover');
     const landscape=game.detailImage||game.imageWide;
-    if(landscape)add(landscape,[1600],urls=>{game.cachedDetailImage=urls.get(1600);},true,newGame?0:hasHero?3:1);
-    if(game.posterImage)add(game.posterImage,[1600],urls=>{game.cachedPosterImage=urls.get(1600);},true,newGame?1:hasPoster?4:2);
+    if(landscape)add(landscape,[1600],urls=>{game.cachedDetailImage=urls.get(1600);},true,newGame?0:hasHero?3:1,'detail');
+    if(game.posterImage)add(game.posterImage,[1600],urls=>{game.cachedPosterImage=urls.get(1600);},true,newGame?1:hasPoster?4:2,'poster');
     // One WebP per official Screenshot; keep array indices aligned with API order.
     // Non-Mythic games don't carry the gallery and cause no extra downloads.
     if(game.posterScreenshots?.length){
@@ -118,20 +131,20 @@ export async function cacheRecordImages(record:RecordData,options:Options={}){
         add(url,[480,1600],urls=>{
           cached[index]=urls.get(1600)||'';
           small[index]=urls.get(480)||'';
-        },true,newGame?1:hasPoster?4:2));
+        },true,newGame?1:hasPoster?4:2,'screenshot'));
     }
   }
   for(const game of record.games)for(const a of game.achievements||[]){delete a.cachedImage;add(a.image,[168],urls=>{a.cachedImage=urls.get(168);});}
   // The player avatar is public Xbox profile art; keep a 96px WebP
   // beside thumbnails so a full-size Mythic card never hotlinks it.
   delete record.profile.cachedAvatar;
-  add(record.profile.avatar,[96],urls=>{record.profile.cachedAvatar=urls.get(96);});
+  add(record.profile.avatar,[96],urls=>{record.profile.cachedAvatar=urls.get(96);},false,5,'avatar');
 
   const tasks=[...jobs.values()].sort((a,b)=>a.priority-b.priority);let cursor=0;
   async function worker(){
     while(cursor<tasks.length){
       const job=tasks[cursor++],url=job.url,urls=new Map<number,string>(),nameFor=(source:string,width:number)=>imageCacheName(source,width,job.generation);
-      const missing=[...job.widths].filter(width=>{const name=nameFor(url,width),file=path.join(directory,name);if(fs.existsSync(file)&&fs.statSync(file).size>0){urls.set(width,base+name);reused++;return false;}return true;});
+      const missing=[...job.widths].filter(width=>{const name=nameFor(url,width),file=path.join(directory,name);if(validFile(name)){urls.set(width,base+name);reused++;return false;}return true;});
       // Screenshot thumbnails can be produced from the durable 1600px WebP.
       // Do not re-download an existing Store screenshot to create a 480px variant.
       const sourceWidth=missing.length?[...job.widths].filter(w=>w>Math.max(...missing)&&urls.has(w)).sort((a,b)=>a-b)[0]:undefined;
@@ -139,10 +152,10 @@ export async function cacheRecordImages(record:RecordData,options:Options={}){
         try{
           const bytes=sourceWidth===undefined?await fetchImage(url):fs.readFileSync(path.join(directory,nameFor(url,sourceWidth)));
           if(sourceWidth===undefined)originalBytes+=bytes.length;
-          for(const width of missing){const output=await convertImage(bytes,width),name=nameFor(url,width),file=path.join(directory,name);fs.writeFileSync(file+'.tmp',output);fs.renameSync(file+'.tmp',file);urls.set(width,base+name);webpBytes+=output.length;}
+          for(const width of missing){const output=await convertImage(bytes,width),name=nameFor(url,width),file=path.join(directory,name);fs.writeFileSync(file+'.tmp',output);fs.renameSync(file+'.tmp',file);inspected.set(name,true);urls.set(width,base+name);webpBytes+=output.length;}
           if(sourceWidth===undefined)downloaded++;else derived+=missing.length;
-        }catch{failures++;}
-      }
+        }catch{failures++;for(const role of job.roles)byRole[role].failed++;}
+      }else if(missing.length){for(const role of job.roles)byRole[role].deferred++;}
       if([...job.artworkWidths].some(width=>!urls.has(width)))pendingArtwork++;
       for(const apply of job.apply)apply(urls);
     }
@@ -154,13 +167,39 @@ export async function cacheRecordImages(record:RecordData,options:Options={}){
     const source=game.image3x||game.image2x||game.image;
     const oldCover=first(g=>(g.image3x||g.image2x||g.image)===source&&((!game.cachedImage&&existsCached(g.cachedImage))||(!game.cachedImageLarge&&existsCached(g.cachedImageLarge))));
     if(oldCover){if(!game.cachedImage&&existsCached(oldCover.cachedImage))game.cachedImage=oldCover.cachedImage;if(!game.cachedImageLarge&&existsCached(oldCover.cachedImageLarge))game.cachedImageLarge=oldCover.cachedImageLarge;}
+    // Never replace an approved, locally archived cover/hero with an
+    // unverified new source merely because the Store metadata changed.
+    // Keep source and cache coherent and make the catalog lookup retryable.
+    if(!game.cachedImage||!game.cachedImageLarge){
+     const old=first(g=>existsCached(g.cachedImage)&&existsCached(g.cachedImageLarge));
+     if(old&&(old.image3x||old.image2x||old.image)!==source){
+      game.image=old.image;game.image2x=old.image2x;game.image3x=old.image3x;
+      game.cachedImage=old.cachedImage;game.cachedImageLarge=old.cachedImageLarge;delete game.artworkCheckedAt;
+     }
+    }
     const landscape=game.detailImage||game.imageWide;
-    if(!game.cachedDetailImage){const old=first(g=>(g.detailImage||g.imageWide)===landscape&&existsCached(g.cachedDetailImage));if(old)game.cachedDetailImage=old.cachedDetailImage;}
-    if(!game.cachedPosterImage){const old=first(g=>g.posterImage===game.posterImage&&existsCached(g.cachedPosterImage));if(old)game.cachedPosterImage=old.cachedPosterImage;}
+    if(!game.cachedDetailImage){
+     const old=first(g=>(g.detailImage||g.imageWide)===landscape&&existsCached(g.cachedDetailImage))||
+      first(g=>!!(g.detailImage||g.imageWide)&&existsCached(g.cachedDetailImage));
+     if(old){game.cachedDetailImage=old.cachedDetailImage;if((old.detailImage||old.imageWide)!==landscape){
+      game.detailImage=old.detailImage;game.imageWide=old.imageWide;game.detailImagePurpose=old.detailImagePurpose;delete game.artworkCheckedAt;
+     }}
+    }
+    if(!game.cachedPosterImage){const old=first(g=>g.posterImage===game.posterImage&&existsCached(g.cachedPosterImage))||
+     first(g=>!!g.posterImage&&existsCached(g.cachedPosterImage));
+     if(old){game.cachedPosterImage=old.cachedPosterImage;if(old.posterImage!==game.posterImage){game.posterImage=old.posterImage;game.posterImagePurpose=old.posterImagePurpose;delete game.artworkCheckedAt;}}
+    }
     for(let i=0;i<(game.posterScreenshots||[]).length;i++){
       const shot=game.posterScreenshots![i];
-      if(!game.cachedPosterScreenshots?.[i]){const old=first(g=>g.posterScreenshots?.[i]===shot&&existsCached(g.cachedPosterScreenshots?.[i]));if(old)game.cachedPosterScreenshots![i]=old.cachedPosterScreenshots![i];}
-      if(!game.cachedPosterScreenshotsSmall?.[i]){const old=first(g=>g.posterScreenshots?.[i]===shot&&existsCached(g.cachedPosterScreenshotsSmall?.[i]));if(old)game.cachedPosterScreenshotsSmall![i]=old.cachedPosterScreenshotsSmall![i];}
+      // A Store gallery may reorder screenshots. Match the original URL,
+      // not the old array index, to preserve the correct daily frame.
+      for(const field of ['cachedPosterScreenshots','cachedPosterScreenshotsSmall'] as const){
+       if(game[field]?.[i])continue;
+       for(const old of candidates){
+        const index=old.posterScreenshots?.indexOf(shot)??-1;
+        if(index>=0&&existsCached(old[field]?.[index])){game[field]![i]=old[field]![index];break;}
+       }
+      }
     }
     const oldAwards=new Map<string,NonNullable<Game['achievements']>[number]>();
     for(const old of candidates)for(const award of old.achievements||[])if(!oldAwards.has(award.id))oldAwards.set(award.id,award);
@@ -175,5 +214,6 @@ export async function cacheRecordImages(record:RecordData,options:Options={}){
   for(const name of fs.readdirSync(directory))if(/^[a-f0-9]{32}-\d+\.webp$/.test(name)&&!keep.has(name))fs.unlinkSync(path.join(directory,name));
   const covers=record.games.filter(g=>g.cachedImage).length,achievements=record.games.flatMap(g=>g.achievements||[]).filter(a=>a.cachedImage).length;
   console.log(`图片缓存：封面 ${covers}/${record.games.length}，成就 ${achievements}，头像 ${record.profile.cachedAvatar?'已缓存':'仅原图'}；下载 ${downloaded}，复用 ${reused}，本地生成 ${derived}，失败 ${failures}；原图 ${originalBytes} 字节，WebP ${webpBytes} 字节；30天缓存代次 ${generation}${blocked?'；源站拒绝，已停止下载':''}`);
-  return {covers,achievements,downloaded,reused,derived,failures,originalBytes,webpBytes,generation,pendingArtwork};
+  console.log('Artwork integrity: '+JSON.stringify({invalidFiles,byRole}));
+  return {covers,achievements,downloaded,reused,derived,failures,originalBytes,webpBytes,generation,pendingArtwork,invalidFiles,byRole};
 }

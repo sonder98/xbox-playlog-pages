@@ -9,7 +9,9 @@ import {PlayStationTrophy} from './playstation-art';
 import {PlayStationMark} from './platform-mark';
 import {MythicBadgeArt} from './mythic-badge';
 import {XboxBrandMark} from './xbox-brand-mark';
-import {mythicAvatar,mythicBackdrop,mythicBackdropPreview,mythicCover,mythicImageAlreadyDecoded,mythicTitleFoil,useMythicRotationDay,warmMythicFonts,warmMythicImage,warmMythicPoster} from '../mythic-assets';
+import {mythicAvatar,mythicImageAlreadyDecoded,mythicTitleFoil,useMythicRotationDay,warmMythicFonts,warmMythicImage,warmMythicPoster} from '../mythic-assets';
+import {useMythicFallback} from '../mythic-fallback';
+import {mythicBackdropCandidates,mythicCoverCandidates} from '../mythic-assets';
 import {MythicOpeningFireworks} from './mythic-fireworks';
 
 const GOLD='#e6c47b';
@@ -91,12 +93,9 @@ export function MythicPosterCard({entry,profile,index,total,active,opening,fontR
  // Older snapshots and titles without screenshots may fall back to wide Store art.
  // Never stretch a square library cover into this area.
  const screenshot=game.posterImagePurpose==='Screenshot';
- const background=mythicBackdrop(game,rotationDay);
- const previewBackground=mythicBackdropPreview(game,rotationDay);
- const cover=mythicCover(game);
- const [previewReady]=useDecodedArt(previewBackground);
- const [backdropReady]=useDecodedArt(background);
- const [coverReady,onCoverLoaded]=useDecodedArt(cover);
+ const [background,backdropReady]=useMythicFallback(mythicBackdropCandidates(game,rotationDay));
+ const [previewBackground,previewReady]=useMythicFallback(mythicBackdropCandidates(game,rotationDay,true));
+ const [cover,coverReady]=useMythicFallback(mythicCoverCandidates(game));
  const avatar=mythicAvatar(profile);
   const [avatarReady,onAvatarLoaded]=useDecodedArt(avatar);
  return <article className={'mythic-poster'+(active?' is-active':'')+(opening?' is-opening':'')+(!fontReady?' is-type-loading':'')} data-poster-game={game.id} data-platform={ps?'playstation':undefined} data-apex={apex?'true':undefined}
@@ -119,7 +118,7 @@ export function MythicPosterCard({entry,profile,index,total,active,opening,fontR
    <Sparkles className="mythic-poster-image-placeholder" size={54} color={GOLD}/>
    {cover&&<img src={cover} alt="" width={256} height={256} loading={active?'eager':'lazy'}
     fetchPriority={active?'high':'auto'} decoding="async" className={coverReady?'is-loaded':''}
-    onLoad={onCoverLoaded}/>}
+    />}
   </div>
   {ps?<span className="mythic-poster-emblem ps-poster-emblem"><PlayStationTrophy type="platinum"/></span>:<MythicEmblem apex={apex}/>}
   <div className="mythic-poster-congratulations">
