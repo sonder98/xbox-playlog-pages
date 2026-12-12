@@ -9,7 +9,7 @@ import {PlayStationTrophy} from './playstation-art';
 import {PlayStationMark} from './platform-mark';
 import {MythicBadgeArt} from './mythic-badge';
 import {XboxBrandMark} from './xbox-brand-mark';
-import {mythicAvatar,mythicBackdrop,mythicBackdropPreview,mythicCover,mythicImageAlreadyDecoded,mythicTitleFoil,useMythicRotationDay,warmMythicFonts,warmMythicImage,warmMythicPoster} from '../mythic-assets';
+import {mythicAvatar,mythicImageAlreadyDecoded,mythicTitleFoil,useMythicRotationDay,warmMythicFonts,warmMythicImage,warmMythicPoster} from '../mythic-assets';
 import {useMythicFallback} from '../mythic-fallback';
 import {mythicBackdropCandidates,mythicCoverCandidates} from '../mythic-assets';
 import {MythicOpeningFireworks} from './mythic-fireworks';

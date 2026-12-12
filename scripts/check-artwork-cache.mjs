@@ -48,7 +48,9 @@ try{
  await awaitStored(covers);
  const awards=Array.from({length:550},(_,i)=>url(i+1000,168));
  for(let i=0;i<awards.length;i+=16)await load(awards.slice(i,i+16));
- await awaitStored(awards.slice(-512));
+ // Writes within each parallel batch can finish in a different order.
+ await awaitStored(awards.slice(-6));
+ await page.waitForFunction(async()=> (await (await caches.open('playlog-pwa-art-v2-award')).keys()).length===512);
  const before=critical.reduce((s,u)=>s+(requests.get('/app/'+u)||0),0);
  await page.reload();const warm=await load(critical);
  const after=critical.reduce((s,u)=>s+(requests.get('/app/'+u)||0),0);

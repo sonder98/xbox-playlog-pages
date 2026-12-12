@@ -69,8 +69,10 @@ export async function cacheRecordImages(record:RecordData,options:Options={}){
   const artworkGeneration=Number.isFinite(refreshedAt)&&refreshedAt<=now&&imageCacheGeneration(refreshedAt)===generation?refreshedAt:generation;
   const retained=options.retainedRecords||[],fallbackGames=new Map<string,Game[]>();
   const addFallback=(game:Game)=>fallbackGames.set(game.id,[...(fallbackGames.get(game.id)||[]),cloneGame(game)]);
-  for(const game of record.games)addFallback(game);
+  // Retained snapshots are authoritative source-to-cache associations.
+  // Current scan metadata may have changed while still carrying stale cached URLs.
   for(const snapshot of retained)for(const game of snapshot.games)addFallback(game);
+  for(const game of record.games)if(!fallbackGames.has(game.id))addFallback(game);
   const fallbackProfiles=[{...record.profile},...retained.map(s=>({...s.profile}))];
   const inspected=new Map<string,boolean>();
   let invalidFiles=0;

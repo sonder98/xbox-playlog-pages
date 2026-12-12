@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { mkdir, writeFile, rename } from "node:fs/promises";
 import path from "node:path";
 
@@ -62,7 +62,7 @@ export async function cachePlaystationArtwork(state, previous, root, options = {
     const relative = "playstation-media/" + digest + ".webp";
     const target = path.join(root, relative);
     if (!verifyWebp(target,true)) {
-      const temporary = target + "." + process.pid + ".tmp";
+      const temporary = target + "." + randomUUID() + ".tmp";
       await writeFile(temporary, buffer);
       await rename(temporary, target);
     }
