@@ -1,0 +1,70 @@
+name: Build GameTime iOS experiment
+on:
+  push:
+    branches: [experiment/ios-personal-app]
+    paths:
+      - 'ios-experiment/**'
+      - '.github/workflows/ios-personal-experiment.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-personal-experiment-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    if: github.ref == 'refs/heads/experiment/ios-personal-app'
+    runs-on: macos-26
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: ios-experiment
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Install isolated Capacitor dependencies
+        run: npm install --no-audit --no-fund
+      - name: Generate iOS project
+        run: |
+          xcodebuild -version
+          npx --no-install cap add ios --packagemanager SPM
+      - name: Install existing GameTime icon
+        run: |
+          icon=ios/App/App/Assets.xcassets/AppIcon.appiconset
+          test -d "$icon"
+          curl --fail --silent --show-error --location --retry 3 --output /tmp/gametime-icon.png https://sonder98.github.io/xbox-playlog-pages/pwa-512-v4.png
+          sips -z 1024 1024 -s format png /tmp/gametime-icon.png --out /tmp/gametime-icon-1024.png
+          python3 - <<'PY'
+          import json, pathlib, shutil
+          folder=pathlib.Path('ios/App/App/Assets.xcassets/AppIcon.appiconset')
+          config=json.loads((folder/'Contents.json').read_text())
+          config['images']=[{'filename':'GameTime.png','idiom':'universal','platform':'ios','size':'1024x1024'}]
+          shutil.copyfile('/tmp/gametime-icon-1024.png',folder/'GameTime.png')
+          (folder/'Contents.json').write_text(json.dumps(config))
+          PY
+      - name: Build unsigned device application
+        run: |
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath "$PWD/build/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Package and verify IPA
+        run: |
+          mkdir -p build/Payload
+          app=build/DerivedData/Build/Products/Release-iphoneos/App.app
+          test -d "$app"
+          test -f "$app/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist" | grep -Fx com.sonder98.gametime
+          ditto "$app" build/Payload/GameTime.app
+          (cd build && zip -qry GameTime.ipa Payload)
+          unzip -t build/GameTime.ipa
+          shasum -a 256 build/GameTime.ipa > build/GameTime.ipa.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GameTime-iOS-unsigned
+          path: |
+            ios-experiment/build/GameTime.ipa
+            ios-experiment/build/GameTime.ipa.sha256
+          retention-days: 14
+          if-no-files-found: error

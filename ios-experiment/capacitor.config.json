@@ -1,0 +1,22 @@
+{
+  "appId": "com.sonder98.gametime",
+  "appName": "GameTime",
+  "webDir": "web",
+  "server": {
+    "url": "https://sonder98.github.io/xbox-playlog-pages/",
+    "cleartext": false
+  },
+  "ios": {
+    "backgroundColor": "#0F0F0F",
+    "webContentsDebuggingEnabled": false,
+    "allowsLinkPreview": false
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": false
+    },
+    "CapacitorCookies": {
+      "enabled": false
+    }
+  }
+}
