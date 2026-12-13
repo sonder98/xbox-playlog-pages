@@ -408,7 +408,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await checkSyncMarks('rgb(255, 255, 255)');
   if(width===390){
    for(const card of await page.locator('.xbox-sync-card,.nintendo-sync-card').all()){
-    const bounds=await card.locator('.platform-sync-actions button').evaluateAll(buttons=>buttons.map(b=>{const r=b.getBoundingClientRect();return {top:r.top,width:r.width,height:r.height,left:r.left,right:r.right};}));
+    const bounds=await card.locator(':scope > .platform-sync-actions button').evaluateAll(buttons=>buttons.map(b=>{const r=b.getBoundingClientRect();return {top:r.top,width:r.width,height:r.height,left:r.left,right:r.right};}));
     assert.equal(bounds.length,2);
     assert.ok(Math.abs(bounds[0].top-bounds[1].top)<1&&Math.abs(bounds[0].width-bounds[1].width)<1&&bounds[0].right<=bounds[1].left&&bounds.every(b=>b.height>=44),'Both platforms use equal-width side-by-side mobile actions');
    }
@@ -475,7 +475,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   if(process.env.VITE_CARTRIDGE_PREFS_URL)assert.equal(cloudStore.size,2,'Edition selections are sent to the isolated cloud preference service');
   const openDisplay=async()=>{
    await switchTab('管理');
-   await page.locator('.display-management-entry').click();
+   await page.getByRole('button',{name:'管理展示',exact:true}).click();
    await page.locator('.display-platform-group[data-platform="nintendo"]').waitFor();
   };
   // Restore a short-lived mock session to exercise the actual authorization UI without a live Worker.

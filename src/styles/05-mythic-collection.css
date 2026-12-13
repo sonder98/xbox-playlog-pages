@@ -216,8 +216,8 @@
  font-size:1.15em;letter-spacing:.17em;font-weight:600;
 }
 .mythic-poster-title{
- font-family:"Playfair Display","Noto Serif SC","Songti SC",Georgia,serif;
- font-size:6.55cqw;line-height:1.14;font-weight:900;letter-spacing:-.015em;
+ font-family:var(--mythic-title-family,"Playfair Display"),"Noto Serif SC","Songti SC",Georgia,serif;
+ font-size:6.55cqw;line-height:1.14;font-weight:var(--mythic-title-weight,900);letter-spacing:-.015em;
  top:44.3%;max-height:9.4%;text-wrap:balance;overflow-wrap:anywhere;
 }
 .mythic-poster-player strong{
@@ -547,7 +547,7 @@
 .mythic-showcase-game-name{
  position:absolute;top:45.4%;left:7%;right:7%;height:10%;z-index:4;
  display:flex;align-items:center;justify-content:center;text-align:center;
- font:900 6.5cqw/1.13 "Playfair Display","Noto Serif SC",Georgia,serif;
+ font:var(--mythic-title-weight,900) 6.5cqw/1.13 var(--mythic-title-family,"Playfair Display"),"Noto Serif SC",Georgia,serif;
  letter-spacing:-.015em;color:#fff6e7;text-shadow:0 1px 6px #000;overflow:hidden;
 }
 /* Keep long game names centered in the existing two-line title zone, instead
@@ -588,7 +588,7 @@
  background:linear-gradient(90deg,transparent,#b9975488,transparent);filter:blur(1px)}
 .mythic-showcase-meta{position:relative;display:block;padding:12px 26px 0;min-height:46px;text-align:center}
 .mythic-showcase-meta-title{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
- font:900 clamp(12px,1.35vw,16px)/1.35 "Playfair Display","Noto Serif SC",Georgia,serif;letter-spacing:-.012em;color:#e7ece2}
+ font:var(--mythic-title-weight,900) clamp(12px,1.35vw,16px)/1.35 var(--mythic-title-family,"Playfair Display"),"Noto Serif SC",Georgia,serif;letter-spacing:-.012em;color:#e7ece2}
 .mythic-showcase-meta-date{display:block;margin-top:5px;font-size:11px;color:#95a899}
 .mythic-showcase-open-icon{position:absolute;top:14px;right:6px;color:#ceb37d}
 
