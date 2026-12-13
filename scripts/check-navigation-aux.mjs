@@ -233,8 +233,8 @@ export async function runAuxiliaryChecks({browser,games,envelope,password,FIXTUR
     assert.equal(await page.locator('.mythic-poster.is-active .mythic-poster-title').innerText(),'Test Game 0',
       'Gold lab uses the current unlocked game title in the production Mythic poster.');
     const title=page.locator('.mythic-poster.is-active .mythic-poster-title');
-    assert.ok((await title.evaluate(el=>getComputedStyle(el).fontFamily)).includes('Cinzel'),
-      'The already-approved Cinzel Bold typography is preserved.');
+    assert.ok(await title.evaluate(el=>{const s=getComputedStyle(el);return s.fontFamily.includes('Playfair Display')&&s.fontWeight==='900';}),
+      'The gold lab inherits the approved production Playfair Display Black typography.');
     assert.equal(await lab.getAttribute('data-gold-effect'),'satin');
     const style=()=>title.evaluate(el=>{
       const css=getComputedStyle(el);
@@ -358,7 +358,7 @@ export async function runAuxiliaryChecks({browser,games,envelope,password,FIXTUR
     let a=await foil();
     assert.ok(a.name.includes('continuous-satin')&&a.duration==='2.6s'&&
       a.timing==='linear'&&a.direction==='alternate'&&a.iterations==='infinite'&&
-      a.image.includes('linear-gradient')&&a.font.includes('Cinzel'),
+      a.image.includes('linear-gradient')&&a.font.includes('Playfair Display'),
       'Production A foil uses approved font and continuous non-idling standard sweep: '+JSON.stringify(a));
     await page.clock.fastForward(20_000);
     await page.waitForFunction(()=>document.querySelector('.mythic-wall-overlay')?.getAttribute('data-title-foil')==='ember');

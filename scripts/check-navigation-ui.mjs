@@ -1800,10 +1800,10 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
         statLabel:type('.mythic-showcase-stats small')
       };
     });
-    assert.ok(shelfTypography.gameName.family.includes('Cinzel')&&
-      shelfTypography.listingTitle.family.includes('Cinzel')&&
-      shelfTypography.gameName.weight==='700'&&shelfTypography.listingTitle.weight==='700',
-      'Mythic cabinet and game labels use approved Cinzel Bold: '+JSON.stringify(shelfTypography));
+    assert.ok(shelfTypography.gameName.family.includes('Playfair Display')&&
+      shelfTypography.listingTitle.family.includes('Playfair Display')&&
+      shelfTypography.gameName.weight==='900'&&shelfTypography.listingTitle.weight==='900',
+      'Mythic cabinet and game labels use approved Playfair Display Black: '+JSON.stringify(shelfTypography));
     for(const [area,font] of Object.entries(shelfTypography)){
       if(area==='gameName'||area==='listingTitle')continue;
       assert.ok(font.family.includes('Noto Serif SC')&&font.weight==='700',
@@ -1953,7 +1953,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       return result;
     });
     assert.equal(fontLoadingPlayer.avatarVisibility,'visible',
-      'The player avatar must never wait for Cinzel or Chinese fonts');
+      'The player avatar must never wait for Playfair Display or Chinese fonts');
     assert.equal(fontLoadingPlayer.nameVisibility,'hidden',
       'The player name may wait for its font without affecting the avatar');
     assert.equal(fontLoadingPlayer.imagePriority,'high',
@@ -2060,9 +2060,9 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
         statLabel:type('.mythic-poster-stats span')
       };
     });
-    assert.ok(productionTypography.gameName.family.includes('Cinzel')&&
-      productionTypography.gameName.weight==='700',
-      'Real Mythic poster adopts selected Cinzel Bold, not only the font lab: '+JSON.stringify(productionTypography));
+    assert.ok(productionTypography.gameName.family.includes('Playfair Display')&&
+      productionTypography.gameName.weight==='900',
+      'Real Mythic poster adopts selected Playfair Display Black, not only the font lab: '+JSON.stringify(productionTypography));
     assert.ok(productionTypography.achievementLabel.family.includes('Cactus Classical Serif')&&
       productionTypography.achievementLabel.weight==='400',
       'Production Mythic labels use selected Cactus Classical Serif Regular: '+JSON.stringify(productionTypography.achievementLabel));

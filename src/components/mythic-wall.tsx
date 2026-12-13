@@ -126,7 +126,7 @@ export function MythicPosterCard({entry,profile,index,total,active,opening,fontR
    <strong>恭喜 <span>{ps?'PLATINUM':'MYTHIC'}</span></strong>
    <span className="mythic-poster-gold-line">✧</span>
   </div>
-  <h2 className="mythic-poster-title">{game.name}</h2>
+  <h2 className="mythic-poster-title" title={game.name}>{game.name}</h2>
   <div className="mythic-poster-player">
    {avatar?<span className="mythic-poster-avatar-frame">
     <CircleUserRound size={24} color={GOLD} aria-hidden="true"/>
