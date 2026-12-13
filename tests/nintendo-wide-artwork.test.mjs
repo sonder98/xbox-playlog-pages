@@ -1,100 +1,50 @@
-import {test} from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,mkdir,writeFile,readFile,rm} from 'node:fs/promises';
+import {mkdtemp,writeFile,readFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import sharp from 'sharp';
-import {createHash} from 'node:crypto';
-const webp=async color=>sharp({create:{width:64,height:64,channels:3,background:color}}).webp().toBuffer();
-const artPath=bytes=>'nintendo-media/'+createHash('sha256').update(bytes).digest('hex').slice(0,32)+'.webp';
-import {parseStoreArtwork,storeImageUrl,createWideArtworkResolver} from '../tools/nintendo-wide-artwork.mjs';
+import {safeNintendoImage,indexRegionalIcons,exactRegionalIcon,REGIONAL_CATALOGS} from '../tools/nintendo-regional-artwork.mjs';
 import {cacheNintendoArtwork} from '../tools/nintendo-artwork.mjs';
-
-const id='0100abcd12340000',url='https://img-eshop.cdn.nintendo.net/i/example.jpg';
-const page=(productId=id)=>'<script id="__NEXT_DATA__" type="application/json">'+JSON.stringify({props:{pageProps:{initialApolloState:{product:{__typename:'Product',applicationId:productId,productImage:{__ref:'img'},productGallery:[]},img:{url}}}}})+'</script>';
-test('Nintendo artwork parser requires exact title IDs and official image URLs',()=>{
- assert.equal(parseStoreArtwork(page(),id).banner,url);
- assert.equal(parseStoreArtwork(page('0100abcd12340001'),id),null);
- assert.equal(storeImageUrl('https://example.com/cover.jpg'),null);
- assert.equal(storeImageUrl('store/software/test/abc'),'https://assets.nintendo.com/image/upload/f_jpg/q_auto/store/software/test/abc');
+const id='0100abcd12340000',url='https://img-eshop.cdn.nintendo.net/i/example.jpg',jp=url+'?jp',us=url+'?us',game={gameId:'nintendo:title:'+id,titleIds:[id],imageUrl:url};
+const now=Date.parse('2026-12-13T00:00:00Z');
+test('exact regional icon rejects ambiguous IDs and unofficial sources',()=>{
+ const ids=new Set([id]),map=indexRegionalIcons([{id,iconUrl:jp},{id:'0100abcd12340001',iconUrl:us},{id,iconUrl:'https://example.com/cover.jpg'}],ids);
+ assert.equal(exactRegionalIcon(map,[id]),jp);
+ assert.equal(exactRegionalIcon(indexRegionalIcons([{id,iconUrl:jp},{id,iconUrl:us}],ids),[id]),null);
+ assert.equal(safeNintendoImage('https://example.com/cover.jpg'),null);
 });
-test('cache adds landscape without changing square images, retries misses daily, and retains previous art when refresh fails',async()=>{
- const root=await mkdtemp(path.join(tmpdir(),'nintendo-art-test-'));
+test('cache uses square official images, deduplicates regions, skips repeated downloads and retains art after failures',async()=>{
+ const root=await mkdtemp(path.join(tmpdir(),'nintendo-regional-'));
  try{
-  const squareBytes=await webp('#112233'),largeBytes=await webp('#223344'),wideBytes=await webp('#334455');
-  const square=artPath(squareBytes),large=artPath(largeBytes);
-  await mkdir(path.join(root,'nintendo-media'));
-  await writeFile(path.join(root,square),squareBytes);await writeFile(path.join(root,large),largeBytes);
-  const gameId='nintendo:title:'+id,game={gameId,titleIds:[id],imageUrl:null};
-  const previous={games:[{...game,artwork:{source:url,square,large}}]},state={games:[{...game}]};
-  let calls=0;
-  const now=Date.parse('2026-12-08T00:00:00Z');
-  const resolveWide=async()=>{calls++;return {buffer:wideBytes,source:url,kind:'store_banner'};};
-  const result=await cacheNintendoArtwork(state,previous,root,{resolveWide,now});
-  assert.equal(result.wide,1);assert.equal(result.wideDownloaded,1);assert.equal(calls,1);
-  assert.equal(state.games[0].artwork.square,square);assert.equal(state.games[0].artwork.large,large);
-  assert.deepEqual(await readFile(path.join(root,state.games[0].artwork.wide)),wideBytes);
-  assert.deepEqual(JSON.parse(JSON.stringify(state)),state);
-  const next={games:[{...game}]};
-  await cacheNintendoArtwork(next,state,root,{resolveWide,now:now+3600000});
-  assert.equal(calls,1);
-  const forced={games:[{...game}]};
-  await cacheNintendoArtwork(forced,next,root,{force:true,resolveWide:async()=>null,now:now+3600000});
-  assert.equal(forced.games[0].artwork.wide,state.games[0].artwork.wide);
-  const missing={games:[{...game}]};
-  await cacheNintendoArtwork(missing,previous,root,{resolveWide:async()=>null,now});
-  const retry={games:[{...game}]};
-  await cacheNintendoArtwork(retry,missing,root,{resolveWide,now:now+3600000});
-  assert.equal(calls,1);
-  await cacheNintendoArtwork({games:[{...game}]},retry,root,{resolveWide,now:now+86400000});
-  assert.equal(calls,2);
+  const png=await sharp({create:{width:1024,height:1024,channels:3,background:'#446688'}}).png().toBuffer();
+  const calls=[],indexes=[];
+  const fetcher=async u=>{calls.push(u);return new Response(png);};
+  const resolveRegion=async r=>{indexes.push(r);return new Map([[id,new Set(['JPN','CHT'].includes(r)?[jp]:r==='USA'?[us]:[])]]);};
+  const state={games:[{...game}]};
+  const result=await cacheNintendoArtwork(state,null,root,{fetcher,resolveRegion,now});
+  const a=state.games[0].artwork;
+  assert.equal(result.cached,1);assert.equal(result.regionalGames,1);assert.equal(result.regional.JPN,1);
+  assert.equal(a.regional.JPN.square,a.regional.CHT.square);assert.equal(a.regional.JPN.large,a.regional.USA.large);
+  assert.equal(calls.length,3);assert.equal(indexes.length,Object.keys(REGIONAL_CATALOGS).length);
+  assert.equal((await sharp(await readFile(path.join(root,a.regional.JPN.square))).metadata()).width,512);
+  assert.equal((await sharp(await readFile(path.join(root,a.regional.JPN.large))).metadata()).width,1000);
+  const next={games:[{...game}]};await cacheNintendoArtwork(next,state,root,{fetcher,resolveRegion,now:now+3600000});
+  assert.equal(calls.length,3);assert.equal(indexes.length,6);assert.equal(next.games[0].artwork.regional.JPN.large,a.regional.JPN.large);
+  const failed={games:[{...game}]};await cacheNintendoArtwork(failed,next,root,{force:true,fetcher:async()=>{throw Error('offline')},resolveRegion,now:now+3600000});
+  assert.equal(failed.games[0].artwork.regional.JPN.large,a.regional.JPN.large);assert.equal(failed.games[0].artwork.square,a.square);
+  await writeFile(path.join(root,a.regional.JPN.large),'broken');
+  const repaired={games:[{...game}]};await cacheNintendoArtwork(repaired,next,root,{fetcher,resolveRegion,now:now+3600000});
+  assert.equal((await sharp(await readFile(path.join(root,repaired.games[0].artwork.regional.JPN.large))).metadata()).width,1000);
+  assert.equal(repaired.games[0].artwork.wide,undefined);
  }finally{await rm(root,{recursive:true,force:true});}
 });
-test('resolver refuses redirects to unrelated hosts without sending requests',async()=>{
- const calls=[];
- const resolve=createWideArtworkResolver({fetcher:async url=>{calls.push(url);if(url.startsWith('https://ec.nintendo.com'))return new Response(null,{status:302,headers:{location:'https://example.com/unrelated'}});return new Response('{}');}});
- assert.equal(await resolve({titleIds:[id]}),null);
- assert.ok(!calls.some(u=>u.includes('example.com')));
-});
-
-test('new Nintendo square art precedes old missing landscape work; partial existing square is retained when repair fails',async()=>{
+test('new default artwork is fetched before regional work and invalid regional aspect ratio is rejected',async()=>{
  const root=await mkdtemp(path.join(tmpdir(),'nintendo-priority-'));
- const sharp=(await import('sharp')).default;
- const png=await sharp({create:{width:64,height:64,channels:3,background:'#445566'}}).png().toBuffer();
- const squareBytes=await webp('#112233'),square=artPath(squareBytes);
- const old={gameId:'old',imageUrl:url,artwork:{source:url,square}};
- const fresh={gameId:'new',imageUrl:url+'?new=1'};
- const calls=[];
  try{
-  await mkdir(path.join(root,'nintendo-media'));await writeFile(path.join(root,square),squareBytes);
-  const state={games:[{gameId:'old',imageUrl:url},{...fresh}]};
-  await cacheNintendoArtwork(state,{games:[old]},root,{fetcher:async u=>{calls.push(u);if(u===url)throw Error('offline');return new Response(png);},resolveWide:async g=>{calls.push('wide:'+g.gameId);return null;}});
-  assert.equal(calls[0],fresh.imageUrl);assert.ok(calls.indexOf('wide:new')>calls.indexOf(fresh.imageUrl));
-  assert.equal(state.games[0].artwork.square,square);assert.ok(state.games[1].artwork.square);
+  const png=await sharp({create:{width:1024,height:768,channels:3,background:'#123456'}}).png().toBuffer(),calls=[];
+  const state={games:[{...game}]};
+  const result=await cacheNintendoArtwork(state,null,root,{now,fetcher:async u=>{calls.push(u);return new Response(png)},resolveRegion:async r=>{calls.push(r);return new Map([[id,new Set([jp])]])}});
+  assert.equal(calls[0],url);assert.equal(result.cached,1);assert.equal(result.regionalGames,0);assert.equal(state.games[0].artwork.wide,undefined);
  }finally{await rm(root,{recursive:true,force:true});}
-});
-
-test('Nintendo repairs corrupted content-addressed wide art without waiting for daily retry',async()=>{
- const root=await mkdtemp(path.join(tmpdir(),'nintendo-corrupt-'));
- try{
-  const bytes=await webp('#123456'),wide=artPath(bytes),now=Date.now();
-  await mkdir(path.join(root,'nintendo-media'));await writeFile(path.join(root,wide),Buffer.from('truncated'));
-  const game={gameId:'test',imageUrl:null},next={games:[{...game}]};
-  const result=await cacheNintendoArtwork(next,{games:[{...game,artwork:{wide,wideCheckedAt:new Date(now-1000).toISOString()}}]},root,{now,resolveWide:async()=>({buffer:bytes,source:url,kind:'store_banner'})});
-  assert.equal(result.invalidFiles,1);assert.equal(result.wide,1);assert.deepEqual(await readFile(path.join(root,wide)),bytes);
- }finally{await rm(root,{recursive:true,force:true});}
-});
-
-
-test('missing US Nintendo artwork can fall back to an exact-ID regional store banner',async()=>{
- const png=await sharp({create:{width:1280,height:720,channels:3,background:'#446688'}}).png().toBuffer();
- const calls=[];
- const resolve=createWideArtworkResolver({fetcher:async u=>{calls.push(u);
-  if(u.endsWith('/AU'))return new Response(null,{status:302,headers:{location:'https://www.nintendo.com/au/store/fixture/'}});
-  if(u==='https://www.nintendo.com/au/store/fixture/')return new Response(page());
-  if(u===url)return new Response(png);
-  return new Response('{}');
- }});
- const art=await resolve({titleIds:[id]});assert.equal(art?.kind,'store_banner');assert.equal(art?.source,url);
- assert.ok(calls.some(u=>u.endsWith('/AU')));
 });

@@ -8,7 +8,9 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
  xboxPayload.records[0].games[0].lastPlayed='2026-12-04T12:00:00Z';
  const xboxEnvelope=await encryptVault(xboxPayload,password,2);
  const game={gameId:'nintendo:title:fixture',titleName:'Nintendo Fixture',sourceSystemCodes:['HAC'],totalPlayedMinutes:12000,firstPlayedAt:'2023-05-11T00:00:00Z',lastPlayedAt:'2026-11-14T00:00:00Z',imageUrl:'https://covers.example.test/square.svg',dailyActivity:[{date:'2026-11-13',minutes:90},{date:'2026-11-14',minutes:60},{date:'2026-12-03',minutes:60}]};
- const second={...game,gameId:'nintendo:title:empty',titleName:'Nintendo Empty',sourceSystemCodes:['BEE'],totalPlayedMinutes:6000,lastPlayedAt:'2026-11-10T00:00:00Z',dailyActivity:[]};
+ const regionFile=(c)=>'nintendo-media/'+c.repeat(32)+'.webp';
+ game.artwork={regional:{JPN:{square:regionFile('a'),large:regionFile('b')},USA:{square:regionFile('c'),large:regionFile('d')}}};
+ const second={...game,artwork:{},gameId:'nintendo:title:empty',titleName:'Nintendo Empty',sourceSystemCodes:['BEE'],totalPlayedMinutes:6000,lastPlayedAt:'2026-11-10T00:00:00Z',dailyActivity:[]};
  const nintendo=await encryptVault({schemaVersion:1,platform:'Nintendo Switch',fetchedAt:'2026-11-14T12:00:00Z',games:[game,second],dailyCoverageDates:['2026-11-12','2026-11-13','2026-11-14','2026-12-03'],syncHistory:[{at:'2026-11-14T12:00:00Z',games:2,minutes:18000,mechanism:'schedule'}],dailyLedger:[]},password,2);
  for(const width of [1280,390]){
  const context=await browser.newContext({viewport:{width,height:844},hasTouch:width===390,serviceWorkers:'block'});
@@ -82,6 +84,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await page.route('**/nintendo-vault.json*',r=>r.fulfill({json:nintendo}));
   await page.route('**/cartridge-catalog.json*',r=>r.fulfill({json:{version:1,games:[{id:'fixture-ns2',names:['nintendo fixture'],editions:{'2':{regions:{JPN:['LN-AB123-JPN-0'],USA:['LN-AB123-USA-0'],AUS:['LN-AB123-EUR-0']}}}}],ids:{}}}));
   await page.route('https://covers.example.test/**',r=>r.fulfill({contentType:'image/svg+xml',headers:{'Access-Control-Allow-Origin':'*'},body:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#222"/></svg>'}));
+  await page.route('**/nintendo-media/*.webp',r=>r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="'+(r.request().url().includes('cccc')||r.request().url().includes('dddd')?'#556677':'#223344')+'"/></svg>'}));
   await page.goto('http://127.0.0.1:4173/xbox-playlog-pages/#library');
   await page.getByLabel('应用访问密码').fill(password);
   await page.getByRole('button',{name:'解锁我的游戏档案'}).click();
@@ -456,14 +459,16 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await chooseEdition(emptyEdition,'NS1 数字版');await page.waitForFunction(()=>{const e=document.querySelector('[aria-label="Nintendo Empty 版本"]');return e.dataset.value==='digital1'&&!e.disabled;});
   assert.match(await editionManager.locator('.cartridge-manager-summary').innerText(),/2 \/ 2 已确认/);
   const region=editionManager.getByRole('combobox',{name:'Nintendo Fixture 发行地区'});await chooseEdition(region,'日版');await page.waitForFunction(()=>{const e=document.querySelector('[aria-label="Nintendo Fixture 发行地区"]');return e?.dataset.value==='JPN'&&!e.disabled;});
-   await chooseEdition(region,'美版');await page.waitForFunction(()=>{const e=document.querySelector('[aria-label="Nintendo Fixture 发行地区"]');return e?.dataset.value==='USA'&&!e.disabled;});
+   await page.waitForFunction(()=>document.querySelector('.cartridge-manager-row:has([aria-label="Nintendo Fixture 版本"]) .cover-artwork')?.getAttribute('src')?.endsWith('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp'));
+    await chooseEdition(region,'美版');await page.waitForFunction(()=>{const e=document.querySelector('[aria-label="Nintendo Fixture 发行地区"]');return e?.dataset.value==='USA'&&!e.disabled;});
+    await page.waitForFunction(()=>document.querySelector('.cartridge-manager-row:has([aria-label="Nintendo Fixture 版本"]) .cover-artwork')?.getAttribute('src')?.endsWith('cccccccccccccccccccccccccccccccc.webp'));
    await chooseEdition(region,'日版');await page.waitForFunction(()=>{const e=document.querySelector('[aria-label="Nintendo Fixture 发行地区"]');return e?.dataset.value==='JPN'&&!e.disabled;});
    await region.focus();await region.press('ArrowDown');await region.press('Escape');assert.equal(await region.getAttribute('aria-expanded'),'false');
    await region.press('ArrowDown');await region.press('End');await region.press('Enter');await page.waitForFunction(()=>{const e=document.querySelector('[aria-label="Nintendo Fixture 发行地区"]');return e?.dataset.value==='AUS'&&!e.disabled;});
    await chooseEdition(region,'日版');await page.waitForFunction(()=>{const e=document.querySelector('[aria-label="Nintendo Fixture 发行地区"]');return e?.dataset.value==='JPN'&&!e.disabled;});
    await chooseEdition(editionManager.getByRole('combobox',{name:'版本确认状态'}),'待确认');assert.equal(await editionManager.locator('.cartridge-manager-row').count(),0);
   await editionManager.getByRole('button',{name:'关闭详情'}).click();
-  await switchTab('游戏库');await page.locator('.game-card[data-game-id="nintendo:title:fixture"]').click();
+  await switchTab('游戏库');await page.waitForFunction(()=>document.querySelector('.game-card[data-game-id="nintendo:title:fixture"] .cover-artwork')?.getAttribute('src')?.endsWith('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp'));await page.locator('.game-card[data-game-id="nintendo:title:fixture"]').click();
   const realGallery=page.getByTestId('nintendo-cartridge-gallery');await realGallery.locator('[data-cartridge-kind="physical2"]').waitFor();
   assert.equal(await realGallery.locator('[data-cartridge-kind="digital1"]').count(),1);
   assert.equal(await realGallery.locator('select').count(),0);

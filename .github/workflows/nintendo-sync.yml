@@ -25,7 +25,7 @@ on:
       - 'tools/nintendo-sync*.mjs'
       - 'tools/nintendo-metadata-probe.mjs'
       - 'tools/nintendo-artwork.mjs'
-      - 'tools/nintendo-wide-artwork.mjs'
+      - 'tools/nintendo-regional-artwork.mjs'
       - 'tools/nintendo-english-titles.mjs'
   # Hourly dispatch is bridged from the already deployed Cloudflare Xbox trigger.
 permissions:
