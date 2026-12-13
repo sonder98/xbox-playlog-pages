@@ -16,11 +16,11 @@ function formatNintendoHours(minutes:number|null):string {
  return minutes===null?'暂无时长':(minutes/60).toLocaleString('zh-CN',{maximumFractionDigits:1});
 }
 
-export function NintendoGameCard({game,onOpen,priority,max}:{game:NintendoGame;onOpen:()=>void;priority:boolean;max:number}){
+export function NintendoGameCard({game,onOpen,priority,max}:{game:NintendoGame;onOpen:(id:string)=>void;priority:boolean;max:number}){
  const flowing=(game.minutes??0)>100*60;
  const cardRef=useRef<HTMLButtonElement>(null);
  useEffect(()=>{if(flowing&&cardRef.current)return observeLibraryProgress(cardRef.current);},[flowing]);
- return <button ref={cardRef} type="button" className="game-card nintendo-game-card" data-playtime-flow={flowing?'true':undefined} data-game-id={game.id} data-platform="nintendo" onClick={onOpen} aria-label={'查看 '+game.name+' 的游戏详情'}>
+ return <button ref={cardRef} type="button" className="game-card nintendo-game-card" data-playtime-flow={flowing?'true':undefined} data-game-id={game.id} data-platform="nintendo" onClick={()=>onOpen(game.id)} aria-label={'查看 '+game.name+' 的游戏详情'}>
   <span className="game-art"><GameCover game={game} priority={priority}/></span>
   <span className="game-copy"><span className="game-title">{game.name}</span></span>
   <span className="game-progress"><span className="game-achievement nintendo-game-metrics"><span className="achievement-metric nintendo-game-last-played" title={'最近游玩 '+date(game.lastPlayed)} aria-label={'最近游玩 '+date(game.lastPlayed)}><CalendarCheck size={13}/><span className="nintendo-last-played-label">最近游玩</span><span className="nintendo-last-played-date">{date(game.lastPlayed)}</span></span><span className="achievement-metric game-playtime" data-testid="nintendo-card-playtime" aria-label={'游玩时长 '+(game.minutes===null?'暂无时长':formatNintendoHours(game.minutes)+' 小时')}><Clock3 size={13}/>{game.minutes===null?'暂无时长':formatNintendoHours(game.minutes)+' 小时'}</span></span><Progress earned={game.minutes??0} total={max} label={game.name+' 相对游玩时长'} className="nintendo-progress" minimumFill/></span>

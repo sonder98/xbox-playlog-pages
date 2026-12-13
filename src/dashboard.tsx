@@ -49,6 +49,7 @@ const MythicGoldDemo=lazy(()=>import('./components/mythic-gold-demo').then(m=>({
 const MythicMomentDemo=lazy(()=>import('./components/mythic-moment-demo').then(m=>({default:m.MythicMomentDemo})));
 const ParticleLab=lazy(()=>import('./components/mythic-particle-lab'));
 const MemoGameCard=memo(GameCard);
+const MemoNintendoGameCard=memo(NintendoGameCard);
 export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:boolean}){
  const [records,setRecords]=useState<RecordData[]>([]),[modal,setModal]=useState<'sync'|'artwork'|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[loading,setLoading]=useState(true),[query,setQuery]=useState(''),[sort,setSort]=useState<GameLibrarySort>('recent'),[filter,setFilter]=useState<GameLibraryFilter>('all');
  const [playstation,setPlayStation]=useState<PlayStationLibrary|null>(null);
@@ -116,7 +117,6 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  }
  function changePlatform(next:PlatformFilter){setPlatform(next);if(next==='nintendo')setFilter('all');setSort(value=>normalizeGameLibrarySort(next==='nintendo'?'all':filter,value,next));}
  function sync(){setModal('sync');}
- function loadAchievements(g:Game){openGame(g.id);}
  const nav=[['overview','概览',LayoutDashboard],['library','游戏库',Library],['achievements','成就',CalendarDays],['manage','管理',Settings]] as const;
  const recent=useMemo(()=>displayGames.filter(g=>g.lastPlayed).sort((a,b)=>Date.parse(b.lastPlayed!)-Date.parse(a.lastPlayed!)||a.name.localeCompare(b.name)).slice(0,10),[displayGames]);
  useEffect(()=>{
@@ -230,7 +230,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
   }} aria-current={tab===id?'page':undefined}><Icon size={21}/><span>{label}</span></button>)}</nav>
 
  </div>;
- function renderGames(list:Game[]){return list.length?<div className="game-cards">{list.map((g,index)=>isNintendoGame(g)?<NintendoGameCard key={g.id} game={g} max={nintendoMax} priority={index<2} onOpen={()=>loadAchievements(g)}/>:<MemoGameCard key={g.id} game={g} priority={index<2} span={libraryMetrics.span(g)} onOpen={openGame}/>)}</div>:<Empty title={loading?'正在读取记录…':hiddenCount===officialAvailableGames.length&&officialAvailableGames.length?'所有游戏已隐藏':query||filter!=='all'?'没有匹配的游戏':'游戏故事，从连接开始'} text={hiddenCount===officialAvailableGames.length&&officialAvailableGames.length?'前往「管理」页面，恢复想展示的游戏。':query||filter!=='all'?'试试其他名称或筛选条件。':'微软 首次同步成功后，你的游戏会出现在这里。'}/>;}
+ function renderGames(list:Game[]){return list.length?<div className="game-cards">{list.map((g,index)=>isNintendoGame(g)?<MemoNintendoGameCard key={g.id} game={g} max={nintendoMax} priority={index<2} onOpen={openGame}/>:<MemoGameCard key={g.id} game={g} priority={index<2} span={libraryMetrics.span(g)} onOpen={openGame}/>)}</div>:<Empty title={loading?'正在读取记录…':hiddenCount===officialAvailableGames.length&&officialAvailableGames.length?'所有游戏已隐藏':query||filter!=='all'?'没有匹配的游戏':'游戏故事，从连接开始'} text={hiddenCount===officialAvailableGames.length&&officialAvailableGames.length?'前往「管理」页面，恢复想展示的游戏。':query||filter!=='all'?'试试其他名称或筛选条件。':'微软 首次同步成功后，你的游戏会出现在这里。'}/>;}
 
 }
 function Empty({title,text,action}:{title:string;text:string;action?:React.ReactNode}){return <div className="empty"><div className="empty-icon"><Gamepad2 size={32}/></div><h3>{title}</h3><p>{text}</p>{action}</div>}

@@ -240,6 +240,7 @@ export class Viewer {
         : false;
       this.wear.updateTransform();
       this.renderer.render(this.scene,this.camera);
+      if(this.yaw.children.length&&this.texture&&!this.stage.dataset.renderedAt)this.stage.dataset.renderedAt=String(performance.now());
       if (this.returnMotion||fading) this.render();
     });
   }

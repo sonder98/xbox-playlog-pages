@@ -29,11 +29,15 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   // A settled card should prepare its actual material, not merely fetch a GLB.
   await page.waitForFunction(()=>document.querySelector('.cartridge-gallery')?.dataset.inspectionWarm==='ready',null,{timeout:20000});
   const modelStarted=performance.now();
+  await gallery.locator('.cs-rail').evaluate(el=>el.addEventListener('keydown',()=>{window.__inspectionClickAt=performance.now();},{once:true,capture:true}));
   await gallery.locator('.cs-rail').press('Enter');
   const model=gallery.locator('.cs-model'),canvas=model.locator('canvas');
   await canvas.waitFor({state:'visible',timeout:20000});
   await gallery.locator('.cs-status').waitFor({state:'hidden',timeout:30000});
-  console.log('CARTRIDGE_MODEL_READY '+JSON.stringify({width,ms:Math.round(performance.now()-modelStarted),path:await gallery.getAttribute('data-inspection-path')}));
+  await page.waitForFunction(()=>!!document.querySelector('.cs-model')?.dataset.renderedAt);
+  const timing=await gallery.evaluate(el=>({handoffMs:Number(el.dataset.inspectionMs),firstRenderMs:Math.round(Number(el.querySelector('.cs-model').dataset.renderedAt)-window.__inspectionClickAt)}));
+  assert.ok(timing.firstRenderMs>=0&&Number.isFinite(timing.handoffMs));
+  console.log('CARTRIDGE_MODEL_READY '+JSON.stringify({width,ms:Math.round(performance.now()-modelStarted),...timing,path:await gallery.getAttribute('data-inspection-path')}));
   assert.equal(await gallery.getAttribute('data-inspection-path'),'prepared');
   const snapshot=async()=>{await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));return canvas.screenshot({animations:'disabled'});};
   const front=await snapshot();

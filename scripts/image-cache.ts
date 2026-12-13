@@ -11,6 +11,22 @@ export function imageCacheGeneration(at=Date.now()){return Math.floor(at/IMAGE_C
 export function imageSource(value:string):string|null{
   try{const u=new URL(value);return u.protocol==='https:'&&(['store-images.s-microsoft.com','images-eds-ssl.xboxlive.com','images-eds.xboxlive.com','image-ssl.xboxlive.com','image.xboxlive.com','tiles.xbox.com'].includes(u.hostname)||(u.hostname==='m.exophase.com'&&/^\/[^/]+\/(?:games|awards)\//.test(u.pathname)))&&!u.port&&!u.username&&!u.password?u.href:null;}catch{return null;}
 }
+/** Follow only a bounded chain on the same existing public-art allowlist. */
+export async function fetchPublicImageResponse(source:string,request:typeof fetch=fetch){
+ const signal=AbortSignal.timeout(12000);
+ let url=imageSource(source);
+ for(let hop=0;hop<=3;hop++){
+  if(!url)throw Error('artwork:unsafe-redirect');
+  const response=await request(url,{headers:{Accept:'image/*','User-Agent':'XboxPlaylog/1.0 (personal public artwork cache)'},cache:'no-store',redirect:'manual',signal});
+  if([301,302,303,307,308].includes(response.status)){
+   const location=response.headers.get('location');await response.body?.cancel();
+   if(!location||hop===3)throw Error('artwork:redirect-limit');
+   url=imageSource(new URL(location,url).href);continue;
+  }
+  return response;
+ }
+ throw Error('artwork:redirect-limit');
+}
 export function imageCacheName(url:string,width:number,generation=imageCacheGeneration()){return `${createHash('sha256').update(`${version}:${generation}:${url}:${width}`).digest('hex').slice(0,32)}-${width}.webp`;}
 export async function convertImage(bytes:Uint8Array,width:number){
   return sharp(bytes,{limitInputPixels:32_000_000}).rotate().resize({width,withoutEnlargement:true}).webp({quality:80,effort:4}).toBuffer();
@@ -87,13 +103,15 @@ export async function cacheRecordImages(record:RecordData,options:Options={}){
     try{const name=new URL(value).pathname.split('/').at(-1)||'';return /^[a-f0-9]{32}-\d+\.webp$/.test(name)&&validFile(name);}catch{return false;}
   };
   let downloaded=0,reused=0,derived=0,failures=0,pendingArtwork=0,originalBytes=0,webpBytes=0,blocked=false;
+  const failureReasons:Record<string,number>={};
   const deadline=Date.now()+(options.budgetMs??300_000);
   const fetchImage=options.fetchImage||(async(url:string)=>{
-    const response=await fetch(url,{headers:{Accept:'image/*','User-Agent':'XboxPlaylog/1.0 (personal public artwork cache)'},cache:'no-store',redirect:'error',signal:AbortSignal.timeout(12000)});
-    if(response.status===403||response.status===429){if(url!==record.profile.avatar)blocked=true;throw Error('图片源拒绝云端请求，停止本轮下载。');}
-    if(!response.ok||!response.headers.get('content-type')?.startsWith('image/'))throw Error('图片源未返回有效图片。');
+    const response=await fetchPublicImageResponse(url);
+    if(response.status===403||response.status===429){if(url!==record.profile.avatar)blocked=true;throw Error('artwork:http-'+response.status);}
+    if(!response.ok)throw Error('artwork:http-'+response.status);
+    if(!response.headers.get('content-type')?.startsWith('image/'))throw Error('artwork:invalid-content');
     const reader=response.body!.getReader();const chunks:Uint8Array[]=[];let size=0;
-    while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>8_000_000){await reader.cancel();throw Error('图片过大。');}chunks.push(value);}
+    while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>8_000_000){await reader.cancel();throw Error('artwork:size-limit');}chunks.push(value);}
     return Buffer.concat(chunks);
   });
   type Role='cover'|'detail'|'poster'|'screenshot'|'achievement'|'avatar';
@@ -154,7 +172,11 @@ export async function cacheRecordImages(record:RecordData,options:Options={}){
           if(sourceWidth===undefined)originalBytes+=bytes.length;
           for(const width of missing){const output=await convertImage(bytes,width),name=nameFor(url,width),file=path.join(directory,name);fs.writeFileSync(file+'.tmp',output);fs.renameSync(file+'.tmp',file);inspected.set(name,true);urls.set(width,base+name);webpBytes+=output.length;}
           if(sourceWidth===undefined)downloaded++;else derived+=missing.length;
-        }catch{failures++;for(const role of job.roles)byRole[role].failed++;}
+        }catch(error){failures++;for(const role of job.roles)byRole[role].failed++;
+          const message=error instanceof Error?error.message:'';
+          const reason=/^artwork:(?:http-\d{3}|unsafe-redirect|redirect-limit|invalid-content|size-limit)$/.test(message)?message.slice(8):error instanceof Error&&['TimeoutError','AbortError'].includes(error.name)?'timeout':'fetch-or-decode';
+          failureReasons[reason]=(failureReasons[reason]||0)+1;
+        }
       }else if(missing.length){for(const role of job.roles)byRole[role].deferred++;}
       if([...job.artworkWidths].some(width=>!urls.has(width)))pendingArtwork++;
       for(const apply of job.apply)apply(urls);
@@ -214,6 +236,6 @@ export async function cacheRecordImages(record:RecordData,options:Options={}){
   for(const name of fs.readdirSync(directory))if(/^[a-f0-9]{32}-\d+\.webp$/.test(name)&&!keep.has(name))fs.unlinkSync(path.join(directory,name));
   const covers=record.games.filter(g=>g.cachedImage).length,achievements=record.games.flatMap(g=>g.achievements||[]).filter(a=>a.cachedImage).length;
   console.log(`图片缓存：封面 ${covers}/${record.games.length}，成就 ${achievements}，头像 ${record.profile.cachedAvatar?'已缓存':'仅原图'}；下载 ${downloaded}，复用 ${reused}，本地生成 ${derived}，失败 ${failures}；原图 ${originalBytes} 字节，WebP ${webpBytes} 字节；30天缓存代次 ${generation}${blocked?'；源站拒绝，已停止下载':''}`);
-  console.log('Artwork integrity: '+JSON.stringify({invalidFiles,byRole}));
+  console.log('Artwork integrity: '+JSON.stringify({invalidFiles,byRole,failureReasons}));
   return {covers,achievements,downloaded,reused,derived,failures,originalBytes,webpBytes,generation,pendingArtwork,invalidFiles,byRole};
 }
