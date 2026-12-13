@@ -27,7 +27,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
  const switchArtwork=async locator=>locator.evaluate(svg=>({viewBox:svg.getAttribute('viewBox'),fill:svg.getAttribute('fill'),stroke:svg.getAttribute('stroke'),shapes:Array.from(svg.children).map(node=>[node.tagName,...Array.from(node.attributes).map(a=>[a.name,a.value])])}));
  const expectedSwitch=await (async()=>({viewBox:'0 0 24 24',fill:'currentColor',stroke:null,shapes:[['path',['d','M10.7 2H8.2A6.2 6.2 0 0 0 2 8.2v7.6A6.2 6.2 0 0 0 8.2 22h2.5V2ZM8.7 4v16h-.5A4.2 4.2 0 0 1 4 15.8V8.2A4.2 4.2 0 0 1 8.2 4h.5Z']],['circle',['cx','6.4'],['cy','9.1'],['r','1.7']],['path',['fill-rule','evenodd'],['d','M13.3 2h2.5A6.2 6.2 0 0 1 22 8.2v7.6a6.2 6.2 0 0 1-6.2 6.2h-2.5V2Zm4.2 12.1a1.9 1.9 0 1 0 0-3.8 1.9 1.9 0 0 0 0 3.8Z']]]}))();
  const errors=[],shaderErrors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&/WebGLProgram|VALIDATE_STATUS|Shader Error|GL_INVALID_OPERATION/i.test(m.text()))shaderErrors.push(m.text());});
- async function checkPhysicalModel(gallery){
+ async function checkPhysicalModel(gallery,generation=1){
   // A settled card should prepare its actual material, not merely fetch a GLB.
   await page.waitForFunction(()=>document.querySelector('.cartridge-gallery')?.dataset.inspectionWarm==='ready',null,{timeout:20000});
   const modelStarted=performance.now();
@@ -45,7 +45,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   const front=await snapshot();
   const markSamples=await page.evaluate(()=>window.__frontMarkSamples.slice());
   const srgb=v=>Math.round(255*(v<=.0031308?v*12.92:1.055*v**(1/2.4)-.055));
-  assert.ok(markSamples.some(sample=>sample.map(srgb).join(',')==='21,21,22'),'Real inspection shader receives the NS1 calibrated front mark color');
+  assert.ok(markSamples.some(sample=>sample.map(srgb).join(',')===(generation===2?'80,9,14':'21,21,22')),'Real inspection shader receives the calibrated front mark color');
   // The known red console wordmark strip is a useful color reference: its
   // printed red is #e60012 and must not be dimmed by the reflection-only studio.
   const {data,info}=await sharp(front).removeAlpha().raw().toBuffer({resolveWithObject:true});
@@ -467,7 +467,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   const realGallery=page.getByTestId('nintendo-cartridge-gallery');await realGallery.locator('[data-cartridge-kind="physical2"]').waitFor();
   assert.equal(await realGallery.locator('[data-cartridge-kind="digital1"]').count(),1);
   assert.equal(await realGallery.locator('select').count(),0);
-  await checkPhysicalModel(realGallery);
+  await checkPhysicalModel(realGallery,2);
   await realGallery.locator('.cs-rail').press('ArrowRight');await page.waitForURL('**/game/nintendo:title:empty');
   await page.locator('.cs-rail').press('Enter');await realGallery.locator('.cs-flat-model-card').waitFor();await realGallery.getByRole('button',{name:'退出360度检视'}).click();
   await page.locator('.cs-rail').press('ArrowLeft');await page.waitForURL('**/game/nintendo:title:fixture');
