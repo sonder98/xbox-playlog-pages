@@ -2,6 +2,7 @@ import {useEffect,useState} from 'react';
 import {distinctScreenshotIndices,type Profile,type Game} from './data.ts';
 import type {MythicPoster} from './mythic-posters.ts';
 import {MYTHIC_BADGE_URL} from './mythic-posters.ts';
+import {readMythicFont,loadMythicTitleFont} from './mythic-font.ts';
 
 // Decode each requested image once. The browser HTTP cache handles persistence;
 // keeping only the current/adjacent poster warm avoids downloading a whole library.
@@ -125,11 +126,10 @@ let fontReady:Promise<void>|null=null;
 export function warmMythicFonts():Promise<void>{
  if(!fontReady){
   fontReady=Promise.allSettled([
-   document.fonts.load('900 26px "Playfair Display"','WUCHANG Fallen Feathers Ghost of Yōtei 0123456789'),
    document.fonts.load('600 22px "Cormorant Garamond"','MYTHIC 0123456789'),
    document.fonts.load('700 20px "Noto Serif SC"','恭喜首项成就小时天本体玩家'),
     document.fonts.load('400 18px "Cactus Classical Serif"','首项成就 Mythic 达成')
   ]).then(()=>{});
  }
- return fontReady;
+ return Promise.allSettled([fontReady,loadMythicTitleFont(readMythicFont())]).then(()=>{});
 }

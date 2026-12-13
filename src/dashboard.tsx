@@ -1,7 +1,7 @@
 import {sortNintendoByPlaytime} from './nintendo-game-detail';
 'use client';
 import {lazy,memo,useEffect,useMemo,useState} from 'react';
-import {Gamepad2,LayoutDashboard,Library,Settings,CalendarDays,Search,Clock3,Trophy,X,ArrowRight,ChevronRight,SlidersHorizontal,EyeOff,Sun,Moon} from 'lucide-react';
+import {Gamepad2,LayoutDashboard,Library,Settings,CalendarDays,Search,Clock3,Trophy,X,ArrowRight,ChevronRight,SlidersHorizontal,EyeOff,Sun,Moon,Type,Check} from 'lucide-react';
 import {officialGameVisible,type Game,type RecordData} from './data';
 import {GameCard,GameCover,GameDetail,Modal} from './components/game';
 import {preloadDetailArtwork} from './cover-artwork';
@@ -35,6 +35,7 @@ import {usePageNavigation} from './navigation';
 import {PullToRefresh} from './pull-to-refresh';
 import {DeferredPanel} from './components/deferred-panel';
 import {applyTheme,readThemePreference,saveThemePreference,type PlaylogTheme} from './theme';
+import {MYTHIC_FONTS,readMythicFont,applyMythicFont,saveMythicFont,loadMythicTitleFont,type MythicFont} from './mythic-font';
 const dt=(s:string|null)=>s?new Date(s).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'尚未同步';
 // Keep all heavily used browsing components eager. Only management and
 // explicitly opened design labs are split from the initial application.
@@ -56,6 +57,20 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  const [nintendo,setNintendo]=useState<NintendoLibrary|null>(null),[platform,setPlatform]=useState<PlatformFilter>('all');
  const [manualPhase,setManualPhase]=useState<'idle'|'queued'|'running'|'deploying'|'ready'|'error'>('idle');
  const [theme,setTheme]=useState<PlaylogTheme>(()=>readThemePreference());
+ const [mythicFont,setMythicFont]=useState(readMythicFont);
+ const [fontSettingsOpen,setFontSettingsOpen]=useState(false),[fontPending,setFontPending]=useState<MythicFont|null>(null),[fontError,setFontError]=useState('');
+ useEffect(()=>{applyMythicFont(mythicFont);},[mythicFont]);
+ function openFontSettings(){
+  setFontError('');setFontSettingsOpen(true);
+  void Promise.allSettled((Object.keys(MYTHIC_FONTS) as MythicFont[]).map(loadMythicTitleFont));
+ }
+ async function changeMythicFont(id:MythicFont){
+  if(id===mythicFont)return;
+  setFontPending(id);setFontError('');
+  try{await loadMythicTitleFont(id);saveMythicFont(id);setMythicFont(id);}
+  catch{setFontError('字体加载失败，请重试。');}
+  finally{setFontPending(null);}
+ }
  const mythicRotationDay=useMythicRotationDay();
  useEffect(()=>{applyTheme(theme);},[theme]);
  const toggleTheme=()=>{const next=theme==='dark'?'light':'dark';saveThemePreference(next);applyTheme(next);setTheme(next);};
@@ -159,6 +174,9 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
    <button type="button" className="panel visibility-panel display-management-entry" aria-label="管理展示" disabled={loading||!officialAvailableGames.length} onClick={openDisplayManager}>
     <span className="display-management-icon"><SlidersHorizontal size={22} aria-hidden="true"/></span><span className="display-management-copy"><strong>管理展示</strong><small>展示 {displayGames.length} · 隐藏 {hiddenCount}</small></span><ChevronRight size={18} aria-hidden="true"/>
    </button>
+   <button type="button" className="panel display-management-entry" aria-label="纪念卡字体" onClick={openFontSettings}>
+    <span className="display-management-icon"><Type size={22} aria-hidden="true"/></span><span className="display-management-copy"><strong>纪念卡字体</strong><small>{MYTHIC_FONTS[mythicFont].label}</small></span><ChevronRight size={18} aria-hidden="true"/>
+   </button>
   </section>
   <section className="manage-section" id="sync-history" aria-labelledby="manage-history-title">
    <div className="manage-section-heading"><div><h2 id="manage-history-title">同步历史</h2></div></div>
@@ -168,6 +186,19 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  </div></DeferredPanel>}
  {tab!=='manage'&&<footer><span><span className="dot green"/>GameTime</span><span>{current?'最后记录 '+dt(current.at):'连接账号后开始记录'} · 时间显示为北京时间</span></footer>}</div></main>
  {modal&&<DeferredPanel onClose={()=>setModal(null)}><ManualSyncDialog onClose={()=>setModal(null)} mode={modal} lastArtworkRefresh={current?.artworkRefresh} lastAt={current?.at||null} onUpdated={setRecords} onPhase={setManualPhase}/></DeferredPanel>}
+ {fontSettingsOpen&&tab==='manage'&&<Modal title="纪念卡字体" onClose={()=>setFontSettingsOpen(false)} className="mythic-font-settings">
+  <h2>纪念卡字体</h2>
+  <div className="mythic-font-choices" role="group" aria-label="选择纪念卡字体">
+   {(Object.keys(MYTHIC_FONTS) as MythicFont[]).map(id=>{
+    const font=MYTHIC_FONTS[id];
+    return <button key={id} type="button" aria-label={font.label} aria-pressed={mythicFont===id} disabled={fontPending!==null} onClick={()=>void changeMythicFont(id)}>
+     <span className="mythic-font-choice-copy"><small>{id} · {font.label}</small><strong style={{fontFamily:'"'+font.family+'", Georgia, serif',fontWeight:font.weight}}>Ghost of Yōtei</strong></span>
+     {fontPending===id?<span className="mythic-font-choice-status">加载中</span>:mythicFont===id?<Check size={20} aria-hidden="true"/>:null}
+    </button>;
+   })}
+  </div>
+  {fontError&&<p className="inline-error" role="alert">{fontError}</p>}
+ </Modal>}
  {manageDisplay&&<Modal title="游戏库显示管理" onClose={()=>{if(!savingDisplay)setManageDisplay(false);}} className="display-manager">
    <h2>管理展示</h2>
    <div className="display-platform-filter" role="group" aria-label="展示管理平台筛选">{([["all","全部"],["xbox","Xbox"],["nintendo","Switch"],["playstation","PlayStation"]] as const).map(([id,label])=><button key={id} type="button" aria-pressed={displayPlatform===id} disabled={savingDisplay} onClick={()=>setDisplayPlatform(id)}>{id==="xbox"?<XboxOutlineMark/>:id==="nintendo"?<NintendoMark/>:id==='playstation'?<PlayStationMark/>:null}<span>{label}</span></button>)}</div>

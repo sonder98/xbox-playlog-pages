@@ -153,7 +153,10 @@ export function NintendoManage({library,onRefresh,healthFeed,healthNow,onCheckHe
    <button type="button" className="secondary" disabled={busy||!!authJob} onClick={()=>void dispatch(true)}><ImageIcon size={16}/>刷新封面</button>
   </div>
   <div className="nintendo-reauthorize">
-   {!authSession&&<button type="button" className="secondary nintendo-reauthorize-trigger" disabled={busy||!!authJob||!workerUrl} onClick={()=>void beginAuthorization()}><Link2 size={16}/>重新连接账号</button>}
+   <div className="platform-sync-actions nintendo-secondary-actions">
+    {!authSession&&<button type="button" className="secondary nintendo-reauthorize-trigger" disabled={busy||!!authJob||!workerUrl} onClick={()=>void beginAuthorization()}><Link2 size={16}/>重新连接账号</button>}
+    <button type="button" className="secondary cartridge-manager-entry" disabled={!library?.games.length} onClick={onManageCartridges}><span>卡带版本管理</span><span aria-hidden="true">›</span></button>
+   </div>
    {!workerUrl&&<p className="nintendo-auth-message">手机端重新授权服务尚未配置。</p>}
    {authSession&&<div className="nintendo-auth-panel">
     <div className="nintendo-auth-actions">
@@ -168,7 +171,6 @@ export function NintendoManage({library,onRefresh,healthFeed,healthNow,onCheckHe
     </div>}
    </div>}
   </div>
-  <button type="button" className="secondary cartridge-manager-entry" disabled={!library?.games.length} onClick={onManageCartridges}><span>卡带版本管理</span><span aria-hidden="true">›</span></button>
   {notice&&<div className={error?'inline-error':'nintendo-manage-notice'} role={error?'alert':'status'}>{notice}</div>}
  </section>;
 }

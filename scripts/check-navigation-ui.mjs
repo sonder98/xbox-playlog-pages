@@ -700,6 +700,36 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(await page.locator('.visibility-panel').count(),1,'Display management has its own cross-platform entry');
     assert.equal(await page.locator('.manage-page').getByRole('button',{name:'管理展示',exact:true}).count(),1,
       'Display management remains available as a shared entry');
+    const fontEntry=page.getByRole('button',{name:'纪念卡字体',exact:true});
+    const pairedEntries=async()=>page.locator('.display-management-section').evaluate(el=>{
+      const [a,b]=[...el.querySelectorAll('button')].map(n=>n.getBoundingClientRect());
+      return Math.abs(a.top-b.top)<1&&a.right<=b.left&&Math.abs(a.width-b.width)<1&&el.scrollWidth<=el.clientWidth+1;
+    });
+    assert.ok(await pairedEntries());
+    const nintendoPair=()=>page.locator('.nintendo-secondary-actions').evaluate(el=>{
+      const [a,b]=[...el.querySelectorAll('button')].map(n=>n.getBoundingClientRect());
+      return Math.abs(a.top-b.top)<1&&a.right<=b.left&&Math.abs(a.width-b.width)<1&&el.scrollWidth<=el.clientWidth+1;
+    });
+    assert.ok(await nintendoPair());
+    if(mobile){const size=page.viewportSize();await page.setViewportSize({width:320,height:size.height});assert.ok(await pairedEntries());assert.ok(await nintendoPair());await page.setViewportSize(size);}
+    assert.equal(await page.locator('link[data-mythic-title-font]').count(),0);
+    await page.route(/fonts\.googleapis\.com\/css2\?family=(Cinzel|Libre|Fraunces)/,route=>route.fulfill({contentType:'text/css',body:''}));
+    await fontEntry.click();
+    const fontDialog=page.getByRole('dialog',{name:'纪念卡字体'});
+    await fontDialog.waitFor();
+    assert.equal(await fontDialog.locator('button[aria-pressed]').count(),4);
+    assert.equal(await fontDialog.getByRole('button',{name:'Playfair Display Black'}).getAttribute('aria-pressed'),'true');
+    const fontOptions=[['Cinzel Black','A','Cinzel','900'],['Libre Baskerville Bold','C','Libre Baskerville','700'],['Fraunces 800','D','Fraunces','800'],['Playfair Display Black','B','Playfair Display','900']];
+    for(const [label,id,family,weight] of fontOptions){
+      const choice=fontDialog.getByRole('button',{name:label,exact:true});
+      await choice.click();
+      await page.waitForFunction(id=>localStorage.getItem('playlog-mythic-title-font')===id,id);
+      assert.equal(await choice.getAttribute('aria-pressed'),'true');
+      assert.deepEqual(await page.evaluate(()=>[document.documentElement.style.getPropertyValue('--mythic-title-family'),document.documentElement.style.getPropertyValue('--mythic-title-weight')]),['"'+family+'"',weight]);
+    }
+    assert.equal(await page.locator('link[data-mythic-title-font]').count(),3);
+    await fontDialog.getByRole('button',{name:'关闭详情'}).click();
+    await fontDialog.waitFor({state:'detached'});
     for(const removed of ['微软 自动同步','备份与本机导入','统计口径']){
       assert.equal(await page.locator('.manage-page').getByText(removed,{exact:true}).count(),0,
         'Unused management card was removed: '+removed);
