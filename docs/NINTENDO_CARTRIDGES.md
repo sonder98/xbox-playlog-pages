@@ -33,3 +33,6 @@ Both physical generations use the approved C shell swatches and deterministic ba
 
 ### Approved reference resin (independent lab V6.6, D)
 Both light and dark physical shelves and the production inspection shader use the shared reference-resin module and exact approved V6.6 swatches, correlated cached grain, filtered object-space texture, and matched side shades. Theme changes update already mounted shelf faces and active inspection material uniforms. The physical loading face matches the same base/side swatches. No experimental controls. The earlier B motion gloss, digital cards, camera, contacts, cover artwork and data remain unchanged.
+
+### Front mark parity
+The shelf slot and direction triangle use the pinned GLB front mesh bounds and shared mark swatches; the slot stays behind the sticker. Inspection calibrates only node410/node411 cloned material3 at front-facing angles, returning to original illumination during rotation. The seam, rear, contacts, approved resin grain and studio/sticker gloss remain unchanged. NS1 mark color is sampled from the approved inspection screenshot; NS2 dark red is calibrated from the pinned source material (visual verification still required). Raster version v6.6-2 invalidates only obsolete disposable face images.

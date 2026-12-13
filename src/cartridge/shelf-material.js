@@ -1,4 +1,4 @@
-import {referenceResin,rgb,srgbToLinear,linearToSrgb} from './reference-resin.js';
+import {referenceResin,FRONT_MARKS,rgb,srgbToLinear,linearToSrgb} from './reference-resin.js';
 const referenceTiles=new Map();
 function referenceTile(gen,theme){
  const key=gen+':'+theme;if(referenceTiles.has(key))return referenceTiles.get(key);
@@ -32,14 +32,17 @@ export function paintShelfShell(ctx,gen,theme="dark"){
  const pattern=ctx.createPattern(referenceTile(gen,theme),"repeat");
  if(pattern){ctx.fillStyle=pattern;ctx.fillRect(0,0,672,992);}
  const shading=ctx.createLinearGradient(0,0,0,992);shading.addColorStop(0,"rgba(255,255,255,.012)");shading.addColorStop(1,"rgba(0,0,0,.028)");ctx.fillStyle=shading;ctx.fillRect(0,0,672,992);
+ // Match the front model geometry; the existing exterior clip keeps the
+ // slot behind the sticker, not painted over the artwork.
+ const {slot,arrow}=FRONT_MARKS;
+ ctx.fillStyle=p.slot;
+ ctx.beginPath();ctx.roundRect(slot.x,slot.y,slot.width,slot.height,slot.radius);ctx.fill();
+ ctx.fillStyle=p.arrow;
+ ctx.beginPath();ctx.moveTo(arrow.left,arrow.top);ctx.lineTo(arrow.right,arrow.top);ctx.lineTo(arrow.tipX,arrow.tipY);ctx.closePath();ctx.fill();
  ctx.restore();
- // Preserve the label seam and molded notches. No outer outline or shadow ring.
+ // Preserve the label seam. No outer outline or shadow ring.
  ctx.save();ctx.strokeStyle=p.seam??(gen===2?'#9b1028':'#181719');ctx.lineWidth=4;
  ctx.beginPath();ctx.roundRect(48,71,576,804,27);ctx.stroke();
- ctx.fillStyle=p.slot??(gen===2?'#a60c27':'#1c1b1e');
- ctx.beginPath();ctx.roundRect(236,40,200,9,5);ctx.fill();
- ctx.fillStyle=p.arrow??(gen===2?'#a60c27':'#1c1b1e');
- ctx.beginPath();ctx.moveTo(275,908);ctx.lineTo(397,908);ctx.lineTo(336,953);ctx.closePath();ctx.fill();
  // Remove any old whole-card artwork that extends beyond the molded silhouette.
  ctx.globalCompositeOperation='destination-in';ctx.fillStyle='#fff';ctx.fill(outer);ctx.restore();
 }

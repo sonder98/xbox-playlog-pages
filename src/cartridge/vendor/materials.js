@@ -1,4 +1,4 @@
-import {referenceResin,RESIN_FREQUENCY} from '../reference-resin.js';
+import {referenceResin,RESIN_FREQUENCY,FRONT_MARKS} from '../reference-resin.js';
 import * as THREE from 'three';
 
 // Shared procedural studio, not an external HDR image. All coordinates stay
@@ -142,4 +142,33 @@ export function configureCartridgeMaterial(material){
   material.needsUpdate=true;
 }
 
-export function applyReferenceResin(model,gen,theme,enabled){const p=referenceResin(gen,theme);model.traverse(node=>{if(!node.isMesh)return;for(const m of [].concat(node.material)){const u=m.userData?.referenceResin;if(!u)continue;u.resinEnabled.value=enabled?1:0;u.resinBase.value.set(p.base);u.resinSide.value.set(p.side);u.resinContrast.value=p.contrast;}});}
+// These two front meshes share material3 with the seam and rear marks in the
+// pinned GLBs. Clone only their material: never recolor the shared original.
+export function configureCartridgeFrontMark(node){
+  if(!node.isMesh||Array.isArray(node.material)||node.material.name!=='material3')return;
+  const kind=Object.keys(FRONT_MARKS).find(key=>FRONT_MARKS[key].mesh===node.name);
+  if(!kind)return;
+  const m=node.material.clone();
+  const mark={kind,enabled:{value:0},color:{value:new THREE.Color()}};
+  m.userData.frontMark=mark;
+  m.onBeforeCompile=shader=>{
+    shader.uniforms.frontMarkEnabled=mark.enabled;
+    shader.uniforms.frontMarkColor=mark.color;
+    shader.fragmentShader='uniform float frontMarkEnabled; uniform vec3 frontMarkColor;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+      // At rest the flat front matches the shelf swatch. As the model turns,
+      // smoothly restore its original physical illumination and depth.
+      if(frontMarkEnabled>0.5){
+        float frontWeight=smoothstep(.78,.995,normal.z);
+        outgoingLight=mix(outgoingLight,frontMarkColor,frontWeight);
+      }
+      #include <opaque_fragment>
+    `);
+  };
+  m.customProgramCacheKey=()=> 'cartridge-front-mark-v1';
+  node.material=m;
+}
+export function applyReferenceResin(model,gen,theme,enabled){const p=referenceResin(gen,theme);model.traverse(node=>{if(!node.isMesh)return;for(const m of [].concat(node.material)){
+  const mark=m.userData?.frontMark;
+  if(mark){mark.enabled.value=enabled?1:0;mark.color.value.set(p[mark.kind]);}
+  const u=m.userData?.referenceResin;if(!u)continue;u.resinEnabled.value=enabled?1:0;u.resinBase.value.set(p.base);u.resinSide.value.set(p.side);u.resinContrast.value=p.contrast;
+}});}
