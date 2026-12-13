@@ -49,7 +49,8 @@ extended={(g['id'],gen,reg,code) for g in games.values() for gen,e in g['edition
 existing_slots=collections.defaultdict(set)
 for g,gen,reg,c in extended:existing_slots[g,gen,reg].add(c)
 existing_partial={(g['id'],gen,reg) for g in games.values() for gen,e in g['editions'].items() for reg,cs in e['regions'].items() if not cs or not all(valid(c) for c in cs)}
-libids={v for g in library if (v:=match([g.get('name'),g.get('originalTitleName')],g.get('titleIds') or []))}
+libids={g['catalogId'] for g in library if g['catalogId']}
+actual={'games':sum(bool(g['options']) for g in library),'editions':sum(len({gen for gen,reg in g['options']}) for g in library),'regionOptions':sum(len(g['options']) for g in library)}
 records={}; reports={}; aliases={}; partial_codes=collections.Counter()
 def add(out,ns,gen,reg,code,ids=(),allow_loose=False):
  if reg not in regions or not valid(code):return
@@ -74,7 +75,9 @@ def parse_sheet(k,d):
   except ValueError:stats['unparsedDates']+=1;continue
   if dt>datetime.date(2026,12,13):stats['future']+=1;continue
   stats['releasedRows']+=1
+  if dt>datetime.date(2026,12,1):stats['releasedAfterNsvaultSnapshot']+=1
   if not valid(code):stats['missingOrInvalid']+=1;continue
+  if dt>datetime.date(2026,12,1):stats['validAfterNsvaultSnapshot']+=1
   stats['validRows']+=1
   add(out,[master,title],gen,reg,code)
  return out,dict(stats)
@@ -137,6 +140,13 @@ for k,(d,e) in raw.items():
  except Exception as err:reports[k]={'error':str(err)[:180]}
  print('SOURCE',k,json.dumps(reports[k],ensure_ascii=False),flush=True)
 allrows=set().union(*records.values()) if records else set()
+for k in ['NSC1','NSC2','NI2']:
+ candidates=records.get(k,set())-extended
+ examples=[]
+ for g,gen,reg,code in sorted(candidates):
+  if g in games and (existing_slots[g,gen,reg] or (g,gen,reg) in existing_partial):
+   examples.append({'title':games[g]['names'][0],'gen':gen,'region':reg,'sourceCode':code,'previous':sorted(existing_slots[g,gen,reg]),'incomplete':(g,gen,reg) in existing_partial})
+ print('PUBLIC_EXAMPLES '+k+' '+json.dumps(examples[:5],ensure_ascii=False),flush=True)
 new=allrows-extended
 # Only exact NSCollectors matches without pre-existing competing codes or unresolved placeholder slots are eligible for a trial overlay.
 nsc=set().union(*(records.get(k,set()) for k in ['NSC1','NSC2']))
@@ -147,5 +157,5 @@ eligible={x for x in eligible if len(slots[x[:3]])==1}
 def coverage(rows):
  s={(g,gen,reg) for g,gen,reg,c in rows if g in libids and (g,gen,reg) not in existing_partial}
  return {'games':len({x[0] for x in s}),'editions':len({x[:2] for x in s}),'regionOptions':len(s)}
-report={'libraryGames':len(library),'matchedLibraryGames':len(libids),'catalogGames':len(games),'baselineRecords':len(baseline),'extendedRecords':len(extended),'oldValidatorRejectsInBaseline':len(extended-baseline),'sourceReports':reports,'unionNewRecords':len(new),'unionNewKnownGameRecords':sum(x[0] in games for x in new),'unionUnmatchedNames':len({x[0] for x in new if x[0].startswith('NEW:')}),'unionLibraryNewRecords':sum(x[0] in libids for x in new),'safeNscOverlayRecords':len(eligible),'safeLibraryOverlayRecords':sum(x[0] in libids for x in eligible),'baselineCoverage':coverage(baseline),'extendedCoverage':coverage(extended),'overlayCoverage':coverage(extended|eligible),'libraryNewBySource':{k:sum(x[0] in libids for x in v-extended) for k,v in records.items()},'additionalNonNscLibraryCandidates':sum(x[0] in libids for x in new-nsc)}
+report={'libraryGames':len(library),'matchedLibraryGames':len(libids),'catalogGames':len(games),'baselineRecords':len(baseline),'extendedRecords':len(extended),'oldValidatorRejectsInBaseline':len(extended-baseline),'sourceReports':reports,'unionNewRecords':len(new),'unionNewKnownGameRecords':sum(x[0] in games for x in new),'unionUnmatchedNames':len({x[0] for x in new if x[0].startswith('NEW:')}),'unionLibraryNewRecords':sum(x[0] in libids for x in new),'safeNscOverlayRecords':len(eligible),'safeLibraryOverlayRecords':sum(x[0] in libids for x in eligible),'actualProductionCoverage':actual,'baselineCoverage':coverage(baseline),'extendedCoverage':coverage(extended),'overlayCoverage':coverage(extended|eligible),'libraryNewBySource':{k:sum(x[0] in libids for x in v-extended) for k,v in records.items()},'additionalNonNscLibraryCandidates':sum(x[0] in libids for x in new-nsc),'unionNewExistingSlotVariants':sum(bool(existing_slots[x[:3]]) for x in new),'unionNewIncompleteSlots':sum(x[:3] in existing_partial for x in new),'newKnownSlotCandidates':sum(x[0] in games and not existing_slots[x[:3]] and x[:3] not in existing_partial for x in new),'currentLibraryMissingSlotCandidates':sum(x[0] in libids and not existing_slots[x[:3]] for x in new)}
 print('MULTISOURCE_AUDIT '+json.dumps(report,ensure_ascii=False),flush=True)
