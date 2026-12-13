@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import sharp from 'sharp';
-import {cacheRecordImages,convertImage,imageCacheName,imageSource,fetchPublicImageResponse,IMAGE_CACHE_REFRESH_MS} from '../scripts/image-cache.ts';
+import {cacheRecordImages,convertImage,imageCacheName,imageSource,fetchPublicImageResponse,readPublicImageBytes,PUBLIC_IMAGE_LIMIT,LARGE_ARTWORK_LIMIT,IMAGE_CACHE_REFRESH_MS} from '../scripts/image-cache.ts';
 import {validateRecord,type RecordData} from '../src/data.ts';
 import {beijingDay,mythicBackdrop,mythicBackdropPreview} from '../src/mythic-assets.ts';
 test('only known public artwork hosts and paths can be fetched; variants have stable distinct cache keys',()=>{
@@ -280,4 +280,14 @@ test('Public image redirects stay within the existing artwork allowlist and do n
  assert.equal(ok.status,200);assert.deepEqual(calls,[start,target]);
  calls=[];await assert.rejects(fetchPublicImageResponse(start,async(url)=>{calls.push(String(url));return new Response(null,{status:302,headers:{location:'https://unrelated.example/a'}});}),/unsafe-redirect/);assert.deepEqual(calls,[start]);
  const denied=await fetchPublicImageResponse(start,async()=>new Response(null,{status:403}));assert.equal(denied.status,403);
+});
+
+
+test('official high-resolution art can exceed the thumbnail limit, with both declared and streamed size bounds',async()=>{
+ const bytes=new Uint8Array(PUBLIC_IMAGE_LIMIT+1);
+ await assert.rejects(readPublicImageBytes(new Response(bytes)),/size-limit/);
+ assert.equal((await readPublicImageBytes(new Response(bytes),LARGE_ARTWORK_LIMIT)).length,bytes.length);
+ await assert.rejects(readPublicImageBytes(new Response(null,{headers:{'content-length':String(LARGE_ARTWORK_LIMIT+1)}}),LARGE_ARTWORK_LIMIT),/size-limit/);
+ const stream=new ReadableStream({start(c){c.enqueue(new Uint8Array(9));c.enqueue(new Uint8Array(8));c.close();}});
+ await assert.rejects(readPublicImageBytes(new Response(stream),16),/size-limit/);
 });
