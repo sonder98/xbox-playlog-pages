@@ -248,3 +248,12 @@ test('Nintendo legacy credential migrates to dedicated key and survives a simula
  assert.equal((await invoke('new-pat-fixture','b'.repeat(64))).status,502);
  assert.equal(await kv.get('nintendo:session'),migrated);
 });
+
+
+test('Independent Cloudflare health cron dispatches only the health workflow and retries temporary failure',async()=>{
+ const calls:Array<{url:string;body:unknown}>=[];const request:typeof fetch=async(url,init)=>{calls.push({url:String(url),body:JSON.parse(String(init?.body))});return new Response(null,{status:calls.length===1?503:204});};
+ const result=await mod.sendScheduledDispatch(mod.HEALTH_CRON,'fixture-secret',request,{pause:async()=>{}});
+ assert.equal(result.status,204);assert.equal(result.forceSweep,false);assert.equal(calls.length,2);
+ for(const call of calls){assert.equal(call.url,'https://api.github.com/repos/sonder98/xbox-playlog-pages/actions/workflows/sync-health.yml/dispatches');assert.deepEqual(call.body,{ref:'main'});}
+ assert.equal(mod.HEALTH_CRON,'37 * * * *');
+});

@@ -1,7 +1,8 @@
 name: Monitor Playlog sync health
 on:
   schedule:
-    - cron: '37 * * * *'
+    # Cloudflare independently dispatches at :37; GitHub is a best-effort backup.
+    - cron: '47 * * * *'
   workflow_run:
     workflows: [Deploy Playlog, Sync Xbox records, Sync Nintendo records, Sync PlayStation records]
     types: [completed]
@@ -20,8 +21,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
       - name: Check actually published data and boundary coverage
@@ -74,8 +75,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
       - name: Verify independent platform checkpoint publication and bounded recovery

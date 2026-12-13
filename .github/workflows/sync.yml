@@ -81,15 +81,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
           cache: npm
       - run: npm ci --ignore-scripts
       - name: Restore public artwork cache
         continue-on-error: true
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: public/media
           key: artwork-webp-v2-${{ runner.os }}-${{ github.run_id }}
@@ -97,14 +97,14 @@ jobs:
             artwork-webp-v2-${{ runner.os }}-
             artwork-webp-v1-${{ runner.os }}-
       - name: Restore encrypted Microsoft authorization
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: .private/microsoft
           key: microsoft-private-v1-main-${{ github.run_id }}-${{ github.run_attempt }}-sync-start
           restore-keys: microsoft-private-v1-main-
       - name: Restore legacy encrypted checkpoint (one-time compatibility)
         id: legacy_checkpoint
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: |
             public/vault.json
@@ -117,7 +117,7 @@ jobs:
           mkdir -p .snapshot-backup-legacy
           cp public/vault.json public/status.json .snapshot-backup-legacy/
       - name: Restore independent encrypted checkpoint
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: .snapshot-backup
           key: playlog-checkpoint-v2-${{ github.run_id }}-${{ github.run_attempt }}
@@ -152,13 +152,13 @@ jobs:
         run: echo 'Platform authorization rejected or missing.'
       - name: Save encrypted Microsoft authorization
         if: steps.microsoft_sync.outcome == 'success' || steps.microsoft_sync.outcome == 'failure'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: .private/microsoft
           key: microsoft-private-v1-main-${{ github.run_id }}-${{ github.run_attempt }}-sync-end
       - name: Save public artwork cache before deploying
         continue-on-error: true
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: public/media
           key: artwork-webp-v2-${{ runner.os }}-${{ github.run_id }}
@@ -169,7 +169,7 @@ jobs:
           mkdir -p .snapshot-backup
           cp public/vault.json public/status.json .snapshot-backup/
       - name: Preserve encrypted snapshot backup before Release upload
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: .snapshot-backup
           key: playlog-checkpoint-v2-${{ github.run_id }}-${{ github.run_attempt }}
@@ -212,8 +212,8 @@ jobs:
       contents: read
       actions: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
       - name: Wait for independent hourly checkpoints
