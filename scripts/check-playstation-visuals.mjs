@@ -115,6 +115,39 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
    for(const theme of ['dark','light']){
     if(await page.locator('html').getAttribute('data-theme')!==theme)await page.getByRole('button',{name:theme==='light'?'切换至浅色模式':'切换至深色模式'}).click();
     await checkEntry(theme);
+    // Both collection renderers must use the same bounded inline PS signature,
+    // never the SVG default intrinsic size (which clips into a gold wedge).
+    await entry.click();
+    const gallery=page.getByRole('region',{name:'Mythic纪念墙展示柜'});
+    const preview=gallery.locator('.mythic-showcase-item[data-platform="playstation"]').first();
+    await preview.waitFor();
+    const checkBrand=async(brand)=>{
+     const m=await brand.evaluate(el=>{
+      const svg=el.querySelector('svg'),word=el.querySelector('span'),r=svg.getBoundingClientRect(),p=el.getBoundingClientRect(),w=word.getBoundingClientRect(),font=parseFloat(getComputedStyle(el).fontSize);
+      return {text:word.textContent,mark:svg.innerHTML,cls:svg.getAttribute('class'),ratio:r.width/font,heightRatio:r.height/font,visible:r.width>0&&r.height>0&&r.left>=p.left-1&&r.right<=w.left+1&&r.top>=p.top-1&&r.bottom<=p.bottom+1,fill:getComputedStyle(svg).fill,color:getComputedStyle(svg).color};
+     });
+     assert.equal(m.text,'GameTime');assert.equal(m.mark,marks.playstation);assert.equal(m.cls,'mythic-ps-mark');
+     assert.ok(Math.abs(m.ratio-1.36)<.1&&Math.abs(m.heightRatio-1.36)<.1&&m.visible,JSON.stringify(m));
+     assert.equal(m.fill,m.color);
+    };
+    await checkBrand(preview.locator('.mythic-showcase-signature'));
+    const ink=loc=>loc.evaluate(el=>getComputedStyle(el).color);
+    assert.equal(await ink(preview.locator('.mythic-showcase-greeting')),theme==='light'?'rgb(57, 91, 118)':'rgb(203, 229, 251)');
+    assert.equal(await ink(preview.locator('.mythic-showcase-game-name')),theme==='light'?'rgb(48, 74, 100)':'rgb(255, 246, 231)');
+    await preview.click();
+    const poster=page.locator('.mythic-poster.is-active[data-platform="playstation"]');
+    await poster.waitFor();
+    await page.waitForFunction(()=>document.querySelector('.mythic-poster.is-active:not(.is-type-loading)'));
+    await checkBrand(poster.locator('.mythic-poster-brand'));
+    const posterTitle=await poster.locator('.mythic-poster-title').evaluate(readTitle);
+    assert.equal(posterTitle.color,theme==='light'?'rgb(48, 74, 100)':'rgb(227, 241, 255)');
+    assert.equal(posterTitle.fill,posterTitle.color);
+    assert.equal(await ink(poster.locator('.mythic-poster-congratulations strong')),theme==='light'?'rgb(57, 91, 118)':'rgb(203, 229, 251)');
+    await page.getByRole('button',{name:'返回展示柜'}).click();
+    await poster.waitFor({state:'detached'});
+    await gallery.getByRole('button',{name:'返回游戏库'}).click();
+    await gallery.waitFor({state:'detached'});
+    await cards.first().waitFor();
     for(const c of [card,complete,unfinished]){
      const title=c.locator('.game-title'),t=await title.evaluate(readTitle);
      if(c===unfinished){
