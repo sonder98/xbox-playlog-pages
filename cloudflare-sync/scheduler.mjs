@@ -2,6 +2,8 @@
 // Bind a KV namespace as NINTENDO_AUTH. Keep GITHUB_ACTIONS_TOKEN as a Worker Secret.
 // The Nintendo session token is encrypted in KV using a key derived from that secret.
 const endpoint='https://api.github.com/repos/sonder98/xbox-playlog-pages/actions/workflows/sync.yml/dispatches';
+const healthEndpoint=endpoint.replace('/sync.yml/','/sync-health.yml/');
+export const HEALTH_CRON='37 * * * *';
 const nintendoDispatchEndpoint='https://api.github.com/repos/sonder98/xbox-playlog-pages/actions/workflows/nintendo-sync.yml/dispatches';
 const psnDispatchEndpoint='https://api.github.com/repos/sonder98/xbox-playlog-pages/actions/workflows/playstation-sync.yml/dispatches';
 const clientId='5c38e31cd085304b';
@@ -29,12 +31,13 @@ export function dispatchRequest(cron){
 }
 export async function sendScheduledDispatch(cron,token,request=fetch,options={}){
  if(typeof token!=='string'||!token.trim())throw new Error('Missing GITHUB_ACTIONS_TOKEN Worker Secret');
- const payload=dispatchRequest(cron),pause=options.pause||sleep,maxAttempts=Math.max(1,Math.min(5,options.maxAttempts??4));
+ const health=cron===HEALTH_CRON;
+ const payload=health?{ref:'main'}:dispatchRequest(cron),pause=options.pause||sleep,maxAttempts=Math.max(1,Math.min(5,options.maxAttempts??4));
  for(let attempt=1;attempt<=maxAttempts;attempt++){
   let response;
-  try{response=await request(endpoint,{method:'POST',headers:{'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'XBOX-Playlog-Cloudflare-Cron','Content-Type':'application/json'},body:JSON.stringify(payload)});}
+  try{response=await request(health?healthEndpoint:endpoint,{method:'POST',headers:{'Authorization':'Bearer '+token,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'XBOX-Playlog-Cloudflare-Cron','Content-Type':'application/json'},body:JSON.stringify(payload)});}
   catch{if(attempt<maxAttempts){await pause(retryDelay(undefined,attempt));continue;}throw new Error('GitHub workflow dispatch connection failed after retries.');}
-  if(response.status===200||response.status===204)return {cron,forceSweep:payload.inputs.force_sweep==='true',status:response.status};
+  if(response.status===200||response.status===204)return {cron,forceSweep:payload.inputs?.force_sweep==='true',status:response.status};
   if(retryable.has(response.status)&&attempt<maxAttempts){await pause(retryDelay(response,attempt));continue;}
   throw new Error('GitHub workflow dispatch failed (HTTP '+response.status+')');
  }
@@ -483,5 +486,5 @@ export default {
    return jsonResponse(request,{error:message},status);
   }
  },
- async scheduled(event,env){const outcome=await sendScheduledDispatch(event.cron,env.GITHUB_ACTIONS_TOKEN);console.log('Xbox sync dispatched',JSON.stringify(outcome));}
+ async scheduled(event,env){const outcome=await sendScheduledDispatch(event.cron,env.GITHUB_ACTIONS_TOKEN);console.log(event.cron===HEALTH_CRON?'Independent health check dispatched':'Xbox sync dispatched',JSON.stringify(outcome));}
 };

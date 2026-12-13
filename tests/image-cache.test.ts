@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import sharp from 'sharp';
-import {cacheRecordImages,convertImage,imageCacheName,imageSource,IMAGE_CACHE_REFRESH_MS} from '../scripts/image-cache.ts';
+import {cacheRecordImages,convertImage,imageCacheName,imageSource,fetchPublicImageResponse,IMAGE_CACHE_REFRESH_MS} from '../scripts/image-cache.ts';
 import {validateRecord,type RecordData} from '../src/data.ts';
 import {beijingDay,mythicBackdrop,mythicBackdropPreview} from '../src/mythic-assets.ts';
 test('only known public artwork hosts and paths can be fetched; variants have stable distinct cache keys',()=>{
@@ -270,4 +270,14 @@ test('Xbox cache detects truncation, retains verified prior artwork on failed so
   assert.equal(g.artworkCheckedAt,undefined);assert.deepEqual(g.cachedPosterScreenshots,[...previous.games[0].cachedPosterScreenshots!].reverse());
   assert.equal(g.posterRotationStartDay,'2026-11-06');assert.ok(next.byRole.screenshot.failed>0);
  }finally{fs.rmSync(directory,{recursive:true,force:true});}
+});
+
+
+test('Public image redirects stay within the existing artwork allowlist and do not bypass HTTP refusal',async()=>{
+ const start='https://store-images.s-microsoft.com/image/test',target='https://images-eds-ssl.xboxlive.com/image/test';
+ let calls:string[]=[];
+ const ok=await fetchPublicImageResponse(start,async(url)=>{calls.push(String(url));return calls.length===1?new Response(null,{status:302,headers:{location:target}}):new Response('ok');});
+ assert.equal(ok.status,200);assert.deepEqual(calls,[start,target]);
+ calls=[];await assert.rejects(fetchPublicImageResponse(start,async(url)=>{calls.push(String(url));return new Response(null,{status:302,headers:{location:'https://unrelated.example/a'}});}),/unsafe-redirect/);assert.deepEqual(calls,[start]);
+ const denied=await fetchPublicImageResponse(start,async()=>new Response(null,{status:403}));assert.equal(denied.status,403);
 });

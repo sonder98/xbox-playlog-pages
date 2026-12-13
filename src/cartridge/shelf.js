@@ -92,19 +92,21 @@ export function mountCartridgeShelf(host,initialRows,initialId,onSelect,modelBas
  function setMode(active){mode=active;host.dataset.mode=active?'model':'shelf';stack.hidden=rail.hidden=active;exit.hidden=!active;if(active)exit.focus({preventScroll:true});else rail.focus({preventScroll:true});}
  async function enter(){if(mode||dead||!rows.length)return;commit();const row=rows[shown];clearTimeout(settleTimer);cancelWarmTimer();
   const initial=faces.get(shown)?.querySelector('vault-face')?.inspectionFace();
-  // Start artwork preparation before importing Three.js or constructing PMREM.
-  const artwork=prepareInspectionFace(spec(row)).catch(()=>null);
+  const started=performance.now(),task=prepared?.key===rowKey(row)?prepared:null;
+  // Reuse the prepared viewer's existing raster promise, rather than requesting
+  // the same high-resolution face again on the prepared path.
+  let artwork=flat(row.kind)||!task?prepareInspectionFace(spec(row)).catch(()=>null):null;
+  delete model.dataset.renderedAt;
   setMode(true);const token=++version;status.hidden=false;status.textContent='正在加载…';
   try{if(flat(row.kind)){const canvas=initial||await artwork;if(dead||token!==version)return;if(!canvas)throw Error('Missing face');showFlat(canvas,row.kind);status.hidden=true;
     if(initial)void artwork.then(full=>{if(!dead&&token===version&&full&&!full.missingArtwork)flatModel.querySelector('.cs-flat-front')?.replaceChildren(full);});
     return;}
-   const started=performance.now(),task=prepared?.key===rowKey(row)?prepared:null;
    const ready=task?await task.promise:false;
    if(dead||token!==version)return;
-   if(!ready){discardWarm();if(!viewer){const {Viewer}=await import('./vendor/viewer.js');if(dead||token!==version)return;viewer=new Viewer(model,viewerOptions);}}
+   if(!ready){artwork??=prepareInspectionFace(spec(row)).catch(()=>null);discardWarm();if(!viewer){const {Viewer}=await import('./vendor/viewer.js');if(dead||token!==version)return;viewer=new Viewer(model,viewerOptions);}}
    prepared=null;delete host.dataset.inspectionWarm;
    model.hidden=false;
-   if(ready){viewer.resize();viewer.reset();}
+   if(ready){viewer.resize();viewer.render();}
    else await viewer.show({id:row.id,generation:gen(row.kind),code:row.code||'',wear:0},artwork,false,initial);
    if(token===version&&!dead){host.dataset.inspectionPath=ready?'prepared':'direct';host.dataset.inspectionMs=String(Math.round(performance.now()-started));status.hidden=true;}
   }catch{if(token===version&&!dead){status.hidden=false;status.textContent='模型加载失败，请退出后重试';}}

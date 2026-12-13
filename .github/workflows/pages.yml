@@ -49,8 +49,8 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: '22'
           cache: npm
@@ -60,7 +60,7 @@ jobs:
       # must not be blocked by date-sensitive UI test fixtures.
       - name: Restore public artwork cache
         continue-on-error: true
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: public/media
           key: artwork-webp-v2-${{ runner.os }}-${{ github.run_id }}
@@ -69,7 +69,7 @@ jobs:
             artwork-webp-v1-${{ runner.os }}-
       - name: Restore legacy encrypted checkpoint (one-time compatibility)
         id: legacy_checkpoint
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: |
             public/vault.json
@@ -82,7 +82,7 @@ jobs:
           mkdir -p .snapshot-backup-legacy
           cp public/vault.json public/status.json .snapshot-backup-legacy/
       - name: Restore independent encrypted checkpoint
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: .snapshot-backup
           key: playlog-checkpoint-v2-${{ github.run_id }}-${{ github.run_attempt }}
@@ -120,10 +120,10 @@ jobs:
         run: node scripts/publish-nintendo-assets.mjs
       - name: Stage independent PlayStation data and artwork
         run: node scripts/publish-playstation-assets.mjs
-      - uses: actions/configure-pages@v5
+      - uses: actions/configure-pages@v6
         with:
           enablement: true
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           name: github-pages-${{ github.run_attempt }}
           path: dist
@@ -149,7 +149,7 @@ jobs:
 
       - name: Deploy GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
 

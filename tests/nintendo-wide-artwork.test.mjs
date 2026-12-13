@@ -84,3 +84,17 @@ test('Nintendo repairs corrupted content-addressed wide art without waiting for 
   assert.equal(result.invalidFiles,1);assert.equal(result.wide,1);assert.deepEqual(await readFile(path.join(root,wide)),bytes);
  }finally{await rm(root,{recursive:true,force:true});}
 });
+
+
+test('missing US Nintendo artwork can fall back to an exact-ID regional store banner',async()=>{
+ const png=await sharp({create:{width:1280,height:720,channels:3,background:'#446688'}}).png().toBuffer();
+ const calls=[];
+ const resolve=createWideArtworkResolver({fetcher:async u=>{calls.push(u);
+  if(u.endsWith('/AU'))return new Response(null,{status:302,headers:{location:'https://www.nintendo.com/au/store/fixture/'}});
+  if(u==='https://www.nintendo.com/au/store/fixture/')return new Response(page());
+  if(u===url)return new Response(png);
+  return new Response('{}');
+ }});
+ const art=await resolve({titleIds:[id]});assert.equal(art?.kind,'store_banner');assert.equal(art?.source,url);
+ assert.ok(calls.some(u=>u.endsWith('/AU')));
+});

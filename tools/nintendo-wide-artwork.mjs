@@ -62,21 +62,26 @@ export function createWideArtworkResolver({deadline=Date.now()+90000,fetcher=fet
  return async function resolve(game){
   const ids=(game.titleIds||[]).filter(id=>/^[0-9a-f]{16}$/i.test(id));
   const galleries=[];
-  for(const id of ids){
+  async function store(id,region){
    try{
-    const {r,url}=await get('https://ec.nintendo.com/apps/'+id.toUpperCase()+'/US');
-    if(new URL(url).hostname!=='www.nintendo.com')continue;
+    const {r,url}=await get('https://ec.nintendo.com/apps/'+id.toUpperCase()+'/'+region);
+    if(new URL(url).hostname!=='www.nintendo.com')return null;
     const page=parseStoreArtwork(await r.text(),id);
-    if(!page)continue;
+    if(!page)return null;
     const art=await download(page.banner,'store_banner');if(art)return art;
     galleries.push(...page.gallery.slice(0,2));
    }catch{}
+   return null;
   }
+  for(const id of ids){const art=await store(id,'US');if(art)return art;}
   if(deadline<=Date.now())return null;
   const dbs=await Promise.all(['US.en','AU.en','JP.ja','HK.zh'].map(catalog));
   for(const id of ids)for(const map of dbs){
    const art=await download(map.get(id.toLowerCase()),'titledb_banner');if(art)return art;
   }
+  // Exact application IDs remain mandatory. Regional stores can retain a
+  // title removed from the US listing; never substitute by fuzzy title.
+  for(const region of ['AU','CA'])for(const id of ids){if(deadline<=Date.now())return null;const art=await store(id,region);if(art)return art;}
   for(const url of galleries){const art=await download(url,'store_screenshot');if(art)return art;}
   return null;
  };

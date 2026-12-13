@@ -110,3 +110,7 @@ Worker 的 `PLAYLOG_AUTH_ENCRYPTION_KEY` 必须是独立高熵随机 Secret（�
 ## 小时合并发布
 
 常规 Cloudflare tick 不改变 Worker 或 Cron；Xbox workflow 派发两辅助采集器时附带 `hourly_batch`，正常三个检查点共用一次 Pages 发布。协调器最多额外等待120秒；晚到或无法核实协调器的采集器仍独立发布。手动、跨日、授权和自动恢复保持独立。
+
+## 独立健康监控（运维收尾）
+
+在原三条采集 Cron 之外部署 `37 * * * *`，仅派发 `sync-health.yml`，不直接采集或发布数据。GitHub 原生 :47 作为备用，相关 workflow_run 检查继续运行。先部署支持新表达式的 Worker，再添加第四条 Cron；不删除原三条，不修改授权 Secret 或 KV。Cloudflare 和 GitHub 的工作流运行记录均需核验；原生 schedule 可能延迟或漏触发。回退 Worker 之前先删除新增 :37 Cron。生产 GitHub Action 运行时更新为 Node.js 24，应用构建仍指定 Node.js 22。
