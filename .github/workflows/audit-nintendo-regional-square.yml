@@ -1,0 +1,29 @@
+name: Read-only Nintendo regional square artwork audit
+on:
+  push:
+    branches: [audit/nintendo-regional-square-20261213]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - name: Read encrypted checkpoint and test public artwork
+        env:
+          APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+          NEW_APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/nintendo-vault.json"' EXIT
+          git fetch --no-tags https://github.com/sonder98/xbox-playlog-pages.git refs/heads/data/nintendo-live
+          git show FETCH_HEAD:nintendo-vault.json > "$RUNNER_TEMP/nintendo-vault.json"
+          node --experimental-strip-types tools/audit-nintendo-regional-square.mjs "$RUNNER_TEMP/nintendo-vault.json"
