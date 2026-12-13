@@ -17,7 +17,7 @@ import {useMobileNavigationVisibility} from './use-mobile-navigation-visibility'
 import {NintendoMark,XboxOutlineMark,PlayStationMark} from './components/platform-mark';
 import {XboxLogoMark} from './components/xbox-brand-mark';
 import {isPlayStationGame,type PlayStationLibrary} from './playstation';
-import {combinedPlaytimeLedger,isNintendoGame,matchesPlatform,type NintendoLibrary,type PlatformFilter} from './nintendo';
+import {combinedPlaytimeLedger,isNintendoGame,matchesPlatform,withNintendoArtworkChoice,type NintendoLibrary,type PlatformFilter} from './nintendo';
 import {MythicPosterWall} from './components/mythic-wall';
 import {MythicShowcase} from './components/mythic-showcase';
 import {mythicPosterWall} from './mythic-posters';
@@ -82,7 +82,9 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
   const [hiddenIds,setHiddenIds]=useState<string[]>([]),[manageDisplay,setManageDisplay]=useState(false),[draftHidden,setDraftHidden]=useState<string[]>([]),[displayQuery,setDisplayQuery]=useState(''),[displayPlatform,setDisplayPlatform]=useState<PlatformFilter>('all'),[onlyHidden,setOnlyHidden]=useState(false),[savingDisplay,setSavingDisplay]=useState(false),[displayError,setDisplayError]=useState('');
  const {tab,navigate:setTab,back,openLibrary,openAchievementHistory,openDusty,gameId,dayId,showcase,gapShowcase,mythicShowcase,mythicPosterId,openGame,changeGame,openAchievementDay,openAchievementShowcase,openAchievementGapShowcase,openAchievementGame,openMythicShowcase,openMythicPoster,changeAchievementDay}=usePageNavigation();
  const {mobileNavVisible,keepVisibleAfterTap}=useMobileNavigationVisibility(tab,gameId,dayId,showcase,gapShowcase);
- const current=records[0],games=current?.games||[];const allGames=useMemo(()=>[...games,...(nintendo?.games||[]),...(playstation?.games||[])],[current,nintendo,playstation]);const playtimeLedger=playtimeLedgerForBackup();const combinedLedger=useMemo(()=>combinedPlaytimeLedger(playtimeLedger,nintendo?.games||[]),[playtimeLedger,nintendo]);const nintendoMax=Math.max(0,...(nintendo?.games||[]).map(g=>g.minutes||0));const pcScores=pcMetascoresForDisplay();const dusty=useMemo(()=>rankDustyGames(games,pcScores,Date.now(),current?.source||''),[current,pcScores]);const dustyIds=new Set(dusty.map(item=>item.game.id));const selected=allGames.find(g=>g.id===gameId&&(tab==='achievements'||dustyIds.has(g.id)||((isNintendoGame(g)||isPlayStationGame(g)||officialGameVisible(g,current?.source||''))&&!hiddenIds.includes(g.id))));
+ const current=records[0],games=current?.games||[];
+ const cartridge=useCartridgePreferences(current?.profile.xuid,nintendo?.games);
+ const allGames=useMemo(()=>[...games,...(nintendo?.games||[]).map(g=>withNintendoArtworkChoice(g,cartridge.preferences[g.id])),...(playstation?.games||[])],[current,nintendo,playstation,cartridge.preferences]);const playtimeLedger=playtimeLedgerForBackup();const combinedLedger=useMemo(()=>combinedPlaytimeLedger(playtimeLedger,nintendo?.games||[]),[playtimeLedger,nintendo]);const nintendoMax=Math.max(0,...(nintendo?.games||[]).map(g=>g.minutes||0));const pcScores=pcMetascoresForDisplay();const dusty=useMemo(()=>rankDustyGames(games,pcScores,Date.now(),current?.source||''),[current,pcScores]);const dustyIds=new Set(dusty.map(item=>item.game.id));const selected=allGames.find(g=>g.id===gameId&&(tab==='achievements'||dustyIds.has(g.id)||((isNintendoGame(g)||isPlayStationGame(g)||officialGameVisible(g,current?.source||''))&&!hiddenIds.includes(g.id))));
  useEffect(()=>{api('/api/records').then(async d=>{
   try{const preferences=await api('/api/display-preferences');setHiddenIds(preferences.hiddenGameIds);}
   catch(e){setError((e as Error).message);}
@@ -98,7 +100,6 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  const displayGames=useMemo(()=>officialAvailableGames.filter(g=>!hiddenSet.has(g.id)),[officialAvailableGames,hiddenSet]);
  const hiddenCount=officialAvailableGames.length-displayGames.length;
  const [manageCartridges,setManageCartridges]=useState(false);
- const cartridge=useCartridgePreferences(current?.profile.xuid,nintendo?.games);
  const hasNintendoGames=Boolean(nintendo?.games.length);
  useEffect(()=>{
   if(!hasNintendoGames)return;
