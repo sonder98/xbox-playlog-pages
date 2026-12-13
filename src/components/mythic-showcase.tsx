@@ -37,7 +37,7 @@ function CollectionPreview({entry,profile,index,total,rotationDay,onOpen,onPrefe
      {ps?<PlayStationTrophy type="platinum"/>:<img src={MYTHIC_BADGE_URL} alt="" loading="lazy" decoding="async" width={360} height={360}/>}
     </span>
     <div className="mythic-showcase-greeting"><span>✧</span> 恭喜 {ps?'PLATINUM':'MYTHIC'} <span>✧</span></div>
-    <strong className="mythic-showcase-game-name">{game.name}</strong>
+    <strong className="mythic-showcase-game-name" title={game.name}><span>{game.name}</span></strong>
     <div className="mythic-showcase-player">
      {avatar?<img src={avatar} alt="" width={26} height={26} loading="lazy" decoding="async"/>:
       <CircleUserRound aria-hidden="true" size={14}/>}

@@ -48,7 +48,7 @@
  max-height:calc(100dvh - 270px);
 }
 
-/* Keep Cinzel Bold's exact layout and glyph geometry. Only paint and animate
+/* Keep the production title's exact layout and glyph geometry. Only paint and animate
    a gradient *inside* the existing text, not a duplicated text overlay. */
 .mythic-wall-overlay[data-gold-demo="true"]:is(
  [data-gold-effect="satin"],[data-gold-effect="mirror"],

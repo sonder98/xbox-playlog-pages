@@ -131,6 +131,20 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
      assert.equal(m.fill,m.color);
     };
     await checkBrand(preview.locator('.mythic-showcase-signature'));
+    const checkTitleType=async(loc)=>assert.ok(await loc.evaluate(el=>{const s=getComputedStyle(el);return s.fontFamily.includes('Playfair Display')&&s.fontWeight==='900';}));
+    const checkLongTitle=async(loc)=>assert.ok(await loc.evaluate(el=>{
+     const text=el.querySelector(':scope > span')||el,original=text.textContent;
+     try{
+      text.textContent='Lonely Mountains: Snow Riders — Ultimate Deluxe Complete Edition';
+      const bounds=text.getBoundingClientRect(),container=el.getBoundingClientRect(),s=getComputedStyle(text);
+      return bounds.height<=2*parseFloat(s.lineHeight)+1&&bounds.height>0&&
+       bounds.top>=container.top-1&&bounds.bottom<=container.bottom+1&&
+       bounds.width<=container.width+1&&s.webkitLineClamp==='2'&&s.overflow==='hidden';
+     }finally{text.textContent=original;}
+    }), 'Long game title stays in the two-line title zone');
+    await checkTitleType(preview.locator('.mythic-showcase-game-name'));
+    await checkTitleType(preview.locator('.mythic-showcase-meta-title'));
+    await checkLongTitle(preview.locator('.mythic-showcase-game-name'));
     const ink=loc=>loc.evaluate(el=>getComputedStyle(el).color);
     assert.equal(await ink(preview.locator('.mythic-showcase-greeting')),theme==='light'?'rgb(57, 91, 118)':'rgb(203, 229, 251)');
     assert.equal(await ink(preview.locator('.mythic-showcase-game-name')),theme==='light'?'rgb(48, 74, 100)':'rgb(255, 246, 231)');
@@ -139,6 +153,8 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
     await poster.waitFor();
     await page.waitForFunction(()=>document.querySelector('.mythic-poster.is-active:not(.is-type-loading)'));
     await checkBrand(poster.locator('.mythic-poster-brand'));
+    await checkTitleType(poster.locator('.mythic-poster-title'));
+    await checkLongTitle(poster.locator('.mythic-poster-title'));
     const posterTitle=await poster.locator('.mythic-poster-title').evaluate(readTitle);
     assert.equal(posterTitle.color,theme==='light'?'rgb(48, 74, 100)':'rgb(227, 241, 255)');
     assert.equal(posterTitle.fill,posterTitle.color);
