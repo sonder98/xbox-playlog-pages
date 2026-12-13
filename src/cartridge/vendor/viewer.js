@@ -1,7 +1,7 @@
 import {CartridgeWear} from './wear.js';
 import {motionStickerMaterial} from './motion-sticker.js';
 import {newMotion,updateMotion} from './light-motion.js';
-import {makeCartridgeEnvironment,makeStickerEnvironment,stickerMaterial,configureCartridgeMaterial,applyReferenceResin} from './materials.js';
+import {makeCartridgeEnvironment,makeStickerEnvironment,stickerMaterial,configureCartridgeMaterial,configureCartridgeFrontMark,applyReferenceResin} from './materials.js';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -23,6 +23,7 @@ function modelFor(name, url) {
           configureCartridgeMaterial(m);
         }
       });
+      scene.traverse(configureCartridgeFrontMark);
       const sticker = scene.getObjectByName('Sticker');
       const pos = sticker.geometry.getAttribute('position');
       const uv = [];

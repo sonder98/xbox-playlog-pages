@@ -1,6 +1,6 @@
 // Disposable encrypted cache, never a source of game or edition records.
 const DB='playlog-cartridge-raster-v1',STORE='faces',MAX_ENTRIES=96,MAX_BYTES=1024*1024,MAX_AGE=7*86400000;
-export const RASTER_VERSION='v6.6-1'; // bump when the face painter/material changes
+export const RASTER_VERSION='v6.6-2'; // bump when the face painter/material changes
 const text=new TextEncoder();
 let session=null,epoch=0;
 export function rasterSessionEpoch(){return epoch;}
