@@ -30,12 +30,16 @@ jobs:
         run: |
           xcodebuild -version
           npx --no-install cap add ios --packagemanager SPM
+      - name: Generate GameTime icon from checked-out artwork
+        working-directory: .
+        run: |
+          npm ci --no-audit --no-fund
+          node --experimental-strip-types scripts/generate-pwa-icons.ts
       - name: Install existing GameTime icon
         run: |
           icon=ios/App/App/Assets.xcassets/AppIcon.appiconset
           test -d "$icon"
-          curl --fail --silent --show-error --location --retry 3 --output /tmp/gametime-icon.png https://sonder98.github.io/xbox-playlog-pages/pwa-512-v4.png
-          sips -z 1024 1024 -s format png /tmp/gametime-icon.png --out /tmp/gametime-icon-1024.png
+          sips -z 1024 1024 -s format png ../public/pwa-512-v4.png --out /tmp/gametime-icon-1024.png
           python3 - <<'PY'
           import json, pathlib, shutil
           folder=pathlib.Path('ios/App/App/Assets.xcassets/AppIcon.appiconset')
