@@ -15,11 +15,13 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
  const page=await context.newPage();
  // Observe only this shader's actual WebGL uniform uploads, no production debug UI.
  await page.addInitScript(()=>{
-  const locations=new WeakSet();window.__motionGlossSamples=[];
+  const locations=new WeakSet(),markLocations=new WeakSet();window.__motionGlossSamples=[];window.__frontMarkSamples=[];
   for(const Type of [window.WebGLRenderingContext,window.WebGL2RenderingContext]){
-   if(!Type)continue;const proto=Type.prototype,get=proto.getUniformLocation,set=proto.uniform1f;
-   proto.getUniformLocation=function(program,name){const location=get.call(this,program,name);if(location&&name==='labMotion')locations.add(location);return location;};
+   if(!Type)continue;const proto=Type.prototype,get=proto.getUniformLocation,set=proto.uniform1f,setMark=proto.uniform3f,setMarkArray=proto.uniform3fv;
+   proto.getUniformLocation=function(program,name){const location=get.call(this,program,name);if(location&&name==='labMotion')locations.add(location);if(location&&name==='frontMarkColor')markLocations.add(location);return location;};
    proto.uniform1f=function(location,value){if(location&&locations.has(location))window.__motionGlossSamples.push(value);return set.call(this,location,value);};
+   proto.uniform3f=function(location,x,y,z){if(location&&markLocations.has(location))window.__frontMarkSamples.push([x,y,z]);return setMark.call(this,location,x,y,z);};
+   proto.uniform3fv=function(location,...args){if(location&&markLocations.has(location))window.__frontMarkSamples.push(Array.from(args[0]).slice(0,3));return setMarkArray.call(this,location,...args);};
   }
  });
  const switchArtwork=async locator=>locator.evaluate(svg=>({viewBox:svg.getAttribute('viewBox'),fill:svg.getAttribute('fill'),stroke:svg.getAttribute('stroke'),shapes:Array.from(svg.children).map(node=>[node.tagName,...Array.from(node.attributes).map(a=>[a.name,a.value])])}));
@@ -41,6 +43,9 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.equal(await gallery.getAttribute('data-inspection-path'),'prepared');
   const snapshot=async()=>{await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));return canvas.screenshot({animations:'disabled'});};
   const front=await snapshot();
+  const markSamples=await page.evaluate(()=>window.__frontMarkSamples.slice());
+  const srgb=v=>Math.round(255*(v<=.0031308?v*12.92:1.055*v**(1/2.4)-.055));
+  assert.ok(markSamples.some(sample=>sample.map(srgb).join(',')==='21,21,22'),'Real inspection shader receives the NS1 calibrated front mark color');
   // The known red console wordmark strip is a useful color reference: its
   // printed red is #e60012 and must not be dimmed by the reflection-only studio.
   const {data,info}=await sharp(front).removeAlpha().raw().toBuffer({resolveWithObject:true});
@@ -205,10 +210,11 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
      const rgb=[0,0,0];for(let i=0;i<bytes.length;i+=4)for(let c=0;c<3;c++)rgb[c]+=bytes[i+c];
      return rgb.map(v=>v/(bytes.length/4));
     };
-    const top=mean(285,20,100,10),bottom=mean(170,920,70,20),slot=mean(305,42,60,4),arrow=mean(326,915,20,8);
+    const top=mean(285,20,100,10),bottom=mean(170,920,70,20),slot=mean(305,54,60,8),arrow=mean(326,909,20,8);
     const expected=kind==='physical2'?(theme==='light'?[242,48,51]:[237,48,51]):(theme==='light'?[53,53,53]:[39,39,39]);
     const close=top.every((v,i)=>Math.abs(v-expected[i])<10);
-    const recessed=kind==='physical2'?slot[0]<top[0]-35&&arrow[0]<bottom[0]-50:slot[0]<=top[0]+5&&arrow.every(v=>Math.abs(v-37)<5);
+    const mark=kind==='physical2'?[80,9,14]:[21,21,22];
+    const recessed=[slot,arrow].every(sample=>sample.every((v,i)=>Math.abs(v-mark[i])<5))&&slot[0]<top[0]-10&&arrow[0]<bottom[0]-10;
     const side=getComputedStyle(canvas.closest('.cs-face')).getPropertyValue('--cs-shell-'+theme).trim();
     return opaque>0&&body[3]>240&&contrast<=18&&close&&recessed&&side===(kind==='physical2'?(theme==='light'?'#c32729':'#bf2629'):(theme==='light'?'#2b2b2b':'#202020'));
    }),theme,{timeout:20000});
