@@ -475,7 +475,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   if(process.env.VITE_CARTRIDGE_PREFS_URL)assert.equal(cloudStore.size,2,'Edition selections are sent to the isolated cloud preference service');
   const openDisplay=async()=>{
    await switchTab('管理');
-   await page.locator('.display-management-entry').click();
+   await page.getByRole('button',{name:'管理展示',exact:true}).click();
    await page.locator('.display-platform-group[data-platform="nintendo"]').waitFor();
   };
   // Restore a short-lived mock session to exercise the actual authorization UI without a live Worker.
