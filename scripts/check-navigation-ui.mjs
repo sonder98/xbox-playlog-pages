@@ -809,7 +809,21 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     },'Rarity ranking chips use readable light-mode labels');
     // Unlike image-backed daily hero art, the summary's game rows are normal
     // content and must not retain the old charcoal + white copy treatment.
-    await page.locator('.ah-preview-cell[data-day="2026-10-27"]').click();
+    const lightHeatDay=page.locator('.ah-preview-cell[data-day="2026-10-27"]');
+    const lightHeatStyle=()=>lightHeatDay.evaluate(el=>{
+      const dot=getComputedStyle(el.querySelector('.ah-dot')),button=getComputedStyle(el);
+      return {background:dot.backgroundColor,color:dot.color,filter:button.filter};
+    });
+    await lightHeatDay.scrollIntoViewIfNeeded();
+    const normalHeatStyle=await lightHeatStyle();
+    assert.equal(normalHeatStyle.filter,'none');
+    if(mobile)await lightHeatDay.tap();
+    else{
+      await lightHeatDay.hover();
+      await page.waitForTimeout(200);
+      assert.deepEqual(await lightHeatStyle(),normalHeatStyle,'Light desktop hover must not wash out a heatmap level');
+      await lightHeatDay.click();
+    }
     const lightDaySheet=page.getByRole('dialog',{name:'2026 年 10 月 27 日 成就摘要'});
     await lightDaySheet.waitFor();
     const lightSheetColors=await lightDaySheet.evaluate(el=>{
@@ -832,6 +846,21 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     },'Daily heatmap summary rows and text render in light mode');
     await page.keyboard.press('Escape');
     await lightDaySheet.waitFor({state:'hidden'});
+    await page.waitForTimeout(200);
+    assert.deepEqual(await lightHeatStyle(),normalHeatStyle,'After dismissing a day summary, its heatmap dot keeps exactly the original color and brightness');
+    // Check the real hover state even on touch browsers with sticky :hover.
+    // CDP forces only the pseudo-class, not CSS or application state.
+    const hoverSession=await context.newCDPSession(page);
+    try{
+      await hoverSession.send('DOM.enable');await hoverSession.send('CSS.enable');
+      const {root}=await hoverSession.send('DOM.getDocument');
+      const {nodeId}=await hoverSession.send('DOM.querySelector',{nodeId:root.nodeId,selector:'.ah-preview-cell[data-day="2026-10-27"]'});
+      assert.ok(nodeId);
+      await hoverSession.send('CSS.forcePseudoState',{nodeId,forcedPseudoClasses:['hover']});
+      await page.waitForTimeout(200);
+      assert.deepEqual(await lightHeatStyle(),normalHeatStyle,'Even retained hover cannot whiten a light heatmap date');
+      await hoverSession.send('CSS.forcePseudoState',{nodeId,forcedPseudoClasses:[]});
+    }finally{await hoverSession.detach();}
     await switchMainTab('成就');
     const lightYearNav=await page.locator('.ah-year-jump').evaluate(el=>({
       color:getComputedStyle(el).backgroundColor,border:getComputedStyle(el).borderTopColor

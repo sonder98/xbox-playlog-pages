@@ -73,7 +73,13 @@
 :root[data-theme="light"] .ah-day-detail .achievement-sort-option:focus-visible {
   background:var(--surface-hover);color:var(--text-primary);
 }
-/* Keep the heatmap's five activity levels and legible day numbers in both modes. */
+/* Keep the heatmap's five activity levels and legible day numbers in both modes.
+   Brightening a pastel day can wash it out against the white panel. Use an outline
+   for mouse hover instead; touch and keyboard keep their own interaction states. */
+@media (hover:hover) and (pointer:fine) {
+ :root[data-theme="light"] .ah-preview-cell:hover {filter:none;outline:1px solid var(--border);outline-offset:1px;}
+ :root[data-theme="light"] .ah-preview-cell:focus-visible {outline:2px solid var(--accent);outline-offset:1px;}
+}
 :root[data-theme="light"] .ah-level-0 {background:#E6EBE5;}
 :root[data-theme="light"] .ah-level-1 {background:#D9EBDA;}
 :root[data-theme="light"] .ah-level-2 {background:#9ED4A6;}

@@ -43,7 +43,10 @@
 .ah-day-grid {display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,minmax(0,1fr));gap:3px;min-width:0;}
 .ah-cell,.ah-blank-day {display:block;width:100%;aspect-ratio:1;border-radius:2px;padding:0;min-width:0;position:relative;}
 .ah-cell {border:0;cursor:pointer;}
-.ah-cell:hover:not(:disabled) {outline:1px solid var(--text-primary);outline-offset:1px;z-index:2;}
+/* Touch browsers can keep :hover after a tap. Only mouse-like inputs get hover feedback. */
+@media (hover:hover) and (pointer:fine) {
+ .ah-cell:hover:not(:disabled) {outline:1px solid var(--text-primary);outline-offset:1px;z-index:2;}
+}
 .ah-cell:focus-visible {outline:2px solid var(--accent);outline-offset:2px;z-index:3;}
 .ah-cell.is-selected {outline:2px solid var(--accent);outline-offset:2px;z-index:2;}
 .ah-cell:disabled {background:#151515;cursor:default;opacity:.55;}
@@ -126,7 +129,9 @@
 .ah-preview-grid {grid-auto-rows:auto;}
 .ah-preview-cell,.ah-preview-placeholder {width:100%;height:auto;aspect-ratio:1;display:block;border-radius:6px;padding:0;border:0;}
 .ah-preview-cell {cursor:pointer;transition:filter .15s,outline-color .15s;}
-.ah-preview-cell:hover {filter:brightness(1.22);}
+@media (hover:hover) and (pointer:fine) {
+ .ah-preview-cell:hover {filter:brightness(1.22);}
+}
 .ah-preview-cell:focus-visible {outline:2px solid var(--accent);outline-offset:2px;}
 .ah-preview-placeholder {background:transparent;visibility:hidden;}
 .ah-preview-axis {font-size:11px;line-height:1.6;color:var(--text-muted);margin:12px 0 8px;}
