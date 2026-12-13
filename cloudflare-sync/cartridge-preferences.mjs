@@ -1,7 +1,7 @@
 const origins=new Set(['https://sonder98.github.io','http://localhost:5173','http://127.0.0.1:4173']);
 const kinds=new Set(['unknown','physical1','physical2','digital1','digital2']);
 const regions=new Set(['JPN','CHT','USA','EUR','KOR','ASI','AUS']);
-const codeOK=v=>typeof v==='string'&&/^(?:LA-H-[A-Z0-9]{5}-[A-Z]{3}|L[BNP]-[A-Z0-9]{5}-[A-Z]{3}-[0-9])$/.test(v)&&!/(?:XXXXX|XXX)/.test(v);
+const codeOK=v=>typeof v==='string'&&/^(?:LA-H-[A-Z0-9]{5}-[A-Z]{3}[0-9]?|L[BNP]-[A-Z0-9]{5}-(?:[A-Z]{3}|[A-Z]{2}[0-9])-[0-9])$/.test(v)&&!/(?:XXXXX|XXX)/.test(v);
 const idOK=id=>typeof id==='string'&&/^nintendo:(?:title|game):[A-Za-z0-9_-]{1,100}$/.test(id);
 const enc=new TextEncoder(),dec=new TextDecoder();
 const sha=async text=>new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(text)));

@@ -1,7 +1,7 @@
 // Cache only public app-shell assets. Xbox records are encrypted but must always be fetched fresh.
 // Refresh old cache-first manifests/icons without evicting the potentially
 // large public screenshot cache; encrypted Xbox snapshots remain uncached.
-const VERSION = 'playlog-pwa-v17';
+const VERSION = 'playlog-pwa-v18';
 const SHELL = VERSION + '-shell';
 // Preserve the old 120-entry cache as a read-only migration source.
 const IMAGES = 'playlog-pwa-v1-art';
@@ -100,11 +100,13 @@ self.addEventListener('fetch', event => {
  }
  if (url.pathname.endsWith('/cartridge-catalog.json')) {
   event.respondWith((async () => {
-   const cached = await caches.match(request);
-   if (cached) return cached;
-   const response = await fetch(request);
-   if (response.ok) event.waitUntil(store(SHELL, request, response, 48));
-   return response;
+   try {
+    const response=await fetch(new Request(request,{cache:'no-cache'}));
+    if(!response.ok)throw Error('catalog unavailable');
+    event.waitUntil(store(SHELL,request,response,48));return response;
+   } catch {
+    return (await caches.match(request))||Response.error();
+   }
   })());
   return;
  }

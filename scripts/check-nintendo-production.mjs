@@ -463,8 +463,9 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
     await chooseEdition(region,'美版');await page.waitForFunction(()=>{const e=document.querySelector('[aria-label="Nintendo Fixture 发行地区"]');return e?.dataset.value==='USA'&&!e.disabled;});
     await page.waitForFunction(()=>document.querySelector('.cartridge-manager-row:has([aria-label="Nintendo Fixture 版本"]) .cover-artwork')?.getAttribute('src')?.endsWith('cccccccccccccccccccccccccccccccc.webp'));
    await chooseEdition(region,'日版');await page.waitForFunction(()=>{const e=document.querySelector('[aria-label="Nintendo Fixture 发行地区"]');return e?.dataset.value==='JPN'&&!e.disabled;});
+   await openOptions(region);assert.equal(await editionManager.getByRole('option',{name:'澳版',exact:true}).count(),0,'A valid code without regional artwork must not appear');await region.press('Escape');
    await region.focus();await region.press('ArrowDown');await region.press('Escape');assert.equal(await region.getAttribute('aria-expanded'),'false');
-   await region.press('ArrowDown');await region.press('End');await region.press('Enter');await page.waitForFunction(()=>{const e=document.querySelector('[aria-label="Nintendo Fixture 发行地区"]');return e?.dataset.value==='AUS'&&!e.disabled;});
+   await region.press('ArrowDown');await region.press('End');await region.press('Enter');await page.waitForFunction(()=>{const e=document.querySelector('[aria-label="Nintendo Fixture 发行地区"]');return e?.dataset.value==='USA'&&!e.disabled;});
    await chooseEdition(region,'日版');await page.waitForFunction(()=>{const e=document.querySelector('[aria-label="Nintendo Fixture 发行地区"]');return e?.dataset.value==='JPN'&&!e.disabled;});
    await chooseEdition(editionManager.getByRole('combobox',{name:'版本确认状态'}),'待确认');assert.equal(await editionManager.locator('.cartridge-manager-row').count(),0);
   await editionManager.getByRole('button',{name:'关闭详情'}).click();

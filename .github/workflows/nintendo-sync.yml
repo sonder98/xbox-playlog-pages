@@ -27,6 +27,7 @@ on:
       - 'tools/nintendo-artwork.mjs'
       - 'tools/nintendo-regional-artwork.mjs'
       - 'tools/nintendo-english-titles.mjs'
+      - 'tools/cartridge-catalog-refresh.mjs'
   # Hourly dispatch is bridged from the already deployed Cloudflare Xbox trigger.
 permissions:
   contents: write
@@ -129,6 +130,10 @@ jobs:
       - name: Record confirmed platform authorization rejection
         if: failure() && (steps.authorization.outputs.auth_rejected == 'true' || steps.nintendo_collect.outputs.auth_rejected == 'true')
         run: echo 'Platform authorization rejected or missing.'
+      - name: Refresh public cartridge catalogue (daily)
+        if: steps.authorization.outputs.configured == 'true'
+        continue-on-error: true
+        run: node --experimental-strip-types tools/cartridge-catalog-refresh.mjs "$RUNNER_TEMP/nintendo-state"
       - name: Commit encrypted checkpoint only
         if: steps.authorization.outputs.configured == 'true'
         working-directory: ${{ runner.temp }}/nintendo-state
@@ -137,6 +142,7 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -- nintendo-vault.json
           if [ -d nintendo-media ]; then git add -- nintendo-media; fi
+          if [ -f cartridge-catalog.json ] && [ -f cartridge-catalog-check.json ]; then git add -- cartridge-catalog.json cartridge-catalog-check.json; fi
           git commit -m "Update encrypted Nintendo checkpoint"
           git push origin HEAD:refs/heads/data/nintendo-live
 

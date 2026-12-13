@@ -5,7 +5,7 @@ export const CARTRIDGE_REGIONS=['JPN','CHT','USA','EUR','KOR','ASI','AUS'] as co
 export type CartridgeRegion=typeof CARTRIDGE_REGIONS[number];
 export const cartridgeRegionLabels:Record<CartridgeRegion,string>={JPN:'日版',CHT:'港 / 台版',USA:'美版',EUR:'欧版',KOR:'韩版',ASI:'亚洲版',AUS:'澳版'};
 export const isCartridgeRegion=(v:unknown):v is CartridgeRegion=>CARTRIDGE_REGIONS.includes(v as CartridgeRegion);
-export const isCartridgeCode=(v:unknown):v is string=>typeof v==='string'&&/^(?:LA-H-[A-Z0-9]{5}-[A-Z]{3}|L[BNP]-[A-Z0-9]{5}-[A-Z]{3}-[0-9])$/.test(v)&&!/(?:XXXXX|XXX)/.test(v);
+export const isCartridgeCode=(v:unknown):v is string=>typeof v==='string'&&/^(?:LA-H-[A-Z0-9]{5}-[A-Z]{3}[0-9]?|L[BNP]-[A-Z0-9]{5}-(?:[A-Z]{3}|[A-Z]{2}[0-9])-[0-9])$/.test(v)&&!/(?:XXXXX|XXX)/.test(v);
 export type CartridgeSelection={region?:CartridgeRegion|null;code?:string|null};
 export type CartridgeChoice={kind:CartridgeKind;updatedAt:number;region?:CartridgeRegion;code?:string};
 export type CartridgePreferences=Record<string,CartridgeChoice>;

@@ -30,7 +30,7 @@ test('PWA never caches encrypted private snapshots or authorization state',()=>{
  assert.ok(worker.includes("if (!withinApp(url) || isRecord(url)"));
  assert.ok(!worker.includes("cache.addAll(['vault.json'"));
  assert.ok(worker.includes('request.mode === \'navigate\''));
- assert.ok(worker.includes("url.pathname.endsWith('/cartridge-catalog.json')"));
+ assert.match(worker,/url\.pathname\.endsWith\('\/cartridge-catalog\.json'\)[\s\S]*?fetch\(new Request\(request,\{cache:'no-cache'\}\)\)/);
  assert.ok(worker.includes("store(SHELL, request, response, 48)"));
  assert.ok(worker.includes("const IMAGES = 'playlog-pwa-v1-art'"));
  const entry=readFileSync('src/main.tsx','utf8');
@@ -64,7 +64,7 @@ test('PWA icons are generated from local SVG via existing Sharp dependency',()=>
  const dashboard=readFileSync('src/dashboard.tsx','utf8');
  assert.ok(dashboard.includes('<span className="brand-icon"><XboxLogoMark className="brand-xbox-mark"/></span>'));
  const worker=readFileSync('public/sw.js','utf8');
- assert.ok(worker.includes("const VERSION = 'playlog-pwa-v17'"));
+ assert.ok(worker.includes("const VERSION = 'playlog-pwa-v18'"));
  assert.ok(worker.includes("fetch(new Request(request,{cache:'no-store'}))"));
  assert.doesNotMatch(worker,/client\.navigate\(/);
  assert.ok(readFileSync('src/main.tsx','utf8').includes('if(!hadController||refreshing)return;'));

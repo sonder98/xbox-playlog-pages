@@ -1,5 +1,5 @@
 import {execFileSync} from 'node:child_process';
-import {existsSync,writeFileSync,mkdirSync,rmSync} from 'node:fs';
+import {existsSync,writeFileSync,mkdirSync,rmSync,readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 const git=args=>execFileSync('git',args,{maxBuffer:32*1024*1024});
 try{
@@ -15,4 +15,6 @@ try{
  const sha256=createHash('sha256').update(data).digest('hex');
  writeFileSync('dist/nintendo-status.json',JSON.stringify({version:1,platform:'nintendo',sha256}));
  console.log('Nintendo checkpoint staged: '+entries.length+' artwork files, sha256='+sha256);
+ const catalogue=git(['ls-tree','--name-only','FETCH_HEAD','cartridge-catalog.json']).toString().trim();
+ if(catalogue){const data=git(['show','FETCH_HEAD:cartridge-catalog.json']),c=JSON.parse(data.toString()),base=readFileSync('public/cartridge-catalog.json');if(c.version===1&&Array.isArray(c.games)&&c.games.length>=JSON.parse(base.toString()).games.length&&c.refreshBase===createHash('sha256').update(base).digest('hex')){writeFileSync('dist/cartridge-catalog.json',data);console.log('Refreshed cartridge catalogue staged: '+c.games.length+' games');}}
 }catch{console.warn('::warning::Nintendo checkpoint or artwork not staged; Xbox deployment remains independent.');}
