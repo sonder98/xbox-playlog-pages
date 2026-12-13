@@ -27,6 +27,18 @@ export async function fetchPublicImageResponse(source:string,request:typeof fetc
  }
  throw Error('artwork:redirect-limit');
 }
+// Large official screenshots can legitimately exceed the thumbnail limit.
+// Preserve the existing Sharp pixel cap and output widths/quality.
+export const PUBLIC_IMAGE_LIMIT=8_000_000;
+export const LARGE_ARTWORK_LIMIT=32_000_000;
+export async function readPublicImageBytes(response:Response,maxBytes:number=PUBLIC_IMAGE_LIMIT){
+ if(Number(response.headers.get('content-length'))>maxBytes){await response.body?.cancel();throw Error('artwork:size-limit');}
+ if(!response.body)throw Error('artwork:invalid-content');
+ const reader=response.body.getReader(),chunks:Uint8Array[]=[];let size=0;
+ try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>maxBytes){await reader.cancel();throw Error('artwork:size-limit');}chunks.push(value);}}
+ finally{reader.releaseLock();}
+ return Buffer.concat(chunks);
+}
 export function imageCacheName(url:string,width:number,generation=imageCacheGeneration()){return `${createHash('sha256').update(`${version}:${generation}:${url}:${width}`).digest('hex').slice(0,32)}-${width}.webp`;}
 export async function convertImage(bytes:Uint8Array,width:number){
   return sharp(bytes,{limitInputPixels:32_000_000}).rotate().resize({width,withoutEnlargement:true}).webp({quality:80,effort:4}).toBuffer();
@@ -105,15 +117,14 @@ export async function cacheRecordImages(record:RecordData,options:Options={}){
   let downloaded=0,reused=0,derived=0,failures=0,pendingArtwork=0,originalBytes=0,webpBytes=0,blocked=false;
   const failureReasons:Record<string,number>={};
   const deadline=Date.now()+(options.budgetMs??300_000);
-  const fetchImage=options.fetchImage||(async(url:string)=>{
+  const fetchImage=async(url:string,maxBytes:number)=>{
+    if(options.fetchImage)return options.fetchImage(url);
     const response=await fetchPublicImageResponse(url);
     if(response.status===403||response.status===429){if(url!==record.profile.avatar)blocked=true;throw Error('artwork:http-'+response.status);}
     if(!response.ok)throw Error('artwork:http-'+response.status);
     if(!response.headers.get('content-type')?.startsWith('image/'))throw Error('artwork:invalid-content');
-    const reader=response.body!.getReader();const chunks:Uint8Array[]=[];let size=0;
-    while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>8_000_000){await reader.cancel();throw Error('artwork:size-limit');}chunks.push(value);}
-    return Buffer.concat(chunks);
-  });
+    return readPublicImageBytes(response,maxBytes);
+  };
   type Role='cover'|'detail'|'poster'|'screenshot'|'achievement'|'avatar';
   const byRole:Record<Role,{failed:number;deferred:number;missing:number}> = Object.fromEntries(['cover','detail','poster','screenshot','achievement','avatar'].map(role=>[role,{failed:0,deferred:0,missing:0}])) as Record<Role,{failed:number;deferred:number;missing:number}>;
   const jobs=new Map<string,{url:string;generation:number;priority:number;roles:Set<Role>;widths:Set<number>;artworkWidths:Set<number>;apply:Array<(urls:Map<number,string>)=>void>}>();
@@ -168,7 +179,7 @@ export async function cacheRecordImages(record:RecordData,options:Options={}){
       const sourceWidth=missing.length?[...job.widths].filter(w=>w>Math.max(...missing)&&urls.has(w)).sort((a,b)=>a-b)[0]:undefined;
       if(missing.length&&Date.now()<deadline&&(!blocked||sourceWidth!==undefined)){
         try{
-          const bytes=sourceWidth===undefined?await fetchImage(url):fs.readFileSync(path.join(directory,nameFor(url,sourceWidth)));
+          const bytes=sourceWidth===undefined?await fetchImage(url,job.artworkWidths.size?LARGE_ARTWORK_LIMIT:PUBLIC_IMAGE_LIMIT):fs.readFileSync(path.join(directory,nameFor(url,sourceWidth)));
           if(sourceWidth===undefined)originalBytes+=bytes.length;
           for(const width of missing){const output=await convertImage(bytes,width),name=nameFor(url,width),file=path.join(directory,name);fs.writeFileSync(file+'.tmp',output);fs.renameSync(file+'.tmp',file);inspected.set(name,true);urls.set(width,base+name);webpBytes+=output.length;}
           if(sourceWidth===undefined)downloaded++;else derived+=missing.length;
