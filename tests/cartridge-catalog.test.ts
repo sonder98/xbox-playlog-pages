@@ -59,3 +59,12 @@ test('warm catalog is reused synchronously and a failed request can be retried',
  assert.equal(await loadCartridgeCatalog(base),result);
  assert.equal(calls,2);
 });
+
+test('physical generation and market options require verified codes and a cached regional cover',()=>{
+ const hasCover=(region:string)=>region==='JPN';
+ assert.deepEqual(availableCartridgeRegions(game.editions['2'],hasCover),['JPN']);
+ assert.deepEqual(availableCartridgeKinds(game,()=>false),['digital1','digital2']);
+ assert.deepEqual(availableCartridgeKinds(game,hasCover),['physical1','physical2','digital1','digital2']);
+ const special={regions:{ASI:['LP-AAMJA-JN1-0'],USA:['LA-H-A7RAA-USA1'],KOR:['LP-XXXXX-JN1-0']}};
+ assert.deepEqual(availableCartridgeRegions(special),['USA','ASI']);
+});

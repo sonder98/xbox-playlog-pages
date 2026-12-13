@@ -23,3 +23,10 @@ test('region and variant round-trip without resetting legacy choices',async()=>{
  assert.equal((await request('write',{id,kind:'physical2',region:'invalid',ownerProof:proof})).status,400);
  const cleared=await (await request('write',{id,kind:'digital2',ownerProof:proof})).json();assert.equal(cleared.choice.region,undefined);assert.equal(cleared.choice.code,undefined);
 });
+
+test('verified numeric suffix codes persist with the selected market independently',async()=>{
+ for(const [kind,region,code] of [['physical2','ASI','LP-AAMJA-JN1-0'],['physical1','USA','LA-H-A7RAA-USA1']]){
+  const res=await request('write',{id,kind,region,code,ownerProof:proof});assert.equal(res.status,200);assert.equal((await res.json()).choice.code,code);
+ }
+ const res=await request('read',{ids:[id],ownerProof:proof});assert.equal((await res.json()).preferences[id].code,'LA-H-A7RAA-USA1');
+});
