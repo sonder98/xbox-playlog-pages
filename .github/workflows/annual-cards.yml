@@ -1,0 +1,68 @@
+name: Annual card details
+on:
+  push:
+    branches: [report/annual-cards-20261214]
+    paths: ['.github/workflows/annual-cards.yml']
+permissions:
+  contents: read
+jobs:
+  cards:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare and encrypt display fields for the twelve cards
+        env:
+          APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+          NEW_APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD }}
+        run: |
+          node --experimental-strip-types --input-type=module <<'NODE'
+          import {readVault,getPasswords} from './scripts/password.ts'
+          import {normalizePlayStationLibrary} from './src/playstation.ts'
+          import {gameCompletionTimestamp as stamp} from './src/game-completion-date.ts'
+          import {validateRecord,officialGameVisible} from './src/data.ts'
+          import {randomBytes,createCipheriv,publicEncrypt} from 'node:crypto'
+          import {writeFileSync} from 'node:fs'
+          const {old,target}=getPasswords(process.env)
+          async function read(name){
+           const response=await fetch('https://sonder98.github.io/xbox-playlog-pages/'+(name?name+'-':'')+'vault.json')
+           if(!response.ok)throw Error('Snapshot unavailable')
+           return readVault(await response.json(),old,target)
+          }
+          const [xbox,ps]=await Promise.all([read(''),read('playstation')])
+          const current=validateRecord(xbox.records.sort((a,b)=>Date.parse(b.at)-Date.parse(a.at))[0])
+          const x=current.games.filter(g=>officialGameVisible(g,current.source))
+          const p=normalizePlayStationLibrary(ps,'https://sonder98.github.io/xbox-playlog-pages/').games
+           const day=t=>new Date(t+28800000).toISOString().slice(0,10),year=t=>Number.isFinite(t)&&day(t)>='2026-01-01'&&day(t)<='2026-12-14'
+          import {mythicPosterWall} from './src/mythic-posters.ts'
+          import {distinctScreenshotIndices} from './src/data.ts'
+          import {completion} from './src/completion.ts'
+          const wall=mythicPosterWall([...x,...p])
+          const moment=a=>a?{name:a.name,image:a.cachedImage||a.image}:null
+          const report={profile:{gamertag:current.profile.gamertag,avatar:current.profile.cachedAvatar||current.profile.avatar},cards:[]}
+          for(const [idx,e] of wall.entries()){
+           if(!year(e.mythicAt))continue
+           const {game:g,firstAchievement,lastBaseAchievement,lastFullAchievement,...stats}=e
+           const shots=distinctScreenshotIndices(g.posterScreenshots||[])
+           const i=shots[Math.max(0,(Date.parse('2026-12-14')-Date.parse(g.posterRotationStartDay))/86400000)%shots.length]??0
+           const bg=g.cachedPosterScreenshots?.[i]||g.posterScreenshots?.[i]||g.cachedPosterImage||g.posterImage||g.cachedDetailImage||g.detailImage
+           const {full,apexVisual}=completion(g)
+           report.cards.push({...stats,no:wall.length-idx,game:{name:g.name,minutes:g.minutes,full,apexVisual,bg},firstAchievement:moment(firstAchievement),lastBaseAchievement:moment(lastBaseAchievement),lastFullAchievement:apexVisual?moment(lastFullAchievement):null})
+          }
+          if(report.cards.length!==12)throw Error('Annual count changed')
+          const key=randomBytes(32),iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key,iv)
+          const body=Buffer.concat([cipher.update(JSON.stringify(report),'utf8'),cipher.final()])
+          const recipient=Buffer.from('LS0tLS1CRUdJTiBQVUJMSUMgS0VZLS0tLS0KTUlJQm9qQU5CZ2txaGtpRzl3MEJBUUVGQUFPQ0FZOEFNSUlCaWdLQ0FZRUE2WEp3aHc5NFVhNDc2WWlTUE5oSwpQTHpyTkFIR1o1NXo4aVUwbFZmRmZDejdLeCt0Y05RWHlpT2xLRWFYRTdJTjlqZnBSc2ZyVVZEbm1XbzFkcjNiCkptZnQzVkVaTGthajU5dkN0M3lVTHVIOFNxc2pUNnpCUFltc0dZclNyNC9XRTNiQTczRVR4RXZzRUhxRzB5QzYKUzRXM09CSzhSZ2xnS1V3T1lEdHovVDlSUHF0cFpwUHFtNGkvOFQwUndkYmRJMUc5UDR3cThzMWIyN2FBb3BhbApqOTNmU0J1M05KWE53V3JsWVpyUStFd25YZHQzSVZvalFxWXpHNkxDdTJ4dVZsK0Ruc1U2bXJJaGFkanhCaFpLCk5SZld2VGIrNVlKODdJQXR2WTFJWWdSY2F3Q2dERTZoZGFPQmRscm51T2llOXNNUVNNaWtsdzRvQTg5bE04SksKdEI4REx5ZWRFQWV3NWEraHpVQWNwYVpwN1FvUkpCT2FSdXRDL2J2YVY3V1M4c3JBWldHN043NTJ2WUUzbzg3LwpqK3lTRXg1Z2dlNUd0Umg2R3lHOFhYRG81WWxoSUpBdXd6ZTNaQnF2S1VkTjhWOVVaRUE1TGJWSmFENWRLWnVSCk1BNHVlWGZIRHBGTC9CdFhkUnJqUExDS3VjMXZ3dHkrK2FRVHYvWS9TRWNWQWdNQkFBRT0KLS0tLS1FTkQgUFVCTElDIEtFWS0tLS0tCg==','base64').toString()
+          writeFileSync('honors.bin',Buffer.concat([publicEncrypt({key:recipient,oaepHash:'sha256'},key),iv,cipher.getAuthTag(),body]))
+          NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cards
+          path: honors.bin
+          retention-days: 1
+          if-no-files-found: error
