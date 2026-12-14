@@ -9,17 +9,18 @@ const validHash=value=>typeof value==='string'&&/^[a-f0-9]{64}$/.test(value);
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 
 export async function verifyPublishedSnapshot({expectedStatus,expectedVault,fetchImpl=fetch,
- base=origin,attempts=24,delayMs=5000,sleep=pause,log=console.log,
+ base=origin,attempts=32,delayMs,sleep=pause,log=console.log,
  nonce=String(process.env.GITHUB_RUN_ID||'local')+'-'+String(process.env.GITHUB_RUN_ATTEMPT||'1')+'-'+Date.now()}){
  const expected=expectedStatus?.vaultSha256;
  if(!validHash(expected)||hash(expectedVault)!==expected||!Number.isFinite(Date.parse(expectedStatus?.latestAt)))throw Error('Staged Xbox snapshot/status integrity check failed.');
  log('Staged Xbox snapshot: sha256='+expected+' latestAt='+expectedStatus.latestAt);
  for(let attempt=1;attempt<=attempts;attempt++){
-  let actual='unavailable',actualAt='unavailable',payloadHash='not-read',age='unknown';
+  let actual='unavailable',actualAt='unavailable',payloadHash='not-read',age='unknown',edge='unknown';
   const suffix='?verify='+encodeURIComponent(nonce+'-'+attempt);
   const request=name=>fetchImpl(new URL(name+suffix,base),{cache:'no-store',headers:{'Cache-Control':'no-cache, no-store, max-age=0','Pragma':'no-cache'},signal:AbortSignal.timeout(12000)});
   try{
    const response=await request('status.json');
+   edge=(response.headers.get('x-served-by')||'unknown').replace(/[^a-zA-Z0-9, ._-]/g,'').slice(0,160);
    const ageHeader=response.headers.get('age');
    if(ageHeader&&/^\d+$/.test(ageHeader))age=ageHeader;
    if(response.ok){
@@ -33,8 +34,8 @@ export async function verifyPublishedSnapshot({expectedStatus,expectedVault,fetc
     }
    }
   }catch{/* Retry transient network, parsing and edge propagation failures. */}
-  log('Published Xbox verification '+attempt+'/'+attempts+': status='+actual+' latestAt='+actualAt+' ciphertext='+payloadHash+' cacheAge='+age);
-  if(attempt<attempts)await sleep(delayMs);
+  log('Published Xbox verification '+attempt+'/'+attempts+': status='+actual+' latestAt='+actualAt+' ciphertext='+payloadHash+' cacheAge='+age+' edge='+edge);
+  if(attempt<attempts)await sleep(delayMs??(attempt<=12?5000:attempt<=24?15000:30000));
  }
  throw Error('Published Xbox status/ciphertext did not match the staged snapshot; publication is not verified.');
 }

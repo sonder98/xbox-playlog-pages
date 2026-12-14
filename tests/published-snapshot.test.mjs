@@ -31,3 +31,12 @@ test('network and malformed status failures are retried without leaking response
  }});
  assert.equal(calls,4);
 });
+
+test('default retry schedule tolerates longer edge propagation without weakening checksum',async()=>{
+ const delays=[];let calls=0;
+ await verifyPublishedSnapshot({...opts,attempts:32,sleep:async ms=>delays.push(ms),fetchImpl:async url=>{
+  if(url.pathname.endsWith('/status.json'))return Response.json(++calls<27?oldStatus:expectedStatus);
+  return new Response(expectedVault);
+ }});
+ assert.equal(delays.length,26);assert.equal(delays[0],5000);assert.equal(delays[12],15000);assert.equal(delays[24],30000);
+});
