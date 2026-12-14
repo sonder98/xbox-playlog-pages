@@ -37,3 +37,9 @@ test('monitor routes events by stable workflow path rather than mutable display 
  assert.match(workflow,/startsWith\(github.event.workflow_run.path, '\.github\/workflows\/sync.yml'\)/);
  assert.doesNotMatch(workflow,/github.event.workflow_run.name ==/);
 });
+
+test('publication recovery cooldown spans different hourly snapshots',()=>{
+ const previous={status:'completed',conclusion:'failure',display_title:'Playlog deploy (workflow_dispatch · recover-pages-'+(now-90*60000)+')',created_at:status(20).latestAt};
+ assert.equal(recoveryPlan(status(180),status(5),{...runs,pages:[previous]},now,true),null);
+ assert.equal(recoveryPlan(status(180),status(5),{...runs,pages:[{...previous,created_at:status(61).latestAt}]},now,true).workflow,'pages');
+});
