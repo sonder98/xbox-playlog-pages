@@ -5,7 +5,7 @@ import {archiveOwnerProof} from '../vault';
 import {nintendoOwnerProofDigest} from '../nintendo-auth-session';
 import './yearbook.css';
 
-const asset=import.meta.env.BASE_URL+'yearbook/2026-v60-';
+const asset=import.meta.env.BASE_URL+'yearbook/2026-v61-';
 const cacheKey=asset+'encrypted';
 
 async function download(signal:AbortSignal){
@@ -38,7 +38,7 @@ const controls=`<script>
 async function loadReport(signal:AbortSignal){
  const proof=await archiveOwnerProof();
  const digest=await nintendoOwnerProofDigest(proof);
- const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('GameTime/yearbook/2026/v60/53aa8022b22d4a16:'+digest));
+ const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('GameTime/yearbook/2026/v61/d254b7f1b03640db:'+digest));
  const key=await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['decrypt']);
  let cache:Cache|undefined;
  let saved:ArrayBuffer|undefined;
@@ -54,7 +54,7 @@ async function loadReport(signal:AbortSignal){
  if(!compressed){
   const data=await download(signal);
   compressed=await decrypt(data);
-  void cache?.put(cacheKey,new Response(data)).catch(()=>{});
+  void cache?.put(cacheKey,new Response(data)).then(()=>cache?.delete(import.meta.env.BASE_URL+'yearbook/2026-v60-encrypted')).catch(()=>{});
  }
  const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'));
  const report=await new Response(stream).blob();
