@@ -31,6 +31,15 @@ const controls=`<style>
 <script>
 (()=>{
  const send=action=>parent.postMessage('yearbook:'+action,'*');
+ document.querySelectorAll('.toolbar a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{
+  e.preventDefault();
+  document.getElementById(a.hash.slice(1))?.scrollIntoView();
+ }));
+ const topDialog=()=>document.querySelector('dialog[open]');
+ new MutationObserver(()=>send(topDialog()?'layer':'base')).observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
+ addEventListener('message',e=>{
+  if(e.source===parent&&e.data==='yearbook:dismiss')topDialog()?.close();
+ });
  let start=null;
  addEventListener('touchstart',e=>{
   start=null;
@@ -39,23 +48,23 @@ const controls=`<style>
    if(el.scrollWidth>el.clientWidth+1&&/auto|scroll/.test(getComputedStyle(el).overflowX))return;
   }
   const t=e.touches[0];
-  start={x:t.clientX,y:t.clientY,at:performance.now(),dialog:document.querySelector('dialog[open]')};
+  start={x:t.clientX,y:t.clientY,dialog:document.querySelector('dialog[open]')};
  },{passive:true,capture:true});
- addEventListener('touchcancel',()=>{start=null},{passive:true});
+ addEventListener('touchcancel',()=>{start=null},{passive:true,capture:true});
  addEventListener('touchmove',e=>{
   if(!start)return;
   const t=e.touches[0];
   if(e.touches.length!==1||Math.abs(t.clientY-start.y)>Math.max(16,Math.abs(t.clientX-start.x)*0.65))start=null;
- },{passive:true});
+ },{passive:true,capture:true});
  addEventListener('touchend',e=>{
   const from=start;
   start=null;
-  if(!from||e.touches.length||performance.now()-from.at>850)return;
-  const t=e.changedTouches[0],dx=from.x-t.clientX;
-  if(dx<Math.max(55,Math.min(100,innerWidth*0.16))||dx<2*Math.abs(from.y-t.clientY))return;
+  if(!from||e.touches.length||visualViewport?.scale>1.01)return;
+  const t=e.changedTouches[0],dx=Math.abs(from.x-t.clientX);
+  if(dx<Math.max(46,Math.min(86,innerWidth*0.13))||dx<1.6*Math.abs(from.y-t.clientY))return;
   if(from.dialog!==document.querySelector('dialog[open]'))return;
   if(from.dialog)from.dialog.close();else send('close');
- },{passive:true});
+ },{passive:true,capture:true});
  let last=0;
  addEventListener('pointermove',e=>{
   if(e.pointerType==='mouse'&&Date.now()-last>350){last=Date.now();send('show')}
@@ -101,6 +110,13 @@ function Yearbook({open,close}:{open:boolean;close:()=>void}){
  const frame=useRef<HTMLIFrameElement>(null);
  const exit=useRef<HTMLButtonElement>(null);
  const dialog=useRef<HTMLDialogElement>(null);
+ const layer=useRef(false);
+ const closing=useRef(false);
+ const requestClose=useCallback(()=>{
+  if(!history.state?.gtYearbook){close();return;}
+  if(!closing.current)history.back();
+  closing.current=true;
+ },[close]);
  const [url,setUrl]=useState('');
  const [failed,setFailed]=useState(false);
  const [attempt,retry]=useState(0);
@@ -118,10 +134,22 @@ function Yearbook({open,close}:{open:boolean;close:()=>void}){
   }
   function message(e:MessageEvent){
    if(!frame.current||e.source!==frame.current.contentWindow)return;
+   if(e.data==='yearbook:layer')layer.current=true;
+   if(e.data==='yearbook:base')layer.current=false;
    if(e.data==='yearbook:show')show();
    if(e.data==='yearbook:hide')hide();
-   if(e.data==='yearbook:close')close();
+   if(e.data==='yearbook:close')requestClose();
   }
+  function back(){
+   if(history.state?.gtYearbook)return;
+   closing.current=false;
+   if(layer.current&&frame.current){
+    history.pushState({...history.state,gtYearbook:true},'');
+    layer.current=false;
+    frame.current.contentWindow?.postMessage('yearbook:dismiss','*');
+   }else close();
+  }
+  window.addEventListener('popstate',back);
   window.addEventListener('message',message);
   show();
   if(!node.open)node.showModal();
@@ -130,11 +158,12 @@ function Yearbook({open,close}:{open:boolean;close:()=>void}){
   document.documentElement.style.overflow='hidden';
   return ()=>{
    clearTimeout(timer);
+   window.removeEventListener('popstate',back);
    window.removeEventListener('message',message);
    document.documentElement.style.overflow=previous;
    node.close();
   };
- },[open,close,url]);
+ },[open,close,requestClose,url]);
  useEffect(()=>{
   let current='';
   const controller=new AbortController();
@@ -144,8 +173,8 @@ function Yearbook({open,close}:{open:boolean;close:()=>void}){
   }).catch(()=>{if(!controller.signal.aborted){controller.abort();setFailed(true);}});
   return ()=>{controller.abort();if(current)URL.revokeObjectURL(current);};
  },[attempt]);
- return createPortal(<dialog tabIndex={-1} ref={dialog} className="gt-report" aria-label="2026 年终总结" onCancel={close}>
-  <button ref={exit} type="button" className="gt-back" aria-label="关闭年终总结" onClick={close}><X size={17}/></button>
+ return createPortal(<dialog tabIndex={-1} ref={dialog} className="gt-report" aria-label="2026 年终总结" onCancel={e=>{e.preventDefault();requestClose();}}>
+  <button ref={exit} type="button" className="gt-back" aria-label="关闭年终总结" onClick={requestClose}><X size={17}/></button>
   {url?<iframe ref={frame} title="GameTime 2026 年终总结" sandbox="allow-scripts allow-modals" src={url}/>:<div role="status">
    {failed?<>年终总结加载失败<button type="button" onClick={()=>retry(n=>n+1)}>重试</button></>:'正在打开 2026 年终总结…'}
   </div>}
@@ -156,11 +185,25 @@ export function YearbookButton({active}:{active:boolean}){
  const [open,setOpen]=useState(false);
  const [mounted,setMounted]=useState(false);
  const close=useCallback(()=>setOpen(false),[]);
+ function showReport(){
+  setMounted(true);
+  setOpen(true);
+ }
+ function launch(){
+  history.replaceState({...history.state,scrollY:window.scrollY},'');
+  history.pushState({...history.state,gtYearbook:true},'');
+  showReport();
+ }
+ useEffect(()=>{
+  function forward(){if(history.state?.gtYearbook)showReport();}
+  window.addEventListener('popstate',forward);
+  return ()=>window.removeEventListener('popstate',forward);
+ },[]);
  useEffect(()=>{
   if(!mounted||open)return;
   const timer=window.setTimeout(()=>setMounted(false),180000);
   return ()=>clearTimeout(timer);
  },[open,mounted]);
- return <><button type="button" className={'gt-book'+(active?' is-active':'')} title="2026 年终总结" aria-label="打开年终总结" aria-description="2026 年" aria-haspopup="dialog" onClick={()=>{setMounted(true);setOpen(true);}}><BookOpen size={17} aria-hidden="true"/></button>
+ return <><button type="button" className={'gt-book'+(active?' is-active':'')} title="2026 年终总结" aria-label="打开年终总结" aria-description="2026 年" aria-haspopup="dialog" onClick={launch}><BookOpen size={17} aria-hidden="true"/></button>
  {mounted&&<Yearbook open={open} close={close}/>}</>;
 }
