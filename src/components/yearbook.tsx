@@ -74,7 +74,8 @@ function Yearbook({open,close}:{open:boolean;close:()=>void}){
   const node=dialog.current!;
   const button=exit.current!;
   let timer=0;
-  function hide(){button.classList.add('is-hidden');}
+  const opened=performance.now();
+  function hide(){if(performance.now()-opened>=250)button.classList.add('is-hidden');}
   function show(){
    clearTimeout(timer);
    button.classList.remove('is-hidden');
