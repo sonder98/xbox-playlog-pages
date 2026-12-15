@@ -1,0 +1,9 @@
+.ah-year-jump button[aria-controls="ah-year-2026"]{border-radius:12px 0 0 12px;padding-right:8px;min-width:54px}
+.ah-year-jump button.gt-book{display:grid;place-items:center;min-width:36px;margin-left:-8px;border-radius:0 12px 12px 0;padding:0;position:relative}
+.ah-year-jump button.gt-book::before{content:"";position:absolute;left:0;height:16px;width:1px;background:currentColor;opacity:.28}
+dialog.gt-report[open]{position:fixed;inset:0;margin:0;padding:env(safe-area-inset-top) 0 0;max-width:none;max-height:none;width:100%;height:100dvh;background:#101118;color:#f6f4ec;border:0;display:flex;flex-direction:column;overflow:hidden}
+.gt-report iframe{border:none;width:100%;flex:1;min-height:0}
+.gt-report button{display:inline-flex;align-items:center;gap:4px;padding:0 16px;color:inherit;min-height:44px;font-size:14px}
+.gt-report .gt-back{align-self:flex-start}
+.gt-report [role=status]{margin:auto;font-size:14px}
+.gt-report [role=status] button{color:#efd29b}
