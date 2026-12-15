@@ -1,40 +1,105 @@
-import {useEffect,useRef,useState} from 'react';
+import {useCallback,useEffect,useRef,useState} from 'react';
 import {createPortal} from 'react-dom';
-import {BookOpen,ChevronLeft} from 'lucide-react';
+import {BookOpen,X} from 'lucide-react';
 import {archiveOwnerProof} from '../vault';
 import {nintendoOwnerProofDigest} from '../nintendo-auth-session';
 import './yearbook.css';
+
+const asset=import.meta.env.BASE_URL+'yearbook/2026-v60-';
+const cacheKey=asset+'encrypted';
+
+async function download(signal:AbortSignal){
+ const chunks=await Promise.all(Array.from({length:6},async (_,i)=>{
+  const response=await fetch(asset+i+'.bin',{signal});
+  if(!response.ok)throw Error('Download failed');
+  return response.arrayBuffer();
+ }));
+ return new Blob(chunks).arrayBuffer();
+}
+
+// The sandbox has an opaque origin. Only send viewer controls, never archive data.
+const controls=`<script>
+(()=>{
+ const send=action=>parent.postMessage('yearbook:'+action,'*');
+ let last=0;
+ addEventListener('pointermove',e=>{
+  if(e.pointerType==='mouse'&&Date.now()-last>350){last=Date.now();send('show')}
+ });
+ addEventListener('click',e=>{
+  if(!e.target.closest('dialog,button,a,[role="button"]'))send('show');
+ });
+ addEventListener('scroll',()=>send('hide'),{passive:true});
+ addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!document.querySelector('dialog[open]'))send('close');
+ });
+})();
+</script>`;
 
 async function loadReport(signal:AbortSignal){
  const proof=await archiveOwnerProof();
  const digest=await nintendoOwnerProofDigest(proof);
  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('GameTime/yearbook/2026/v60/53aa8022b22d4a16:'+digest));
  const key=await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['decrypt']);
- const chunks=await Promise.all(Array.from({length:6},async (_,i)=>{
-  const response=await fetch(import.meta.env.BASE_URL+'yearbook/2026-v60-'+i+'.bin',{signal});
-  if(!response.ok)throw Error('Download failed');
-  return response.arrayBuffer();
- }));
- const data=await new Blob(chunks).arrayBuffer();
- const compressed=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},key,data.slice(12));
+ let cache:Cache|undefined;
+ let saved:ArrayBuffer|undefined;
+ try{
+  cache=await caches.open('gametime-yearbook');
+  saved=await (await cache.match(cacheKey))?.arrayBuffer();
+ }catch{/* Storage may be disabled. */}
+ const decrypt=(data:ArrayBuffer)=>crypto.subtle.decrypt({name:'AES-GCM',iv:data.slice(0,12)},key,data.slice(12));
+ let compressed:ArrayBuffer|undefined;
+ if(saved){
+  try{compressed=await decrypt(saved);}catch{await cache?.delete(cacheKey).catch(()=>{});}
+ }
+ if(!compressed){
+  const data=await download(signal);
+  compressed=await decrypt(data);
+  void cache?.put(cacheKey,new Response(data)).catch(()=>{});
+ }
  const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'));
  const report=await new Response(stream).blob();
  if(await archiveOwnerProof()!==proof)throw Error('Archive changed');
- return report.slice(0,report.size,'text/html;charset=utf-8');
+ return new Blob([report,controls],{type:'text/html;charset=utf-8'});
 }
 
-function Yearbook({close}:{close:()=>void}){
+function Yearbook({open,close}:{open:boolean;close:()=>void}){
+ const frame=useRef<HTMLIFrameElement>(null);
+ const exit=useRef<HTMLButtonElement>(null);
  const dialog=useRef<HTMLDialogElement>(null);
  const [url,setUrl]=useState('');
  const [failed,setFailed]=useState(false);
  const [attempt,retry]=useState(0);
  useEffect(()=>{
+  if(!open)return;
   const node=dialog.current!;
-  node.showModal();
+  const button=exit.current!;
+  let timer=0;
+  const opened=performance.now();
+  function hide(){if(performance.now()-opened>=250)button.classList.add('is-hidden');}
+  function show(){
+   clearTimeout(timer);
+   button.classList.remove('is-hidden');
+   if(url)timer=window.setTimeout(hide,2200);
+  }
+  function message(e:MessageEvent){
+   if(!frame.current||e.source!==frame.current.contentWindow)return;
+   if(e.data==='yearbook:show')show();
+   if(e.data==='yearbook:hide')hide();
+   if(e.data==='yearbook:close')close();
+  }
+  window.addEventListener('message',message);
+  show();
+  if(!node.open)node.showModal();
+  node.focus({preventScroll:true});
   const previous=document.documentElement.style.overflow;
   document.documentElement.style.overflow='hidden';
-  return ()=>{document.documentElement.style.overflow=previous;node.close();};
- },[]);
+  return ()=>{
+   clearTimeout(timer);
+   window.removeEventListener('message',message);
+   document.documentElement.style.overflow=previous;
+   node.close();
+  };
+ },[open,close,url]);
  useEffect(()=>{
   let current='';
   const controller=new AbortController();
@@ -44,9 +109,9 @@ function Yearbook({close}:{close:()=>void}){
   }).catch(()=>{if(!controller.signal.aborted){controller.abort();setFailed(true);}});
   return ()=>{controller.abort();if(current)URL.revokeObjectURL(current);};
  },[attempt]);
- return createPortal(<dialog ref={dialog} className="gt-report" aria-label="2026 年终总结" onCancel={close}>
-  <button type="button" className="gt-back" onClick={close}><ChevronLeft size={18}/>返回热力图</button>
-  {url?<iframe title="GameTime 2026 年终总结" sandbox="allow-scripts allow-modals" src={url}/>:<div role="status">
+ return createPortal(<dialog tabIndex={-1} ref={dialog} className="gt-report" aria-label="2026 年终总结" onCancel={close}>
+  <button ref={exit} type="button" className="gt-back" aria-label="关闭年终总结" onClick={close}><X size={17}/></button>
+  {url?<iframe ref={frame} title="GameTime 2026 年终总结" sandbox="allow-scripts allow-modals" src={url}/>:<div role="status">
    {failed?<>年终总结加载失败<button type="button" onClick={()=>retry(n=>n+1)}>重试</button></>:'正在打开 2026 年终总结…'}
   </div>}
  </dialog>,document.body);
@@ -54,6 +119,13 @@ function Yearbook({close}:{close:()=>void}){
 
 export function YearbookButton({active}:{active:boolean}){
  const [open,setOpen]=useState(false);
- return <><button type="button" className={'gt-book'+(active?' is-active':'')} title="2026 年终总结" aria-label="打开年终总结" aria-description="2026 年" aria-haspopup="dialog" onClick={()=>setOpen(true)}><BookOpen size={17} aria-hidden="true"/></button>
- {open&&<Yearbook close={()=>setOpen(false)}/>}</>;
+ const [mounted,setMounted]=useState(false);
+ const close=useCallback(()=>setOpen(false),[]);
+ useEffect(()=>{
+  if(!mounted||open)return;
+  const timer=window.setTimeout(()=>setMounted(false),180000);
+  return ()=>clearTimeout(timer);
+ },[open,mounted]);
+ return <><button type="button" className={'gt-book'+(active?' is-active':'')} title="2026 年终总结" aria-label="打开年终总结" aria-description="2026 年" aria-haspopup="dialog" onClick={()=>{setMounted(true);setOpen(true);}}><BookOpen size={17} aria-hidden="true"/></button>
+ {mounted&&<Yearbook open={open} close={close}/>}</>;
 }
