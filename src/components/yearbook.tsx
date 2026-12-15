@@ -18,9 +18,44 @@ async function download(signal:AbortSignal){
 }
 
 // The sandbox has an opaque origin. Only send viewer controls, never archive data.
-const controls=`<script>
+const controls=`<style>
+.snap56 .note56 .ink{font-size:4.15cqw;line-height:1.27}
+.snap56 .note56 time{font-size:3.95cqw}
+.snap56 .paper56 .ink{font-size:1.4em;white-space:nowrap}
+.snap56 .mast .brand,.snap56 .mast .folio{font-size:3.45cqw!important}
+.snap56 footer{font-size:3cqw!important}
+.snap56 .heading56{font-size:7.15cqw}
+.snap56 .heading56 small{font-size:4.15cqw}
+#zoom56 .ink{font-size:25px;line-height:1.38}
+</style>
+<script>
 (()=>{
  const send=action=>parent.postMessage('yearbook:'+action,'*');
+ let start=null;
+ addEventListener('touchstart',e=>{
+  start=null;
+  if(e.touches.length!==1||visualViewport?.scale>1.01||document.querySelector('#posterDialog[open]'))return;
+  for(let el=e.target;el&&el!==document.body;el=el.parentElement){
+   if(el.scrollWidth>el.clientWidth+1&&/auto|scroll/.test(getComputedStyle(el).overflowX))return;
+  }
+  const t=e.touches[0];
+  start={x:t.clientX,y:t.clientY,at:performance.now(),dialog:document.querySelector('dialog[open]')};
+ },{passive:true,capture:true});
+ addEventListener('touchcancel',()=>{start=null},{passive:true});
+ addEventListener('touchmove',e=>{
+  if(!start)return;
+  const t=e.touches[0];
+  if(e.touches.length!==1||Math.abs(t.clientY-start.y)>Math.max(16,Math.abs(t.clientX-start.x)*0.65))start=null;
+ },{passive:true});
+ addEventListener('touchend',e=>{
+  const from=start;
+  start=null;
+  if(!from||e.touches.length||performance.now()-from.at>850)return;
+  const t=e.changedTouches[0],dx=from.x-t.clientX;
+  if(dx<Math.max(55,Math.min(100,innerWidth*0.16))||dx<2*Math.abs(from.y-t.clientY))return;
+  if(from.dialog!==document.querySelector('dialog[open]'))return;
+  if(from.dialog)from.dialog.close();else send('close');
+ },{passive:true});
  let last=0;
  addEventListener('pointermove',e=>{
   if(e.pointerType==='mouse'&&Date.now()-last>350){last=Date.now();send('show')}
