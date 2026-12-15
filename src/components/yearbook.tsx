@@ -54,6 +54,6 @@ function Yearbook({close}:{close:()=>void}){
 
 export function YearbookButton({active}:{active:boolean}){
  const [open,setOpen]=useState(false);
- return <><button type="button" className={'gt-book'+(active?' is-active':'')} title="2026 年终总结" aria-label="打开 2026 年终总结" aria-haspopup="dialog" onClick={()=>setOpen(true)}><BookOpen size={17} aria-hidden="true"/></button>
+ return <><button type="button" className={'gt-book'+(active?' is-active':'')} title="2026 年终总结" aria-label="打开年终总结" aria-description="2026 年" aria-haspopup="dialog" onClick={()=>setOpen(true)}><BookOpen size={17} aria-hidden="true"/></button>
  {open&&<Yearbook close={()=>setOpen(false)}/>}</>;
 }
