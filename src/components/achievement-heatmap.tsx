@@ -1,5 +1,6 @@
 import {AchievementRarityIcon} from './achievement-rarity-icon';
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {YearbookButton} from './yearbook';
+import {Fragment,useEffect,useMemo,useRef,useState} from 'react';
 import {ArrowLeft,ArrowRight,CalendarDays,ChevronLeft,ChevronRight,Clock3,Gamepad2,Layers3,Trophy} from 'lucide-react';
 import type {Game,RecordData} from '../data';
 import {dailyGameMinutes,type DailyPlaytimeLedger} from '../playtime-ledger';
@@ -313,9 +314,9 @@ export function AchievementJourney({games,records=[],playtimeLedger,dayId,showca
   </section>;
  }
  return <section className="ah-page ah-full-history">
-  <nav className="ah-year-jump" aria-label="按年份定位热力图">{years.map(y=><button type="button" key={y}
+  <nav className="ah-year-jump" aria-label="按年份定位热力图">{years.map(y=><Fragment key={y}><button type="button"
    className={activeYear===y?'is-active':''} aria-current={activeYear===y?'location':undefined} aria-controls={'ah-year-'+y}
-   onClick={()=>{setActiveYear(y);document.getElementById('ah-year-'+y)?.scrollIntoView({behavior:'smooth',block:'start'});}}>{y}</button>)}</nav>
+   onClick={()=>{setActiveYear(y);document.getElementById('ah-year-'+y)?.scrollIntoView({behavior:'smooth',block:'start'});}}>{y}</button>{y===2026&&<YearbookButton active={activeYear===y}/>}</Fragment>)}</nav>
   <div className="ah-month-list">{months.map(({year,month},index)=><div key={year+'-'+month} id={index===0||months[index-1].year!==year?'ah-year-'+year:undefined}>
    <Calendar activity={activity} year={year} month={month} selected={selected} played={played} intensities={intensities} onSelect={selectDay} onOpenGame={onOpenGame}/>
   </div>)}</div>
