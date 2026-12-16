@@ -102,11 +102,16 @@ export function AchievementWall({game,achievements,category}:{game:Game;achievem
  const highlighted=incomplete?honor.achievement:null;
  const rarityLabel=highlighted&&typeof highlighted.rarity==='number'&&Number.isFinite(highlighted.rarity)
   ?highlighted.rarity.toLocaleString('zh-CN',{maximumFractionDigits:2})+'%':null;
+ const psHonorText=platinum
+  ?(honor.date?honor.date.replaceAll('.','/')+' · ':'')+'白金奖杯达成'
+  :honor.state==='complete'
+   ?(honor.date?honor.date.replaceAll('.','/')+' · ':'')+honor.label
+   :highlighted&&rarityLabel?'已点亮仅 '+rarityLabel+' 玩家达成的「'+highlighted.name+'」':'记录每一次达成';
  return <div className="achievement-wall-view" data-category={category}>
-  <div className={'achievement-wall-honor'+(platinum?' is-playstation':'')} data-state={honor.state} data-badge={platinum?'platinum':'none'}>
-   {platinum?<>
-    <span>{honor.date?honor.date+' · ':''}白金奖杯达成</span>
-    <span className="achievement-wall-honor-badge is-platinum" role="img" aria-label="白金奖杯"><PlayStationTrophy type="platinum"/></span>
+  <div className={'achievement-wall-honor'+(ps?' is-playstation':'')} data-state={honor.state} data-badge={platinum?'platinum':'none'}>
+   {ps?<>
+    <span>{psHonorText}</span>
+    {platinum&&<span className="achievement-wall-honor-badge is-platinum" role="img" aria-label="白金奖杯"><PlayStationTrophy type="platinum"/></span>}
    </>:incomplete?<>
     <HonorAchievementArt achievement={highlighted}/>
     <span className="achievement-wall-honor-copy">
