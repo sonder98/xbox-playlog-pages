@@ -40,9 +40,8 @@ try{
   await page.locator('[data-platform="'+p+'"]').click();
   await page.locator('[data-sample="middle"]').click();
   await page.locator('#wall .tile').first().click();
-  const details=await page.evaluate(()=>({name:!!document.querySelector('#inspect-title').textContent,description:!!document.querySelector('#inspect-description').textContent,rarity:!!document.querySelector('#inspect-rarity').textContent,hasGrid:/\d+\s*×\s*\d+/.test(document.querySelector('#inspect-meta').textContent),overflow:document.documentElement.scrollWidth>innerWidth}));
-  if(!details.name||!details.description||!details.rarity||details.hasGrid||details.rowCount!==3||!details.rarityAndDescriptionTogether||!details.unlockOnThirdRow||details.overflow)throw Error('Achievement detail mismatch');
-  console.log('DETAIL_CHECK '+JSON.stringify({platform:p,...details}));
+  const details=await page.evaluate(()=>{const copy=document.querySelector('.inspect-copy'),rows=[...copy.children];return {name:!!document.querySelector('#inspect-title').textContent,description:!!document.querySelector('#inspect-description').textContent,rarity:!!document.querySelector('#inspect-rarity').textContent,hasGrid:/\\d+\\s*×\\s*\\d+/.test(document.querySelector('#inspect-meta').textContent),rowCount:rows.length,rarityAndDescriptionTogether:rows[1]?.contains(document.querySelector('#inspect-rarity'))&&rows[1]?.contains(document.querySelector('#inspect-description')),unlockOnThirdRow:rows[2]?.contains(document.querySelector('#inspect-meta')),overflow:document.documentElement.scrollWidth>innerWidth};});
+  console.log('DETAIL_CHECK '+JSON.stringify({platform:p,...details}));if(!details.name||!details.description||!details.rarity||details.hasGrid||details.rowCount!==3||!details.rarityAndDescriptionTogether||!details.unlockOnThirdRow||details.overflow)throw Error('Achievement detail mismatch');
   await page.locator('#close').click();
  }
  await page.locator('#wall .tile').first().click();
