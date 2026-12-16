@@ -32,16 +32,16 @@ try{
   const date='2026-12-01T00:00:00Z',awards=[{id:'a',name:'A',unlocked:true,unlockedAt:date,rarity:2},{id:'b',name:'B',unlocked:false,rarity:1}],base={id:'base',kind:'base',achievementIds:['a'],earned:1,total:1},dlc={id:'dlc',kind:'dlc',achievementIds:['b'],earned:0,total:1};
   const g={platform:'xbox',earned:1,total:2,groupStatus:'verified',groups:[base,dlc],achievements:awards};
   const m=window.labTest.honor(g),full=window.labTest.honor({...g,earned:2,achievements:awards.map(a=>({...a,unlocked:true,unlockedAt:date}))}),noDlc=window.labTest.honor({...g,total:1,groups:[base],achievements:awards.slice(0,1)}),ps=window.labTest.honor({platform:'ps',earned:1,total:1,achievements:[{...awards[0],trophyType:'platinum'}]});
-  return {mythic:m.badge,apex:full.badge,noDlc:noDlc.badge,ps:ps.badge};
+  return {mythic:m.badge,apex:full.badge,noDlc:noDlc.badge,ps:ps.badge,mythicText:m.text,apexText:full.text,noDlcText:noDlc.text,psText:ps.text};
  });
- if(validation.mythic!=='mythic'||validation.apex!=='apex'||validation.noDlc!=='mythic'||validation.ps!=='platinum')throw Error('Honor rule mismatch');
+ if(validation.mythic!=='mythic'||validation.apex!=='apex'||validation.noDlc!=='mythic'||validation.ps!=='platinum'||!validation.mythicText.endsWith('Mythic')||!validation.noDlcText.endsWith('Mythic')||!validation.apexText.endsWith('全成就')||validation.apexText.includes('Mythic')||!validation.psText.endsWith('白金奖杯达成'))throw Error('Honor rule mismatch');
  console.log('HONOR_RULES '+JSON.stringify(validation));
  for(const p of ['xbox','ps']){
   await page.locator('[data-platform="'+p+'"]').click();
   await page.locator('[data-sample="middle"]').click();
   await page.locator('#wall .tile').first().click();
   const details=await page.evaluate(()=>({name:!!document.querySelector('#inspect-title').textContent,description:!!document.querySelector('#inspect-description').textContent,rarity:!!document.querySelector('#inspect-rarity').textContent,hasGrid:/\d+\s*×\s*\d+/.test(document.querySelector('#inspect-meta').textContent),overflow:document.documentElement.scrollWidth>innerWidth}));
-  if(!details.name||!details.description||!details.rarity||details.hasGrid||details.overflow)throw Error('Achievement detail mismatch');
+  if(!details.name||!details.description||!details.rarity||details.hasGrid||details.rowCount!==3||!details.rarityAndDescriptionTogether||!details.unlockOnThirdRow||details.overflow)throw Error('Achievement detail mismatch');
   console.log('DETAIL_CHECK '+JSON.stringify({platform:p,...details}));
   await page.locator('#close').click();
  }
