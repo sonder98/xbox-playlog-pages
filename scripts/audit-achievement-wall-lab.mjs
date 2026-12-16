@@ -27,6 +27,24 @@ try{
    report.push({platform,sample,options,...result,...images});
   }
  }
+ stage='honor and details';
+ const validation=await page.evaluate(()=>{
+  const date='2026-12-01T00:00:00Z',awards=[{id:'a',name:'A',unlocked:true,unlockedAt:date,rarity:2},{id:'b',name:'B',unlocked:false,rarity:1}],base={id:'base',kind:'base',achievementIds:['a'],earned:1,total:1},dlc={id:'dlc',kind:'dlc',achievementIds:['b'],earned:0,total:1};
+  const g={platform:'xbox',earned:1,total:2,groupStatus:'verified',groups:[base,dlc],achievements:awards};
+  const m=window.labTest.honor(g),full=window.labTest.honor({...g,earned:2,achievements:awards.map(a=>({...a,unlocked:true,unlockedAt:date}))}),noDlc=window.labTest.honor({...g,total:1,groups:[base],achievements:awards.slice(0,1)}),ps=window.labTest.honor({platform:'ps',earned:1,total:1,achievements:[{...awards[0],trophyType:'platinum'}]});
+  return {mythic:m.badge,apex:full.badge,noDlc:noDlc.badge,ps:ps.badge};
+ });
+ if(validation.mythic!=='mythic'||validation.apex!=='apex'||validation.noDlc!=='mythic'||validation.ps!=='platinum')throw Error('Honor rule mismatch');
+ console.log('HONOR_RULES '+JSON.stringify(validation));
+ for(const p of ['xbox','ps']){
+  await page.locator('[data-platform="'+p+'"]').click();
+  await page.locator('[data-sample="middle"]').click();
+  await page.locator('#wall .tile').first().click();
+  const details=await page.evaluate(()=>({name:!!document.querySelector('#inspect-title').textContent,description:!!document.querySelector('#inspect-description').textContent,rarity:!!document.querySelector('#inspect-rarity').textContent,hasGrid:/\d+\s*×\s*\d+/.test(document.querySelector('#inspect-meta').textContent),overflow:document.documentElement.scrollWidth>innerWidth}));
+  if(!details.name||!details.description||!details.rarity||details.hasGrid||details.overflow)throw Error('Achievement detail mismatch');
+  console.log('DETAIL_CHECK '+JSON.stringify({platform:p,...details}));
+  await page.locator('#close').click();
+ }
  await page.locator('#wall .tile').first().click();
  if(!(await page.locator('#inspect').isVisible()))throw Error('Tile inspection failed');
  await page.locator('#close').click();
@@ -35,4 +53,4 @@ try{
  await page.setViewportSize({width:1280,height:900});
  if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))throw Error('Desktop overflow');
  console.log('ACHIEVEMENT_WALL_LAB '+JSON.stringify(report));
-}catch(e){console.error('Actual-archive lab validation failed at '+stage+': '+(['Unable to unlock current archives','No complete xbox catalogues','No complete ps catalogues','Invalid mobile layout','Image geometry mismatch','Tile inspection failed','Shuffle layout invalid','Desktop overflow'].includes(e.message)?e.message:'browser operation failed'));process.exitCode=1;}finally{await browser.close();}
+}catch(e){console.error('Actual-archive lab validation failed at '+stage+': '+(['Unable to unlock current archives','No complete xbox catalogues','No complete ps catalogues','Invalid mobile layout','Image geometry mismatch','Tile inspection failed','Shuffle layout invalid','Desktop overflow','Honor rule mismatch','Achievement detail mismatch'].includes(e.message)?e.message:'browser operation failed'));process.exitCode=1;}finally{await browser.close();}
