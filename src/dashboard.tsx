@@ -50,6 +50,7 @@ const MythicGoldDemo=lazy(()=>import('./components/mythic-gold-demo').then(m=>({
 const MythicMomentDemo=lazy(()=>import('./components/mythic-moment-demo').then(m=>({default:m.MythicMomentDemo})));
 const ParticleLab=lazy(()=>import('./components/mythic-particle-lab'));
 const StardewWallLab=lazy(()=>import('./components/stardew-wall-lab'));
+ const WallSizeLab=lazy(()=>import('./components/wall-size-lab'));
 const MemoGameCard=memo(GameCard);
 const MemoNintendoGameCard=memo(NintendoGameCard);
 export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:boolean}){
@@ -79,6 +80,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  const [fontDemoOpen,setFontDemoOpen]=useState(()=>new URLSearchParams(window.location.search).get('mythic-font-demo')==='1');
  const [goldDemoOpen,setGoldDemoOpen]=useState(()=>new URLSearchParams(window.location.search).get('mythic-gold-demo')==='1');
  const [stardewLabOpen,setStardewLabOpen]=useState(()=>new URLSearchParams(window.location.search).get('stardew-wall-lab')==='1');
+ const [wallSizeLabOpen,setWallSizeLabOpen]=useState(()=>new URLSearchParams(window.location.search).get('wall-size-lab')==='1');
  const [particleLabOpen,setParticleLabOpen]=useState(()=>new URLSearchParams(window.location.search).get('mythic-particle-lab')==='1');
  const [momentDemoOpen,setMomentDemoOpen]=useState(()=>new URLSearchParams(window.location.search).get('mythic-moment-demo')==='1');
   const [hiddenIds,setHiddenIds]=useState<string[]>([]),[manageDisplay,setManageDisplay]=useState(false),[draftHidden,setDraftHidden]=useState<string[]>([]),[displayQuery,setDisplayQuery]=useState(''),[displayPlatform,setDisplayPlatform]=useState<PlatformFilter>('all'),[onlyHidden,setOnlyHidden]=useState(false),[savingDisplay,setSavingDisplay]=useState(false),[displayError,setDisplayError]=useState('');
@@ -222,7 +224,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  {manageCartridges&&tab==='manage'&&<CartridgeManager games={nintendo?.games||[]} hiddenIds={hiddenIds} preferences={cartridge.preferences} onSave={cartridge.save} onClose={()=>setManageCartridges(false)} loading={cartridge.loading} syncError={cartridge.error}/>}
   {mythicShowcase&&tab==='library'&&current&&<MythicShowcase posters={mythicPosters} profile={current.profile}
    onClose={back} onOpen={openMythicPoster}/>}
- {selected&&!mythicPosterId&&!mythicShowcase&&!fontDemoOpen&&!goldDemoOpen&&!momentDemoOpen&&!particleLabOpen&&!stardewLabOpen&&(isNintendoGame(selected)?<NintendoGameDetail key="nintendo-gallery" game={selected} games={nintendo?.games||[]} shelfGames={shelfGames} preferences={cartridge.preferences} coverageDates={nintendo?.coverageDates||[]} max={nintendoMax} onClose={back} onSelect={changeGame}/>:<GameDetail game={selected} onClose={back}
+ {selected&&!mythicPosterId&&!mythicShowcase&&!fontDemoOpen&&!goldDemoOpen&&!momentDemoOpen&&!particleLabOpen&&!stardewLabOpen&&!wallSizeLabOpen&&(isNintendoGame(selected)?<NintendoGameDetail key="nintendo-gallery" game={selected} games={nintendo?.games||[]} shelfGames={shelfGames} preferences={cartridge.preferences} coverageDates={nintendo?.coverageDates||[]} max={nintendoMax} onClose={back} onSelect={changeGame}/>:<GameDetail game={selected} onClose={back}
    titleFoil={mythicTitleFoil(mythicRotationDay)}
    onOpenMythic={mythicPosters.some(p=>p.game.id===selected.id)?
     ()=>openMythicPoster(selected.id):undefined}/>)}
@@ -250,6 +252,12 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
    window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash);
    setStardewLabOpen(false);
   }}/></DeferredPanel>}
+ {wallSizeLabOpen&&!loading&&current&&<DeferredPanel onClose={()=>setWallSizeLabOpen(false)}><WallSizeLab games={allGames} onClose={()=>{
+    const url=new URL(window.location.href);
+    url.searchParams.delete('wall-size-lab');
+    window.history.replaceState(window.history.state,'',url.pathname+url.search+url.hash);
+    setWallSizeLabOpen(false);
+   }}/></DeferredPanel>}
  {particleLabOpen&&!loading&&current&&<DeferredPanel onClose={()=>setParticleLabOpen(false)}><ParticleLab posters={mythicPosters} profile={current.profile} onClose={()=>{
    const url=new URL(window.location.href);
    url.searchParams.delete('mythic-particle-lab');
