@@ -113,7 +113,7 @@ main article.page.memories-page:after{background-image:var(--grain);background-s
 .memories svg{position:absolute;right:104%;top:42%;width:6cqw;height:4.2cqw;transform:scaleX(-1)}
 .memories .flip svg{right:auto;left:106%;transform:none}
 .memories .name{position:relative;font:700 3.4cqw/1.18 PuHui,sans-serif;color:#f5f2eb}
-.memories time{display:block;color:#cfbfa4;font:500 2.15cqw/1.3 PuHui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.06em;margin:1.2cqw 0 .65cqw}
+.memories time{display:block;color:#a6a6aa;font:500 1.8cqw/1.3 PuHui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.06em;margin:1.2cqw 0 .65cqw}
 .memories .memo{font:400 3.35cqw/1.42 AlbumInk,PuHui,sans-serif;color:rgb(255 255 255/.86);overflow-wrap:anywhere}
 .memories .pile{width:41cqw;height:30cqw;position:relative;flex:none}
 .memories .print{position:absolute;width:93%;top:7%;left:3.5%;border:none;border-radius:1.8cqw;padding:.95cqw .95cqw .6cqw;background:#efece6;color:#1a191f;cursor:zoom-in;box-shadow:0 .6cqw 1.4cqw rgba(0,0,0,.55),0 2.4cqw 5cqw rgba(0,0,0,.72);transform:rotate(var(--angle));transition:transform .25s,box-shadow .25s;font:600 2cqw/1.55 PuHui,sans-serif;text-align:left}
