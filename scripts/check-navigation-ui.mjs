@@ -296,7 +296,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       await page.getByRole('button',{name:'关闭详情',exact:true}).click();
     }
     await page.locator('.filter-pills').getByRole('button',{name:'全部',exact:true}).click();
-    const incompleteCard=page.locator('.library-games-panel .game-card[data-game-id="'+games[3].id+'"]');
+    const incompleteCard=page.locator('.library-games-panel .game-card[data-game-id="'+games[12].id+'"]');
     await incompleteCard.click();
     await page.getByRole('button',{name:'成就墙',exact:true}).click();
     const incompleteWall=page.locator('.game-detail .achievement-wall');
