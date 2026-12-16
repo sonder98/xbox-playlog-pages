@@ -156,15 +156,17 @@ function packAchievementWall(
  const small=ranked.filter(a=>(sizes.get(a.id)||1)===1);
  const area=ranked.reduce((sum,a)=>sum+(sizes.get(a.id)||1)**2,0);
  const maxTileSize=Math.max(1,...ranked.map(a=>sizes.get(a.id)||1));
- const preferredCols=Math.max(2,7*Math.sqrt(area/114)*Math.sqrt((16/9)/ratio));
+ const widescreen=ratio>1;
+ const columnScale=widescreen?.75:1;
+ const preferredCols=Math.max(2,7*Math.sqrt(area/114)*Math.sqrt((16/9)/ratio)*columnScale);
  const minCols=Math.min(32,Math.max(maxTileSize,2,Math.floor(preferredCols*.72)));
- const maxCols=Math.min(32,Math.max(minCols,Math.ceil(preferredCols*1.38)));
+ const maxCols=Math.min(32,Math.max(minCols,Math.ceil(preferredCols*(widescreen?1:1.38))));
  const candidates:Array<{cols:number;rows:number;cost:number}>=[];
  for(let cols=minCols;cols<=maxCols;cols++)for(let extra=0;extra<=3;extra++){
   const rows=Math.ceil(area/cols)+extra;
   const empty=cols*rows-area;
   const cost=empty*2+Math.abs(cols-preferredCols)*.8+
-   Math.abs(rows/(cols*ratio)-1)*1.5;
+   Math.abs(rows/(cols*ratio)-1/(columnScale*columnScale))*1.5;
   candidates.push({cols,rows,cost});
  }
  candidates.sort((a,b)=>a.cost-b.cost||a.cols-b.cols||a.rows-b.rows);

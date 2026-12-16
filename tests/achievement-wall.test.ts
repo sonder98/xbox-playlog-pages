@@ -221,3 +221,15 @@ test('PlayStation honor uses platinum, all-trophy completion and the same date/s
   state:'complete',label:'全奖杯已达成',date:'2026.01.08',spanDays:7
  });
 });
+
+
+test('Xbox walls use fewer columns than square walls without changing rarity tiers',()=>{
+ for(const count of [49,100,200]){
+  const awards=Array.from({length:count},(_,index)=>item(String(index),(index+1)*100/count,index%3!==0));
+  const xbox=createAchievementWallLayout(awards,16/9,'platform-density');
+  const ps=createAchievementWallLayout(awards,1,'platform-density');
+  assert.ok(xbox.cols<ps.cols,'Widescreen art has fewer columns at '+count+' achievements');
+  assert.deepEqual(sizes(xbox),sizes(ps));
+  assert.ok(verifyAchievementWallLayout(xbox,awards.map(a=>a.id)));
+ }
+});
