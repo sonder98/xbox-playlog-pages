@@ -3,7 +3,11 @@ import {createPortal} from 'react-dom';
 import {BookOpen,X} from 'lucide-react';
 import {archiveOwnerProof} from '../vault';
 import {nintendoOwnerProofDigest} from '../nintendo-auth-session';
+import type {Game} from '../data';
+import type {DailyPlaytimeLedger} from '../playtime-ledger';
 import './yearbook.css';
+
+type Library={games:Game[];ledger?:DailyPlaytimeLedger|null};
 
 const asset=import.meta.env.BASE_URL+'yearbook/2026-v61-';
 const cacheKey=asset+'encrypted';
@@ -73,7 +77,7 @@ const controls=`<style>
 })();
 </script>`;
 
-async function loadReport(signal:AbortSignal){
+async function loadReport(signal:AbortSignal,library:Library){
  const proof=await archiveOwnerProof();
  const digest=await nintendoOwnerProofDigest(proof);
  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('GameTime/yearbook/2026/v61/d254b7f1b03640db:'+digest));
@@ -102,10 +106,11 @@ async function loadReport(signal:AbortSignal){
  const tail=report.slice(-8192);
  const offset=new TextDecoder('latin1').decode(await tail.arrayBuffer()).lastIndexOf('<script>');
  if(offset<0)throw Error('Missing album renderer');
- return new Blob([report.slice(0,report.size-tail.size+offset),(await album).default,controls,'</body></html>'],{type:'text/html;charset=utf-8'});
+ return new Blob([report.slice(0,report.size-tail.size+offset),(await album).default(library.games,library.ledger),controls,'</body></html>'],{type:'text/html;charset=utf-8'});
 }
 
-function Yearbook({open,close}:{open:boolean;close:()=>void}){
+function Yearbook({open,close,...library}:{open:boolean;close:()=>void}&Library){
+ const snapshot=useRef(library);
  const frame=useRef<HTMLIFrameElement>(null);
  const exit=useRef<HTMLButtonElement>(null);
  const dialog=useRef<HTMLDialogElement>(null);
@@ -167,7 +172,7 @@ function Yearbook({open,close}:{open:boolean;close:()=>void}){
   let current='';
   const controller=new AbortController();
   setFailed(false);
-  loadReport(controller.signal).then(blob=>{
+  loadReport(controller.signal,snapshot.current).then(blob=>{
    if(!controller.signal.aborted){current=URL.createObjectURL(blob);setUrl(current);}
   }).catch(()=>{if(!controller.signal.aborted){controller.abort();setFailed(true);}});
   return ()=>{controller.abort();if(current)URL.revokeObjectURL(current);};
@@ -180,7 +185,7 @@ function Yearbook({open,close}:{open:boolean;close:()=>void}){
  </dialog>,document.body);
 }
 
-export function YearbookButton({active}:{active:boolean}){
+export function YearbookButton({active,...library}:{active:boolean}&Library){
  const [open,setOpen]=useState(false);
  const [mounted,setMounted]=useState(false);
  const close=useCallback(()=>setOpen(false),[]);
@@ -204,5 +209,5 @@ export function YearbookButton({active}:{active:boolean}){
   return ()=>clearTimeout(timer);
  },[open,mounted]);
  return <><button type="button" className={'gt-book'+(active?' is-active':'')} title="2026 年终总结" aria-label="打开年终总结" aria-description="2026 年" aria-haspopup="dialog" onClick={launch}><BookOpen size={17} aria-hidden="true"/></button>
- {mounted&&<Yearbook open={open} close={close}/>}</>;
+ {mounted&&<Yearbook {...library} open={open} close={close}/>}</>;
 }
