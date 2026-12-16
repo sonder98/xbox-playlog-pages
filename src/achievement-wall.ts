@@ -105,7 +105,7 @@ export function createAchievementWallLayout(
     }
     const bound=size>maxSize||size>rows?0:Math.min(
      Math.floor(left/(size*size-1)),
-     Math.max(0,target[size]+(size===3?3:1))
+     Math.max(0,target[size]+(size===3||size===2?3:1))
     );
     for(let count=0;count<=bound;count++){
      if(used+count>Math.ceil(n*.27))break;
@@ -124,7 +124,7 @@ export function createAchievementWallLayout(
   const cells=new Uint8Array(cols*rows);
   const large:Array<{x:number;y:number;size:number;achievement:Achievement}>=[];
   const remaining=[...layoutRank];
-  const smallestSize=[2,3,4,5].find(size=>config.counts[size]>0);
+  let rarestAssigned=false;
   const canPlace=(x:number,y:number,size:number)=>{
    for(let row=0;row<size;row++)for(let col=0;col<size;col++)
     if(cells[(y+row)*cols+x+col])return false;
@@ -134,11 +134,12 @@ export function createAchievementWallLayout(
    for(let row=0;row<size;row++)for(let col=0;col<size;col++)cells[(y+row)*cols+x+col]=1;
   };
   for(let size=5;size>=2;size--)for(let count=0;count<config.counts[size];count++){
-   const preferredIndex=size===smallestSize&&rarestUnlocked
+   const preferredIndex=!rarestAssigned&&rarestUnlocked
     ?remaining.findIndex(a=>a.id===rarestUnlocked.id)
     :remaining.findIndex(a=>a.id!==rarestUnlocked?.id);
    const award=remaining.splice(preferredIndex>=0?preferredIndex:0,1)[0];
    if(!award)return null;
+   if(award.id===rarestUnlocked?.id)rarestAssigned=true;
    let best:{x:number;y:number;size:number}|null=null,score=-Infinity;
    for(let y=0;y+size<=rows;y++)for(let x=0;x+size<=cols;x++)if(canPlace(x,y,size)){
     const distance=large.length?Math.min(...large.map(tile=>
