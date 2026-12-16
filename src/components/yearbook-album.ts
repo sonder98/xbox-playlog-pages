@@ -191,6 +191,8 @@ main article.page.memories-page:after{background-image:var(--grain);background-s
   games.get(row.game).push(row);
  }
  const sets=[...games.values()].map(items=>({items,en:names[items[0].game]||items[0].game}));
+ const earliest=({items})=>items.reduce((date,row)=>row.date<date?row.date:date,items[0].date);
+ sets.sort((a,b)=>earliest(a).localeCompare(earliest(b)));
  const wedding=sets.findIndex(s=>s.en==="Stardew Valley");
  if(wedding>0)sets.unshift(...sets.splice(wedding,1));
  const memories=[];
