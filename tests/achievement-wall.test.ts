@@ -147,6 +147,8 @@ test('layout handles missing rarity, empty groups and does not mutate source ach
  assert.ok(verifyAchievementWallLayout(layout,before));
  assert.deepEqual(awards.map(a=>a.id),before);
  assert.deepEqual(createAchievementWallLayout([],1,'empty'),{cols:1,rows:1,tiles:[]});
+ const single=createAchievementWallLayout([item('only',12)],16/9,'single');
+ assert.deepEqual([single.cols,single.rows,single.tiles[0].size],[1,1,1]);
  assert.equal(verifyAchievementWallLayout(layout,['a','b','wrong']),false);
 });
 
