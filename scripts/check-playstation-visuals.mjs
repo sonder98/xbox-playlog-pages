@@ -232,6 +232,9 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
    assert.equal(await platinumHonor.locator('.achievement-wall-honor-complete-label').innerText(),'白金已达成 · 跨越9天');
    assert.equal(await platinumHonor.locator('.achievement-wall-honor-complete-meta time').innerText(),'2026.12.10');
    assert.match(await platinumHonor.locator('.achievement-wall-honor-complete-meta .ps-trophy').getAttribute('src'),/ps-trophy-platinum-hd\.png$/);
+   assert.deepEqual(await platinumHonor.locator('.achievement-wall-honor-complete-meta .ps-trophy').evaluate(el=>{
+    const r=el.getBoundingClientRect();return {width:r.width,height:r.height,fit:getComputedStyle(el).objectFit};
+   }),{width:18,height:18,fit:'contain'});
    await wall.locator('.achievement-wall-tile').first().click();
    const wallInspect=dialog.locator('.achievement-wall-inspect');
    await wallInspect.waitFor();
