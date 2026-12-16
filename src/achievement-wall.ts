@@ -251,7 +251,7 @@ export function achievementWallHonor(game:Game):AchievementWallHonor{
   const platinum=baseUnlocked.find(a=>a.trophyType==='platinum')||unlocked.find(a=>a.trophyType==='platinum');
   if(platinum){
    const awards=state.base?baseUnlocked:unlocked;
-   return {state:'platinum',date:completionDate(awards),spanDays:achievementSpanDays(awards)};
+   return {state:'platinum',date:completionDate([platinum]),spanDays:achievementSpanDays(awards)};
   }
   if(state.mythic){
    const hasDlc=!!game.groups?.some(group=>group.kind==='dlc'&&group.total>0);
