@@ -662,6 +662,7 @@
  font-variant-numeric:tabular-nums;
 }
 .achievement-wall-honor-complete-meta svg{flex:none;width:15px;height:15px;color:#70b58a}
+.achievement-wall-honor-complete-meta .ps-trophy{display:block;flex:none;width:18px;height:18px;object-fit:contain}
 :root[data-theme="light"] .achievement-wall-honor[data-state="incomplete"]{
  background:#faf8f3;border-color:#e6dec8;
 }
