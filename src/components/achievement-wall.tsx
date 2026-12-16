@@ -108,7 +108,7 @@ export function AchievementWall({game,achievements,category}:{game:Game;achievem
    ?honor.label+(honor.spanDays!==null?' · 跨越'+honor.spanDays+'天':'')
    :'';
  return <div className="achievement-wall-view" data-category={category}>
-  <div className={'achievement-wall-honor'+(ps?' is-playstation':'')} data-state={honor.state} data-badge={platinum?'platinum':'none'}>
+  <div className={'achievement-wall-honor'+(ps?' is-playstation':'')} data-state={honor.state}>
    {incomplete?<>
     <HonorAchievementArt achievement={highlighted}/>
     <span className="achievement-wall-honor-copy">
@@ -121,7 +121,7 @@ export function AchievementWall({game,achievements,category}:{game:Game;achievem
    </>:honor.state==='complete'||platinum?<>
     <strong className="achievement-wall-honor-complete-label">{completionLabel}</strong>
     <span className="achievement-wall-honor-complete-meta">
-     {ps&&platinum?<PlayStationTrophy type="platinum"/>:<Award size={15} aria-hidden="true"/>}
+     <Award size={15} aria-hidden="true"/>
      {honor.date&&<time>{honor.date}</time>}
     </span>
    </>:null}
