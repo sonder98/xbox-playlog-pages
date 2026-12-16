@@ -43,10 +43,22 @@ test('category layouts keep rarity percentiles anchored to the complete game',()
   'A category subset does not make its own least-common awards look like the whole game’s rarest');
 });
 
-test('rarest unlocked award retains a large tile even when rarer locked awards precede it',()=>{
- const awards=Array.from({length:49},(_,index)=>item(String(index),.1+index*.1,index===12,index===12?'2026-01-13T00:00:00Z':null));
- const layout=createAchievementWallLayout(awards,16/9,'unlocked-highlight');
- assert.ok(layout.tiles.find(tile=>tile.achievement.id==='12')!.size>=2);
+test('GTA VI example: the locked 17% achievement gets a larger tile than the unlocked 88% achievement',()=>{
+ const awards=[
+  item('rare-01',.1,false,null),
+  item('rare-02',.2,false,null),
+  item('rare-03',.3,false,null),
+  item('rare-04',.4,false,null),
+  item('rare-05',.5,false,null),
+  {...item('family-17',17,false,null),name:'家事'},
+  ...Array.from({length:42},(_,index)=>item('middle-'+index,20+index*1.5,index%2===0)),
+  {...item('paradise-88',88,true,'2026-01-13T00:00:00Z'),name:'仿若天堂'}
+ ];
+ const layout=createAchievementWallLayout(awards,16/9,'rarity-priority');
+ const tileSizes=sizes(layout);
+ assert.ok(tileSizes['family-17']>=2,'The 17% achievement remains in the rarest promoted group');
+ assert.equal(tileSizes['paradise-88'],1,'The 88% unlocked achievement does not receive an unlock-only size boost');
+ assert.ok(tileSizes['family-17']>tileSizes['paradise-88']);
  assert.ok(verifyAchievementWallLayout(layout,awards.map(a=>a.id)));
 });
 

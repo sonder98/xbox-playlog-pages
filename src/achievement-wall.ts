@@ -53,7 +53,7 @@ export function createAchievementWallLayout(
  const artRatio=Number.isFinite(ratio)&&ratio>0?ratio:1;
  const relative=achievementWallRarityScores(referenceAchievements);
  const relativeFor=(achievement:Achievement)=>relative.get(achievement.id)??.5;
- const visualPriority=(achievement:Achievement)=>rarity(achievement)===null?-1:relativeFor(achievement)+(achievement.unlocked ? .075 : 0);
+ const visualPriority=(achievement:Achievement)=>rarity(achievement)===null?-1:relativeFor(achievement);
  const priorityRank=[...rank].sort((a,b)=>
   visualPriority(b)-visualPriority(a)||relativeFor(b)-relativeFor(a)||
   Number(b.unlocked)-Number(a.unlocked)||a.id.localeCompare(b.id));
@@ -65,11 +65,6 @@ export function createAchievementWallLayout(
  const minCols=Math.max(1,Math.floor(preferredCols*.72));
  const limit=Math.min(knownCount,Math.ceil(n*.25),Math.round(5+n*.025));
  const promoted=priorityRank.filter(a=>rarity(a)!==null).slice(0,limit);
- const rarestUnlocked=priorityRank.find(a=>a.unlocked&&rarity(a)!==null);
- if(rarestUnlocked&&promoted.length&&!promoted.some(a=>a.id===rarestUnlocked.id)){
-  promoted[promoted.length-1]=rarestUnlocked;
-  promoted.sort((a,b)=>visualPriority(b)-visualPriority(a)||a.id.localeCompare(b.id));
- }
  const promotedIds=new Set(promoted.map(a=>a.id));
  const layoutRank=[...promoted,...priorityRank.filter(a=>!promotedIds.has(a.id))];
  const candidates:Array<{cols:number;rows:number;counts:number[];score:number}>=[];
@@ -77,7 +72,7 @@ export function createAchievementWallLayout(
   const maxSize=Math.min(5,Math.floor(cols/2),Math.max(2,Math.floor(Math.sqrt(n)/3)+1));
   const target=Array(6).fill(0) as number[];
   for(const achievement of promoted){
-   const weight=achievement.id===rarestUnlocked?.id?Math.max(.5,relativeFor(achievement)):relativeFor(achievement);
+   const weight=relativeFor(achievement);
    const size=Math.min(maxSize,2+Math.round(Math.max(0,maxSize-2)*Math.pow(Math.max(0,Math.min(1,weight)),2.6)));
    if(size>=2)target[size]++;
   }
@@ -85,8 +80,7 @@ export function createAchievementWallLayout(
   const maxRows=Math.max(minRows,Math.min(Math.ceil(n*2.8/cols),Math.ceil(cols*artRatio*1.7)+3));
   function push(rows:number,counts:number[]){
    const promotedCount=counts.reduce((sum,value)=>sum+value,0);
-   if(promotedCount>n||promotedCount>Math.max(1,Math.ceil(n*.27))||promotedCount>knownCount||
-    (rarestUnlocked&&promoted.length&&promotedCount===0))return;
+   if(promotedCount>n||promotedCount>Math.max(1,Math.ceil(n*.27))||promotedCount>knownCount)return;
    const visual=rows/(cols*artRatio);
    let error=0;
    for(let size=2;size<=5;size++)error+=Math.abs(counts[size]-target[size])*(size===2?1:1.4);
@@ -125,7 +119,6 @@ export function createAchievementWallLayout(
   const cells=new Uint8Array(cols*rows);
   const large:Array<{x:number;y:number;size:number;achievement:Achievement}>=[];
   const remaining=[...layoutRank];
-  let rarestAssigned=false;
   const canPlace=(x:number,y:number,size:number)=>{
    for(let row=0;row<size;row++)for(let col=0;col<size;col++)
     if(cells[(y+row)*cols+x+col])return false;
@@ -135,12 +128,8 @@ export function createAchievementWallLayout(
    for(let row=0;row<size;row++)for(let col=0;col<size;col++)cells[(y+row)*cols+x+col]=1;
   };
   for(let size=5;size>=2;size--)for(let count=0;count<config.counts[size];count++){
-   const preferredIndex=!rarestAssigned&&rarestUnlocked
-    ?remaining.findIndex(a=>a.id===rarestUnlocked.id)
-    :remaining.findIndex(a=>a.id!==rarestUnlocked?.id);
-   const award=remaining.splice(preferredIndex>=0?preferredIndex:0,1)[0];
+   const award=remaining.shift();
    if(!award)return null;
-   if(award.id===rarestUnlocked?.id)rarestAssigned=true;
    let best:{x:number;y:number;size:number}|null=null,score=-Infinity;
    for(let y=0;y+size<=rows;y++)for(let x=0;x+size<=cols;x++)if(canPlace(x,y,size)){
     const distance=large.length?Math.min(...large.map(tile=>

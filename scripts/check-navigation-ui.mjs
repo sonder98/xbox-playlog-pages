@@ -335,9 +335,19 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     const incompleteInspect=page.locator('.game-detail .achievement-wall-inspect');
     await incompleteInspect.waitFor();
     assert.equal(await incompleteInspect.locator('h3').innerText(),'星之果实的神秘');
-    await incompleteWall.locator('[data-achievement-id="1"]').click();
+    const nextAchievementId=await incompleteWall.locator('.achievement-wall-tile').evaluateAll(tiles=>{
+      const panel=document.querySelector('.achievement-wall-inspect').getBoundingClientRect();
+      return tiles.find(tile=>{
+        if(tile.dataset.achievementId==='2')return false;
+        const rect=tile.getBoundingClientRect(),x=rect.left+rect.width/2,y=rect.top+rect.height/2;
+        return x<panel.left||x>panel.right||y<panel.top||y>panel.bottom;
+      })?.dataset.achievementId;
+    });
+    assert.ok(nextAchievementId,'Another achievement remains clickable outside the inspect panel');
+    await incompleteWall.locator('[data-achievement-id="'+nextAchievementId+'"]').click();
     await incompleteInspect.waitFor();
-    assert.equal(await incompleteInspect.locator('h3').innerText(),'美食大厨','Clicking another achievement closes the old panel and opens the new selection');
+    assert.equal(await incompleteInspect.locator('h3').innerText(),incompleteWallGame.achievements.find(a=>a.id===nextAchievementId)?.name,
+      'Clicking another visible achievement closes the old panel and opens the new selection');
     await incompleteHonor.click();
     await incompleteInspect.waitFor({state:'detached'});
     await page.getByRole('button',{name:'关闭详情',exact:true}).click();
