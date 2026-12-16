@@ -139,11 +139,11 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.equal(await xboxTitleMark.evaluate(el=>getComputedStyle(el).display),'inline-flex');
   assert.equal(await xboxTitleMark.evaluate(el=>el.parentElement.tagName),'H2','Xbox mark is an inline child of the game title');
   const xboxDialogGeometry=await xboxDialog.evaluate(el=>{
-   const r=el.getBoundingClientRect(),body=el.querySelector('.dialog-body'),cover=el.querySelector('.detail-cover'),close=el.querySelector('button.close');
-   const b=body.getBoundingClientRect(),c=cover.getBoundingClientRect(),x=close.getBoundingClientRect();
-   return {width:r.width,bodyWidth:b.width,bodyPaddingLeft:getComputedStyle(body).paddingLeft,coverWidth:c.width,closeWidth:x.width,closeHeight:x.height};
+   const r=el.getBoundingClientRect(),body=el.querySelector('.dialog-body'),cover=el.querySelector('.detail-cover');
+   const b=body.getBoundingClientRect(),c=cover.getBoundingClientRect();
+   return {width:r.width,bodyWidth:b.width,bodyPaddingLeft:getComputedStyle(body).paddingLeft,coverWidth:c.width};
   });
-  await xboxDialog.getByRole('button',{name:'关闭详情'}).click();
+  await page.keyboard.press('Escape');
   await row.getByRole('button',{name:'Nintendo Switch',exact:true}).click();
   assert.equal(await page.locator('.game-card').count(),2);
   assert.equal(await page.locator('.library-icon-pills button').count(),0);
@@ -259,27 +259,19 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.ok(titleFlow.sameLine,'The platform icon stays attached to the final title line');
   assert.ok(titleFlow.markWidth/titleFlow.fontSize>=.65&&titleFlow.markWidth/titleFlow.fontSize<=.95,'The Nintendo mark scales with title typography');
   const nintendoDialogGeometry=await dialog.evaluate(el=>{
-   const r=el.getBoundingClientRect(),body=el.querySelector('.dialog-body'),cover=el.querySelector('.detail-cover'),close=el.querySelector('button.close');
-   const b=body.getBoundingClientRect(),c=cover.getBoundingClientRect(),x=close.getBoundingClientRect();
-   return {width:r.width,bodyWidth:b.width,bodyPaddingLeft:getComputedStyle(body).paddingLeft,coverWidth:c.width,closeWidth:x.width,closeHeight:x.height};
+   const r=el.getBoundingClientRect(),body=el.querySelector('.dialog-body'),cover=el.querySelector('.detail-cover');
+   const b=body.getBoundingClientRect(),c=cover.getBoundingClientRect();
+   return {width:r.width,bodyWidth:b.width,bodyPaddingLeft:getComputedStyle(body).paddingLeft,coverWidth:c.width};
   });
-  assert.deepEqual(nintendoDialogGeometry,xboxDialogGeometry,'Nintendo and Xbox share the same modal dimensions, body padding, cover width and close control');
+  assert.deepEqual(nintendoDialogGeometry,xboxDialogGeometry,'Nintendo and Xbox share the same modal dimensions, body padding and cover width');
   assert.equal(await detail.locator('.nintendo-monthly-heatmap').count(),1);
   assert.equal(await detail.locator('.nintendo-archive-layout').count(),0);
   const progressGeometry=await detailProgress.evaluate(el=>{const r=el.getBoundingClientRect(),fill=el.firstElementChild.getBoundingClientRect(),meta=el.previousElementSibling.getBoundingClientRect(),calendar=el.nextElementSibling.getBoundingClientRect();return {w:r.width,h:r.height,fill:fill.width,fillHeight:fill.height,color:getComputedStyle(el.firstElementChild).backgroundColor,ordered:r.top>=meta.bottom&&calendar.top>=r.bottom,aligned:Math.abs(r.left-meta.left)<1&&Math.abs(r.right-meta.right)<1};});
   assert.ok(progressGeometry.w>100&&progressGeometry.h===5&&progressGeometry.fillHeight===5&&progressGeometry.ordered&&progressGeometry.aligned,JSON.stringify(progressGeometry));
   assert.ok(Math.abs(progressGeometry.fill/progressGeometry.w-1)<.01,'The longest-played title fills the shared relative-hours scale');
   assert.equal(progressGeometry.color,'rgb(230, 0, 18)');
-  const closeLayout=await dialog.evaluate(el=>{
-   const toolbar=el.querySelector('.dialog-toolbar').getBoundingClientRect();
-   const cover=el.querySelector('.detail-cover').getBoundingClientRect();
-   const close=el.querySelector('button.close').getBoundingClientRect();
-   return {toolbarHeight:toolbar.height,toolbarBottom:toolbar.bottom,coverTop:cover.top,closeWidth:close.width,closeHeight:close.height};
-  });
-  assert.equal(closeLayout.toolbarHeight,48,'Nintendo detail keeps a compact fixed close toolbar');
-  assert.equal(closeLayout.closeWidth,xboxDialogGeometry.closeWidth,'Nintendo close button matches the shared Xbox detail shell');
-  assert.equal(closeLayout.closeHeight,xboxDialogGeometry.closeHeight);
-  assert.ok(closeLayout.toolbarBottom<=closeLayout.coverTop+1,'Nintendo close button stays outside the cover artwork');
+  assert.equal(await dialog.locator('.dialog-toolbar,button.close').count(),0,'Nintendo uses the same toolbar-free full-page shell');
+  assert.ok(await dialog.evaluate(el=>{const r=el.getBoundingClientRect();return r.x===0&&r.y===0&&Math.abs(r.width-innerWidth)<2&&Math.abs(r.height-innerHeight)<2;}));
   const calendar=detail.locator('.nintendo-monthly-heatmap');
   assert.equal(await calendar.getAttribute('data-month'),'2026-11','The calendar opens on the last-played month, not the current month');
   assert.equal(await calendar.locator('.nintendo-calendar-day').count(),30);
@@ -317,11 +309,11 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await dialog.getByRole('button',{name:'下个月'}).click();
   assert.equal(await calendar.getAttribute('data-month'),'2026-11');
   assert.equal(await calendar.locator('[aria-pressed="true"]').getAttribute('data-date'),'2026-11-14');
-  const trackedContentHeight=await dialog.locator('.dialog-body').evaluate(el=>el.scrollHeight);
-  const topGeometry=locator=>locator.evaluate(el=>({top:el.getBoundingClientRect().top,gallery:el.querySelector('.cartridge-gallery').getBoundingClientRect().top,close:el.querySelector('button.close').getBoundingClientRect().top}));
+  const trackedContentHeight=await dialog.locator('.game-detail-content').evaluate(el=>el.scrollHeight);
+  const topGeometry=locator=>locator.evaluate(el=>({top:el.getBoundingClientRect().top,gallery:el.querySelector('.cartridge-gallery').getBoundingClientRect().top,body:el.querySelector('.dialog-body').getBoundingClientRect().top}));
   await dialog.locator('.dialog-body').evaluate(el=>{el.scrollTop=0;});
   const trackedTop=await topGeometry(dialog);
-  await dialog.getByRole('button',{name:'关闭详情'}).click();
+  await page.keyboard.press('Escape');
   const archiveCard=page.locator('.game-card[data-game-id="nintendo:title:empty"]');
   await archiveCard.click();
   const archiveDialog=page.getByRole('dialog',{name:'Nintendo Empty · 游戏详情'});
@@ -339,7 +331,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.equal(await archive.locator('.nintendo-detail-progress').getAttribute('aria-valuenow'),'50');
   const archiveGallery=archive.getByTestId('nintendo-cartridge-gallery');await archiveGallery.locator('.cs-rail').waitFor();
   const archiveTop=await topGeometry(archiveDialog);
-  for(const key of ['top','gallery','close'])assert.ok(Math.abs(archiveTop[key]-trackedTop[key])<1,'Nintendo dialog '+key+' stays anchored across shorter archive and tracked content');
+  for(const key of ['top','gallery','body'])assert.ok(Math.abs(archiveTop[key]-trackedTop[key])<1,'Nintendo dialog '+key+' stays anchored across shorter archive and tracked content');
   await archiveGallery.locator('.cs-rail').press('Enter');await archiveGallery.locator('.cs-exit').waitFor();
   await archiveGallery.locator('.cs-model').waitFor();await archiveGallery.getByRole('button',{name:'退出360度检视'}).click();
   assert.equal(await archiveGallery.locator('.cs-exit').isVisible(),false);
@@ -347,12 +339,12 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await page.getByRole('dialog',{name:'Nintendo Fixture · 游戏详情'}).waitFor();
   assert.equal(await page.locator('.game-detail-content').getAttribute('data-detail-state'),'tracked');
   const switchedTop=await topGeometry(page.getByRole('dialog',{name:'Nintendo Fixture · 游戏详情'}));
-  for(const key of ['top','gallery','close'])assert.ok(Math.abs(switchedTop[key]-archiveTop[key])<1,'Shelf navigation does not jump: '+key);
+  for(const key of ['top','gallery','body'])assert.ok(Math.abs(switchedTop[key]-archiveTop[key])<1,'Shelf navigation does not jump: '+key);
   await page.locator('.cs-rail').press('ArrowRight');await page.waitForURL('**/game/nintendo:title:empty');
   await archiveDialog.waitFor();
-  const archiveContentHeight=await archiveDialog.locator('.dialog-body').evaluate(el=>el.scrollHeight);
+  const archiveContentHeight=await archiveDialog.locator('.game-detail-content').evaluate(el=>el.scrollHeight);
   assert.ok(archiveContentHeight<trackedContentHeight,'Archive content is shorter because it omits the daily calendar');
-  await archiveDialog.getByRole('button',{name:'关闭详情'}).click();
+  await page.keyboard.press('Escape');
   await row.getByRole('button',{name:'Nintendo Switch',exact:true}).click();
   await row.getByRole('button',{name:'Mythic',exact:true}).click();
   assert.equal(await page.locator('.game-card[data-platform="nintendo"]').count(),0);
@@ -477,7 +469,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await realGallery.locator('.cs-rail').press('ArrowRight');await page.waitForURL('**/game/nintendo:title:empty');
   await page.locator('.cs-rail').press('Enter');await realGallery.locator('.cs-flat-model-card').waitFor();await realGallery.getByRole('button',{name:'退出360度检视'}).click();
   await page.locator('.cs-rail').press('ArrowLeft');await page.waitForURL('**/game/nintendo:title:fixture');
-  await page.getByRole('dialog',{name:'Nintendo Fixture · 游戏详情'}).getByRole('button',{name:'关闭详情'}).click();
+  await page.keyboard.press('Escape');
   if(process.env.VITE_CARTRIDGE_PREFS_URL)assert.equal(cloudStore.size,2,'Edition selections are sent to the isolated cloud preference service');
   const openDisplay=async()=>{
    await switchTab('管理');
@@ -572,7 +564,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
    const face=page.locator('.cs-face[data-index="0"] vault-face canvas');
    if(expected==='render')await page.waitForFunction(()=>document.querySelector('.cs-face[data-index="0"] vault-face canvas')?.dataset.rasterPersisted==='true');
    const raster=await face.evaluate(c=>c.toDataURL('image/png'));
-   await page.getByRole('dialog',{name:'Nintendo Fixture · 游戏详情'}).getByRole('button',{name:'关闭详情'}).click();return {ms,raster};
+   await page.keyboard.press('Escape');return {ms,raster};
   }
   await reloadLibrary();await clearRasters();const cold=await measureFace('render');
   await reloadLibrary();const disk=await measureFace('disk');

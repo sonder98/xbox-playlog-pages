@@ -2,7 +2,7 @@ import {isPlayStationGame} from '../playstation';
 import {PlayStationTrophy,PlayStationLaurel} from './playstation-art';
 import {AchievementRarityIcon} from './achievement-rarity-icon';
 import {useEffect,useLayoutEffect,useMemo,useRef,useState,useId,type ReactNode,type RefObject} from 'react';
-import {Gamepad2,Trophy,X,Lock,Check,Clock3,LayoutGrid,ArrowLeft} from 'lucide-react';
+import {Gamepad2,Trophy,X,Lock,Check,Clock3,LayoutGrid} from 'lucide-react';
 import {completion} from '../completion';
 import {GamerscoreIcon} from './gamerscore-icon';
 import {GameJourney} from './game-journey';
@@ -100,7 +100,7 @@ export function GameCard({game,onOpen,priority=false,span}:{game:Game;onOpen:(id
 }
 export function Modal({title,onClose,children,className='',toolbarContent,bodyRef,detailPageLab=false}:{title:string;onClose:()=>void;children:ReactNode;className?:string;toolbarContent?:ReactNode;bodyRef?:RefObject<HTMLDivElement|null>;detailPageLab?:boolean}){
   const [expanded,setExpanded]=useState(detailPageLab);
-  const fullPage=detailPageLab&&expanded;
+  const fullPage=className.split(' ').includes('game-detail')&&(!detailPageLab||expanded);
   const panel=useRef<HTMLElement>(null),close=useRef(onClose);close.current=onClose;
   useEffect(()=>{
     const original=document.activeElement as HTMLElement|null,overflow=document.body.style.overflow;
@@ -117,8 +117,36 @@ export function Modal({title,onClose,children,className='',toolbarContent,bodyRe
     document.addEventListener('keydown',key);
     return ()=>{document.body.style.overflow=overflow;document.removeEventListener('keydown',key);original?.focus({preventScroll:true});};
   },[]);
-  const closeButton=<button className="icon-button close" aria-label={fullPage?'返回':'关闭详情'} onClick={onClose}>{fullPage?<ArrowLeft size={22}/>:<X size={20}/>}</button>;
-  return <div className={'modal-backdrop'+(fullPage?' detail-page-backdrop':'')} onClick={e=>{if(e.target===e.currentTarget)onClose();}}><section ref={panel} className={'dialog '+className+(fullPage?' detail-page-full':'')} role="dialog" aria-modal="true" aria-label={title}><div className="dialog-toolbar">{fullPage&&closeButton}{toolbarContent}{detailPageLab&&<button type="button" className="detail-page-lab-toggle" onClick={()=>setExpanded(value=>!value)} aria-label={fullPage?'切换卡片模式':'切换全屏模式'}>{fullPage?'卡片模式':'全屏模式'}</button>}{!fullPage&&closeButton}</div><div className="dialog-body" ref={bodyRef}>{children}</div></section></div>;
+  useEffect(()=>{
+    const el=panel.current;
+    if(!fullPage||!el)return;
+    let start:{x:number;y:number;at:number;id:number}|null=null;
+    const begin=(event:TouchEvent)=>{
+      start=null;
+      if(event.touches.length!==1||!(event.target instanceof Element))return;
+      if(event.target.closest('.cartridge-gallery,.achievement-wall-inspect,input,select,textarea,[role="menu"],[role="listbox"],[role="slider"]'))return;
+      for(let node:Element|null=event.target;node&&node!==el;node=node.parentElement){
+        if(node instanceof HTMLElement&&node.scrollWidth>node.clientWidth+3&&/auto|scroll/.test(getComputedStyle(node).overflowX))return;
+      }
+      const t=event.touches[0];start={x:t.clientX,y:t.clientY,at:performance.now(),id:t.identifier};
+    };
+    const move=(event:TouchEvent)=>{if(event.touches.length!==1)start=null;};
+    const cancel=()=>{start=null;};
+    const end=(event:TouchEvent)=>{
+      const first=start;start=null;
+      if(!first||event.touches.length||performance.now()-first.at>1000)return;
+      const t=Array.from(event.changedTouches).find(t=>t.identifier===first.id);
+      if(!t)return;
+      const dx=first.x-t.clientX,dy=Math.abs(first.y-t.clientY);
+      if(dx>=Math.max(72,Math.min(120,el.clientWidth*.17))&&dx>dy*1.6)close.current();
+    };
+    el.addEventListener('touchstart',begin,{passive:true});
+    el.addEventListener('touchmove',move,{passive:true});
+    el.addEventListener('touchcancel',cancel,{passive:true});
+    el.addEventListener('touchend',end,{passive:true});
+    return ()=>{el.removeEventListener('touchstart',begin);el.removeEventListener('touchmove',move);el.removeEventListener('touchcancel',cancel);el.removeEventListener('touchend',end);};
+  },[fullPage]);
+  return <div className={'modal-backdrop'+(fullPage?' detail-page-backdrop':'')} onClick={e=>{if(!fullPage&&e.target===e.currentTarget)onClose();}}><section ref={panel} className={'dialog '+className+(fullPage?' detail-page-full':'')} role="dialog" aria-modal="true" aria-label={title}>{(!fullPage||toolbarContent||detailPageLab)&&<div className="dialog-toolbar">{toolbarContent}{detailPageLab&&<button type="button" className="detail-page-lab-toggle" onClick={()=>setExpanded(value=>!value)} aria-label={fullPage?'切换卡片模式':'切换全屏模式'}>{fullPage?'卡片模式':'全屏模式'}</button>}{!fullPage&&<button className="icon-button close" aria-label="关闭详情" onClick={onClose}><X size={20}/></button>}</div>}<div className="dialog-body" ref={bodyRef}>{children}</div></section></div>;
 }
 function AchievementItem({achievement:a,ps=false}:{achievement:Achievement;ps?:boolean}){
   const rare=a.rarity!==null&&a.rarity<10;

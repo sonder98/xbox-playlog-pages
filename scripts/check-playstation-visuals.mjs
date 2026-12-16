@@ -206,7 +206,7 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
    assert.equal(await unfinishedHonor.locator('.achievement-wall-honor-label').innerText(),'已解锁的最稀有奖杯 · 12%');
    assert.equal(await unfinishedHonor.locator('.achievement-wall-honor-title').innerText(),'First trophy');
    assert.equal(await unfinishedHonor.locator('.achievement-wall-honor-date').innerText(),'2026.12.01');
-   await unfinishedDialog.getByRole('button',{name:'关闭详情'}).click();
+   await page.keyboard.press('Escape');
 
    await card.click();const dialog=page.getByRole('dialog',{name:'PS Fixture base · 游戏详情'});await dialog.waitFor();
    assert.equal(await dialog.locator('.progress>span').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(40, 93, 192)');

@@ -43,3 +43,15 @@ test('synthetic distributions at 8–300 awards: exact fill and actual rendered 
  }
  console.log('WALL_SIZE_LAB_BENCH',JSON.stringify({total,maxMs:Math.round(max*100)/100}));
 });
+
+
+test('production layout reuses the approved D result and caches category layouts against the full game',()=>{
+ const awards=Array.from({length:49},(_,i)=>({id:String(i),name:String(i),image:'',rarity:i*2,unlocked:i%2===0,unlockedAt:null}));
+ const full=constrainedWallLayout(awards,'game:all',awards);
+ assert.equal(constrainedWallLayout(awards,'game:all',awards),full);
+ const base=awards.slice(0,35);
+ const layout=constrainedWallLayout(base,'game:base',awards);
+ assert.equal(constrainedWallLayout([...base],'game:base',awards),layout);
+ assert.equal(layout.tiles.length,base.length);
+ assert.ok(Math.abs(wallReadability(layout).fill-1)<1e-6);
+});
