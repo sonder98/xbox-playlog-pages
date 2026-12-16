@@ -75,7 +75,7 @@ test('PlayStation honor uses its earned platinum trophy, and incomplete games sh
   {...item('1',12),trophyType:'bronze'},
   {...item('2',5),trophyType:'platinum'}
  ]});
- assert.deepEqual(achievementWallHonor(ps),{state:'complete',label:'白金奖杯达成',date:'2026.01.01'});
+ assert.deepEqual(achievementWallHonor(ps),{state:'platinum',date:'2026.01.01'});
  const unfinished=game({earned:1,groupStatus:'unavailable',groups:[],achievements:[
   item('1',6),item('2',30,false,null),item('3',null,false,null)
  ]});
