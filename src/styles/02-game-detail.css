@@ -715,6 +715,7 @@
 .achievement-wall{
  display:grid;width:100%;min-width:0;position:relative;gap:2px;
 }
+.achievement-wall.is-continuous{display:block}
 .achievement-wall-tile{
  position:relative;display:grid;place-items:center;min-width:0;min-height:0;
  overflow:hidden;padding:0;border:0;border-radius:0;background:transparent;

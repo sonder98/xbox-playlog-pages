@@ -6,25 +6,25 @@ import {achievementRarityTier} from '../rare-achievements.ts';
 import {AchievementRarityIcon} from './achievement-rarity-icon.ts';
 import {GamerscoreIcon} from './gamerscore-icon.tsx';
 import {PlayStationTrophy} from './playstation-art.tsx';
-import {achievementWallHonor,createAchievementWallLayout,type AchievementWallTile} from '../achievement-wall.ts';
+import {achievementWallHonor,createAchievementWallLayout,achievementWallTileStyle,type AchievementWallLayout,type AchievementWallTile} from '../achievement-wall.ts';
 
 type Category='all'|'base'|'dlc';
 
-function WallTile({tile,selected,onSelect}:{tile:AchievementWallTile;selected:boolean;onSelect:()=>void}){
+function WallTile({tile,layout,selected,onSelect}:{tile:AchievementWallTile;layout:AchievementWallLayout;selected:boolean;onSelect:()=>void}){
  const a=tile.achievement;
  const [attempt,setAttempt]=useState(0);
- useEffect(()=>setAttempt(0),[a.id,a.image,a.cachedImage,tile.size]);
- const candidates=(tile.size>1?[a.image,a.cachedImage]:[a.cachedImage,a.image])
+ useEffect(()=>setAttempt(0),[a.id,a.image,a.cachedImage]);
+ const candidates=[a.cachedImage,a.image]
   .filter((url,index,all):url is string=>!!url&&all.indexOf(url)===index);
  const image=candidates[attempt];
  const rare=achievementRarityTier(a.rarity)!=='common';
  return <button type="button" className={'achievement-wall-tile'+(!a.unlocked?' is-locked':'')+(rare?' is-rare':'')+(selected?' is-selected':'')}
-  data-achievement-id={a.id} data-size={tile.size} data-rarity={a.rarity??''} aria-pressed={selected}
+  data-achievement-id={a.id} data-size={tile.size} data-span={tile.span??tile.size} data-rarity={a.rarity??''} aria-pressed={selected}
   aria-label={a.name+'，'+(a.rarity===null?'稀有度未知':a.rarity+'%')+'，'+(a.unlocked?'已解锁':'未解锁')}
-  style={{gridColumn:(tile.x+1)+' / span '+tile.size,gridRow:(tile.y+1)+' / span '+tile.size}}
+  style={achievementWallTileStyle(tile,layout)}
   onClick={onSelect}>
   <span className="achievement-wall-art">
-   {image?<img src={image} alt="" loading="lazy" decoding="async" onError={()=>setAttempt(value=>value+1)}/>:<Trophy size={22} aria-hidden="true"/>}
+   {image?<img src={image} alt="" loading={tile.y/layout.cols<.42?'eager':'lazy'} decoding="async" onError={()=>setAttempt(value=>value+1)}/>:<Trophy size={22} aria-hidden="true"/>}
   </span>
  </button>;
 }
@@ -126,9 +126,9 @@ export function AchievementWall({game,achievements,category}:{game:Game;achievem
     </span>
    </>:null}
   </div>
-  <div className="achievement-wall" role="group" aria-label="成就墙" data-platform={ps?'playstation':'xbox'} data-art-ratio={ratio} data-cols={layout.cols} data-rows={layout.rows}
-   style={{gridTemplateColumns:'repeat('+layout.cols+',minmax(0,1fr))',gridTemplateRows:'repeat('+layout.rows+',minmax(0,1fr))',aspectRatio:(layout.cols*ratio)+' / '+layout.rows}}>
-   {layout.tiles.map(tile=><WallTile key={tile.achievement.id} tile={tile} selected={selected?.id===tile.achievement.id} onSelect={()=>setSelected(tile.achievement)}/>)}
+  <div className="achievement-wall is-continuous" role="group" aria-label="成就墙" data-platform={ps?'playstation':'xbox'} data-art-ratio={ratio} data-cols={layout.cols} data-rows={layout.rows}
+   style={{aspectRatio:(layout.cols*ratio)+' / '+layout.rows}}>
+   {layout.tiles.map(tile=><WallTile key={tile.achievement.id} tile={tile} layout={layout} selected={selected?.id===tile.achievement.id} onSelect={()=>setSelected(tile.achievement)}/>)}
   </div>
   {selected&&<AchievementWallInspect achievement={selected} ps={ps} onClose={()=>setSelected(null)}/>}
  </div>;

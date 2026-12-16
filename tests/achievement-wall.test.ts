@@ -247,8 +247,24 @@ test('dense Horizon-sized walls finish quickly without dropping achievements or 
   assert.ok(verifyAchievementWallLayout(layout,awards.map(a=>a.id)));
   assert.equal(layout.tiles.filter(tile=>tile.size===2).length,promoted);
   assert.equal(layout.tiles.filter(tile=>tile.size===1).length,count-promoted);
-  const area=layout.tiles.reduce((sum,tile)=>sum+tile.size**2,0);
-  assert.ok(layout.cols*layout.rows<=area*1.15,'Dense packing keeps gaps limited');
+  const area=layout.tiles.reduce((sum,tile)=>sum+(tile.span??tile.size)**2,0);
+  assert.ok(Math.abs(layout.cols*layout.rows-area)<1e-6,'Dense walls are fully filled');
   assert.deepEqual(layout,createAchievementWallLayout(awards,1,'horizon-fixture'));
+ }
+});
+
+
+test('square walls fill their entire area at consistent density across different rarity distributions',()=>{
+ for(const count of [13,31,49,55,63,101,165,178,200]){
+  for(const kind of [0,1,2,3]){
+   const awards=Array.from({length:count},(_,i)=>item(String(i),kind===0?null:kind===1?i*100/count:kind===2?i<count*.65?1+(i%10)*.01:35+i*50/count:5));
+   const started=performance.now();
+   const wall=createAchievementWallLayout(awards,1,'density:'+kind);
+   assert.ok(performance.now()-started<1500,'Wall calculation exceeded budget');
+   assert.ok(verifyAchievementWallLayout(wall,awards.map(a=>a.id)));
+   const area=wall.tiles.reduce((sum,tile)=>sum+(tile.span??tile.size)**2,0);
+   assert.ok(Math.abs(area-wall.cols*wall.rows)<1e-6,'No unfilled regions for '+count+'/'+kind);
+   if(count>=31)assert.ok(Math.abs(wall.rows/wall.cols/(count/38)-1)<.25,'Comparable density for '+count+'/'+kind);
+  }
  }
 });
