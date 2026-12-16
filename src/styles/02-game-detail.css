@@ -609,17 +609,74 @@
 .game-detail .achievement-wall-panel{min-width:0}
 .achievement-wall-view{position:relative;min-width:0}
 .achievement-wall-honor{
- display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;
- min-height:52px;margin:2px 0 12px;padding:10px 14px;
- border:1px solid var(--border);border-radius:12px;
- background:var(--surface-raised);color:var(--text-primary);
- text-align:center;font-size:clamp(13px,2vw,16px);font-weight:600;line-height:1.4;
+ display:flex;align-items:center;justify-content:space-between;gap:12px;
+ box-sizing:border-box;width:100%;height:56px;min-height:56px;margin:2px 0 12px;padding:8px 16px;
+ position:relative;overflow:hidden;border:1px solid var(--border);border-radius:12px;
+ background:var(--surface-raised);color:var(--text-primary);text-align:left;
+ font-variant-numeric:tabular-nums;line-height:1.3;
 }
-.achievement-wall-honor-badge{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px}
-.achievement-wall-honor-badge .mythic-badge-art.is-compact{width:38px;height:38px}
-.achievement-wall-honor-badge .ps-trophy{display:block;width:38px;height:38px;object-fit:contain}
-.achievement-wall-honor-badge.is-apex .mythic-badge-art img{
- filter:grayscale(.08) sepia(1) saturate(2.8) hue-rotate(350deg) brightness(1.08);
+.achievement-wall-honor[data-state="incomplete"]{
+ background:linear-gradient(90deg,rgba(168,135,74,.15),rgba(168,135,74,.06));
+ border-color:rgba(201,162,85,.35);
+}
+.achievement-wall-honor[data-state="complete"]{
+ background:linear-gradient(90deg,#173e2a 0%,#1d3528 100%);
+ border-color:#37664b;padding-left:16px;
+}
+.achievement-wall-honor[data-state="complete"]::before{
+ content:"";position:absolute;left:0;top:0;bottom:0;width:3.5px;background:#1e8a4c;
+}
+.achievement-wall-honor-art{
+ display:grid;place-items:center;box-sizing:border-box;flex:0 0 36px;width:36px;height:36px;
+ overflow:hidden;border:1.5px solid #d4af37;border-radius:6px;background:rgba(0,0,0,.12);
+}
+.achievement-wall-honor-art img{display:block;width:100%;height:100%;object-fit:contain;object-position:center}
+.achievement-wall-honor-art>svg{color:#c9a255}
+.achievement-wall-honor-copy{display:flex;flex:1 1 auto;flex-direction:column;justify-content:center;gap:2px;min-width:0}
+.achievement-wall-honor-label{
+ display:block;min-width:0;color:#d4b56f;font-size:11.5px;font-weight:500;line-height:1.2;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;
+}
+.achievement-wall-honor-title{
+ display:block;min-width:0;color:var(--text-primary);font-size:14.5px;font-weight:700;line-height:1.25;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.achievement-wall-honor-spark{flex:0 0 auto;margin-left:4px;color:#c9a255;font-size:17px;line-height:1}
+.achievement-wall-honor-complete-label{
+ flex:1 1 auto;min-width:0;color:#d2efdc;font-size:14.5px;font-weight:700;line-height:1.25;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.achievement-wall-honor-complete-meta{
+ display:inline-flex;flex:0 0 auto;align-items:center;justify-content:flex-end;gap:8px;
+ color:#91b79c;font-size:12.5px;font-weight:500;line-height:1.2;white-space:nowrap;
+ font-variant-numeric:tabular-nums;
+}
+.achievement-wall-honor-complete-meta svg{flex:none;color:#70b58a}
+:root[data-theme="light"] .achievement-wall-honor[data-state="incomplete"]{
+ background:#faf8f3;border-color:#e6dec8;
+}
+:root[data-theme="light"] .achievement-wall-honor[data-state="incomplete"] .achievement-wall-honor-label{color:#9a732a}
+:root[data-theme="light"] .achievement-wall-honor[data-state="incomplete"] .achievement-wall-honor-title{color:#1c1f1d}
+:root[data-theme="light"] .achievement-wall-honor[data-state="complete"]{
+ background:linear-gradient(90deg,#ecf7f0 0%,#f6fbf8 100%);
+ border-color:#c2e0cc;
+}
+:root[data-theme="light"] .achievement-wall-honor[data-state="complete"] .achievement-wall-honor-complete-label{color:#134728}
+:root[data-theme="light"] .achievement-wall-honor[data-state="complete"] .achievement-wall-honor-complete-meta{color:#52735e}
+:root[data-theme="light"] .achievement-wall-honor[data-state="complete"] .achievement-wall-honor-complete-meta svg{color:#2b7a4b}
+@media(max-width:700px){
+ .achievement-wall-honor{gap:9px;padding:8px 12px}
+ .achievement-wall-honor-complete-label{font-size:13.5px}
+ .achievement-wall-honor-complete-meta{gap:6px;font-size:11.5px}
+}
+@media(max-width:370px){
+ .achievement-wall-honor{gap:7px;padding:8px 10px}
+ .achievement-wall-honor-label{font-size:10.5px}
+ .achievement-wall-honor-title{font-size:13px}
+ .achievement-wall-honor-spark{font-size:15px}
+ .achievement-wall-honor-complete-label{font-size:12px}
+ .achievement-wall-honor-complete-meta{gap:4px;font-size:10px}
+ .achievement-wall-honor-complete-meta svg{width:13px;height:13px}
 }
 .achievement-wall{
  display:grid;width:100%;min-width:0;position:relative;gap:2px;
