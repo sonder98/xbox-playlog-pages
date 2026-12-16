@@ -180,7 +180,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
         assert.equal(await wall.getAttribute('data-art-ratio'),String(16/9));
         assert.equal(await wall.locator('.achievement-wall-tile').count(),4);
         assert.equal(await honor.getAttribute('data-state'),'complete');
-        assert.equal(await honor.locator('.achievement-wall-honor-complete-label').innerText(),'Mythic · 全成就达成');
+        assert.equal(await honor.locator('.achievement-wall-honor-complete-label').innerText(),'Mythic已达成 · 跨越1天');
         assert.equal(await honor.locator('.achievement-wall-honor-complete-meta time').innerText(),'2026.10.28');
         assert.equal(await honor.locator('.achievement-wall-honor-art,.achievement-wall-honor-badge').count(),0,
           'The completed banner uses a small monochrome laurel, never a repeated platform badge');
@@ -305,17 +305,23 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     const incompleteHonor=page.locator('.game-detail .achievement-wall-honor');
     await incompleteWall.waitFor();
     assert.equal(await incompleteHonor.getAttribute('data-state'),'incomplete');
-    assert.equal(await incompleteHonor.locator('.achievement-wall-honor-label').innerText(),'最稀有已点亮 · 0.69%');
+    assert.equal(await incompleteHonor.locator('.achievement-wall-honor-label').innerText(),'已解锁的最稀有成就 · 0.69%');
     assert.equal(await incompleteHonor.locator('.achievement-wall-honor-title').innerText(),'星之果实的神秘');
+    assert.equal(await incompleteHonor.locator('.achievement-wall-honor-date').innerText(),'2026.10.28');
     assert.equal(await incompleteHonor.locator('.achievement-wall-honor-art img').count(),1);
     const thumbnail=await incompleteHonor.locator('.achievement-wall-honor-art').evaluate(el=>{
-      const rule=[...document.styleSheets].flatMap(sheet=>{
-        try{return [...sheet.cssRules];}catch{return [];}
-      }).find(rule=>rule.selectorText==='.achievement-wall-honor-art');
-      return {width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,
-        border:rule?.style.borderTopWidth,radius:getComputedStyle(el).borderTopLeftRadius};
+      const frame=el.getBoundingClientRect(),image=el.querySelector('img').getBoundingClientRect();
+      const frameStyle=getComputedStyle(el,'::after');
+      return {width:frame.width,height:frame.height,imageWidth:image.width,imageHeight:image.height,
+        border:frameStyle.borderTopWidth,radius:frameStyle.borderTopLeftRadius};
     });
-    assert.deepEqual(thumbnail,{width:36,height:36,border:'1.5px',radius:'6px'});
+    const artSize=mobile?36:38;
+    assert.equal(thumbnail.width,artSize);
+    assert.equal(thumbnail.height,artSize);
+    assert.equal(thumbnail.imageWidth,artSize);
+    assert.equal(thumbnail.imageHeight,artSize);
+    assert.ok(parseFloat(thumbnail.border)>=1,'The gold frame remains visible above the image');
+    assert.equal(thumbnail.radius,'8px');
     const incompleteThemes=[];
     for(const theme of ['light','dark']){
       await page.evaluate(value=>document.documentElement.dataset.theme=value,theme);

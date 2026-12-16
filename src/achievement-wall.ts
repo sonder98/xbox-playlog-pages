@@ -4,9 +4,9 @@ import {completion} from './completion.ts';
 export type AchievementWallTile={achievement:Achievement;x:number;y:number;size:number};
 export type AchievementWallLayout={cols:number;rows:number;tiles:AchievementWallTile[]};
 export type AchievementWallHonor=
- |{state:'incomplete';achievement:Achievement|null}
- |{state:'complete';label:string;date:string|null}
- |{state:'platinum';date:string|null};
+ |{state:'incomplete';achievement:Achievement|null;date:string|null}
+ |{state:'complete';label:string;date:string|null;spanDays:number|null}
+ |{state:'platinum';date:string|null;spanDays:number|null};
 
 const rarity=(achievement:Achievement):number|null=>
  typeof achievement.rarity==='number'&&Number.isFinite(achievement.rarity)&&achievement.rarity>=0&&achievement.rarity<=100
@@ -201,31 +201,77 @@ export function verifyAchievementWallLayout(layout:AchievementWallLayout,expecte
  return ids.size===layout.tiles.length;
 }
 
-function completionDate(achievements:readonly Achievement[]):string|null{
- if(!achievements.length||achievements.some(a=>!a.unlockedAt||!Number.isFinite(Date.parse(a.unlockedAt))))return null;
- const latest=Math.max(...achievements.map(a=>Date.parse(a.unlockedAt!)));
- const parts=new Intl.DateTimeFormat('en-CA',{
+function shanghaiDateParts(timestamp:number){
+ return new Intl.DateTimeFormat('en-CA',{
   timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'
- }).formatToParts(new Date(latest));
+ }).formatToParts(new Date(timestamp));
+}
+
+function shanghaiDate(timestamp:number):string{
+ const parts=shanghaiDateParts(timestamp);
  const part=(type:Intl.DateTimeFormatPartTypes)=>parts.find(value=>value.type===type)?.value||'';
  return part('year')+'.'+part('month')+'.'+part('day');
+}
+
+function shanghaiDayNumber(timestamp:number):number{
+ const parts=shanghaiDateParts(timestamp);
+ const part=(type:Intl.DateTimeFormatPartTypes)=>Number(parts.find(value=>value.type===type)?.value||0);
+ return Date.UTC(part('year'),part('month')-1,part('day'))/86400000;
+}
+
+function achievementDate(value:string|null|undefined):string|null{
+ if(!value||!Number.isFinite(Date.parse(value)))return null;
+ return shanghaiDate(Date.parse(value));
+}
+
+function completionDate(achievements:readonly Achievement[]):string|null{
+ if(!achievements.length||achievements.some(a=>!a.unlockedAt||!Number.isFinite(Date.parse(a.unlockedAt))))return null;
+ const latest=achievements.reduce((value,a)=>Math.max(value,Date.parse(a.unlockedAt!)),0);
+ return shanghaiDate(latest);
+}
+
+function achievementSpanDays(achievements:readonly Achievement[]):number|null{
+ if(!achievements.length||achievements.some(a=>!a.unlockedAt||!Number.isFinite(Date.parse(a.unlockedAt))))return null;
+ const days=achievements.map(a=>shanghaiDayNumber(Date.parse(a.unlockedAt!)));
+ return Math.max(1,Math.max(...days)-Math.min(...days));
 }
 
 export function achievementWallHonor(game:Game):AchievementWallHonor{
  const achievements=game.achievements||[];
  const unlocked=achievements.filter(a=>a.unlocked);
- if(game.id.startsWith('playstation:')){
-  const platinum=unlocked.find(a=>a.trophyType==='platinum');
-  if(platinum)return {state:'platinum',date:completionDate([platinum])};
- }
+ const isPlayStation=game.id.startsWith('playstation:');
  const state=completion(game);
- if(!game.id.startsWith('playstation:')&&state.mythic){
-  const awards=state.apexVisual?unlocked:state.base
-   ?unlocked.filter(a=>state.base!.achievementIds.includes(a.id))
+ const baseIds=state.base?.achievementIds;
+ const baseUnlocked=baseIds?unlocked.filter(a=>baseIds.includes(a.id)):unlocked;
+
+ if(isPlayStation){
+  if(state.full&&state.apexVisual){
+   return {state:'complete',label:'全奖杯已达成',date:completionDate(unlocked),spanDays:achievementSpanDays(unlocked)};
+  }
+  const platinum=baseUnlocked.find(a=>a.trophyType==='platinum')||unlocked.find(a=>a.trophyType==='platinum');
+  if(platinum){
+   const awards=state.base?baseUnlocked:unlocked;
+   return {state:'platinum',date:completionDate([platinum]),spanDays:achievementSpanDays(awards)};
+  }
+  if(state.mythic){
+   const hasDlc=!!game.groups?.some(group=>group.kind==='dlc'&&group.total>0);
+   const awards=state.base?baseUnlocked:unlocked;
+   return {state:'complete',label:hasDlc?'本体奖杯已达成':'全奖杯已达成',date:completionDate(awards),spanDays:achievementSpanDays(awards)};
+  }
+  if(state.full){
+   return {state:'complete',label:'全奖杯已达成',date:completionDate(unlocked),spanDays:achievementSpanDays(unlocked)};
+  }
+ }else if(state.mythic){
+  const awards=state.apexVisual?unlocked:baseIds
+   ?baseUnlocked
    :unlocked;
-  return {state:'complete',label:state.apexVisual?'全成就 · 本体+DLC达成':'Mythic · 全成就达成',date:completionDate(awards)};
+  return {state:'complete',label:state.apexVisual?'全成就已达成':'Mythic已达成',date:completionDate(awards),spanDays:achievementSpanDays(awards)};
  }
- if(state.full)return {state:'complete',label:game.id.startsWith('playstation:')?'全部奖杯达成':'全成就达成',date:completionDate(unlocked)};
- const rare=rankWallAchievements(unlocked).find(a=>rarity(a)!==null)||rankWallAchievements(unlocked)[0]||null;
- return {state:'incomplete',achievement:rare};
+
+ if(state.full){
+  return {state:'complete',label:isPlayStation?'全奖杯已达成':'全成就已达成',date:completionDate(unlocked),spanDays:achievementSpanDays(unlocked)};
+ }
+ const ranked=rankWallAchievements(unlocked);
+ const rare=ranked.find(a=>rarity(a)!==null)||ranked[0]||null;
+ return {state:'incomplete',achievement:rare,date:achievementDate(rare?.unlockedAt)};
 }
