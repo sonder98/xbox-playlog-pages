@@ -47,11 +47,11 @@ function randomGenerator(seed:number):()=>number{
 function achievementWallSizeTargets(promotedCount:number,maxSize:number):number[]{
  const target=Array(6).fill(0) as number[];
  if(maxSize>=5&&promotedCount>=10){
-  target[5]=1;target[4]=1;target[3]=2;target[2]=promotedCount-4;
+  target[5]=2;target[4]=2;target[3]=2;target[2]=promotedCount-6;
  }else if(maxSize>=4&&promotedCount>=8){
-  target[4]=1;target[3]=2;target[2]=promotedCount-3;
+  target[4]=2;target[3]=2;target[2]=promotedCount-4;
  }else if(maxSize>=3&&promotedCount>=5){
-  target[3]=1;target[2]=promotedCount-1;
+  target[3]=2;target[2]=promotedCount-2;
  }else{
   target[2]=promotedCount;
  }
