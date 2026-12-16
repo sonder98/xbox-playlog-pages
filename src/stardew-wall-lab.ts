@@ -10,13 +10,13 @@ export function labMetrics(layout:AchievementWallLayout){
  const ranked=[...layout.tiles].filter(t=>known(t.achievement)).sort((a,b)=>a.achievement.rarity!-b.achievement.rarity!);
  const counts=[0,0,0,0,0,0];
  let area=0,inversions=0,merged=0,pairs=0;
- for(const t of layout.tiles){counts[t.size]++;area+=t.size*t.size;}
+ for(const t of layout.tiles){counts[t.size]++;area+=(t.span??t.size)**2;}
  for(let i=0;i<ranked.length;i++)for(let j=i+1;j<ranked.length;j++){
   const a=ranked[i],b=ranked[j],r=a.achievement.rarity!,s=b.achievement.rarity!;
   if(r<s&&a.size<b.size)inversions++;
   if(meaningful(r,s)){pairs++;if(a.size===b.size)merged++;}
  }
- return {counts:counts.slice(1),area,empty:layout.cols*layout.rows-area,inversions,merged,pairs};
+ return {counts:counts.slice(1),area,empty:Math.max(0,Math.round((layout.cols*layout.rows-area)*100)/100),inversions,merged,pairs};
 }
 
 function pack(awards:readonly Achievement[],sizes:Map<string,number>,seed:string):AchievementWallLayout{
