@@ -55,7 +55,7 @@ function meaningfulRarityPairWeight(lower:number,upper:number):number{
  return Math.min(5,Math.max(1,Math.log2(Math.max(1,upper/Math.max(.01,lower)))));
 }
 
-function adaptiveAchievementWallSizes(referenceAchievements:readonly Achievement[]):Map<string,number>{
+export function adaptiveAchievementWallSizes(referenceAchievements:readonly Achievement[]):Map<string,number>{
  const ranked=rankWallAchievements(referenceAchievements).filter(a=>rarity(a)!==null);
  const knownCount=ranked.length,totalCount=referenceAchievements.length;
  const sizes=new Map<string,number>();
