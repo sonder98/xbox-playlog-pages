@@ -296,8 +296,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       await page.getByRole('button',{name:'关闭详情',exact:true}).click();
     }
     activeEnvelope=incompleteEnvelope;
-    await unlock();
-    await switchMainTab('游戏库');
+    await unlock('#library');
     await page.locator('.filter-pills').getByRole('button',{name:'全部',exact:true}).click();
     const incompleteCard=page.locator('.library-games-panel .game-card[data-game-id="'+incompleteWallGame.id+'"]');
     await incompleteCard.click();
