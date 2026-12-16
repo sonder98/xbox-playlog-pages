@@ -19,14 +19,8 @@ async function download(signal:AbortSignal){
 
 // The sandbox has an opaque origin. Only send viewer controls, never archive data.
 const controls=`<style>
-.snap56 .note56 .ink{font-size:4.15cqw;line-height:1.27}
-.snap56 .note56 time{font-size:3.95cqw}
-.snap56 .paper56 .ink{font-size:1.4em;white-space:nowrap}
 .snap56 .mast .brand,.snap56 .mast .folio{font-size:3.45cqw!important}
 .snap56 footer{font-size:3cqw!important}
-.snap56 .heading56{font-size:7.15cqw}
-.snap56 .heading56 small{font-size:4.15cqw}
-#zoom56 .ink{font-size:25px;line-height:1.38}
 </style>
 <script>
 (()=>{
@@ -100,10 +94,15 @@ async function loadReport(signal:AbortSignal){
   compressed=await decrypt(data);
   void cache?.put(cacheKey,new Response(data)).then(()=>cache?.delete(import.meta.env.BASE_URL+'yearbook/2026-v60-encrypted')).catch(()=>{});
  }
+ const album=import("./yearbook-album");
  const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'));
  const report=await new Response(stream).blob();
  if(await archiveOwnerProof()!==proof)throw Error('Archive changed');
- return new Blob([report,controls],{type:'text/html;charset=utf-8'});
+ // The v61 archive ends with the legacy renderer, immediately after the encrypted photo data.
+ const tail=report.slice(-8192);
+ const offset=new TextDecoder('latin1').decode(await tail.arrayBuffer()).lastIndexOf('<script>');
+ if(offset<0)throw Error('Missing album renderer');
+ return new Blob([report.slice(0,report.size-tail.size+offset),(await album).default,controls,'</body></html>'],{type:'text/html;charset=utf-8'});
 }
 
 function Yearbook({open,close}:{open:boolean;close:()=>void}){
