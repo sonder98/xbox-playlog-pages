@@ -116,7 +116,7 @@ export function createAchievementWallLayout(
   function push(rows:number,counts:number[]){
    const promotedCount=counts.reduce((sum,value)=>sum+value,0);
    if(promotedCount>n||promotedCount>Math.max(1,Math.ceil(n*.27))||promotedCount>knownCount)return;
-   if(!hasDistinctRaritySizeSteps(promoted,achievementWallAssignedSizes(promoted.length,counts)))return;
+   if(!hasDistinctRaritySizeSteps(priorityRank.slice(0,promotedCount),achievementWallAssignedSizes(promotedCount,counts)))return;
    const visual=rows/(cols*artRatio);
    let error=0;
    let missingTiers=0;
