@@ -1,11 +1,10 @@
-import {useEffect,useMemo,useState} from 'react';
-import {Check,Lock,Trophy,X} from 'lucide-react';
+import {useEffect,useMemo,useRef,useState} from 'react';
+import {Award,Check,Lock,Trophy,X} from 'lucide-react';
 import type {Achievement,Game} from '../data.ts';
 import {isPlayStationGame} from '../playstation.ts';
 import {achievementRarityTier} from '../rare-achievements.ts';
 import {AchievementRarityIcon} from './achievement-rarity-icon.ts';
 import {GamerscoreIcon} from './gamerscore-icon.tsx';
-import {MythicBadgeArt} from './mythic-badge.tsx';
 import {PlayStationTrophy} from './playstation-art.tsx';
 import {achievementWallHonor,createAchievementWallLayout,type AchievementWallTile} from '../achievement-wall.ts';
 
@@ -30,6 +29,17 @@ function WallTile({tile,selected,onSelect}:{tile:AchievementWallTile;selected:bo
  </button>;
 }
 
+function HonorAchievementArt({achievement}:{achievement:Achievement|null}){
+ const [attempt,setAttempt]=useState(0);
+ useEffect(()=>setAttempt(0),[achievement?.id,achievement?.image,achievement?.cachedImage]);
+ const images=[achievement?.cachedImage,achievement?.image]
+  .filter((url,index,all):url is string=>!!url&&all.indexOf(url)===index);
+ const image=images[attempt];
+ return <span className="achievement-wall-honor-art">
+  {image?<img src={image} alt="" decoding="async" onError={()=>setAttempt(value=>value+1)}/>:<Trophy size={18} aria-hidden="true"/>}
+ </span>;
+}
+
 function inspectTime(value:string|null):string{
  if(!value||!Number.isFinite(Date.parse(value)))return '时间暂缺';
  return new Date(value).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
@@ -37,12 +47,22 @@ function inspectTime(value:string|null):string{
 
 function AchievementWallInspect({achievement,ps,onClose}:{achievement:Achievement;ps:boolean;onClose:()=>void}){
  const [attempt,setAttempt]=useState(0);
+ const panelRef=useRef<HTMLElement>(null);
+ const closeRef=useRef(onClose);
+ closeRef.current=onClose;
  useEffect(()=>setAttempt(0),[achievement.id,achievement.image,achievement.cachedImage]);
+ useEffect(()=>{
+  const dismiss=(event:MouseEvent)=>{
+   if(event.target instanceof Node&&!panelRef.current?.contains(event.target))closeRef.current();
+  };
+  document.addEventListener('click',dismiss,true);
+  return ()=>document.removeEventListener('click',dismiss,true);
+ },[]);
  const images=[achievement.image,achievement.cachedImage]
   .filter((url,index,all):url is string=>!!url&&all.indexOf(url)===index);
  const image=images[attempt];
  const rare=achievement.rarity!==null&&achievement.rarity<10;
- return <aside className={'achievement-wall-inspect'+(ps?' is-playstation':'')} aria-label="成就详情" aria-live="polite">
+ return <aside ref={panelRef} className={'achievement-wall-inspect'+(ps?' is-playstation':'')} aria-label="成就详情" aria-live="polite">
   <span className="achievement-wall-inspect-art">
    {image?<img src={image} alt="" decoding="async" onError={()=>setAttempt(value=>value+1)}/>:<Trophy size={28} aria-hidden="true"/>}
   </span>
@@ -73,14 +93,26 @@ function AchievementWallInspect({achievement,ps,onClose}:{achievement:Achievemen
 export function AchievementWall({game,achievements,category}:{game:Game;achievements:Achievement[];category:Category}){
  const ps=isPlayStationGame(game);
  const ratio=ps?1:16/9;
- const layout=useMemo(()=>createAchievementWallLayout(achievements,ratio,game.id+':'+category),[achievements,ratio,game.id,category]);
+ const layout=useMemo(()=>createAchievementWallLayout(achievements,ratio,game.id+':'+category,game.achievements||[]),[achievements,ratio,game.id,game.achievements,category]);
  const honor=useMemo(()=>achievementWallHonor(game),[game]);
  const [selected,setSelected]=useState<Achievement|null>(null);
+ const incomplete=honor.state==='incomplete';
+ const highlighted=incomplete?honor.achievement:null;
+ const rarityLabel=highlighted&&typeof highlighted.rarity==='number'&&Number.isFinite(highlighted.rarity)
+  ?highlighted.rarity.toLocaleString('zh-CN',{maximumFractionDigits:2})+'%':null;
  return <div className="achievement-wall-view" data-category={category}>
-  <div className="achievement-wall-honor" data-badge={honor.badge||'none'}>
-   <span>{honor.text}</span>
-   {honor.badge==='platinum'&&<span className="achievement-wall-honor-badge is-platinum" role="img" aria-label="白金奖杯"><PlayStationTrophy type="platinum"/></span>}
-   {(honor.badge==='mythic'||honor.badge==='apex')&&<span className={'achievement-wall-honor-badge'+(honor.badge==='apex'?' is-apex':'')} role="img" aria-label={honor.badge==='apex'?'Mythic 徽章 · 全成就金色版':'Mythic 徽章'}><MythicBadgeArt compact/></span>}
+  <div className="achievement-wall-honor" data-state={honor.state}>
+   {incomplete?<>
+    <HonorAchievementArt achievement={highlighted}/>
+    <span className="achievement-wall-honor-copy">
+     <span className="achievement-wall-honor-label">{highlighted?(rarityLabel?'最稀有已点亮 · '+rarityLabel:'已点亮成就'):'尚无已点亮成就'}</span>
+     <strong className="achievement-wall-honor-title">{highlighted?.name||'等待你的第一项成就'}</strong>
+    </span>
+    <span className="achievement-wall-honor-spark" aria-hidden="true">✦</span>
+   </>:<>
+    <strong className="achievement-wall-honor-complete-label">{honor.label}</strong>
+    <span className="achievement-wall-honor-complete-meta"><Award size={15} aria-hidden="true"/>{honor.date&&<time>{honor.date}</time>}</span>
+   </>}
   </div>
   <div className="achievement-wall" role="group" aria-label="成就墙" data-platform={ps?'playstation':'xbox'} data-art-ratio={ratio} data-cols={layout.cols} data-rows={layout.rows}
    style={{gridTemplateColumns:'repeat('+layout.cols+',minmax(0,1fr))',gridTemplateRows:'repeat('+layout.rows+',minmax(0,1fr))',aspectRatio:(layout.cols*ratio)+' / '+layout.rows}}>
