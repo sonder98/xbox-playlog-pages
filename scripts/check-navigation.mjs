@@ -33,7 +33,7 @@ incompleteWallGame.achievements=incompleteWallGame.achievements.map((a,i)=>({...
  name:i===0?'美食大厨':i===1?'星之果实的神秘':a.name,
  rarity:[.62,.69,1.4,2.1][i],
  unlocked:i===1,
- unlockedAt:i===1?'2026-10-28T12:24:00.000Z':null
+ unlockedAt:'2026-10-26T12:24:00.000Z'
 }));
 incompleteWallGame.earned=1;
 incompleteWallGame.groups[0].earned=1;
