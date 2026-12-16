@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {encryptVault,decryptVault} from '../src/crypto.ts';
 export async function runNavigationChecks({browser,games,envelope,password,FIXTURE_TIME,suite,incompleteWallGame,incompleteEnvelope}){
   for(const mobile of suite==='mobile'?[true]:suite==='desktop'?[false]:[true,false]){
-    const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:1000},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?3:2});
+    const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:1000},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?3:2,serviceWorkers:'block'});
     const page=await context.newPage();
     // Keep fixed October 2026 achievement fixtures inside the recent 30-day calendar.
     // Date-only mocking preserves the application's real timers and polling behavior.
