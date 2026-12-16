@@ -93,7 +93,7 @@ function AchievementWallInspect({achievement,ps,onClose}:{achievement:Achievemen
 
 export function AchievementWall({game,achievements,category}:{game:Game;achievements:Achievement[];category:Category}){
  const ps=isPlayStationGame(game);
- const ratio=ps?1:16/9;
+ const ratio=1;
  const layout=useMemo(()=>createAchievementWallLayout(achievements,ratio,game.id+':'+category,game.achievements||[]),[achievements,ratio,game.id,game.achievements,category]);
  const honor=useMemo(()=>achievementWallHonor(game),[game]);
  const [selected,setSelected]=useState<Achievement|null>(null);

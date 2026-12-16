@@ -7,7 +7,7 @@ import './stardew-wall-lab.css';
 
 const modes:LabMode[]=['current','bands','adaptive'];
 const titles={current:'A · 当前正式算法',bands:'B · 固定稀有度分档',adaptive:'C · 方案C动态分档'};
-const descriptions={current:'正式算法：按全游戏稀有度分布动态优化 1×1 至 5×5 尺寸；解锁状态不参与面积计算。',bands:'固定分档：≤1% 使用 3×3，1%–15%（不含15%）使用 2×2，其余 1×1。',adaptive:'与正式算法共用方案C尺寸分档；实验室保留独立装箱器，用于对照尺寸分布与稀有度关系，不设15%硬上限。'};
+const descriptions={current:'正式算法：与 PS 成就墙统一为正方形网格，按全游戏稀有度分布动态优化 1×1 至 5×5 尺寸；解锁状态不参与面积计算。',bands:'固定分档：≤1% 使用 3×3，1%–15%（不含15%）使用 2×2，其余 1×1。',adaptive:'与正式算法共用方案C尺寸分档；实验室保留独立装箱器，用于对照尺寸分布与稀有度关系，不设15%硬上限。'};
 const format=(a:Achievement)=>a.rarity===null?'未知':a.rarity+'%';
 function Art({a}:{a:Achievement}){
  const [attempt,setAttempt]=useState(0);
@@ -39,7 +39,7 @@ export default function StardewWallLab({game,at,onClose}:{game:Game|undefined;at
    <p className="stardew-lab-desc">{descriptions[mode]}</p>
    <div className="stardew-lab-pairs">{pair.map(a=><div key={a.id}><strong>{a.name} · {format(a)}</strong><span>全游戏排名 {ranked.indexOf(a)+1}/{awards.length}</span><span>{modes.map((m,i)=>'ABC'[i]+' '+sizes[m].get(a.id)+'×'+sizes[m].get(a.id)).join('  /  ')}</span></div>)}</div>
    <div className="stardew-lab-controls"><label><input type="checkbox" checked={focus} onChange={e=>setFocus(e.target.checked)}/> 标记两个成就</label><label><input type="checkbox" checked={labels} onChange={e=>setLabels(e.target.checked)}/> 显示稀有度</label></div>
-   <div className="achievement-wall stardew-lab-wall" data-mode={mode} style={{gridTemplateColumns:'repeat('+l.cols+',minmax(0,1fr))',gridTemplateRows:'repeat('+l.rows+',minmax(0,1fr))',aspectRatio:(l.cols*16/9)+' / '+l.rows}}>
+   <div className="achievement-wall stardew-lab-wall" data-mode={mode} style={{gridTemplateColumns:'repeat('+l.cols+',minmax(0,1fr))',gridTemplateRows:'repeat('+l.rows+',minmax(0,1fr))',aspectRatio:l.cols+' / '+l.rows}}>
     {l.tiles.map(t=>{const a=t.achievement;return <button type="button" key={a.id} className={'achievement-wall-tile'+(!a.unlocked?' is-locked':'')+(a.rarity!==null&&a.rarity<10?' is-rare':'')+(focus&&pair.includes(a)?' lab-target':'')} data-size={t.size} data-rarity={a.rarity??''} aria-label={a.name+' '+format(a)+' '+t.size+'×'+t.size} style={{gridColumn:(t.x+1)+' / span '+t.size,gridRow:(t.y+1)+' / span '+t.size}} onClick={()=>setSelected(a.id)}><span className="achievement-wall-art"><Art a={a}/></span>{labels&&<span className="lab-rarity">{format(a)}</span>}</button>})}
    </div>
    {selectedAward&&<div className="stardew-lab-selection"><strong>{selectedAward.name}</strong> · {format(selectedAward)} · {sizes[mode].get(selectedAward.id)}×{sizes[mode].get(selectedAward.id)}<button onClick={()=>setSelected(null)} aria-label="取消选择">×</button></div>}
