@@ -40,7 +40,19 @@ function uniform(awards:Achievement[],seed:string):AchievementWallLayout{
  return {cols,rows:y,tiles};
 }
 
-export function constrainedWallLayout(achievements:readonly Achievement[],seed:string):AchievementWallLayout{
+const layoutCache=new WeakMap<readonly Achievement[],Map<string,AchievementWallLayout>>();
+export function constrainedWallLayout(achievements:readonly Achievement[],seed:string,reference:readonly Achievement[]=achievements):AchievementWallLayout{
+ let entries=layoutCache.get(reference);
+ if(!entries){entries=new Map();layoutCache.set(reference,entries);}
+ const key=seed+'|'+achievements.map(a=>a.id).join('|');
+ const cached=entries.get(key);
+ if(cached)return cached;
+ const referenceSizes=reference!==achievements?new Map(constrainedWallLayout(reference,seed.replace(/:(base|dlc)$/,':all'),reference).tiles.map(t=>[t.achievement.id,t.size])):null;
+ const layout=calculateConstrainedWallLayout(achievements,seed,referenceSizes);
+ entries.set(key,layout);
+ return layout;
+}
+function calculateConstrainedWallLayout(achievements:readonly Achievement[],seed:string,referenceSizes:Map<string,number>|null):AchievementWallLayout{
  const ranked=rankWallAchievements(achievements),n=ranked.length;
  if(n<8)return uniform(ranked,seed);
  const k=ranked.filter(known).length;
@@ -69,8 +81,9 @@ export function constrainedWallLayout(achievements:readonly Achievement[],seed:s
     if(c&&(!b||3/cols>.4)||b&&2/cols>.4)continue;
     const strict=boundary(c)&&boundary(large);
     const loss=losses[0][c]+losses[c][large]+losses[large][k];
+    const referenceLoss=referenceSizes?ranked.reduce((sum,a,i)=>sum+Math.abs((i<c?3:i<large?2:1)-(referenceSizes.get(a.id)||1)),0)/n:0;
     const cost=loss/total*5+Math.abs(Math.log(rows/cols/target))*2+
-     (b*3+c*8)/n*.09+(c?0:.10)+Math.abs(cols-9)*.025+(strict?0:1);
+     (b*3+c*8)/n*.09+(c?0:.10)+Math.abs(cols-9)*.025+(strict?0:1)+referenceLoss*2;
     candidates.push({cols,rows,b,c,cost,strict});
    }
   }

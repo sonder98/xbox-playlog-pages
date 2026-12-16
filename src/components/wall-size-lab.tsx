@@ -59,11 +59,11 @@ export default function WallSizeLab({games,onClose}:{games:Game[];onClose:()=>vo
  }
  return <Modal title="成就墙尺寸实验室" onClose={onClose} className="stardew-lab" toolbarContent={<strong>WALL SIZE LAB</strong>}>
   <h2>成就墙 · 尺寸与排布实验室</h2>
-  <p className="muted">只读当前解锁的游戏档案 · 实验算法不改变正式成就墙</p>
+  <p className="muted">只读当前解锁的游戏档案 · 对比上一版与正式算法 D</p>
   <label className="stardew-lab-controls">游戏 <select value={game?.id||''} onChange={e=>{setSelected(e.target.value);setTileId(null);}}>{available.map(g=><option key={g.id} value={g.id}>{g.name} · {g.achievements?.length} 项</option>)}</select></label>
   <div className="stardew-lab-summary" style={{gridTemplateColumns:'repeat(2,minmax(0,1fr))'}}>
    {(['current','bounded'] as const).map(m=>{const v=comparison[m],s=v.metrics;return <button key={m} type="button" className={mode===m?'active':''} aria-pressed={mode===m} onClick={()=>{setMode(m);setTileId(null);}}>
-    <strong>{m==='current'?'A · 当前正式算法':'D · 可读尺寸约束'}</strong>
+    <strong>{m==='current'?'A · 上一版算法':'D · 当前正式算法'}</strong>
     <span>最小 / 最大宽度 {percent(s.min)} / {percent(s.max)}</span>
     <span>填充 {percent(s.fill)} · 反序 {s.inverted} 对</span>
     <span>明显差距未充分区分 {s.merged}/{s.pairs} 对</span>

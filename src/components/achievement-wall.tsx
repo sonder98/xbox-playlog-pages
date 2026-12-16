@@ -6,7 +6,9 @@ import {achievementRarityTier} from '../rare-achievements.ts';
 import {AchievementRarityIcon} from './achievement-rarity-icon.ts';
 import {GamerscoreIcon} from './gamerscore-icon.tsx';
 import {PlayStationTrophy} from './playstation-art.tsx';
-import {achievementWallHonor,createAchievementWallLayout,achievementWallTileStyle,type AchievementWallLayout,type AchievementWallTile} from '../achievement-wall.ts';
+import {achievementWallHonor,achievementWallTileStyle,type AchievementWallLayout,type AchievementWallTile} from '../achievement-wall.ts';
+
+import {constrainedWallLayout} from '../wall-size-lab.ts';
 
 type Category='all'|'base'|'dlc';
 
@@ -94,7 +96,7 @@ function AchievementWallInspect({achievement,ps,onClose}:{achievement:Achievemen
 export function AchievementWall({game,achievements,category}:{game:Game;achievements:Achievement[];category:Category}){
  const ps=isPlayStationGame(game);
  const ratio=1;
- const layout=useMemo(()=>createAchievementWallLayout(achievements,ratio,game.id+':'+category,game.achievements||[]),[achievements,ratio,game.id,game.achievements,category]);
+ const layout=useMemo(()=>constrainedWallLayout(achievements,game.id+':'+category,game.achievements||achievements),[achievements,ratio,game.id,game.achievements,category]);
  const honor=useMemo(()=>achievementWallHonor(game),[game]);
  const [selected,setSelected]=useState<Achievement|null>(null);
  const incomplete=honor.state==='incomplete';

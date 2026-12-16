@@ -300,7 +300,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
         assert.ok(fits,'All three milestone dates fit within the original panel');
       }
       await page.getByRole('button',{name:'关闭Mythic纪念卡',exact:true}).click();
-      await page.getByRole('button',{name:'关闭详情',exact:true}).click();
+      await page.keyboard.press('Escape');
     }
     activeEnvelope=incompleteEnvelope;
     await unlock('#library');
@@ -368,7 +368,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       'Clicking another visible achievement closes the old panel and opens the new selection');
     await incompleteHonor.click();
     await incompleteInspect.waitFor({state:'detached'});
-    await page.getByRole('button',{name:'关闭详情',exact:true}).click();
+    await page.keyboard.press('Escape');
     activeEnvelope=envelope;
     await unlock();
     await page.locator('.recent-game-card').first().waitFor();
@@ -420,7 +420,8 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.deepEqual(await cardDetail.locator('.achievement-wall [data-achievement-id]').evaluateAll(els=>els.map(el=>el.dataset.achievementId)),tileIds,'Presentation switch retains the selected wall and achievement state');
     await cardDetail.getByRole('button',{name:'切换全屏模式'}).click();
     await fullDetail.waitFor();
-    await fullDetail.getByRole('button',{name:'返回',exact:true}).click();
+    assert.equal(await fullDetail.locator('button.close').count(),0,'Full-page lab has no visible back arrow');
+    await page.keyboard.press('Escape');
     await fullDetail.waitFor({state:'hidden'});
     await page.locator('.recent-game-card').first().waitFor();
     await unlock();
@@ -539,7 +540,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.ok((await page.locator('.ah-day-detail').innerText()).includes('Unknown Visibility Unlock'));
     await page.getByRole('button',{name:'打开 Xbox Hidden Archive 的游戏详情'}).click();
     await page.getByRole('dialog',{name:'Xbox Hidden Archive · 游戏详情'}).waitFor();
-    await page.getByRole('button',{name:'关闭详情'}).click();
+    await page.keyboard.press('Escape');
     await page.locator('.ah-day-detail').waitFor();
     assert.equal(await page.evaluate(()=>history.state.depth),1,'Closing the game returns to its day detail');
     await page.goBack();
@@ -625,7 +626,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await dustyDetailRow.click();
     await page.getByRole('dialog',{name:'Xbox Unknown Archive · 游戏详情'}).waitFor();
     assert.ok(page.url().endsWith('#dusty/game/901'),'Full dusty list opens the selected game detail route');
-    await page.getByRole('button',{name:'关闭详情'}).click();
+    await page.keyboard.press('Escape');
     await page.locator('[data-dusty="detail"]').waitFor();
     assert.ok(page.url().endsWith('#dusty'),'Closing a game detail returns to the full dusty list');
     assert.equal(await page.evaluate(()=>history.state.depth),1,'Internal game detail navigation keeps the linked parent');
@@ -1080,16 +1081,16 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       const read=sel=>getComputedStyle(sel).backgroundColor;
       return {dialog:read(el),
         backdrop:read(el.closest('.modal-backdrop')),
-        toolbar:read(el.querySelector('.dialog-toolbar')),
+        toolbar:el.querySelector('.dialog-toolbar')?read(el.querySelector('.dialog-toolbar')):null,
         achievement:read(el.querySelector('.achievement')),
         text:getComputedStyle(el).color};
     });
     assert.deepEqual(dialogColors,{
-      dialog:'rgb(255, 255, 255)',backdrop:'rgba(29, 48, 33, 0.24)',
-      toolbar:'rgb(255, 255, 255)',achievement:'rgb(251, 252, 250)',
+      dialog:'rgb(255, 255, 255)',backdrop:'rgb(255, 255, 255)',
+      toolbar:null,achievement:'rgb(251, 252, 250)',
       text:'rgb(25, 39, 29)'
     },'Game detail modal, background and achievement rows all use the light scheme');
-    await lightGameDialog.getByRole('button',{name:'关闭详情'}).click();
+    await page.keyboard.press('Escape');
     await page.locator('[data-overview-section="recent"]').waitFor();
     await switchMainTab('游戏库');
     await page.getByRole('button',{name:'打开Mythic纪念墙'}).click();
@@ -1555,7 +1556,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(await page.locator('.ah-showcase-detail .ah-achievement-meta svg.lucide-gem').count(),24,'Rare showcase detail uses the shared diamond icon');
     await page.locator('.ah-showcase-detail .ah-game-source').first().click();
     await page.getByRole('dialog',{name:/游戏详情/}).waitFor();
-    await page.getByRole('button',{name:'关闭详情'}).click();
+    await page.keyboard.press('Escape');
     await page.goBack();
     await page.waitForFunction(()=>history.state?.depth===0&&['','#overview'].includes(location.hash));
     await page.locator('[data-achievement-showcase="preview"]').waitFor();
@@ -1712,7 +1713,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       'Both earned achievement images keep existing flowing gold rarity frames');
     await page.locator('.ah-gap-game-link').first().click();
     await page.getByRole('dialog',{name:/游戏详情/}).waitFor();
-    await page.getByRole('button',{name:'关闭详情'}).click();
+    await page.keyboard.press('Escape');
     await page.goBack();
     await page.waitForFunction(()=>history.state?.depth===0&&['','#overview'].includes(location.hash));
     await page.locator('[data-achievement-gap="preview"]').waitFor();
@@ -1749,7 +1750,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       'Monthly played rows each include their own square game cover');
     await page.locator('.ah-month-card[data-month="10"][data-year="2026"] .ah-month-played-game').first().click();
     await page.getByRole('dialog',{name:/游戏详情/}).waitFor();
-    await page.getByRole('button',{name:'关闭详情'}).click();
+    await page.keyboard.press('Escape');
     const monthDot=await page.locator('.ah-month-card .ah-cell .ah-dot').first().evaluate(el=>{
       const box=el.getBoundingClientRect(),button=el.parentElement.getBoundingClientRect();
       return {ratio:box.width/box.height,width:button.width,relative:box.width/button.width,radius:getComputedStyle(el).borderRadius};
@@ -1829,7 +1830,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await page.getByRole('button',{name:'成就排序'}).click();
     await page.locator('.ah-game-source').first().click();
     await page.getByRole('dialog',{name:/游戏详情/}).waitFor();
-    await page.getByRole('button',{name:'关闭详情'}).click();
+    await page.keyboard.press('Escape');
     await page.getByRole('button',{name:/返回热力图/}).click();
     await page.locator('.ah-month-calendar').first().waitFor();
     assert.equal(await page.locator('.ah-cell.is-selected').count(),1,'Selected calendar date persists after returning');
@@ -1843,36 +1844,32 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await page.locator('.recent-game-card').first().click();
     await page.getByRole('dialog').waitFor();
     assert.equal(await page.evaluate(()=>history.state.depth),1,'Overview content link adds exactly one entry');
-    const compactHeader=await page.locator('.dialog.game-detail').evaluate(dialog=>{
-      const toolbar=dialog.querySelector('.dialog-toolbar').getBoundingClientRect();
-      const panel=dialog.getBoundingClientRect();
-      const cover=dialog.querySelector('.detail-cover').getBoundingClientRect();
-      const close=dialog.querySelector('button.close').getBoundingClientRect();
-      return {toolbarHeight:toolbar.height,coverOffset:cover.top-panel.top,closeTop:close.top,closeBottom:close.bottom,coverTop:cover.top,closeRight:close.right,panelRight:panel.right};
+    const productionDetail=page.locator('.dialog.game-detail.detail-page-full');
+    const pageGeometry=await productionDetail.evaluate(el=>{
+      const r=el.getBoundingClientRect(),cover=el.querySelector('.detail-cover').getBoundingClientRect();
+      return {x:r.x,y:r.y,w:r.width,h:r.height,vw:innerWidth,vh:innerHeight,coverTop:cover.top,toolbar:!!el.querySelector('.dialog-toolbar'),close:!!el.querySelector('button.close')};
     });
-    assert.ok(compactHeader.toolbarHeight>=44&&compactHeader.toolbarHeight<=50,'Game detail uses a compact dedicated close toolbar');
-    const detailCloseShape=await page.locator('.dialog.game-detail button.close').evaluate(el=>{
-      const b=el.getBoundingClientRect(),theme=document.querySelector('.theme-toggle').getBoundingClientRect();
-      return {width:b.width,height:b.height,themeWidth:theme.width,themeHeight:theme.height,
-        radius:getComputedStyle(el).borderRadius,minHeight:getComputedStyle(el).minHeight};
-    });
-    assert.ok(Math.abs(detailCloseShape.width-detailCloseShape.height)<.5&&
-      Math.abs(detailCloseShape.width-detailCloseShape.themeWidth)<.5&&
-      Math.abs(detailCloseShape.height-detailCloseShape.themeHeight)<.5&&
-      detailCloseShape.radius==='50%'&&detailCloseShape.minHeight===detailCloseShape.height+'px',
-      'Game-detail close is a true circle sized exactly like the theme toggle');
-    assert.ok(compactHeader.coverOffset>=compactHeader.toolbarHeight-1&&compactHeader.coverOffset<55,'Game cover begins immediately below the close toolbar');
-    assert.ok(compactHeader.closeBottom<=compactHeader.coverTop+1,'Close button never overlaps the game cover');
-    assert.ok(Math.abs(compactHeader.panelRight-compactHeader.closeRight)<40,'Close stays at the top-right of game details');
-    await page.locator('.dialog-body').evaluate(el=>{const spacer=document.createElement('div');spacer.style.height='2000px';el.append(spacer);el.scrollTop=el.scrollHeight;});
-    const closeRect=await page.getByRole('button',{name:'关闭详情',exact:true}).boundingBox();
-    assert.ok(closeRect&&Math.abs(closeRect.y-compactHeader.closeTop)<2,
-      'Close remains fixed in its dedicated toolbar while the detail body scrolls');
-    assert.ok(closeRect&&closeRect.y>=0&&closeRect.y+closeRect.height<(mobile?844:1000),'Close remains visible at the bottom of long details');
-    await page.goBack();
+    assert.ok(pageGeometry.x===0&&pageGeometry.y===0&&Math.abs(pageGeometry.w-pageGeometry.vw)<2&&Math.abs(pageGeometry.h-pageGeometry.vh)<2,'Production detail fills the viewport');
+    assert.equal(pageGeometry.toolbar,false,'No toolbar consumes screen space');
+    assert.equal(pageGeometry.close,false,'No back arrow or close button in full-screen detail');
+    assert.ok(pageGeometry.coverTop<35,'Cover begins at the safe content inset');
+    await productionDetail.locator('.dialog-body').evaluate(el=>{const spacer=document.createElement('div');spacer.style.height='2000px';el.append(spacer);el.scrollTop=el.scrollHeight;});
+    if(mobile){
+      const swipe=async(dx,dy)=>productionDetail.locator('.dialog-body').evaluate((el,{dx,dy})=>{
+        const x=innerWidth-30,y=innerHeight/2;
+        const a=new Touch({identifier:1,target:el,clientX:x,clientY:y});
+        const b=new Touch({identifier:1,target:el,clientX:x+dx,clientY:y+dy});
+        el.dispatchEvent(new TouchEvent('touchstart',{bubbles:true,touches:[a],changedTouches:[a]}));
+        el.dispatchEvent(new TouchEvent('touchmove',{bubbles:true,touches:[b],changedTouches:[b]}));
+        el.dispatchEvent(new TouchEvent('touchend',{bubbles:true,touches:[],changedTouches:[b]}));
+      },{dx,dy});
+      await swipe(-10,-150);
+      assert.equal(await productionDetail.count(),1,'Vertical scrolling does not return');
+      await swipe(-140,8);
+    }else await page.keyboard.press('Escape');
     await page.waitForFunction(()=>history.state?.depth===0&&['','#overview'].includes(location.hash));
     await page.getByRole('dialog').waitFor({state:'hidden'});
-    console.log((mobile?'Mobile':'Desktop')+': PASS overview order without most-played carousel, recent game detail navigation and persistent close after long scroll');
+    console.log((mobile?'Mobile':'Desktop')+': PASS overview order without most-played carousel, full-page game detail and gesture/keyboard back after long scroll');
 
     await page.locator('.recent-game-card .game-cover img').first().waitFor();
     await page.waitForFunction(()=>{const img=document.querySelector('.recent-game-card .game-cover img');return img?.complete&&img.naturalWidth>0;});
@@ -1916,7 +1913,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.ok(hero.fallback&&hero.fit==='contain','Square source uses unfitted artwork with a soft landscape backdrop');
     await page.locator('.achievement-image img').first().scrollIntoViewIfNeeded();
     await page.waitForFunction(()=>document.querySelector('.achievement-image img')?.currentSrc.endsWith('cached-award.svg'));
-    await page.getByRole('button',{name:'关闭详情',exact:true}).click();
+    await page.keyboard.press('Escape');
     await page.route('**/cached-*.svg',route=>route.abort());
     await unlock();
     await page.waitForFunction(()=>document.querySelector('.recent-game-card .game-cover img')?.currentSrc.endsWith('original.svg'));
@@ -2928,7 +2925,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       const summary=el.closest('.detail-summary'),metrics=summary.querySelector('.detail-metrics');
       const labels=[...metrics.querySelectorAll('.detail-stat > span')];
       const originals=labels.map(span=>span.textContent);
-      ['123,456,789.0 小时','12,345,678/99,999,999','123,456,789/987,654,321'].forEach((value,i)=>{
+      ['123,456,789,123,456.0 小时','12,345,678,123,456/99,999,999,999,999','123,456,789,123,456/987,654,321,987,654'].forEach((value,i)=>{
         labels[i].textContent=value;
       });
       const box=summary.getBoundingClientRect(),button=el.getBoundingClientRect(),left=metrics.getBoundingClientRect();
@@ -3311,7 +3308,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await page.getByRole('dialog',{name:/游戏详情/}).waitFor();
     assert.ok(page.url().endsWith('#overview/game/'+chosenMythicId),
       'Closing the Mythic poster returns to the originating Overview game detail');
-    await page.getByRole('button',{name:'关闭详情'}).click();
+    await page.keyboard.press('Escape');
     await page.getByRole('dialog').waitFor({state:'hidden'});
     await switchMainTab('游戏库');
     // Switching tabs from an open detail first unwinds the detail stack, then
@@ -3460,7 +3457,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await page.getByRole('button',{name:'成就排序'}).click();
     await page.getByRole('menu',{name:'成就排序方式'}).getByRole('menuitemradio',{name:'解锁时间：旧 → 新'}).click();
     assert.deepEqual(await page.locator('.achievement').evaluateAll(rows=>rows.map(r=>r.dataset.achievementId)),['1','2','3','4']);
-    await page.getByRole('button',{name:'关闭详情'}).click();
+    await page.keyboard.press('Escape');
     activeEnvelope=envelope;
     await unlock('#library');
     console.log((mobile?'Mobile':'Desktop')+': PASS unclassified game omits tabs and retains functional sort and completion');

@@ -336,7 +336,7 @@ export async function runAuxiliaryChecks({browser,games,envelope,password,FIXTUR
     assert.equal(detailA.duration,'2.6s');
     assert.ok(detailA.gradient.includes('linear-gradient'));
     assert.equal(detailA.fill,'rgba(0, 0, 0, 0)');
-    await page.getByRole('button',{name:'关闭详情',exact:true}).click();
+    await page.keyboard.press('Escape');
     await detailHeading.waitFor({state:'detached'});
     await page.getByRole('button',{name:'打开Mythic纪念墙'}).click();
     const showcase=page.getByRole('region',{name:'Mythic纪念墙展示柜'});
