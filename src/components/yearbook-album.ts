@@ -115,23 +115,24 @@ main article.page.memories-page:after{background-image:var(--grain);background-s
 .memories .name{position:relative;font:700 3.4cqw/1.18 PuHui,sans-serif;color:#f5f2eb}
 .memories time{display:block;color:#a6a6aa;font:500 1.8cqw/1.3 PuHui,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.06em;margin:1.2cqw 0 .65cqw}
 .memories .memo{font:400 3.35cqw/1.42 AlbumInk,PuHui,sans-serif;color:rgb(255 255 255/.86);overflow-wrap:anywhere}
-.memories .pile{width:41cqw;height:30cqw;position:relative;flex:none}
-.memories .print{position:absolute;width:93%;top:7%;left:3.5%;border:none;border-radius:1.8cqw;padding:.95cqw .95cqw .6cqw;background:#efece6;color:#1a191f;cursor:zoom-in;box-shadow:0 .6cqw 1.4cqw rgba(0,0,0,.55),0 2.4cqw 5cqw rgba(0,0,0,.72);transform:rotate(var(--angle));transition:transform .25s,box-shadow .25s;font:600 2cqw/1.55 PuHui,sans-serif;text-align:left}
+.memories .pile{width:46cqw;height:32cqw;position:relative;flex:none;margin-left:-4cqw}
+.memories .flip .pile{margin-left:0;margin-right:-4cqw}
+.memories .print{position:absolute;width:98%;top:7%;left:1%;border:none;border-radius:1.8cqw;padding:.95cqw .95cqw .6cqw;background:#efece6;color:#1a191f;cursor:zoom-in;box-shadow:0 .6cqw 1.4cqw rgba(0,0,0,.55),0 2.4cqw 5cqw rgba(0,0,0,.72);transform:rotate(var(--angle));transition:transform .25s,box-shadow .25s;font:600 2cqw/1.55 PuHui,sans-serif;text-align:left}
 .memories-page .memories .print .photo-window{display:block;overflow:hidden;margin-bottom:.4cqw;border-radius:.8cqw}
 .memories-page .memories .lead .print{border-radius:2.4cqw;padding:1.1cqw 1.1cqw .6cqw}
 .memories-page .memories .lead .photo-window{border-radius:1.3cqw}
 .memories-page .memories .print .photo-window img{border-radius:inherit;width:100%;display:block;aspect-ratio:16/9;object-fit:contain;background:#191819;outline:1px solid #0003;outline-offset:-1px}
 .memories .print:first-child,.memories .print:focus-visible{z-index:2}
 .memories .print:first-child:before,.memories .print:nth-child(2):before{content:"";position:absolute;top:-1.3cqw;left:32%;width:33%;height:3.2cqw;background:repeating-linear-gradient(80deg,#eee1 0 1px,transparent 1px 3px),#d5c8b69c;transform:rotate(-5deg);clip-path:polygon(1% 0,100% 0,98% 32%,100% 64%,98% 100%,0 100%,2% 57%,0 30%)}
-.memories .n2 .print{width:55%;top:41%;left:0}
-.memories .n2 .print+button{width:51%;left:49%;top:1%;text-align:right}
-.memories .n3 .print{width:48%;left:25%;top:51%}
-.memories .n3 .print:nth-child(2){width:46%;left:0;top:0}
-.memories .n3 .print:nth-child(3){text-align:right;width:46%;left:54%;top:0}
+.memories .n2 .print{width:57%;top:46%;left:0}
+.memories .n2 .print+button{width:55%;left:45%;top:0;text-align:right}
+.memories .n3 .print{width:55%;left:22.5%;top:50%}
+.memories .n3 .print:nth-child(2){width:49%;left:0;top:0}
+.memories .n3 .print:nth-child(3){text-align:right;width:49%;left:51%;top:0}
 .memories .n3 .print{font-size:1.8cqw;padding:.7cqw}
 .memories .n3 .print:first-child:before{display:none}
 .memories .lead{height:42cqw}
-.memories .lead .pile{width:40cqw;height:40cqw}
+.memories .lead .pile{width:43cqw;height:42cqw;margin-left:-2cqw}
 .memories .lead .print{top:0;width:100%;left:0}
 .memories-page .memories .lead .photo-window img{aspect-ratio:1.075;object-fit:cover}
 @media print{.memories-page .memories .lead .photo-window img{object-fit:contain;aspect-ratio:16/9}.memories .lead .print{top:15%}}
@@ -154,7 +155,7 @@ main article.page.memories-page:after{background-image:var(--grain);background-s
 @media print{
  .memories .n2 .print{width:50%;top:43%}
  .memories .n2 .print+button{width:49%;left:51%;top:0}
- .memories .n3 .print{width:46%;top:52%}
+ .memories .n3 .print{width:53%;top:52%}
  .memories .pile .print{transform:rotate(0)!important}
 }
 </style>
@@ -226,7 +227,7 @@ main article.page.memories-page:after{background-image:var(--grain);background-s
   m.images.forEach((src,i)=>{
    const btn=add(pile,'button','print'),im=add(add(btn,'span','photo-window'),'img','');
    im.src=src;im.alt=m.gameZh;
-   btn.append(m.captions?.[i]||m.caption||m.date);
+   btn.setAttribute('aria-label',[m.gameZh,m.captions?.[i]||m.caption||m.date].join(' · '));
    btn.style.setProperty('--angle',(i?(i===1?(m.images.length===3?-5.5:5.5):5.5):(m.images.length===2?-2.4:[-1.6,2.3,-2.7,1.8][k%4]))+'deg');
    btn.onclick=()=>preview(m,i);
   });
