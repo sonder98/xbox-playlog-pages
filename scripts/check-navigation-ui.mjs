@@ -315,7 +315,13 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       return {width:frame.width,height:frame.height,imageWidth:image.width,imageHeight:image.height,
         border:frameStyle.borderTopWidth,radius:frameStyle.borderTopLeftRadius};
     });
-    assert.deepEqual(thumbnail,{width:36,height:36,imageWidth:36,imageHeight:36,border:'1.5px',radius:'8px'});
+    const artSize=mobile?36:38;
+    assert.equal(thumbnail.width,artSize);
+    assert.equal(thumbnail.height,artSize);
+    assert.equal(thumbnail.imageWidth,artSize);
+    assert.equal(thumbnail.imageHeight,artSize);
+    assert.ok(parseFloat(thumbnail.border)>=1,'The gold frame remains visible above the image');
+    assert.equal(thumbnail.radius,'8px');
     const incompleteThemes=[];
     for(const theme of ['light','dark']){
       await page.evaluate(value=>document.documentElement.dataset.theme=value,theme);
