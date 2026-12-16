@@ -1,7 +1,7 @@
 // Cache only public app-shell assets. Xbox records are encrypted but must always be fetched fresh.
 // Refresh old cache-first manifests/icons without evicting the potentially
 // large public screenshot cache; encrypted Xbox snapshots remain uncached.
-const VERSION = 'playlog-pwa-v18';
+const VERSION = 'playlog-pwa-v19';
 const SHELL = VERSION + '-shell';
 // Preserve the old 120-entry cache as a read-only migration source.
 const IMAGES = 'playlog-pwa-v1-art';
