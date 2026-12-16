@@ -198,6 +198,16 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
    }
    await page.emulateMedia({reducedMotion:'reduce'});
    assert.equal(await card.locator('.progress>span').evaluate(el=>getComputedStyle(el,'::after').animationName),'none');
+   await unfinished.click();
+   const unfinishedDialog=page.getByRole('dialog',{name:'PS Fixture unfinished · 游戏详情'});await unfinishedDialog.waitFor();
+   await unfinishedDialog.getByRole('button',{name:'成就墙',exact:true}).click();
+   const unfinishedHonor=unfinishedDialog.locator('.achievement-wall-honor');
+   assert.equal(await unfinishedHonor.getAttribute('data-state'),'incomplete');
+   assert.equal(await unfinishedHonor.locator('.achievement-wall-honor-label').innerText(),'已解锁的最稀有奖杯 · 12%');
+   assert.equal(await unfinishedHonor.locator('.achievement-wall-honor-title').innerText(),'First trophy');
+   assert.equal(await unfinishedHonor.locator('.achievement-wall-honor-date').innerText(),'2026.12.01');
+   await unfinishedDialog.getByRole('button',{name:'关闭详情'}).click();
+
    await card.click();const dialog=page.getByRole('dialog',{name:'PS Fixture base · 游戏详情'});await dialog.waitFor();
    assert.equal(await dialog.locator('.progress>span').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(40, 93, 192)');
    const detailTitle=await dialog.locator('.detail-heading h2').evaluate(readTitle);
@@ -216,8 +226,12 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
    assert.equal(await wall.getAttribute('data-platform'),'playstation');
    assert.equal(await wall.getAttribute('data-art-ratio'),'1','PlayStation achievements retain square cells');
    assert.equal(await wall.locator('.achievement-wall-tile').count(),3);
-   assert.equal(await dialog.locator('.achievement-wall-honor').getAttribute('data-badge'),'platinum');
-   assert.match(await dialog.locator('.achievement-wall-honor-badge img').getAttribute('src'),/ps-trophy-platinum-hd\.png$/);
+   const platinumHonor=dialog.locator('.achievement-wall-honor');
+   assert.equal(await platinumHonor.getAttribute('data-state'),'platinum');
+   assert.equal(await platinumHonor.getAttribute('data-badge'),'platinum');
+   assert.equal(await platinumHonor.locator('.achievement-wall-honor-complete-label').innerText(),'白金已达成 · 跨越9天');
+   assert.equal(await platinumHonor.locator('.achievement-wall-honor-complete-meta time').innerText(),'2026.12.10');
+   assert.match(await platinumHonor.locator('.achievement-wall-honor-complete-meta .ps-trophy').getAttribute('src'),/ps-trophy-platinum-hd\.png$/);
    await wall.locator('.achievement-wall-tile').first().click();
    const wallInspect=dialog.locator('.achievement-wall-inspect');
    await wallInspect.waitFor();
@@ -226,7 +240,7 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
    const honorSurfaces=[];
    for(const theme of ['light','dark']){
     await page.evaluate(value=>document.documentElement.dataset.theme=value,theme);
-    honorSurfaces.push(await dialog.locator('.achievement-wall-honor').evaluate(el=>getComputedStyle(el).backgroundColor));
+    honorSurfaces.push(await dialog.locator('.achievement-wall-honor').evaluate(el=>getComputedStyle(el).backgroundImage));
    }
    assert.notEqual(honorSurfaces[0],honorSurfaces[1],'PlayStation wall adapts to both detail themes');
    await wallInspect.getByRole('button',{name:'关闭成就详情'}).click();
