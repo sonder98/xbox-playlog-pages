@@ -124,11 +124,15 @@ main article.page.memories-page:after{background-image:var(--grain);background-s
 .memories-page .memories .print .photo-window img{border-radius:inherit;width:100%;display:block;aspect-ratio:16/9;object-fit:contain;background:#191819;outline:1px solid #0003;outline-offset:-1px}
 .memories .print:first-child,.memories .print:focus-visible{z-index:2}
 .memories .print:first-child:before,.memories .print:nth-child(2):before{content:"";position:absolute;top:-1.3cqw;left:32%;width:33%;height:3.2cqw;background:repeating-linear-gradient(80deg,#eee1 0 1px,transparent 1px 3px),#d5c8b69c;transform:rotate(-5deg);clip-path:polygon(1% 0,100% 0,98% 32%,100% 64%,98% 100%,0 100%,2% 57%,0 30%)}
-.memories .n2 .print{width:57%;top:46%;left:0}
-.memories .n2 .print+button{width:55%;left:45%;top:0;text-align:right}
-.memories .n3 .print{width:55%;left:22.5%;top:50%}
-.memories .n3 .print:nth-child(2){width:49%;left:0;top:0}
-.memories .n3 .print:nth-child(3){text-align:right;width:49%;left:51%;top:0}
+.memories .entry:not(.solo) .pile:is(.n2,.n3){width:52cqw;height:36cqw}
+.memories .entry:not(.solo) :is(.n2,.n3)+.copy{flex:none;margin-right:-3.5cqw}
+.memories .entry.flip:not(.solo) :is(.n2,.n3)+.copy{margin-right:0;margin-left:-3.5cqw}
+.memories .entry:not(.flip) :is(.n2,.n3)+.copy svg{width:4cqw;right:101%}
+.memories .n2 .print{width:64%;top:44%;left:0}
+.memories .n2 .print+button{width:62%;left:38%;top:0;text-align:right}
+.memories .n3 .print{width:60%;left:20%;top:48%}
+.memories .n3 .print:nth-child(2){width:52%;left:0;top:0}
+.memories .n3 .print:nth-child(3){text-align:right;width:52%;left:48%;top:0}
 .memories .n3 .print{font-size:1.8cqw;padding:.7cqw}
 .memories .n3 .print:first-child:before{display:none}
 .memories .lead{height:42cqw}
@@ -156,6 +160,8 @@ main article.page.memories-page:after{background-image:var(--grain);background-s
  .memories .n2 .print{width:50%;top:43%}
  .memories .n2 .print+button{width:49%;left:51%;top:0}
  .memories .n3 .print{width:53%;top:52%}
+ .memories .n3 .print:nth-child(2){width:49%}
+ .memories .n3 .print:nth-child(3){width:49%;left:51%}
  .memories .pile .print{transform:rotate(0)!important}
 }
 </style>
