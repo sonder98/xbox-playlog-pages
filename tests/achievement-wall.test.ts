@@ -264,7 +264,7 @@ test('square walls fill their entire area at consistent density across different
    assert.ok(verifyAchievementWallLayout(wall,awards.map(a=>a.id)));
    const area=wall.tiles.reduce((sum,tile)=>sum+(tile.span??tile.size)**2,0);
    assert.ok(Math.abs(area-wall.cols*wall.rows)<1e-6,'No unfilled regions for '+count+'/'+kind);
-   if(count>=31)assert.ok(Math.abs(wall.rows/wall.cols/(count/38)-1)<.25,'Comparable density for '+count+'/'+kind);
+   if(count>=31)assert.ok(Math.abs(wall.rows/wall.cols/(count/38)-1)<.15,'Comparable density for '+count+'/'+kind);
   }
  }
 });

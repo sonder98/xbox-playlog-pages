@@ -244,6 +244,55 @@ function packAchievementWall(achievements:readonly Achievement[],sizes:Map<strin
   // The closest widths already cover the target density; broader widths are only needed if none work.
   if(best&&Math.abs(cols-preferred)>=3)break;
  }
+ if(!best||Math.abs(best.rows/(best.cols*ratio*targetHeight)-1)>.07){
+  type Band={tier:number;awards:Achievement[]};
+  type BandRows={band:Band;counts:number[]};
+  type State={height:number;loss:number;last:number;groups:BandRows[]};
+  const bands:Band[]=[];
+  for(const award of ranked){
+   const tier=nominal(award),last=bands[bands.length-1];
+   if(last&&last.tier===tier)last.awards.push(award);else bands.push({tier,awards:[award]});
+  }
+  const target=ratio*targetHeight,scale=Math.sqrt(target/area);
+  let states:State[]=[{height:0,loss:0,last:0,groups:[]}];
+  let usedArea=0;
+  for(const band of bands){
+   const n=band.awards.length;
+   usedArea+=n*band.tier**2;
+   const next:State[]=[];
+   for(let k=Math.ceil(n/32);k<=Math.min(n,Math.ceil(Math.sqrt(n*target))+3);k++){
+    const counts=Array.from({length:k},(_,i)=>Math.floor(n/k)+Number(i>=k-n%k));
+    const height=counts.reduce((h,c)=>h+1/c,0);
+    const loss=counts.reduce((v,c)=>v+c*Math.log(1/(c*band.tier*scale))**2,0)/ranked.length;
+    for(const state of states){
+     if(state.last&&counts[0]<=state.last)continue;
+     next.push({height:state.height+height,loss:state.loss+loss,last:counts[counts.length-1],groups:[...state.groups,{band,counts}]});
+    }
+   }
+   const expected=target*usedArea/area;
+   const score=(state:State)=>Math.abs(state.height-expected)*6/target+state.loss*2;
+   next.sort((a,b)=>score(a)-score(b));
+   states=next.slice(0,128);
+  }
+  const shelf=states.sort((a,b)=>Math.abs(a.height-target)-Math.abs(b.height-target)||a.loss-b.loss)[0];
+  if(shelf&&(!best||Math.abs(shelf.height/target-1)<Math.abs(best.rows/(best.cols*target)-1))){
+   const cols=Math.max(maxSize,Math.round(Math.sqrt(area/target)));
+   let y=0;
+   const tiles:AchievementWallTile[]=[];
+   for(const {band,counts} of shelf.groups){
+    let i=0;
+    for(const count of counts){
+     const span=cols/count;
+     for(let x=0;x<count;x++){
+      const achievement=band.awards[i++];
+      tiles.push({achievement,x:x*span,y,size:nominal(achievement),span});
+     }
+     y+=span;
+    }
+   }
+   return {cols,rows:y,tiles};
+  }
+ }
  if(best){
   const {cols,top,counts,rows,compact}=best;
   const placed=big.length&&big.length<=80&&top>0?place(cols,top,true)||compact:compact;
