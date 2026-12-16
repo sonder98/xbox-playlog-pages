@@ -27,13 +27,13 @@ export function NintendoGameCard({game,onOpen,priority,max}:{game:NintendoGame;o
  </button>;
 }
 
-export function NintendoGameDetail({game,games,shelfGames,preferences,coverageDates,max,onClose,onSelect}:{game:NintendoGame;games:readonly NintendoGame[];shelfGames:readonly NintendoGame[];preferences:CartridgePreferences;coverageDates:readonly string[];max:number;onClose:()=>void;onSelect:(id:string)=>void}){
+export function NintendoGameDetail({game,games,shelfGames,preferences,coverageDates,max,onClose,onSelect,detailPageLab=false}:{game:NintendoGame;games:readonly NintendoGame[];shelfGames:readonly NintendoGame[];preferences:CartridgePreferences;coverageDates:readonly string[];max:number;onClose:()=>void;onSelect:(id:string)=>void;detailPageLab?:boolean}){
  const totalMinutes=game.minutes??0;
  const ranking=getNintendoPlaytimeStats(game,games);
  const hasDailyActivity=game.dailyActivity.length>0;
  const initialMonth=getNintendoDetailInitialMonth(game.lastPlayed,game.dailyActivity);
  const playSpan=formatNintendoPlaySpan(game.firstPlayed,game.lastPlayed);
- return <Modal title={game.name+' · 游戏详情'} onClose={onClose} className="game-detail nintendo-game-detail">
+ return <Modal title={game.name+' · 游戏详情'} onClose={onClose} className="game-detail nintendo-game-detail" detailPageLab={detailPageLab}>
   <section className="game-detail-content" data-detail-state={hasDailyActivity?'tracked':'archive'}>
    <NintendoCartridgeShelf game={game} games={shelfGames} preferences={preferences} onSelect={onSelect}/>
    <div className="detail-heading">

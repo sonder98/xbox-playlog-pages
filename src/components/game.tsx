@@ -2,7 +2,7 @@ import {isPlayStationGame} from '../playstation';
 import {PlayStationTrophy,PlayStationLaurel} from './playstation-art';
 import {AchievementRarityIcon} from './achievement-rarity-icon';
 import {useEffect,useLayoutEffect,useMemo,useRef,useState,useId,type ReactNode,type RefObject} from 'react';
-import {Gamepad2,Trophy,X,Lock,Check,Clock3,LayoutGrid} from 'lucide-react';
+import {Gamepad2,Trophy,X,Lock,Check,Clock3,LayoutGrid,ArrowLeft} from 'lucide-react';
 import {completion} from '../completion';
 import {GamerscoreIcon} from './gamerscore-icon';
 import {GameJourney} from './game-journey';
@@ -98,7 +98,9 @@ export function GameCard({game,onOpen,priority=false,span}:{game:Game;onOpen:(id
     <span className="game-progress"><span className="game-achievement"><span className="achievement-metric" aria-label={`${state.base?'本体':'已同步'}成就 ${state.earned}/${state.total}`} title={state.base?'本体成就':'成就总数 · 本体分组待确认'}><Trophy size={14}/><span>{state.earned}/{state.total}</span></span>{extra&&extra.total>0&&<span className="achievement-metric" aria-label={`追加内容成就 ${extra.earned}/${extra.total}`} title="DLC 与更新成就"><span className="dlc-mark">DLC</span><span>{extra.earned}/{extra.total}</span></span>}<span className="achievement-metric game-playtime" aria-label={'游玩时长 '+hours(game.minutes)}><Clock3 size={13}/>{hours(game.minutes)}</span></span><Progress earned={state.earned} total={state.total} complete={state.mythic} label={game.name+' 成就完成度'}/></span>
   </button>;
 }
-export function Modal({title,onClose,children,className='',toolbarContent,bodyRef}:{title:string;onClose:()=>void;children:ReactNode;className?:string;toolbarContent?:ReactNode;bodyRef?:RefObject<HTMLDivElement|null>}){
+export function Modal({title,onClose,children,className='',toolbarContent,bodyRef,detailPageLab=false}:{title:string;onClose:()=>void;children:ReactNode;className?:string;toolbarContent?:ReactNode;bodyRef?:RefObject<HTMLDivElement|null>;detailPageLab?:boolean}){
+  const [expanded,setExpanded]=useState(detailPageLab);
+  const fullPage=detailPageLab&&expanded;
   const panel=useRef<HTMLElement>(null),close=useRef(onClose);close.current=onClose;
   useEffect(()=>{
     const original=document.activeElement as HTMLElement|null,overflow=document.body.style.overflow;
@@ -115,7 +117,8 @@ export function Modal({title,onClose,children,className='',toolbarContent,bodyRe
     document.addEventListener('keydown',key);
     return ()=>{document.body.style.overflow=overflow;document.removeEventListener('keydown',key);original?.focus({preventScroll:true});};
   },[]);
-  return <div className="modal-backdrop" onClick={e=>{if(e.target===e.currentTarget)onClose();}}><section ref={panel} className={'dialog '+className} role="dialog" aria-modal="true" aria-label={title}><div className="dialog-toolbar">{toolbarContent}<button className="icon-button close" aria-label="关闭详情" onClick={onClose}><X size={20}/></button></div><div className="dialog-body" ref={bodyRef}>{children}</div></section></div>;
+  const closeButton=<button className="icon-button close" aria-label={fullPage?'返回':'关闭详情'} onClick={onClose}>{fullPage?<ArrowLeft size={22}/>:<X size={20}/>}</button>;
+  return <div className={'modal-backdrop'+(fullPage?' detail-page-backdrop':'')} onClick={e=>{if(e.target===e.currentTarget)onClose();}}><section ref={panel} className={'dialog '+className+(fullPage?' detail-page-full':'')} role="dialog" aria-modal="true" aria-label={title}><div className="dialog-toolbar">{fullPage&&closeButton}{toolbarContent}{detailPageLab&&<button type="button" className="detail-page-lab-toggle" onClick={()=>setExpanded(value=>!value)} aria-label={fullPage?'切换卡片模式':'切换全屏模式'}>{fullPage?'卡片模式':'全屏模式'}</button>}{!fullPage&&closeButton}</div><div className="dialog-body" ref={bodyRef}>{children}</div></section></div>;
 }
 function AchievementItem({achievement:a,ps=false}:{achievement:Achievement;ps?:boolean}){
   const rare=a.rarity!==null&&a.rarity<10;
@@ -147,7 +150,7 @@ function AchievementItem({achievement:a,ps=false}:{achievement:Achievement;ps?:b
     </div>
   </article>;
 }
-export function GameDetail({game,onClose,onOpenMythic,titleFoil}:{game:Game;onClose:()=>void;onOpenMythic?:()=>void;titleFoil?:'satin'|'ember'}){
+export function GameDetail({game,onClose,onOpenMythic,titleFoil,detailPageLab=false}:{game:Game;onClose:()=>void;onOpenMythic?:()=>void;titleFoil?:'satin'|'ember';detailPageLab?:boolean}){
   // Verified base/DLC memberships are the only source of truth for the category tabs.
   // A title with just one group or unverified grouping has no tabs at all.
   const groups=game.groupStatus==='verified'?game.groups||[]:[];
@@ -187,6 +190,7 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil}:{game:Game;onCl
  const categories=[{id:'all',name:ps?'全部奖杯':'全部成就'},{id:'base',name:ps?'本体奖杯':'本体成就'},{id:'dlc',name:ps?'DLC奖杯':'DLC成就'}] as const;
   const numberFormat=(value:number)=>value.toLocaleString('zh-CN');
   return <Modal title={game.name+' · 游戏详情'} onClose={onClose} className={'game-detail'+(ps?' playstation-detail':'')}
+    detailPageLab={detailPageLab}
     bodyRef={scrollRef}
     toolbarContent={GAME_JOURNEY_ENABLED?<div className="journey-view-switch" role="group" aria-label="详情页面切换">
       <button type="button" aria-pressed={view==='detail'} onClick={()=>changeView('detail')}>游戏详情</button>
