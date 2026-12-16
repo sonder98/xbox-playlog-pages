@@ -99,6 +99,19 @@ test('Stardew Valley rarity gap separates 0.69% Starfruit Mystery from 21.13% An
  assert.ok(verifyAchievementWallLayout(layout,awards.map(a=>a.id)));
 });
 
+test('Stardew Valley separates 0.69% and 21.13% even when intermediate rarities exist',()=>{
+ const values=[.2,.4,.69,1.5,10,21.13,...Array.from({length:43},(_,index)=>25+index*1.55)];
+ const awards=values.map((value,index)=>({
+  ...item(index===2?'starfruit-mystery':index===5?'angler':'stardew-'+index,value,index%3!==0),
+  name:index===2?'星之果实的神秘':index===5?'渔夫':'Stardew achievement '+index
+ }));
+ const layout=createAchievementWallLayout(awards,16/9,'stardew-rarity-gap-interleaved');
+ const tileSizes=sizes(layout);
+ assert.ok(tileSizes['starfruit-mystery']>tileSizes.angler,
+  'The full 20.44-point gap must remain visible even when adjacent rarity gaps are smaller');
+ assert.ok(verifyAchievementWallLayout(layout,awards.map(a=>a.id)));
+});
+
 test('layout handles missing rarity, empty groups and does not mutate source achievements',()=>{
  const awards=[item('a',null),item('b',null,false,null),item('c',null)];
  const before=awards.map(a=>a.id);

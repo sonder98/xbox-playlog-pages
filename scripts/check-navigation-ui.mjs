@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {encryptVault,decryptVault} from '../src/crypto.ts';
 export async function runNavigationChecks({browser,games,envelope,password,FIXTURE_TIME,suite,incompleteWallGame,incompleteEnvelope}){
   for(const mobile of suite==='mobile'?[true]:suite==='desktop'?[false]:[true,false]){
-    const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:1000},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?3:2});
+    const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:1000},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?3:2,serviceWorkers:'block'});
     const page=await context.newPage();
     // Keep fixed October 2026 achievement fixtures inside the recent 30-day calendar.
     // Date-only mocking preserves the application's real timers and polling behavior.
@@ -304,6 +304,17 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     const incompleteWall=page.locator('.game-detail .achievement-wall');
     const incompleteHonor=page.locator('.game-detail .achievement-wall-honor');
     await incompleteWall.waitFor();
+    const starfruitTile=incompleteWall.locator('[data-achievement-id="2"]');
+    const anglerTile=incompleteWall.locator('[data-achievement-id="angler"]');
+    const starfruitSize=Number(await starfruitTile.getAttribute('data-size'));
+    const anglerSize=Number(await anglerTile.getAttribute('data-size'));
+    const mobileGeometry=await Promise.all([starfruitTile,anglerTile].map(tile=>tile.evaluate(el=>{
+      const rect=el.getBoundingClientRect();return {width:rect.width,height:rect.height};
+    })));
+    assert.ok(starfruitSize>anglerSize,
+      'The 0.69% Starfruit Mystery must be assigned a larger tile than the 21.13% Angler');
+    assert.ok(mobileGeometry[0].width>mobileGeometry[1].width&&mobileGeometry[0].height>mobileGeometry[1].height,
+      'The rare achievement must render visibly larger in the actual '+(mobile?'mobile':'desktop')+' browser layout');
     assert.equal(await incompleteHonor.getAttribute('data-state'),'incomplete');
     assert.equal(await incompleteHonor.locator('.achievement-wall-honor-label').innerText(),'已解锁的最稀有成就 · 0.69%');
     assert.equal(await incompleteHonor.locator('.achievement-wall-honor-title').innerText(),'星之果实的神秘');
@@ -1159,6 +1170,8 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       await page.locator('input[type="password"]').fill(password);
       await page.getByRole('button',{name:'解锁我的游戏档案'}).click();
     }
+    await page.locator('.app-page-heading').first().waitFor();
+    await page.evaluate(()=>window.scrollTo(0,0));
     await page.getByRole('button',{name:'切换至深色模式'}).waitFor();
     await page.getByRole('button',{name:'切换至深色模式'}).click();
     const backToDark=await getThemeAppearance();

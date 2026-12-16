@@ -55,8 +55,11 @@ function achievementWallAssignedSizes(promotedCount:number,counts:readonly numbe
 
 function hasDistinctRaritySizeSteps(promoted:readonly Achievement[],sizes:readonly number[]):boolean{
  for(let i=1;i<promoted.length;i++){
-  const previous=rarity(promoted[i-1]),current=rarity(promoted[i]);
-  if(previous!==null&&current!==null&&current-previous>=MIN_RARITY_GAP_FOR_SIZE_STEP&&sizes[i-1]>=3&&sizes[i]>=sizes[i-1])return false;
+  const current=rarity(promoted[i]);
+  for(let j=0;j<i;j++){
+   const previous=rarity(promoted[j]);
+   if(previous!==null&&current!==null&&current-previous>=MIN_RARITY_GAP_FOR_SIZE_STEP&&sizes[j]>=2&&sizes[i]>=sizes[j])return false;
+  }
  }
  return true;
 }
@@ -74,10 +77,18 @@ function achievementWallSizeTargets(promoted:readonly Achievement[],maxSize:numb
  }
  const sizes=achievementWallAssignedSizes(promoted.length,target);
  for(let i=1;i<sizes.length;i++){
-  const previous=rarity(promoted[i-1]),current=rarity(promoted[i]);
-  if(previous!==null&&current!==null&&current-previous>=MIN_RARITY_GAP_FOR_SIZE_STEP&&sizes[i-1]>=3)
-   sizes[i]=Math.min(sizes[i],sizes[i-1]-1);
-  else sizes[i]=Math.min(sizes[i],sizes[i-1]);
+  const current=rarity(promoted[i]);
+  sizes[i]=Math.min(sizes[i],sizes[i-1]);
+  for(let j=0;j<i;j++){
+   const previous=rarity(promoted[j]);
+   if(previous===null||current===null||current-previous<MIN_RARITY_GAP_FOR_SIZE_STEP||sizes[i]<sizes[j])continue;
+   if(sizes[j]<maxSize){
+    const nextSize=sizes[j]+1;
+    for(let k=0;k<=j;k++)sizes[k]=Math.max(sizes[k],nextSize);
+   }else if(sizes[i]>1){
+    sizes[i]=Math.min(sizes[i],sizes[j]-1);
+   }
+  }
  }
  target.fill(0);
  for(const size of sizes)if(size>=2)target[size]++;
@@ -115,7 +126,8 @@ export function createAchievementWallLayout(
   const maxRows=Math.max(minRows,Math.min(Math.ceil(n*2.8/cols),Math.ceil(cols*artRatio*1.7)+3));
   function push(rows:number,counts:number[]){
    const promotedCount=counts.reduce((sum,value)=>sum+value,0);
-   if(promotedCount>n||promotedCount>Math.max(1,Math.ceil(n*.27))||promotedCount>knownCount)return;
+   const minimumPromotedCount=target.reduce((sum,value)=>sum+value,0);
+   if(promotedCount<minimumPromotedCount||promotedCount>n||promotedCount>Math.max(1,Math.ceil(n*.27))||promotedCount>knownCount)return;
    if(!hasDistinctRaritySizeSteps(priorityRank.slice(0,promotedCount),achievementWallAssignedSizes(promotedCount,counts)))return;
    const visual=rows/(cols*artRatio);
    let error=0;

@@ -28,15 +28,21 @@ games[0].achievements[1].unlockedAt='2026-11-02T12:24:00.000Z';
 for(const game of games){game.total=4;game.earned=2;game.groupStatus='verified';game.groups=[{id:'base',name:'本体',kind:'base',earned:2,total:2,achievementIds:['1','2']},{id:'dlc',name:'追加故事',kind:'dlc',earned:0,total:2,achievementIds:['3','4']}];}
 const incompleteWallGame=structuredClone(games[3]);
 incompleteWallGame.id='112';
-incompleteWallGame.name='Incomplete Wall Fixture';
-incompleteWallGame.achievements=incompleteWallGame.achievements.map((a,i)=>({...a,
- name:i===0?'美食大厨':i===1?'星之果实的神秘':a.name,
- rarity:[.62,.69,1.4,2.1][i],
- unlocked:i===1,
- unlockedAt:i===1?'2026-10-28T12:24:00.000Z':null
+incompleteWallGame.name='星露谷物语';
+const stardewRarities=[.2,.4,.69,1.5,10,21.13,...Array.from({length:43},(_,index)=>25+index*1.55)];
+incompleteWallGame.achievements=stardewRarities.map((rarity,index)=>({
+ id:index===2?'2':index===5?'angler':'stardew-'+index,
+ name:index===2?'星之果实的神秘':index===5?'渔夫':'Stardew achievement '+index,
+ description:'Regression fixture achievement '+index,
+ image:'https://covers.example.test/square.svg',
+ unlocked:index===2||index===5||index>=6&&index%3!==0,
+ unlockedAt:index===2?'2026-10-28T12:24:00.000Z':index===5?'2026-10-29T12:24:00.000Z':index>=6&&index%3!==0?'2026-10-30T12:24:00.000Z':null,
+ rarity
 }));
-incompleteWallGame.earned=1;
-incompleteWallGame.groups[0].earned=1;
+incompleteWallGame.total=stardewRarities.length;
+incompleteWallGame.earned=incompleteWallGame.achievements.filter(a=>a.unlocked).length;
+incompleteWallGame.groups=[];
+incompleteWallGame.groupStatus='unavailable';
 games[3].achievements=games[3].achievements.map((a,i)=>({...a,
  name:i===1?'Very long achievement name to check readable wrapping on mobile':'Achievement '+i,
  rarity:[0,9.9,10,null][i],
