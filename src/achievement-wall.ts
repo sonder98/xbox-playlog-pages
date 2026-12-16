@@ -168,30 +168,49 @@ function packAchievementWall(
   candidates.push({cols,rows,cost});
  }
  candidates.sort((a,b)=>a.cost-b.cost||a.cols-b.cols||a.rows-b.rows);
- function pack(config:{cols:number;rows:number},round:number):AchievementWallLayout|null{
+ function pack(config:{cols:number;rows:number},round:number,spread:boolean):AchievementWallLayout|null{
   const {cols,rows}=config;
   const random=randomGenerator(seedHash(seed+':'+cols+':'+rows+':'+round));
   const cells=new Uint8Array(cols*rows);
   const placed:Array<{x:number;y:number;size:number}>=[];
   const tiles:AchievementWallTile[]=[];
+  let fieldSize=0;
+  const nearest=new Float64Array(cols*rows);
+  function updateDistances(tile:{x:number;y:number;size:number}){
+   for(let y=0;y+fieldSize<=rows;y++){
+    const dy=(y+fieldSize/2-tile.y-tile.size/2)/rows;
+    for(let x=0;x+fieldSize<=cols;x++){
+     const dx=(x+fieldSize/2-tile.x-tile.size/2)/cols;
+     const index=y*cols+x;
+     nearest[index]=Math.min(nearest[index],dx*dx+dy*dy);
+    }
+   }
+  }
   for(const achievement of large){
    const size=sizes.get(achievement.id)||1;
+   if(spread&&fieldSize!==size){
+    fieldSize=size;
+    nearest.fill(Infinity);
+    for(const tile of placed)updateDistances(tile);
+   }
    let best:{x:number;y:number}|null=null,quality=-Infinity;
-   for(let y=0;y+size<=rows;y++)for(let x=0;x+size<=cols;x++){
+   search:for(let y=0;y+size<=rows;y++)for(let x=0;x+size<=cols;x++){
     let open=true;
-    for(let dy=0;dy<size;dy++)for(let dx=0;dx<size;dx++)
-     if(cells[(y+dy)*cols+x+dx])open=false;
+    occupied:for(let dy=0;dy<size;dy++)for(let dx=0;dx<size;dx++){
+     if(cells[(y+dy)*cols+x+dx]){open=false;break occupied;}
+    }
     if(!open)continue;
-    const distance=placed.length?Math.min(...placed.map(tile=>
-     Math.hypot((x+size/2-tile.x-tile.size/2)/cols,(y+size/2-tile.y-tile.size/2)/rows)
-    )):0;
+    if(!spread){best={x,y};break search;}
+    const distance=placed.length?Math.sqrt(nearest[y*cols+x]):0;
     const value=distance*.85+random()*.65;
     if(value>quality){quality=value;best={x,y};}
    }
    if(!best)return null;
    for(let dy=0;dy<size;dy++)for(let dx=0;dx<size;dx++)cells[(best.y+dy)*cols+best.x+dx]=1;
-   placed.push({x:best.x,y:best.y,size});
-   tiles.push({achievement,x:best.x,y:best.y,size});
+   const tile={x:best.x,y:best.y,size};
+   placed.push(tile);
+   if(spread)updateDistances(tile);
+   tiles.push({achievement,...tile});
   }
   const rest=[...small];
   for(let i=rest.length-1;i>0;i--){
@@ -205,8 +224,13 @@ function packAchievementWall(
   if(cursor!==rest.length||tiles.length!==ranked.length)return null;
   return {cols,rows,tiles};
  }
- for(const candidate of candidates.slice(0,100))for(let round=0;round<6;round++){
-  const layout=pack(candidate,round);
+ const largeWall=large.length>40;
+ for(const candidate of candidates.slice(0,largeWall?4:12))for(let round=0;round<(largeWall?2:6);round++){
+  const layout=pack(candidate,round,true);
+  if(layout)return layout;
+ }
+ for(const candidate of candidates){
+  const layout=pack(candidate,0,false);
   if(layout)return layout;
  }
  const cols=Math.min(32,Math.max(maxTileSize,Math.round(preferredCols)));
