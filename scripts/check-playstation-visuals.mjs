@@ -225,7 +225,7 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
    assert.equal(await wallInspect.locator('.ps-trophy').count(),1,'PlayStation detail uses the native trophy medal');
    const honorSurfaces=[];
    for(const theme of ['light','dark']){
-    if(await page.locator('html').getAttribute('data-theme')!==theme)await page.getByRole('button',{name:theme==='light'?'切换至浅色模式':'切换至深色模式'}).click();
+    await page.evaluate(value=>document.documentElement.dataset.theme=value,theme);
     honorSurfaces.push(await wall.locator('.achievement-wall-honor').evaluate(el=>getComputedStyle(el).backgroundColor));
    }
    assert.notEqual(honorSurfaces[0],honorSurfaces[1],'PlayStation wall adapts to both detail themes');
