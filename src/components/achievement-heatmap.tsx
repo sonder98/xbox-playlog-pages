@@ -316,7 +316,7 @@ export function AchievementJourney({games,records=[],playtimeLedger,dayId,showca
  return <section className="ah-page ah-full-history">
   <nav className="ah-year-jump" aria-label="按年份定位热力图">{years.map(y=><Fragment key={y}><button type="button"
    className={activeYear===y?'is-active':''} aria-current={activeYear===y?'location':undefined} aria-controls={'ah-year-'+y}
-   onClick={()=>{setActiveYear(y);document.getElementById('ah-year-'+y)?.scrollIntoView({behavior:'smooth',block:'start'});}}>{y}</button>{y===2026&&<YearbookButton games={games} ledger={playtimeLedger} active={activeYear===y}/>}</Fragment>)}</nav>
+   onClick={()=>{setActiveYear(y);document.getElementById('ah-year-'+y)?.scrollIntoView({behavior:'smooth',block:'start'});}}>{y}</button>{y===2026&&<YearbookButton active={activeYear===y}/>}</Fragment>)}</nav>
   <div className="ah-month-list">{months.map(({year,month},index)=><div key={year+'-'+month} id={index===0||months[index-1].year!==year?'ah-year-'+year:undefined}>
    <Calendar activity={activity} year={year} month={month} selected={selected} played={played} intensities={intensities} onSelect={selectDay} onOpenGame={onOpenGame}/>
   </div>)}</div>
