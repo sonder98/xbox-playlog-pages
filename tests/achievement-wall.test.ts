@@ -43,6 +43,34 @@ test('category layouts keep rarity percentiles anchored to the complete game',()
   'A category subset does not make its own least-common awards look like the whole game’s rarest');
 });
 
+
+test('unlock state never changes tile sizes when rarity values differ',()=>{
+ const awards=[
+  item('rare',.69,false,null),
+  item('mid',17,true),
+  item('common',88,true)
+ ];
+ const reversed=awards.map(a=>({...a,unlocked:!a.unlocked}));
+ const first=createAchievementWallLayout(awards,16/9,'unlock-independent');
+ const second=createAchievementWallLayout(reversed,16/9,'unlock-independent');
+ assert.deepEqual(sizes(first),sizes(second));
+ assert.ok(sizes(first).rare>sizes(first).common);
+});
+
+test('category layouts retain full-game rarity size assignments',()=>{
+ const full=[
+  item('starfruit',.69,false,null),
+  item('angler',21.13,true),
+  ...Array.from({length:47},(_,index)=>item('other-'+index,25+index*1.55,index%3!==0))
+ ];
+ const subset=full.filter(a=>a.id==='starfruit'||a.id==='angler');
+ const allLayout=createAchievementWallLayout(full,16/9,'full-game-rarity',full);
+ const subsetLayout=createAchievementWallLayout(subset,16/9,'base-rarity',full);
+ const allSizes=sizes(allLayout),subsetSizes=sizes(subsetLayout);
+ assert.equal(subsetSizes.starfruit,allSizes.starfruit);
+ assert.equal(subsetSizes.angler,allSizes.angler);
+ assert.ok(subsetSizes.starfruit>subsetSizes.angler);
+});
 test('GTA VI example: the locked 17% achievement gets a larger tile than the unlocked 88% achievement',()=>{
  const awards=[
   item('rare-01',.1,false,null),
