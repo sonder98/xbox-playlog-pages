@@ -53,10 +53,11 @@ function AchievementWallInspect({achievement,ps,onClose}:{achievement:Achievemen
  useEffect(()=>setAttempt(0),[achievement.id,achievement.image,achievement.cachedImage]);
  useEffect(()=>{
   const dismiss=(event:MouseEvent)=>{
-   if(event.target instanceof Node&&!panelRef.current?.contains(event.target))closeRef.current();
+   if(!(event.target instanceof Element)||panelRef.current?.contains(event.target)||event.target.closest('.achievement-wall-tile'))return;
+   closeRef.current();
   };
-  document.addEventListener('click',dismiss,true);
-  return ()=>document.removeEventListener('click',dismiss,true);
+  document.addEventListener('click',dismiss);
+  return ()=>document.removeEventListener('click',dismiss);
  },[]);
  const images=[achievement.image,achievement.cachedImage]
   .filter((url,index,all):url is string=>!!url&&all.indexOf(url)===index);
