@@ -16,7 +16,7 @@ export function rankWallAchievements(achievements:readonly Achievement[]):Achiev
   (rarity(a)??101)-(rarity(b)??101)||Number(b.unlocked)-Number(a.unlocked)||a.id.localeCompare(b.id));
 }
 
-function relativeRarityScores(achievements:readonly Achievement[]):Map<string,number>{
+export function achievementWallRarityScores(achievements:readonly Achievement[]):Map<string,number>{
  const known=rankWallAchievements(achievements).filter(a=>rarity(a)!==null);
  const scores=new Map<string,number>(),confidence=known.length/(known.length+4);
  let start=0;
@@ -25,7 +25,7 @@ function relativeRarityScores(achievements:readonly Achievement[]):Map<string,nu
   while(end<known.length&&rarity(known[end])===rarity(known[start]))end++;
   const middleRank=(start+end-1)/2;
   const percentile=known.length===1 ? .5 : 1-middleRank/(known.length-1);
-  const score=.5+(percentile-.5)*confidence;
+  const score=Math.round((.5+(percentile-.5)*confidence)*1e6)/1e6;
   for(let i=start;i<end;i++)scores.set(known[i].id,score);
   start=end;
  }
@@ -50,7 +50,7 @@ export function createAchievementWallLayout(
  const n=achievements.length,rank=rankWallAchievements(achievements);
  if(!n)return {cols:1,rows:1,tiles:[]};
  const artRatio=Number.isFinite(ratio)&&ratio>0?ratio:1;
- const relative=relativeRarityScores(referenceAchievements);
+ const relative=achievementWallRarityScores(referenceAchievements);
  const relativeFor=(achievement:Achievement)=>relative.get(achievement.id)??.5;
  const visualPriority=(achievement:Achievement)=>rarity(achievement)===null?-1:relativeFor(achievement)+(achievement.unlocked ? .075 : 0);
  const priorityRank=[...rank].sort((a,b)=>
@@ -84,7 +84,8 @@ export function createAchievementWallLayout(
   const maxRows=Math.max(minRows,Math.min(Math.ceil(n*2.8/cols),Math.ceil(cols*artRatio*1.7)+3));
   function push(rows:number,counts:number[]){
    const promotedCount=counts.reduce((sum,value)=>sum+value,0);
-   if(promotedCount>n||promotedCount>Math.max(1,Math.ceil(n*.27))||promotedCount>knownCount)return;
+   if(promotedCount>n||promotedCount>Math.max(1,Math.ceil(n*.27))||promotedCount>knownCount||
+    (rarestUnlocked&&promoted.length&&promotedCount===0))return;
    const visual=rows/(cols*artRatio);
    let error=0;
    for(let size=2;size<=5;size++)error+=Math.abs(counts[size]-target[size])*(size===2?1:1.4);
@@ -122,6 +123,8 @@ export function createAchievementWallLayout(
   const random=randomGenerator(seedHash(seed+':'+cols+':'+rows+':'+round));
   const cells=new Uint8Array(cols*rows);
   const large:Array<{x:number;y:number;size:number;achievement:Achievement}>=[];
+  const remaining=[...layoutRank];
+  const smallestSize=[2,3,4,5].find(size=>config.counts[size]>0);
   const canPlace=(x:number,y:number,size:number)=>{
    for(let row=0;row<size;row++)for(let col=0;col<size;col++)
     if(cells[(y+row)*cols+x+col])return false;
@@ -130,8 +133,12 @@ export function createAchievementWallLayout(
   const place=(x:number,y:number,size:number)=>{
    for(let row=0;row<size;row++)for(let col=0;col<size;col++)cells[(y+row)*cols+x+col]=1;
   };
-  let index=0;
   for(let size=5;size>=2;size--)for(let count=0;count<config.counts[size];count++){
+   const preferredIndex=size===smallestSize&&rarestUnlocked
+    ?remaining.findIndex(a=>a.id===rarestUnlocked.id)
+    :remaining.findIndex(a=>a.id!==rarestUnlocked?.id);
+   const award=remaining.splice(preferredIndex>=0?preferredIndex:0,1)[0];
+   if(!award)return null;
    let best:{x:number;y:number;size:number}|null=null,score=-Infinity;
    for(let y=0;y+size<=rows;y++)for(let x=0;x+size<=cols;x++)if(canPlace(x,y,size)){
     const distance=large.length?Math.min(...large.map(tile=>
@@ -142,9 +149,9 @@ export function createAchievementWallLayout(
    }
    if(!best)return null;
    place(best.x,best.y,size);
-   large.push({...best,achievement:layoutRank[index++]});
+   large.push({...best,achievement:award});
   }
-  const rest=layoutRank.slice(index);
+  const rest=remaining;
   for(let i=rest.length-1;i>0;i--){
    const j=Math.floor(random()*(i+1));
    [rest[i],rest[j]]=[rest[j],rest[i]];
