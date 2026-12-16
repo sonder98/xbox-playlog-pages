@@ -1162,6 +1162,8 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(await page.locator('.overview-refresh').count(),0,'Light Overview has no manual sync button');
     // The first browser paint also respects localStorage before React starts.
     await page.reload();
+    await page.locator('.app-page-heading').first().waitFor();
+    await page.evaluate(()=>window.scrollTo(0,0));
     assert.equal(await page.locator('html').getAttribute('data-theme'),'light',
       'Persisted light theme applies before unlocking on a subsequent launch');
     assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'),'#F4F6F3');
