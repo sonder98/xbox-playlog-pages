@@ -148,6 +148,10 @@ function packAchievementWall(
 ):AchievementWallLayout{
  if(!achievements.length)return {cols:1,rows:1,tiles:[]};
  const ranked=rankWallAchievements(achievements);
+ if(ranked.length===1){
+  const achievement=ranked[0],size=sizes.get(achievement.id)||1;
+  return {cols:size,rows:size,tiles:[{achievement,x:0,y:0,size}]};
+ }
  const large=ranked.filter(a=>(sizes.get(a.id)||1)>1);
  const small=ranked.filter(a=>(sizes.get(a.id)||1)===1);
  const area=ranked.reduce((sum,a)=>sum+(sizes.get(a.id)||1)**2,0);
