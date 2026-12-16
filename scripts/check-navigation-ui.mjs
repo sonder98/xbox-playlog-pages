@@ -179,7 +179,12 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
         assert.equal(await wall.getAttribute('data-platform'),'xbox');
         assert.equal(await wall.getAttribute('data-art-ratio'),String(16/9));
         assert.equal(await wall.locator('.achievement-wall-tile').count(),4);
-        assert.equal(await honor.getAttribute('data-badge'),'mythic');
+        assert.equal(await honor.getAttribute('data-state'),'complete');
+        assert.equal(await honor.locator('.achievement-wall-honor-complete-label').innerText(),'Mythic · 全成就达成');
+        assert.equal(await honor.locator('.achievement-wall-honor-complete-meta time').innerText(),'2026.10.28');
+        assert.equal(await honor.locator('.achievement-wall-honor-art,.achievement-wall-honor-badge').count(),0,
+          'The completed banner uses a small monochrome laurel, never a repeated platform badge');
+        assert.equal(await honor.evaluate(el=>getComputedStyle(el).height),'56px');
         await page.getByRole('button',{name:'成就筛选'}).click();
         await page.getByRole('menuitemradio',{name:'未解锁',exact:true}).click();
         assert.equal(await wall.locator('.achievement-wall-tile').count(),4,'Unlock filtering does not remove greyed-out wall tiles');
@@ -199,9 +204,24 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
         const honorBackgrounds=[];
         for(const theme of ['light','dark']){
           await page.evaluate(value=>document.documentElement.dataset.theme=value,theme);
-          honorBackgrounds.push(await honor.evaluate(el=>getComputedStyle(el).backgroundColor));
+          honorBackgrounds.push(await honor.evaluate(el=>({
+            background:getComputedStyle(el).backgroundImage,
+            border:getComputedStyle(el).borderColor,
+            label:getComputedStyle(el.querySelector('.achievement-wall-honor-complete-label')).color
+          })));
         }
-        assert.notEqual(honorBackgrounds[0],honorBackgrounds[1],'The honor banner follows the active light/dark surface tokens');
+        assert.notEqual(honorBackgrounds[0].background,honorBackgrounds[1].background,'The completed banner adapts to light and dark themes');
+        assert.ok(honorBackgrounds[0].background.includes('linear-gradient'));
+        assert.equal(honorBackgrounds[0].label,'rgb(19, 71, 40)');
+        await honor.click();
+        await inspect.waitFor({state:'detached'});
+        await wall.locator('[data-achievement-id="4"]').click();
+        await inspect.waitFor();
+        assert.equal(await inspect.locator('h3').innerText(),'Achievement 3','Selecting another tile replaces the previous inspect panel');
+        await honor.click();
+        await inspect.waitFor({state:'detached'});
+        await wall.locator('[data-achievement-id="3"]').click();
+        await inspect.waitFor();
         await inspect.getByRole('button',{name:'关闭成就详情'}).click();
         await page.getByRole('tab',{name:'全部成就'}).click();
         await wallToggle.click();
@@ -275,6 +295,41 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       await page.getByRole('button',{name:'关闭Mythic纪念卡',exact:true}).click();
       await page.getByRole('button',{name:'关闭详情',exact:true}).click();
     }
+    await page.locator('.filter-pills').getByRole('button',{name:'全部',exact:true}).click();
+    const incompleteCard=page.locator('.library-games-panel .game-card[data-game-id="'+games[3].id+'"]');
+    await incompleteCard.click();
+    await page.getByRole('button',{name:'成就墙',exact:true}).click();
+    const incompleteWall=page.locator('.game-detail .achievement-wall');
+    const incompleteHonor=page.locator('.game-detail .achievement-wall-honor');
+    await incompleteWall.waitFor();
+    assert.equal(await incompleteHonor.getAttribute('data-state'),'incomplete');
+    assert.equal(await incompleteHonor.locator('.achievement-wall-honor-label').innerText(),'最稀有已点亮 · 0.69%');
+    assert.equal(await incompleteHonor.locator('.achievement-wall-honor-title').innerText(),'星之果实的神秘');
+    assert.equal(await incompleteHonor.locator('.achievement-wall-honor-art img').count(),1);
+    const thumbnail=await incompleteHonor.locator('.achievement-wall-honor-art').evaluate(el=>({
+      width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,
+      border:getComputedStyle(el).borderTopWidth,radius:getComputedStyle(el).borderTopLeftRadius
+    }));
+    assert.deepEqual(thumbnail,{width:36,height:36,border:'1.5px',radius:'6px'});
+    const incompleteThemes=[];
+    for(const theme of ['light','dark']){
+      await page.evaluate(value=>document.documentElement.dataset.theme=value,theme);
+      incompleteThemes.push(await incompleteHonor.evaluate(el=>({
+        background:getComputedStyle(el).backgroundImage,
+        label:getComputedStyle(el.querySelector('.achievement-wall-honor-label')).color
+      })));
+    }
+    assert.notEqual(incompleteThemes[0].background,incompleteThemes[1].background,'The rarest-unlocked banner adapts to light and dark themes');
+    await incompleteWall.locator('[data-achievement-id="2"]').click();
+    const incompleteInspect=page.locator('.game-detail .achievement-wall-inspect');
+    await incompleteInspect.waitFor();
+    assert.equal(await incompleteInspect.locator('h3').innerText(),'星之果实的神秘');
+    await incompleteWall.locator('[data-achievement-id="1"]').click();
+    await incompleteInspect.waitFor();
+    assert.equal(await incompleteInspect.locator('h3').innerText(),'美食大厨','Clicking another achievement closes the old panel and opens the new selection');
+    await incompleteHonor.click();
+    await incompleteInspect.waitFor({state:'detached'});
+    await page.getByRole('button',{name:'关闭详情',exact:true}).click();
     activeEnvelope=envelope;
     await unlock();
     await page.locator('.recent-game-card').first().waitFor();
