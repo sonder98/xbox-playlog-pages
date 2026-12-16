@@ -60,24 +60,66 @@ test('layout handles missing rarity, empty groups and does not mutate source ach
  assert.equal(verifyAchievementWallLayout(layout,['a','b','wrong']),false);
 });
 
-test('Xbox honor uses Mythic for base completion and a distinct full-content label for DLC completion',()=>{
- const baseOnly=game({});
- assert.deepEqual(achievementWallHonor(baseOnly),{state:'complete',label:'Mythic · 全成就达成',date:'2026.01.01'});
- const full=game({earned:3,achievements:[item('1',2),item('2',6),item('3',40)],groups:[
+test('Xbox honor uses concise completion labels and counts elapsed Shanghai calendar days',()=>{
+ const baseOnly=game({achievements:[
+  item('1',2,true,'2026-01-01T00:00:00Z'),
+  item('2',6,true,'2026-01-04T00:00:00Z'),
+  item('3',40,false,null)
+ ]});
+ assert.deepEqual(achievementWallHonor(baseOnly),{
+  state:'complete',label:'Mythic已达成',date:'2026.01.04',spanDays:3
+ });
+ const full=game({earned:3,achievements:[
+  item('1',2,true,'2026-01-01T00:00:00Z'),
+  item('2',6,true,'2026-01-04T00:00:00Z'),
+  item('3',40,true,'2026-01-09T00:00:00Z')
+ ],groups:[
   {id:'base',name:'Base',kind:'base',achievementIds:['1','2'],earned:2,total:2},
   {id:'dlc',name:'DLC',kind:'dlc',achievementIds:['3'],earned:1,total:1}
  ]});
- assert.deepEqual(achievementWallHonor(full),{state:'complete',label:'全成就 · 本体+DLC达成',date:'2026.01.01'});
+ assert.deepEqual(achievementWallHonor(full),{
+  state:'complete',label:'全成就已达成',date:'2026.01.09',spanDays:8
+ });
 });
 
-test('PlayStation honor uses its earned platinum trophy, and incomplete games show their rarest unlocked award',()=>{
+test('incomplete Xbox honor shows the rarest unlocked achievement date',()=>{
+ const unfinished=game({earned:1,achievements:[
+  item('1',2,true,'2026-02-03T00:00:00Z'),
+  item('2',6,false,null),
+  item('3',40,false,null)
+ ],groups:[
+  {id:'base',name:'Base',kind:'base',achievementIds:['1','2'],earned:1,total:2},
+  {id:'dlc',name:'DLC',kind:'dlc',achievementIds:['3'],earned:0,total:1}
+ ]});
+ assert.deepEqual(achievementWallHonor(unfinished),{
+  state:'incomplete',achievement:unfinished.achievements![0],date:'2026.02.03'
+ });
+});
+
+test('PlayStation honor uses platinum, all-trophy completion and the same date/span presentation',()=>{
  const ps=game({id:'playstation:concept:123',earned:2,achievements:[
-  {...item('1',12),trophyType:'bronze'},
-  {...item('2',5),trophyType:'platinum'}
+  {...item('1',12,true,'2026-01-01T00:00:00Z'),trophyType:'bronze'},
+  {...item('2',5,true,'2026-01-04T00:00:00Z'),trophyType:'platinum'},
+  item('3',40,false,null)
  ]});
- assert.deepEqual(achievementWallHonor(ps),{state:'platinum',date:'2026.01.01'});
- const unfinished=game({earned:1,groupStatus:'unavailable',groups:[],achievements:[
-  item('1',6),item('2',30,false,null),item('3',null,false,null)
+ assert.deepEqual(achievementWallHonor(ps),{state:'platinum',date:'2026.01.04',spanDays:3});
+ const unfinished=game({id:'playstation:concept:456',earned:1,groupStatus:'unavailable',groups:[],achievements:[
+  {...item('1',6,true,'2026-02-03T00:00:00Z'),trophyType:'bronze'},
+  {...item('2',30,false,null),trophyType:'silver'},
+  {...item('3',null,false,null),trophyType:'gold'}
  ]});
- assert.deepEqual(achievementWallHonor(unfinished),{state:'incomplete',achievement:unfinished.achievements![0]});
+ assert.deepEqual(achievementWallHonor(unfinished),{
+  state:'incomplete',achievement:unfinished.achievements![0],date:'2026.02.03'
+ });
+ const full=game({id:'playstation:concept:789',earned:3,achievements:[
+  {...item('1',12,true,'2026-01-01T00:00:00Z'),trophyType:'bronze'},
+  {...item('2',5,true,'2026-01-04T00:00:00Z'),trophyType:'platinum'},
+  {...item('3',40,true,'2026-01-08T00:00:00Z'),trophyType:'gold'}
+ ],groups:[
+  {id:'base',name:'Base',kind:'base',achievementIds:['1','2'],earned:2,total:2},
+  {id:'dlc',name:'DLC',kind:'dlc',achievementIds:['3'],earned:1,total:1}
+ ]});
+ assert.deepEqual(achievementWallHonor(full),{
+  state:'complete',label:'全奖杯已达成',date:'2026.01.08',spanDays:7
+ });
 });
