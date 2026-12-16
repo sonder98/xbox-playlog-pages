@@ -209,6 +209,28 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
    assert.equal(await psMark.evaluate(el=>el.parentElement.tagName),'H2','PlayStation mark remains inline with the title');
    const psMarkSize=await psMark.evaluate(el=>{const r=el.getBoundingClientRect(),font=parseFloat(getComputedStyle(el.parentElement).fontSize);return r.width/font;});
    assert.ok(psMarkSize>=.9&&psMarkSize<=1.1,'PlayStation mark scales with title typography');
+   const wallToggle=dialog.getByRole('button',{name:'成就墙',exact:true});
+   await wallToggle.click();
+   const wall=dialog.locator('.achievement-wall');
+   await wall.waitFor();
+   assert.equal(await wall.getAttribute('data-platform'),'playstation');
+   assert.equal(await wall.getAttribute('data-art-ratio'),'1','PlayStation achievements retain square cells');
+   assert.equal(await wall.locator('.achievement-wall-tile').count(),3);
+   assert.equal(await dialog.locator('.achievement-wall-honor').getAttribute('data-badge'),'platinum');
+   assert.match(await dialog.locator('.achievement-wall-honor-badge img').getAttribute('src'),/ps-trophy-platinum-hd\.png$/);
+   await wall.locator('.achievement-wall-tile').first().click();
+   const wallInspect=dialog.locator('.achievement-wall-inspect');
+   await wallInspect.waitFor();
+   assert.equal(await wallInspect.locator('.achievement-wall-inspect-points').count(),0,'PlayStation detail has no Xbox Gamerscore badge');
+   assert.equal(await wallInspect.locator('.ps-trophy').count(),1,'PlayStation detail uses the native trophy medal');
+   const honorSurfaces=[];
+   for(const theme of ['light','dark']){
+    await page.evaluate(value=>document.documentElement.dataset.theme=value,theme);
+    honorSurfaces.push(await dialog.locator('.achievement-wall-honor').evaluate(el=>getComputedStyle(el).backgroundColor));
+   }
+   assert.notEqual(honorSurfaces[0],honorSurfaces[1],'PlayStation wall adapts to both detail themes');
+   await wallInspect.getByRole('button',{name:'关闭成就详情'}).click();
+   await wallToggle.click();
    await dialog.getByRole('button',{name:/打开 PS Fixture base 的Platinum纪念卡/}).click();
    const emblem=page.locator('.mythic-poster.is-active .ps-poster-emblem img');await emblem.waitFor();
    await emblem.evaluate(img=>img.decode());

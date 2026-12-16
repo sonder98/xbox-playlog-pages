@@ -100,6 +100,13 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     // Separate mixed-tier fixture: only base, complete DLC, unfinished DLC.
     const tierArchive=await decryptVault(envelope,password);
     const [baseOnly,allContent,mythicOnly]=tierArchive.records[0].games;
+    mythicOnly.achievements=mythicOnly.achievements.map((a,i)=>({...a,unlocked:i<2,unlockedAt:i===0?'2026-10-27T12:24:00.000Z':i===1?'2026-10-28T12:24:00.000Z':null}));
+    mythicOnly.earned=2;
+    mythicOnly.groups=[
+      {id:'base',name:'本体',kind:'base',achievementIds:['1','2'],earned:2,total:2},
+      {id:'dlc',name:'追加故事',kind:'dlc',achievementIds:['3','4'],earned:0,total:2}
+    ];
+    mythicOnly.groupStatus='verified';
     baseOnly.achievements=baseOnly.achievements.slice(0,2);
     baseOnly.groups=baseOnly.groups.slice(0,1);baseOnly.total=2;baseOnly.earned=2;
     allContent.achievements=allContent.achievements.map(a=>({...a,unlocked:true,unlockedAt:a.unlockedAt||'2026-10-30T12:24:00Z'}));
@@ -163,6 +170,48 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       assert.equal(await page.locator('.game-detail .detail-cover .apex-corner').count(),0);
       assert.equal(await page.locator('.game-detail .detail-cover .completion-ornament path[fill="#fff3bf"]').count(),isApex?1:0);
       assert.equal(await detail.evaluate(el=>getComputedStyle(el).animationName.startsWith('mythic-title-continuous-')),isApex);
+      if(card===mythicCard){
+        const wallToggle=page.getByRole('button',{name:'成就墙',exact:true});
+        await wallToggle.click();
+        const wall=page.locator('.game-detail .achievement-wall');
+        const honor=page.locator('.game-detail .achievement-wall-honor');
+        await wall.waitFor();
+        assert.equal(await wall.getAttribute('data-platform'),'xbox');
+        assert.equal(await wall.getAttribute('data-art-ratio'),String(16/9));
+        assert.equal(await wall.locator('.achievement-wall-tile').count(),4);
+        assert.equal(await honor.getAttribute('data-badge'),'mythic');
+        await page.getByRole('button',{name:'成就筛选'}).click();
+        await page.getByRole('menuitemradio',{name:'未解锁',exact:true}).click();
+        assert.equal(await wall.locator('.achievement-wall-tile').count(),4,'Unlock filtering does not remove greyed-out wall tiles');
+        assert.equal(await wall.locator('.achievement-wall-tile.is-locked').count(),2);
+        await page.getByRole('tab',{name:'本体成就'}).click();
+        assert.equal(await wall.locator('.achievement-wall-tile').count(),2,'The wall follows the base-game category');
+        assert.equal(await wall.locator('.achievement-wall-tile.is-locked').count(),0);
+        await page.getByRole('tab',{name:'DLC成就'}).click();
+        assert.equal(await wall.locator('.achievement-wall-tile').count(),2,'The wall follows the DLC category');
+        assert.equal(await wall.locator('.achievement-wall-tile.is-locked').count(),2);
+        await wall.locator('[data-achievement-id="3"]').click();
+        const inspect=page.locator('.game-detail .achievement-wall-inspect');
+        await inspect.waitFor();
+        assert.equal(await inspect.locator('h3').innerText(),'Achievement 2');
+        assert.ok((await inspect.locator('.achievement-wall-inspect-secondary p').innerText()).length>30);
+        assert.equal(await inspect.locator('.achievement-wall-inspect-secondary p').evaluate(el=>getComputedStyle(el).whiteSpace),'normal');
+        const honorBackgrounds=[];
+        for(const theme of ['light','dark']){
+          await page.evaluate(value=>document.documentElement.dataset.theme=value,theme);
+          honorBackgrounds.push(await honor.evaluate(el=>getComputedStyle(el).backgroundColor));
+        }
+        assert.notEqual(honorBackgrounds[0],honorBackgrounds[1],'The honor banner follows the active light/dark surface tokens');
+        await inspect.getByRole('button',{name:'关闭成就详情'}).click();
+        await page.getByRole('tab',{name:'全部成就'}).click();
+        await wallToggle.click();
+        assert.equal(await page.locator('.game-detail .achievement-list .achievement').count(),2,'The unlock filter remains active in list mode');
+        await page.getByRole('button',{name:'成就墙',exact:true}).click();
+        assert.equal(await page.locator('.game-detail .achievement-wall-tile').count(),4,'The wall continues to show every achievement');
+        await page.getByRole('button',{name:'成就筛选'}).click();
+        await page.getByRole('menuitemradio',{name:'全部',exact:true}).click();
+        await page.getByRole('button',{name:'成就墙',exact:true}).click();
+      }
       await page.getByRole('button',{name:/打开.*的Mythic纪念卡/}).click();
       const poster=page.locator('.mythic-poster.is-active .mythic-poster-title');
       await poster.waitFor();

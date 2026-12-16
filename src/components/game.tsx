@@ -1,8 +1,8 @@
 import {isPlayStationGame} from '../playstation';
 import {PlayStationTrophy,PlayStationLaurel} from './playstation-art';
 import {AchievementRarityIcon} from './achievement-rarity-icon';
-import {useEffect,useLayoutEffect,useRef,useState,useId,type ReactNode,type RefObject} from 'react';
-import {Gamepad2,Trophy,X,Lock,Check,Clock3} from 'lucide-react';
+import {useEffect,useLayoutEffect,useMemo,useRef,useState,useId,type ReactNode,type RefObject} from 'react';
+import {Gamepad2,Trophy,X,Lock,Check,Clock3,LayoutGrid} from 'lucide-react';
 import {completion} from '../completion';
 import {GamerscoreIcon} from './gamerscore-icon';
 import {GameJourney} from './game-journey';
@@ -13,6 +13,7 @@ import {PlatformTitleMark} from './platform-mark';
 // Flip this flag only when the redesigned experience is approved for release.
 const GAME_JOURNEY_ENABLED = false;
 import {AchievementSortControl,AchievementUnlockFilterControl} from './achievement-sort-control';
+import {AchievementWall} from './achievement-wall';
 import {sortAchievements,filterAchievements,type AchievementSort,type AchievementUnlockFilter} from '../achievement-sort';
 import type {Game,Achievement} from '../data';
 import {coverArtwork,preloadDetailArtwork} from '../cover-artwork';
@@ -156,6 +157,7 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil}:{game:Game;onCl
   const [order,setOrder]=useState<AchievementSort>('date-desc');
   const [unlockFilter,setUnlockFilter]=useState<AchievementUnlockFilter>('all');
   const [category,setCategory]=useState<'all'|'base'|'dlc'>('all');
+  const [achievementView,setAchievementView]=useState<'list'|'wall'>('list');
   const [view,setView]=useState<'detail'|'journey'>('detail');
   const scrollRef=useRef<HTMLDivElement>(null);
   const scrollHistory=useRef({detail:0,journey:0});
@@ -172,8 +174,13 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil}:{game:Game;onCl
   }
   const selectedCategory=categorized?category:'all';
   const selectedGroups=selectedCategory==='base'?base?[base]:[]:selectedCategory==='dlc'?addOns:groups;
-  const ids=categorized&&selectedCategory!=='all'?new Set(selectedGroups.flatMap(g=>g.achievementIds)):null;
-  const achievements=sortAchievements(filterAchievements((game.achievements||[]).filter(a=>!ids||ids.has(a.id)),unlockFilter),order);
+  const categoryAchievements=useMemo(()=>{
+    const source=game.achievements||[];
+    if(!categorized||selectedCategory==='all')return source;
+    const ids=new Set((game.groups||[]).filter(group=>selectedCategory==='base'?group.kind==='base':group.kind!=='base').flatMap(group=>group.achievementIds));
+    return source.filter(achievement=>ids.has(achievement.id));
+  },[game.achievements,game.groups,categorized,selectedCategory]);
+  const achievements=useMemo(()=>sortAchievements(filterAchievements(categoryAchievements,unlockFilter),order),[categoryAchievements,unlockFilter,order]);
   const earned=selectedCategory==='all'?game.earned:selectedGroups.reduce((sum,g)=>sum+g.earned,0);
   const total=selectedCategory==='all'?game.total:selectedGroups.reduce((sum,g)=>sum+g.total,0);
   const ps=isPlayStationGame(game);
@@ -220,15 +227,21 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil}:{game:Game;onCl
           <div className="achievement-sort-actions">
             <AchievementSortControl order={order} onChange={setOrder} lockedOnly={unlockFilter==='locked'}/>
             <AchievementUnlockFilterControl filter={unlockFilter} onChange={changeUnlockFilter}/>
+            <button type="button" className={'achievement-view-toggle'+(achievementView==='wall'?' is-active':'')}
+              aria-label="成就墙" aria-pressed={achievementView==='wall'} onClick={()=>setAchievementView(value=>value==='wall'?'list':'wall')}>
+              <LayoutGrid size={17} aria-hidden="true"/><span>成就墙</span>
+            </button>
           </div>
           <div className="achievement-progress-actions">
            <span className="achievement-filter-count" aria-live="polite">{earned}/{total}</span>
           </div>
         </div>
         <Progress earned={earned} total={total} complete={earned===total&&total>0} label="当前成就分类完成度"/>
-        <div className="achievement-list" id="achievement-panel" data-unlock-filter={unlockFilter} role={categorized?'tabpanel':undefined} aria-labelledby={categorized?'achievement-tab-'+selectedCategory:undefined}>
-          {achievements.map(a=><AchievementItem key={a.id} achievement={a} ps={ps}/>)}
-          {!achievements.length&&<p className="achievement-filter-empty">当前筛选条件下没有成就。</p>}
+        <div className={achievementView==='wall'?'achievement-wall-panel':'achievement-list'} id="achievement-panel" data-view={achievementView} data-unlock-filter={unlockFilter} role={categorized?'tabpanel':undefined} aria-labelledby={categorized?'achievement-tab-'+selectedCategory:undefined}>
+          {achievementView==='wall'?<AchievementWall key={selectedCategory} game={game} achievements={categoryAchievements} category={selectedCategory}/>:<>
+            {achievements.map(a=><AchievementItem key={a.id} achievement={a} ps={ps}/>)}
+            {!achievements.length&&<p className="achievement-filter-empty">当前筛选条件下没有成就。</p>}
+          </>}
         </div>
       </section>
     </>}
