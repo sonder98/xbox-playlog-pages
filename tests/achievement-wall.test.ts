@@ -43,16 +43,16 @@ test('category layouts keep rarity percentiles anchored to the complete game',()
   'A category subset does not make its own least-common awards look like the whole game’s rarest');
 });
 
-test('tile size follows rarity and a common unlocked achievement cannot displace a rarer locked one',()=>{
+test('GTA VI example: the locked 17% achievement gets a larger tile than the unlocked 88% achievement',()=>{
  const awards=[
   item('rare-01',.1,false,null),
   item('rare-02',.2,false,null),
   item('rare-03',.3,false,null),
   item('rare-04',.4,false,null),
   item('rare-05',.5,false,null),
-  item('family-17',17,false,null),
+  {...item('family-17',17,false,null),name:'家事'},
   ...Array.from({length:42},(_,index)=>item('middle-'+index,20+index*1.5,index%2===0)),
-  item('paradise-88',88,true,'2026-01-13T00:00:00Z')
+  {...item('paradise-88',88,true,'2026-01-13T00:00:00Z'),name:'仿若天堂'}
  ];
  const layout=createAchievementWallLayout(awards,16/9,'rarity-priority');
  const tileSizes=sizes(layout);
