@@ -44,6 +44,20 @@ function randomGenerator(seed:number):()=>number{
  return ()=>{value=(Math.imul(value,1664525)+1013904223)>>>0;return value/4294967296;};
 }
 
+function achievementWallSizeTargets(promotedCount:number,maxSize:number):number[]{
+ const target=Array(6).fill(0) as number[];
+ if(maxSize>=5&&promotedCount>=10){
+  target[5]=2;target[4]=2;target[3]=2;target[2]=promotedCount-6;
+ }else if(maxSize>=4&&promotedCount>=8){
+  target[4]=2;target[3]=2;target[2]=promotedCount-4;
+ }else if(maxSize>=3&&promotedCount>=5){
+  target[3]=2;target[2]=promotedCount-2;
+ }else{
+  target[2]=promotedCount;
+ }
+ return target;
+}
+
 /** Relative rarity is measured against the complete game; Xbox artwork occupies 16:9 cells and PS artwork square cells. */
 export function createAchievementWallLayout(
  achievements:readonly Achievement[],ratio:number,seed:string,referenceAchievements:readonly Achievement[]=achievements
@@ -70,12 +84,7 @@ export function createAchievementWallLayout(
  const candidates:Array<{cols:number;rows:number;counts:number[];score:number}>=[];
  for(let cols=minCols;cols<=maxCols;cols++){
   const maxSize=Math.min(5,Math.floor(cols/2),Math.max(2,Math.floor(Math.sqrt(n)/3)+1));
-  const target=Array(6).fill(0) as number[];
-  for(const achievement of promoted){
-   const weight=relativeFor(achievement);
-   const size=Math.min(maxSize,2+Math.round(Math.max(0,maxSize-2)*Math.pow(Math.max(0,Math.min(1,weight)),2.6)));
-   if(size>=2)target[size]++;
-  }
+  const target=achievementWallSizeTargets(promoted.length,maxSize);
   const minRows=Math.max(1,Math.ceil(n/cols));
   const maxRows=Math.max(minRows,Math.min(Math.ceil(n*2.8/cols),Math.ceil(cols*artRatio*1.7)+3));
   function push(rows:number,counts:number[]){
@@ -83,9 +92,14 @@ export function createAchievementWallLayout(
    if(promotedCount>n||promotedCount>Math.max(1,Math.ceil(n*.27))||promotedCount>knownCount)return;
    const visual=rows/(cols*artRatio);
    let error=0;
-   for(let size=2;size<=5;size++)error+=Math.abs(counts[size]-target[size])*(size===2?1:1.4);
+   let missingTiers=0;
+   for(let size=2;size<=5;size++){
+    error+=Math.abs(counts[size]-target[size])*(size===2?1:1.4);
+    if(target[size]>0&&counts[size]===0)missingTiers++;
+   }
    const score=Math.abs(Math.log(visual/targetHeight))*3+
     error/Math.max(2,limit)*1.4+
+    missingTiers*1.2+
     Math.abs(cols*rows/n-boost)*.8+
     Math.abs(cols-preferredCols)/Math.max(2,preferredCols)*.28;
    candidates.push({cols,rows,counts:counts.slice(),score});

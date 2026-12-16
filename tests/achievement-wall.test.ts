@@ -62,6 +62,30 @@ test('GTA VI example: the locked 17% achievement gets a larger tile than the unl
  assert.ok(verifyAchievementWallLayout(layout,awards.map(a=>a.id)));
 });
 
+test('sufficiently large achievement walls use the available size tiers',()=>{
+ const cases=[
+  {count:55,expected:[1,2,3]},
+  {count:140,expected:[1,2,3,4]},
+  {count:200,expected:[1,2,3,4,5]}
+ ];
+ for(const ratio of [1,16/9])for(const fixture of cases){
+  const awards=Array.from({length:fixture.count},(_,index)=>
+   item(String(index),(index+1)*100/fixture.count,index%5!==0));
+  const layout=createAchievementWallLayout(awards,ratio,'tier-diversity:'+ratio+':'+fixture.count);
+  const actual=new Set(layout.tiles.map(tile=>tile.size));
+  for(const size of fixture.expected)
+   assert.ok(actual.has(size),ratio+' / '+fixture.count+' wall includes '+size+'x'+size);
+  assert.ok(verifyAchievementWallLayout(layout,awards.map(a=>a.id)));
+ }
+});
+
+test('a 60% rarity achievement never receives a larger tile than a 10% rarity achievement',()=>{
+ const awards=Array.from({length:100},(_,index)=>item(String(index+1),index+1,index%3!==0));
+ const layout=createAchievementWallLayout(awards,16/9,'rarity-order');
+ const tileSizes=sizes(layout);
+ assert.ok(tileSizes['10']>=tileSizes['60']);
+});
+
 test('layout handles missing rarity, empty groups and does not mutate source achievements',()=>{
  const awards=[item('a',null),item('b',null,false,null),item('c',null)];
  const before=awards.map(a=>a.id);
