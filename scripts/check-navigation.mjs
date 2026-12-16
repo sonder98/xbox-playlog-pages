@@ -38,6 +38,14 @@ incompleteWallGame.achievements=incompleteWallGame.achievements.map((a,i)=>({...
 incompleteWallGame.earned=1;
 incompleteWallGame.groups[0].earned=1;
 games.push(incompleteWallGame);
+games[3].achievements=games[3].achievements.map((a,i)=>({...a,
+ name:i===1?'Very long achievement name to check readable wrapping on mobile':'Achievement '+i,
+ rarity:[0,9.9,10,null][i],
+ unlocked:i<2,
+ unlockedAt:i===0?'2026-10-27T12:24:00.000Z':i===1?'2026-10-28T12:24:00.000Z':null
+}));
+games[3].earned=2;
+games[3].groups[0].earned=2;
 const playtimeLedger={version:1,timeZone:'Asia/Shanghai',since:'2026-11-01',latest:{'100':{at:'2026-11-02T12:00:00.000Z',minutes:30}},days:{'2026-11-01':{'100':30},'2026-11-07':{'100':60},'2026-11-08':{'100':180},'2026-11-09':{'100':30}},crossDay:{},corrections:{}};
 const envelope=await encryptVault({records:[{id:'test-snapshot',at:'2026-10-30T00:00:00Z',profile:{xuid:'4285437',gamertag:'Test Player',avatar:'https://covers.example.test/avatar.svg',cachedAvatar:'https://covers.example.test/avatar-cached.svg'},games,source:'Exophase',warnings:[],syncMechanism:'cloudflare'}],playtimeLedger},password,2);
 const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4173'],{stdio:'ignore'});
