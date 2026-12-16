@@ -1,0 +1,25 @@
+.dialog.stardew-lab{width:min(100%,790px);max-height:94dvh}
+.stardew-lab .dialog-toolbar{justify-content:space-between}
+.stardew-lab .dialog-toolbar strong{font-size:12px;letter-spacing:.1em;color:var(--accent-text)}
+.stardew-lab h2{margin:4px 0 8px}
+.stardew-lab-source,.stardew-lab-desc{font-size:13px;line-height:1.6;color:var(--text-secondary)}
+.stardew-lab-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:14px 0}
+.stardew-lab-summary button{display:grid;gap:5px;text-align:left;padding:10px 8px;border:1px solid var(--border);border-radius:10px;background:var(--surface-raised);color:var(--text-primary);min-width:0}
+.stardew-lab-summary button.active{border-color:var(--accent-text)}
+.stardew-lab-summary strong{font-size:12px}.stardew-lab-summary span{font-size:10px;color:var(--text-secondary);line-height:1.35}
+.stardew-lab-pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.stardew-lab-pairs>div{display:grid;gap:4px;padding:10px;border:1px solid var(--border);border-radius:10px}
+.stardew-lab-pairs strong{font-size:13px}.stardew-lab-pairs span{font-size:11px;color:var(--text-secondary)}
+.stardew-lab-controls{display:flex;flex-wrap:wrap;gap:16px;font-size:12px;margin:12px 0}
+.stardew-lab-controls label{display:flex;align-items:center;gap:5px}
+.stardew-lab-wall{background:var(--surface-raised)}
+.stardew-lab-wall .lab-target{outline:2px solid #f04d8a;outline-offset:-2px;z-index:2}
+.lab-rarity{position:absolute;bottom:1px;left:1px;font-size:9px;padding:1px 3px;background:#000b;color:white;border-radius:2px;z-index:3;pointer-events:none}
+.stardew-lab-selection{display:flex;align-items:center;gap:6px;font-size:13px;padding:10px;border:1px solid var(--border);margin-top:8px;border-radius:8px}
+.stardew-lab-selection button{margin-left:auto;color:var(--text-primary)}
+.stardew-lab-table{overflow:auto;margin-top:8px}.stardew-lab-table table{border-collapse:collapse;width:100%;font-size:12px}
+.stardew-lab-table th,.stardew-lab-table td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--border)}
+.stardew-lab-table td:not(:first-child){white-space:nowrap}
+.stardew-lab-table .lab-target-row{color:var(--accent-text);font-weight:700}
+.stardew-lab details summary{font-size:13px;cursor:pointer}
+@media(max-width:600px){.stardew-lab .dialog-body{padding:12px}.stardew-lab-summary{gap:5px}.stardew-lab-summary button{padding:8px 5px}.stardew-lab-summary strong{font-size:11px}.stardew-lab-pairs strong{font-size:12px}}

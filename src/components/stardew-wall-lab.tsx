@@ -1,0 +1,51 @@
+import {useMemo,useState} from 'react';
+import type {Game,Achievement} from '../data.ts';
+import {rankWallAchievements} from '../achievement-wall.ts';
+import {labMetrics,stardewLabLayout,type LabMode} from '../stardew-wall-lab.ts';
+import {Modal} from './game';
+import './stardew-wall-lab.css';
+
+const modes:LabMode[]=['current','bands','adaptive'];
+const titles={current:'A · 当前线上算法',bands:'B · 固定稀有度分档',adaptive:'C · 全量动态分档'};
+const descriptions={current:'原算法：相对排名、放大配额、装箱评分。',bands:'≤1% 使用 3×3，1%–15%（不含15%）使用 2×2，其余 1×1。',adaptive:'在全部成就的真实稀有度上寻找三档边界；≤1% 至少 2×2，≥15% 固定 1×1；优先减少明显差距同档，同时限制墙面面积。'};
+const format=(a:Achievement)=>a.rarity===null?'未知':a.rarity+'%';
+function Art({a}:{a:Achievement}){
+ const [attempt,setAttempt]=useState(0);
+ const urls=[...new Set([a.image,a.cachedImage].filter((x):x is string=>!!x))];
+ return urls[attempt]?<img src={urls[attempt]} alt="" decoding="async" onError={()=>setAttempt(n=>n+1)}/>:<span>—</span>;
+}
+export default function StardewWallLab({game,at,onClose}:{game:Game|undefined;at:string;onClose:()=>void}){
+ const awards=game?.achievements||[];
+ const [mode,setMode]=useState<LabMode>('adaptive');
+ const [labels,setLabels]=useState(false);
+ const [focus,setFocus]=useState(true);
+ const [selected,setSelected]=useState<string|null>(null);
+ const layouts=useMemo(()=>Object.fromEntries(modes.map(m=>[m,stardewLabLayout(awards,m,(game?.id||'stardew')+':all')])) as Record<LabMode,ReturnType<typeof stardewLabLayout>>,[game]);
+ const ranked=useMemo(()=>rankWallAchievements(awards),[game]);
+ const sizes=Object.fromEntries(modes.map(m=>[m,new Map(layouts[m].tiles.map(t=>[t.achievement.id,t.size]))])) as Record<LabMode,Map<string,number>>;
+ const pair=ranked.filter(a=>a.name==='星之果实的神秘'||a.name==='渔夫'||/^mystery of the stardrops$|^fisherman$/i.test(a.name));
+ const selectedAward=ranked.find(a=>a.id===selected);
+ const l=layouts[mode],metrics=labMetrics(l);
+ return <Modal title="星露谷成就墙实验室" onClose={onClose} className="stardew-lab" toolbarContent={<strong>ACHIEVEMENT WALL LAB</strong>}>
+  <h2>星露谷物语 · 成就墙实验室</h2>
+  <p className="muted">只读真实 Xbox 档案 · 不修改正式成就墙</p>
+  {!game||!awards.length?<p>当前档案未找到星露谷物语的成就数据。</p>:<>
+   <p className="stardew-lab-source">{game.name} · {awards.length}/{game.total} 项成就 · {awards.filter(a=>a.unlocked).length} 已解锁<br/>数据时间：{new Date(at).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})}</p>
+   <div className="stardew-lab-summary">
+    {modes.map(m=>{const stat=labMetrics(layouts[m]);return <button type="button" key={m} className={mode===m?'active':''} aria-pressed={mode===m} onClick={()=>setMode(m)}>
+     <strong>{titles[m]}</strong><span>尺寸 {stat.counts.filter(Boolean).length} 档 · 倒序 {stat.inversions} 对</span><span>明显差距同档 {stat.merged}/{stat.pairs} 对</span><span>总格数 {stat.area} · 空格 {stat.empty}</span>
+    </button>})}
+   </div>
+   <p className="stardew-lab-desc">{descriptions[mode]}</p>
+   <div className="stardew-lab-pairs">{pair.map(a=><div key={a.id}><strong>{a.name} · {format(a)}</strong><span>全游戏排名 {ranked.indexOf(a)+1}/{awards.length}</span><span>{modes.map((m,i)=>'ABC'[i]+' '+sizes[m].get(a.id)+'×'+sizes[m].get(a.id)).join('  /  ')}</span></div>)}</div>
+   <div className="stardew-lab-controls"><label><input type="checkbox" checked={focus} onChange={e=>setFocus(e.target.checked)}/> 标记两个成就</label><label><input type="checkbox" checked={labels} onChange={e=>setLabels(e.target.checked)}/> 显示稀有度</label></div>
+   <div className="achievement-wall stardew-lab-wall" data-mode={mode} style={{gridTemplateColumns:'repeat('+l.cols+',minmax(0,1fr))',gridTemplateRows:'repeat('+l.rows+',minmax(0,1fr))',aspectRatio:(l.cols*16/9)+' / '+l.rows}}>
+    {l.tiles.map(t=>{const a=t.achievement;return <button type="button" key={a.id} className={'achievement-wall-tile'+(!a.unlocked?' is-locked':'')+(a.rarity!==null&&a.rarity<10?' is-rare':'')+(focus&&pair.includes(a)?' lab-target':'')} data-size={t.size} data-rarity={a.rarity??''} aria-label={a.name+' '+format(a)+' '+t.size+'×'+t.size} style={{gridColumn:(t.x+1)+' / span '+t.size,gridRow:(t.y+1)+' / span '+t.size}} onClick={()=>setSelected(a.id)}><span className="achievement-wall-art"><Art a={a}/></span>{labels&&<span className="lab-rarity">{format(a)}</span>}</button>})}
+   </div>
+   {selectedAward&&<div className="stardew-lab-selection"><strong>{selectedAward.name}</strong> · {format(selectedAward)} · {sizes[mode].get(selectedAward.id)}×{sizes[mode].get(selectedAward.id)}<button onClick={()=>setSelected(null)} aria-label="取消选择">×</button></div>}
+   <p className="muted">当前尺寸数量：{metrics.counts.map((n,i)=>n?(i+1)+'×'+(i+1)+'：'+n+' 项':'').filter(Boolean).join(' · ')}</p>
+   <details open><summary>全部成就 · 稀有度排序 / 三方案尺寸</summary><div className="stardew-lab-table"><table><thead><tr><th>排名 / 成就</th><th>稀有度</th><th>A</th><th>B</th><th>C</th></tr></thead><tbody>{ranked.map((a,i)=><tr key={a.id} className={pair.includes(a)?'lab-target-row':''}><td>{i+1}. {a.name}</td><td>{format(a)}</td>{modes.map(m=><td key={m}>{sizes[m].get(a.id)}×{sizes[m].get(a.id)}</td>)}</tr>)}</tbody></table></div></details>
+   <p className="muted">明显差距：相差至少 15 个百分点，或相差至少 0.5 个百分点且解锁率达到 5 倍。尺寸有限，无法保证所有明显差距都不同档。实验方案允许末尾空格，不为填满而改变稀有度尺寸。</p>
+  </>}
+ </Modal>;
+}
