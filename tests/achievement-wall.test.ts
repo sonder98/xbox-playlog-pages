@@ -223,13 +223,23 @@ test('PlayStation honor uses platinum, all-trophy completion and the same date/s
 });
 
 
-test('Xbox walls use fewer columns than square walls without changing rarity tiers',()=>{
- for(const count of [49,100,200]){
+test('Xbox walls target four to five visible achievements per horizontal row without changing rarity tiers',()=>{
+ for(const count of [36,49,100,200]){
   const awards=Array.from({length:count},(_,index)=>item(String(index),(index+1)*100/count,index%3!==0));
   const xbox=createAchievementWallLayout(awards,16/9,'platform-density');
   const ps=createAchievementWallLayout(awards,1,'platform-density');
-  assert.ok(xbox.cols<ps.cols,'Widescreen art has fewer columns at '+count+' achievements');
+  const density=xbox.tiles.reduce((sum,tile)=>sum+tile.size,0)/xbox.rows;
+  assert.ok(density>=4&&density<=5,'Xbox row density for '+count+' achievements: '+density);
   assert.deepEqual(sizes(xbox),sizes(ps));
   assert.ok(verifyAchievementWallLayout(xbox,awards.map(a=>a.id)));
  }
+});
+
+
+test('Xbox wall density accounts for mixed rarity tile sizes rather than just grid columns',()=>{
+ const awards=Array.from({length:49},(_,index)=>item(String(index),index<5?.2+index*.2:15+index*1.6));
+ const layout=createAchievementWallLayout(awards,16/9,'mixed-density');
+ const density=layout.tiles.reduce((sum,tile)=>sum+tile.size,0)/layout.rows;
+ assert.ok(density>=4&&density<=5,'Mixed-size row density: '+density);
+ assert.ok(verifyAchievementWallLayout(layout,awards.map(a=>a.id)));
 });
