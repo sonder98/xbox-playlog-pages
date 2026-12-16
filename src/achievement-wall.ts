@@ -144,6 +144,188 @@ const wallSizeCache=new WeakMap<readonly Achievement[],Map<string,number>>();
 const wallLayoutCache=new WeakMap<readonly Achievement[],WeakMap<readonly Achievement[],Map<string,AchievementWallLayout>>>();
 const WALL_DENSITY=38;
 
+// A bounded exact-fill search mixes square sizes across the wall rather than sorting rows by size.
+function mixedSquareMosaic(ranked:readonly Achievement[],sizes:Map<string,number>,ratio:number,seed:string):AchievementWallLayout|null{
+ const n=ranked.length,nominal=ranked.map(a=>sizes.get(a.id)||1);
+ const min=nominal[n-1],max=nominal[0];
+ if(n<8||min!==1||max===1)return null;
+ const area=nominal.reduce((a,b)=>a+b*b,0),target=Math.max(.45,n/WALL_DENSITY)*ratio;
+ const counts=Array.from({length:max+1},(_,s)=>nominal.filter(x=>x===s).length);
+ const cuts=Array.from({length:max+1},(_,s)=>nominal.filter(x=>x>=s).length);
+ const preferred=Math.sqrt(area/target),options:{cols:number;rows:number;counts:number[];score:number}[]=[];
+ const budget=Math.min(5,Math.max(2,Math.ceil(n*.045)));
+ for(let cols=Math.max(max,Math.floor(preferred)-3);cols<=Math.min(32,Math.ceil(preferred)+3);cols++){
+  for(let rows=Math.max(max,Math.ceil(cols*target*.851));rows<=Math.floor(cols*target*1.149);rows++){
+   const extra=cols*rows-n;
+   if(extra<0||Math.abs(cols*rows/area-1)>.2)continue;
+   const c=Array(max+1).fill(0);
+   function search(s:number,left:number,used:number){
+    if(s===2){
+     if(left<0||left%3!==0)return;
+     c[2]=left/3;c[1]=n-used-c[2];
+     if(c[1]<1||c[2]<0)return;
+     let boundary=0,delta=0;
+     for(let k=max;k>=2;k--){
+      boundary+=c[k];
+      const diff=Math.abs(boundary-cuts[k]);
+      if(diff>budget||(!c[k]&&counts[k]>0))return;
+      delta+=diff;
+      if(counts[k]&&diff>Math.max(1,Math.ceil(counts[k]*.25)))return;
+     }
+     const score=delta/Math.max(1,n)*6+Math.abs(Math.log(rows/cols/target))*5+
+      Math.abs(Math.log(cols*rows/area))*.4;
+     options.push({cols,rows,counts:c.slice(),score});
+     return;
+    }
+    const weight=s*s-1,original=counts[s];
+    for(let k=Math.max(original?1:0,original-budget);k<=Math.min(n-used,original+budget,Math.floor(left/weight));k++){
+     c[s]=k;search(s-1,left-k*weight,used+k);
+    }
+   }
+   search(max,extra,0);
+  }
+ }
+ options.sort((a,b)=>a.score-b.score||a.cols-b.cols||a.rows-b.rows);
+ for(const option of options.slice(0,n>100?8:24)){
+  const {cols,rows,counts}=option;
+  const actual:number[]=[];
+  for(let s=max;s>=1;s--)for(let i=0;i<counts[s];i++)actual.push(s);
+  let valid=true;
+  for(let i=0;i<n&&valid;i++){
+   if(actual[i]===nominal[i])continue;
+   const a=rarity(ranked[i]);if(a===null)continue;
+   for(let j=0;j<n;j++){
+    if(i===j||actual[i]!==actual[j]||nominal[i]===nominal[j])continue;
+    const b=rarity(ranked[j]);if(b===null)continue;
+    const lo=Math.min(a,b),hi=Math.max(a,b);
+    if(hi-lo>=15&&hi>=5*Math.max(.01,lo)){valid=false;break;}
+   }
+  }
+  if(!valid)continue;
+  for(let round=0;round<(n>100?2:3);round++){
+   const rng=randomGenerator(seedHash(seed+':mixed:'+cols+':'+rows+':'+round));
+   const masks=new Uint32Array(rows),tiles:AchievementWallTile[]=[];
+   const nearest=new Float64Array(cols*rows);
+   let fieldSide=0,cursor=0,failed=false;
+   function update(t:AchievementWallTile){
+    const span=t.span??t.size;
+    for(let y=0;y+fieldSide<=rows;y++){
+     const dy=(y+fieldSide/2-t.y-span/2)/rows;
+     for(let x=0;x+fieldSide<=cols;x++){
+      const dx=(x+fieldSide/2-t.x-span/2)/cols,k=y*cols+x;
+      nearest[k]=Math.min(nearest[k],dx*dx+dy*dy);
+     }
+    }
+   }
+   for(;cursor<n&&actual[cursor]>1;cursor++){
+    const side=actual[cursor],shape=(2**side-1)>>>0;
+    if(fieldSide!==side){fieldSide=side;nearest.fill(1);for(const t of tiles)update(t);}
+    let bx=-1,by=-1,best=-Infinity;
+    for(let y=0;y+side<=rows;y++)for(let x=0;x+side<=cols;x++){
+     const mask=(shape<<x)>>>0;
+     let open=true;
+     for(let k=0;k<side;k++)if(masks[y+k]&mask){open=false;break;}
+     if(!open)continue;
+     const cy=(y+side/2)/rows;
+     const score=Math.sqrt(nearest[y*cols+x])*(round===0?1.5:round===1?.5:.2)+rng()*.7+
+      (round===2?(1-cy)*.9:0);
+     if(score>best){best=score;bx=x;by=y;}
+    }
+    if(bx<0){failed=true;break;}
+    const mask=(shape<<bx)>>>0;
+    for(let k=0;k<side;k++)masks[by+k]|=mask;
+    const tile={achievement:ranked[cursor],x:bx,y:by,size:nominal[cursor],span:side};
+    tiles.push(tile);update(tile);
+   }
+   if(failed)continue;
+   const remaining=ranked.slice(cursor);
+   for(let i=remaining.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[remaining[i],remaining[j]]=[remaining[j],remaining[i]];}
+   let k=0;
+   for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)if(!(masks[y]&(1<<x))){
+    const achievement=remaining[k++];
+    tiles.push({achievement,x,y,size:sizes.get(achievement.id)||1,span:1});
+   }
+   if(k!==remaining.length)continue;
+   const big=tiles.filter(t=>(t.span??t.size)>1);
+   if(big.length>=4){
+    const ys=big.map(t=>(t.y+(t.span??t.size)/2)/rows);
+    if(Math.max(...ys)-Math.min(...ys)<.38)continue;
+   }
+   return {cols,rows,tiles:tiles.sort((a,b)=>a.y-b.y||a.x-b.x)};
+  }
+ }
+ return null;
+}
+
+// Exchange equal-area square regions. All coordinates remain covered, with no changes to tile sizes.
+function scatterSquareRegions(layout:AchievementWallLayout,seed:string):AchievementWallLayout{
+ const tiles=layout.tiles.map(t=>({...t}));
+ const span=(t:AchievementWallTile)=>t.span??t.size;
+ const key=(x:number,y:number)=>Math.round(x*1e6)+':'+Math.round(y*1e6);
+ const rng=randomGenerator(seedHash(seed+':scatter'));
+ let changes=0;
+ const smallest=Math.min(...tiles.map(span));
+ const candidates=tiles.filter(t=>span(t)>smallest+1e-6).sort((a,b)=>span(b)-span(a));
+ const moved=new Set<AchievementWallTile>();
+ for(const large of candidates){
+  if(changes>=Math.min(12,Math.ceil(tiles.length/6)))break;
+  if(moved.has(large))continue;
+  const side=span(large),index=new Map(tiles.map(t=>[key(t.x,t.y),t]));
+  let chosen:AchievementWallTile[]|null=null,score=0;
+  for(const small of tiles){
+   const unit=span(small),count=Math.round(side/unit);
+   if(count<2||count>4||Math.abs(count*unit-side)>1e-6||moved.has(small))continue;
+   const block:AchievementWallTile[]=[];
+   for(let y=0;y<count;y++)for(let x=0;x<count;x++){
+    const t=index.get(key(small.x+x*unit,small.y+y*unit));
+    if(t&&Math.abs(span(t)-unit)<1e-6&&!moved.has(t))block.push(t);
+   }
+   if(block.length!==count*count)continue;
+   const distance=Math.abs(small.y-large.y)/layout.rows;
+   if(distance<.18)continue;
+   const quality=distance+rng()*.25;
+   if(quality>score){score=quality;chosen=block;}
+  }
+  if(!chosen)continue;
+  const x=chosen[0].x,y=chosen[0].y,dx=large.x-x,dy=large.y-y;
+  for(const t of chosen){t.x=Math.max(0,t.x+dx);t.y=Math.max(0,t.y+dy);moved.add(t);}
+  large.x=x;large.y=y;moved.add(large);changes++;
+ }
+ return changes?{...layout,tiles:tiles.sort((a,b)=>a.y-b.y||a.x-b.x)}:layout;
+}
+
+function interleaveWallRows<T extends {span:number}>(rows:T[],seed:string):T[]{
+ const rng=randomGenerator(seedHash(seed+':rows'));
+ const groups=new Map<number,T[]>();
+ for(const row of rows){const group=groups.get(row.span)||[];group.push(row);groups.set(row.span,group);}
+ const queues=[...groups.values()].map(items=>({items,total:items.length,offset:rng()}));
+ const result:T[]=[];
+ let last:number|undefined;
+ while(result.length<rows.length){
+  const available=queues.filter(q=>q.items.length),other=available.filter(q=>q.items[0].span!==last);
+  const choices=other.length?other:available;
+  choices.sort((a,b)=>b.items.length/b.total-a.items.length/a.total||b.offset-a.offset);
+  const row=choices[0].items.shift()!;result.push(row);last=row.span;
+ }
+ return result;
+}
+
+function mosaicRows<T extends {span:number;awards:Achievement[]}>(lines:T[],cols:number,sizes:Map<string,number>,seed:string):AchievementWallLayout{
+ function build(rows:T[]):AchievementWallLayout{
+  let y=0;
+  const tiles:AchievementWallTile[]=[];
+  for(const {awards,span} of rows){
+   awards.forEach((achievement,x)=>tiles.push({achievement,x:x*span,y,size:sizes.get(achievement.id)||1,span}));
+   y+=span;
+  }
+  return {cols,rows:y,tiles};
+ }
+ const original=build(lines);
+ const scattered=scatterSquareRegions(original,seed);
+ if(scattered!==original)return scattered;
+ return scatterSquareRegions(build(interleaveWallRows(lines,seed)),seed);
+}
+
 function packAchievementWall(achievements:readonly Achievement[],sizes:Map<string,number>,ratio:number,seed:string):AchievementWallLayout{
  const ranked=rankWallAchievements(achievements);
  if(!ranked.length)return {cols:1,rows:1,tiles:[]};
@@ -152,6 +334,8 @@ function packAchievementWall(achievements:readonly Achievement[],sizes:Map<strin
   const achievement=ranked[0],size=nominal(achievement);
   return {cols:size,rows:size,tiles:[{achievement,x:0,y:0,size}]};
  }
+ const mosaic=mixedSquareMosaic(ranked,sizes,ratio,seed);
+ if(mosaic)return mosaic;
  const area=ranked.reduce((sum,a)=>sum+nominal(a)**2,0);
  const minSize=Math.min(...ranked.map(nominal)),maxSize=Math.max(...ranked.map(nominal));
  const large=ranked.filter(a=>nominal(a)>minSize);
@@ -277,20 +461,12 @@ function packAchievementWall(achievements:readonly Achievement[],sizes:Map<strin
   const shelf=states.sort((a,b)=>Math.abs(a.height-target)-Math.abs(b.height-target)||a.loss-b.loss)[0];
   if(shelf&&(!best||Math.abs(shelf.height/target-1)<Math.abs(best.rows/(best.cols*target)-1))){
    const cols=Math.max(maxSize,Math.round(Math.sqrt(area/target)));
-   let y=0;
-   const tiles:AchievementWallTile[]=[];
+   const lines:{awards:Achievement[];span:number}[]=[];
    for(const {band,counts} of shelf.groups){
     let i=0;
-    for(const count of counts){
-     const span=cols/count;
-     for(let x=0;x<count;x++){
-      const achievement=band.awards[i++];
-      tiles.push({achievement,x:x*span,y,size:nominal(achievement),span});
-     }
-     y+=span;
-    }
+    for(const count of counts){lines.push({awards:band.awards.slice(i,i+count),span:cols/count});i+=count;}
    }
-   return {cols,rows:y,tiles};
+   return mosaicRows(lines,cols,sizes,seed);
   }
  }
  if(best){
@@ -312,7 +488,7 @@ function packAchievementWall(achievements:readonly Achievement[],sizes:Map<strin
    }
    y+=span;
   }
-  return {cols:cols*unit,rows:rows*unit,tiles:tiles.sort((a,b)=>a.y-b.y||a.x-b.x)};
+  return scatterSquareRegions({cols:cols*unit,rows:rows*unit,tiles:tiles.sort((a,b)=>a.y-b.y||a.x-b.x)},seed);
  }
  // Exact-fill fallback for categories without enough smallest tiles to fill the integer mosaic.
  // Nondecreasing row counts keep the actual square sizes in rarity order.
@@ -335,17 +511,10 @@ function packAchievementWall(achievements:readonly Achievement[],sizes:Map<strin
  for(let c=2;c<=limit;c++)if(dp[n][c]<dp[n][count])count=c;
  const groups:number[]=[];
  for(let i=n;i>0;){groups.unshift(count);const next=prev[i][count];i-=count;count=next;}
- const tiles:AchievementWallTile[]=[];
- let y=0,cursor=0;
- for(const length of groups){
-  const span=cols/length;
-  for(let x=0;x<length;x++){
-   const achievement=ranked[cursor++];
-   tiles.push({achievement,x:x*span,y,size:nominal(achievement),span});
-  }
-  y+=span;
- }
- return {cols,rows:y,tiles};
+ let cursor=0;
+ const lines:{awards:Achievement[];span:number}[]=[];
+ for(const length of groups){lines.push({awards:ranked.slice(cursor,cursor+length),span:cols/length});cursor+=length;}
+ return mosaicRows(lines,cols,sizes,seed);
 }
 
 export function achievementWallTileStyle(tile:AchievementWallTile,layout:AchievementWallLayout){
