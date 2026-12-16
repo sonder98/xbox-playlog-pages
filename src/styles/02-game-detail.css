@@ -591,3 +591,138 @@
 }
 
 
+
+
+/* Native achievement wall view inside the existing game detail dialog. */
+.game-detail .achievement-view-toggle{
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;
+ min-height:36px;padding:7px 10px;border:0;border-radius:12px;
+ color:var(--text-muted);background:transparent;font-size:13px;font-weight:500;
+ white-space:nowrap;cursor:pointer;transition:background 160ms,color 160ms;
+}
+.game-detail .achievement-view-toggle:hover,
+.game-detail .achievement-view-toggle:focus-visible,
+.game-detail .achievement-view-toggle.is-active{
+ color:var(--text-primary);background:var(--surface-hover);outline:none;box-shadow:none;
+}
+.game-detail .achievement-view-toggle svg{flex:none}
+.game-detail .achievement-wall-panel{min-width:0}
+.achievement-wall-view{position:relative;min-width:0}
+.achievement-wall-honor{
+ display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:10px;
+ min-height:52px;margin:2px 0 12px;padding:10px 14px;
+ border:1px solid var(--border);border-radius:12px;
+ background:var(--surface-raised);color:var(--text-primary);
+ text-align:center;font-size:clamp(13px,2vw,16px);font-weight:600;line-height:1.4;
+}
+.achievement-wall-honor-badge{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px}
+.achievement-wall-honor-badge .mythic-badge-art.is-compact{width:38px;height:38px}
+.achievement-wall-honor-badge .ps-trophy{display:block;width:38px;height:38px;object-fit:contain}
+.achievement-wall-honor-badge.is-apex .mythic-badge-art img{
+ filter:grayscale(.08) sepia(1) saturate(2.8) hue-rotate(350deg) brightness(1.08);
+}
+.achievement-wall{
+ display:grid;width:100%;min-width:0;position:relative;gap:2px;
+}
+.achievement-wall-tile{
+ position:relative;display:grid;place-items:center;min-width:0;min-height:0;
+ overflow:hidden;padding:0;border:0;border-radius:0;background:transparent;
+ cursor:pointer;touch-action:manipulation;
+}
+.achievement-wall-tile:hover{background:transparent}
+.achievement-wall-tile:focus-visible{outline:2px solid var(--accent-text);outline-offset:-2px;z-index:2}
+.achievement-wall-art{
+ display:grid;place-items:center;width:100%;height:100%;min-width:0;min-height:0;
+ overflow:hidden;background:var(--surface-raised);
+}
+.achievement-wall-art img{
+ display:block;width:100%;height:100%;object-fit:contain;object-position:center;
+}
+.achievement-wall-tile.is-locked .achievement-wall-art img{
+ filter:grayscale(1) brightness(.48);opacity:.68;
+}
+.achievement-wall-tile.is-rare:not(.is-locked)::after{
+ content:"";position:absolute;inset:0;pointer-events:none;
+ border:clamp(1px,.35vw,3px) solid #dfb64f;
+ box-shadow:inset 0 0 0 1px #fff0a844;
+}
+.achievement-wall-tile.is-selected{outline:2px solid var(--accent-text);outline-offset:-2px;z-index:1}
+.achievement-wall-tile>svg{color:var(--text-muted)}
+.achievement-wall-inspect{
+ position:fixed;left:50%;bottom:max(12px,env(safe-area-inset-bottom));
+ transform:translateX(-50%);z-index:70;
+ display:grid;grid-template-columns:108px minmax(0,1fr) 36px;align-items:center;gap:12px;
+ width:min(calc(100vw - 28px),740px);max-height:min(44dvh,280px);overflow:auto;
+ padding:12px;border:1px solid var(--border);border-radius:18px;
+ background:var(--surface);color:var(--text-primary);
+ box-shadow:0 8px 32px rgba(0,0,0,.28);
+}
+.achievement-wall-inspect.is-playstation{grid-template-columns:82px minmax(0,1fr) 36px}
+.achievement-wall-inspect-art{
+ display:grid;place-items:center;width:100%;aspect-ratio:16/9;min-width:0;
+ overflow:hidden;border:1px solid var(--border);border-radius:11px;background:var(--surface-raised);
+}
+.achievement-wall-inspect.is-playstation .achievement-wall-inspect-art{aspect-ratio:1}
+.achievement-wall-inspect-art img{display:block;width:100%;height:100%;object-fit:contain}
+.achievement-wall-inspect-copy{display:grid;grid-template-rows:auto auto auto;gap:6px;min-width:0}
+.achievement-wall-inspect-title-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0}
+.achievement-wall-inspect-title-row h3{
+ flex:1;min-width:0;margin:0;color:var(--text-primary);
+ font-size:15px;font-weight:700;line-height:1.3;overflow-wrap:anywhere;
+}
+.achievement-wall-inspect-points{
+ display:inline-flex;align-items:center;gap:4px;flex:none;
+ padding:2px 6px;border-radius:6px;background:var(--surface-raised);
+ color:var(--text-secondary);font-size:12px;line-height:1.35;white-space:nowrap;
+}
+.achievement-wall-inspect-secondary{
+ display:flex;align-items:baseline;flex-wrap:wrap;gap:5px;min-width:0;
+}
+.achievement-wall-inspect-rarity{
+ display:inline-flex;align-items:baseline;gap:4px;flex:none;
+ color:var(--text-muted);font-size:12px;line-height:1.4;white-space:nowrap;
+}
+.achievement-wall-inspect-rarity.is-rare{color:#b18a43}
+.achievement-wall-inspect-rarity svg,.achievement-wall-inspect-rarity img{
+ position:relative;top:2px;display:block;width:16px;height:16px;flex:none;object-fit:contain;
+}
+.achievement-wall-inspect-separator{flex:none;color:var(--text-muted);font-size:12px}
+.achievement-wall-inspect-secondary p{
+ flex:1 1 180px;min-width:0;margin:0;color:var(--text-secondary);
+ font-size:12px;line-height:1.45;white-space:normal;overflow-wrap:anywhere;word-break:break-word;
+}
+.achievement-wall-inspect-status-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
+.achievement-wall-inspect-status{
+ display:inline-flex;align-items:center;gap:5px;min-width:0;
+ color:var(--text-muted);font-size:11px;line-height:1.4;overflow-wrap:anywhere;
+}
+.achievement-wall-inspect-status.is-unlocked{color:var(--accent-text)}
+.achievement-wall-inspect-status svg{flex:none}
+.achievement-wall-inspect-progress{margin-left:auto;color:var(--text-secondary);font-size:11px;white-space:nowrap}
+.achievement-wall-inspect-close{
+ display:grid;place-items:center;align-self:center;justify-self:end;
+ width:34px;height:34px;min-width:34px;padding:0;border:1px solid var(--border);
+ border-radius:10px;background:var(--surface-raised);color:var(--text-secondary);
+}
+.achievement-wall-inspect-close:hover{background:var(--surface-hover);color:var(--text-primary)}
+@media(max-width:700px){
+ .game-detail .achievement-view-toggle{gap:5px;padding:7px 8px;font-size:12px}
+ .achievement-wall-inspect{
+  bottom:max(10px,env(safe-area-inset-bottom));
+  grid-template-columns:88px minmax(0,1fr) 30px;gap:8px;width:calc(100vw - 24px);padding:10px;
+ }
+ .achievement-wall-inspect.is-playstation{grid-template-columns:76px minmax(0,1fr) 30px}
+ .achievement-wall-inspect-title-row h3{font-size:13px}
+ .achievement-wall-inspect-copy{gap:5px}
+ .achievement-wall-inspect-close{width:30px;height:30px;min-width:30px}
+}
+@media(max-width:370px){
+ .game-detail .achievement-sort-actions{gap:0}
+ .game-detail .achievement-view-toggle{padding:7px 6px;font-size:11px}
+ .achievement-wall-inspect{grid-template-columns:70px minmax(0,1fr) 28px;gap:7px;padding:8px}
+ .achievement-wall-inspect.is-playstation{grid-template-columns:68px minmax(0,1fr) 28px}
+ .achievement-wall-inspect-title-row h3{font-size:12px}
+ .achievement-wall-inspect-secondary p{font-size:11px}
+ .achievement-wall-inspect-status{font-size:10px}
+ .achievement-wall-inspect-close{width:28px;height:28px;min-width:28px}
+}
