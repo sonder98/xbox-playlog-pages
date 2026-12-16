@@ -24,7 +24,7 @@ function relativeRarityScores(achievements:readonly Achievement[]):Map<string,nu
   let end=start+1;
   while(end<known.length&&rarity(known[end])===rarity(known[start]))end++;
   const middleRank=(start+end-1)/2;
-  const percentile=known.length===1?.5:1-middleRank/(known.length-1);
+  const percentile=known.length===1 ? .5 : 1-middleRank/(known.length-1);
   const score=.5+(percentile-.5)*confidence;
   for(let i=start;i<end;i++)scores.set(known[i].id,score);
   start=end;
@@ -52,7 +52,7 @@ export function createAchievementWallLayout(
  const artRatio=Number.isFinite(ratio)&&ratio>0?ratio:1;
  const relative=relativeRarityScores(referenceAchievements);
  const relativeFor=(achievement:Achievement)=>relative.get(achievement.id)??.5;
- const visualPriority=(achievement:Achievement)=>rarity(achievement)===null?-1:relativeFor(achievement)+(achievement.unlocked?.075:0);
+ const visualPriority=(achievement:Achievement)=>rarity(achievement)===null?-1:relativeFor(achievement)+(achievement.unlocked ? .075 : 0);
  const priorityRank=[...rank].sort((a,b)=>
   visualPriority(b)-visualPriority(a)||relativeFor(b)-relativeFor(a)||
   Number(b.unlocked)-Number(a.unlocked)||a.id.localeCompare(b.id));
