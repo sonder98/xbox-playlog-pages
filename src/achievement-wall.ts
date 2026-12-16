@@ -56,7 +56,7 @@ function achievementWallAssignedSizes(promotedCount:number,counts:readonly numbe
 function hasDistinctRaritySizeSteps(promoted:readonly Achievement[],sizes:readonly number[]):boolean{
  for(let i=1;i<promoted.length;i++){
   const previous=rarity(promoted[i-1]),current=rarity(promoted[i]);
-  if(previous!==null&&current!==null&&current-previous>=MIN_RARITY_GAP_FOR_SIZE_STEP&&sizes[i]>=sizes[i-1])return false;
+  if(previous!==null&&current!==null&&current-previous>=MIN_RARITY_GAP_FOR_SIZE_STEP&&sizes[i-1]>=3&&sizes[i]>=sizes[i-1])return false;
  }
  return true;
 }
@@ -75,8 +75,8 @@ function achievementWallSizeTargets(promoted:readonly Achievement[],maxSize:numb
  const sizes=achievementWallAssignedSizes(promoted.length,target);
  for(let i=1;i<sizes.length;i++){
   const previous=rarity(promoted[i-1]),current=rarity(promoted[i]);
-  if(previous!==null&&current!==null&&current-previous>=MIN_RARITY_GAP_FOR_SIZE_STEP)
-   sizes[i]=Math.min(sizes[i],Math.max(1,sizes[i-1]-1));
+  if(previous!==null&&current!==null&&current-previous>=MIN_RARITY_GAP_FOR_SIZE_STEP&&sizes[i-1]>=3)
+   sizes[i]=Math.min(sizes[i],sizes[i-1]-1);
   else sizes[i]=Math.min(sizes[i],sizes[i-1]);
  }
  target.fill(0);
