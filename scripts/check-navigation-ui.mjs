@@ -2925,7 +2925,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       const summary=el.closest('.detail-summary'),metrics=summary.querySelector('.detail-metrics');
       const labels=[...metrics.querySelectorAll('.detail-stat > span')];
       const originals=labels.map(span=>span.textContent);
-      ['123,456,789.0 小时','12,345,678/99,999,999','123,456,789/987,654,321'].forEach((value,i)=>{
+      ['123,456,789,123,456.0 小时','12,345,678,123,456/99,999,999,999,999','123,456,789,123,456/987,654,321,987,654'].forEach((value,i)=>{
         labels[i].textContent=value;
       });
       const box=summary.getBoundingClientRect(),button=el.getBoundingClientRect(),left=metrics.getBoundingClientRect();
