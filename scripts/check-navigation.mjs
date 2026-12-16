@@ -26,7 +26,6 @@ for(const game of games)game.achievements=[0,9.9,10,null].map((rarity,i)=>({id:S
 games[0].achievements[0].unlockedAt='2026-11-01T12:24:00.000Z';
 games[0].achievements[1].unlockedAt='2026-11-02T12:24:00.000Z';
 for(const game of games){game.total=4;game.earned=2;game.groupStatus='verified';game.groups=[{id:'base',name:'本体',kind:'base',earned:2,total:2,achievementIds:['1','2']},{id:'dlc',name:'追加故事',kind:'dlc',earned:0,total:2,achievementIds:['3','4']}];}
-const incompleteWallGameId=games[3].id;
 games[3].achievements=games[3].achievements.map((a,i)=>({...a,
  name:i===0?'美食大厨':i===1?'星之果实的神秘':a.name,
  rarity:[.62,.69,1.4,2.1][i],
