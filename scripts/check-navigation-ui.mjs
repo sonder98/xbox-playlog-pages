@@ -304,6 +304,17 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     const incompleteWall=page.locator('.game-detail .achievement-wall');
     const incompleteHonor=page.locator('.game-detail .achievement-wall-honor');
     await incompleteWall.waitFor();
+    const starfruitTile=incompleteWall.locator('[data-achievement-id="2"]');
+    const anglerTile=incompleteWall.locator('[data-achievement-id="angler"]');
+    const starfruitSize=Number(await starfruitTile.getAttribute('data-size'));
+    const anglerSize=Number(await anglerTile.getAttribute('data-size'));
+    const mobileGeometry=await Promise.all([starfruitTile,anglerTile].map(tile=>tile.evaluate(el=>{
+      const rect=el.getBoundingClientRect();return {width:rect.width,height:rect.height};
+    })));
+    assert.ok(starfruitSize>anglerSize,
+      'The 0.69% Starfruit Mystery must be assigned a larger tile than the 21.13% Angler');
+    assert.ok(mobileGeometry[0].width>mobileGeometry[1].width&&mobileGeometry[0].height>mobileGeometry[1].height,
+      'The rare achievement must render visibly larger in the actual '+(mobile?'mobile':'desktop')+' browser layout');
     assert.equal(await incompleteHonor.getAttribute('data-state'),'incomplete');
     assert.equal(await incompleteHonor.locator('.achievement-wall-honor-label').innerText(),'已解锁的最稀有成就 · 0.69%');
     assert.equal(await incompleteHonor.locator('.achievement-wall-honor-title').innerText(),'星之果实的神秘');
