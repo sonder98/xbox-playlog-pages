@@ -397,6 +397,35 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await lab.getByRole('button',{name:'关闭详情'}).click();
     assert.ok(!page.url().includes('mythic-particle-lab'));
     await page.locator('.recent-game-card').first().waitFor();
+    await unlock('?detail-page-lab=1');
+    await page.locator('.recent-game-card').first().click();
+    const fullDetail=page.locator('.dialog.game-detail.detail-page-full');
+    await fullDetail.waitFor();
+    const geometry=await fullDetail.evaluate(el=>{
+      const p=el.getBoundingClientRect(),cover=el.querySelector('.detail-cover').getBoundingClientRect(),heading=el.querySelector('.detail-heading').getBoundingClientRect(),summary=el.querySelector('.detail-summary').getBoundingClientRect();
+      return {left:p.left,top:p.top,w:p.width,h:p.height,vw:innerWidth,vh:innerHeight,radius:getComputedStyle(el).borderRadius,coverLeft:cover.left,coverRight:cover.right,coverBottom:cover.bottom,headingTop:heading.top,headingBottom:heading.bottom,summaryTop:summary.top};
+    });
+    assert.ok(Math.abs(geometry.w-geometry.vw)<2&&Math.abs(geometry.h-geometry.vh)<2&&geometry.left===0&&geometry.top===0,'Preview occupies the entire app viewport');
+    assert.equal(geometry.radius,'0px');
+    assert.ok(geometry.coverLeft>=0&&geometry.coverRight<=geometry.vw&&geometry.coverBottom<=geometry.headingTop+1&&geometry.headingBottom<=geometry.summaryTop+1,'Existing cover/title/summary order and horizontal fit');
+    const previewTitle=await fullDetail.locator('.detail-heading h2').innerText();
+    await fullDetail.getByRole('button',{name:'成就墙',exact:true}).click();
+    const previewWall=fullDetail.locator('.achievement-wall');
+    await previewWall.waitFor();
+    const tileIds=await previewWall.locator('[data-achievement-id]').evaluateAll(els=>els.map(el=>el.dataset.achievementId));
+    await fullDetail.getByRole('button',{name:'切换卡片模式'}).click();
+    const cardDetail=page.locator('.dialog.game-detail:not(.detail-page-full)');
+    await cardDetail.waitFor();
+    assert.equal(await cardDetail.locator('.detail-heading h2').innerText(),previewTitle);
+    assert.deepEqual(await cardDetail.locator('.achievement-wall [data-achievement-id]').evaluateAll(els=>els.map(el=>el.dataset.achievementId)),tileIds,'Presentation switch retains the selected wall and achievement state');
+    await cardDetail.getByRole('button',{name:'切换全屏模式'}).click();
+    await fullDetail.waitFor();
+    await fullDetail.getByRole('button',{name:'返回',exact:true}).click();
+    await fullDetail.waitFor({state:'hidden'});
+    await page.locator('.recent-game-card').first().waitFor();
+    await unlock();
+    await page.locator('.recent-game-card').first().waitFor();
+    console.log((mobile?'Mobile':'Desktop')+': PASS isolated full-page detail preview, viewport geometry, live presentation switching and return navigation');
     // A successful decrypt persists ONLY the existing AES-GCM envelope in IndexedDB.
     const savedEncrypted=async()=>page.evaluate(()=>new Promise((resolve,reject)=>{
       const request=indexedDB.open('playlog-encrypted-history-v1',1);
