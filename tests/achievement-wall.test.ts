@@ -268,3 +268,23 @@ test('square walls fill their entire area at consistent density across different
   }
  }
 });
+
+
+test('49-achievement mosaic distributes visibly different sizes across the wall rather than descending rows',()=>{
+ const values=[...Array.from({length:8},(_,i)=>.2+i*.12),...Array.from({length:10},(_,i)=>8+i*.8),...Array.from({length:31},(_,i)=>40+i*1.7)];
+ const awards=values.map((r,i)=>item(String(i),r));
+ const wall=createAchievementWallLayout(awards,1,'resident-evil-mosaic');
+ assert.ok(verifyAchievementWallLayout(wall,awards.map(a=>a.id)));
+ const span=(t:typeof wall.tiles[number])=>t.span??t.size;
+ const area=wall.tiles.reduce((sum,t)=>sum+span(t)**2,0);
+ assert.ok(Math.abs(area-wall.cols*wall.rows)<1e-6);
+ const min=Math.min(...wall.tiles.map(span));
+ const large=wall.tiles.filter(t=>span(t)>min*1.4);
+ assert.ok(large.length>=4);
+ const centers=large.map(t=>(t.y+span(t)/2)/wall.rows);
+ assert.ok(Math.max(...centers)-Math.min(...centers)>.35,'Larger images span multiple regions of the wall');
+ const mixed=[.2,.4,.6,.8].filter(f=>new Set(wall.tiles.filter(t=>t.y<=wall.rows*f&&t.y+span(t)>wall.rows*f).map(t=>span(t).toFixed(4))).size>1);
+ assert.ok(mixed.length>=2,'Multiple horizontal cuts intersect different square sizes');
+ const rare=wall.tiles.find(t=>t.achievement.id==='0')!,common=wall.tiles.find(t=>t.achievement.id==='48')!;
+ assert.ok(span(rare)>span(common));
+});
