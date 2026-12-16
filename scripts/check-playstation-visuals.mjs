@@ -217,7 +217,7 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
    assert.equal(await wall.getAttribute('data-art-ratio'),'1','PlayStation achievements retain square cells');
    assert.equal(await wall.locator('.achievement-wall-tile').count(),3);
    assert.equal(await dialog.locator('.achievement-wall-honor').getAttribute('data-badge'),'platinum');
-   assert.match(await dialog.locator('.achievement-wall-honor-badge img').getAttribute('src'),/ps-trophy-platinum-hd\\.png$/);
+   assert.match(await dialog.locator('.achievement-wall-honor-badge img').getAttribute('src'),/ps-trophy-platinum-hd\.png$/);
    await wall.locator('.achievement-wall-tile').first().click();
    const wallInspect=dialog.locator('.achievement-wall-inspect');
    await wallInspect.waitFor();
