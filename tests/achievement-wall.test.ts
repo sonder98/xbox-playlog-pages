@@ -86,6 +86,19 @@ test('a 60% rarity achievement never receives a larger tile than a 10% rarity ac
  assert.ok(tileSizes['10']>=tileSizes['60']);
 });
 
+test('Stardew Valley rarity gap separates 0.69% Starfruit Mystery from 21.13% Angler',()=>{
+ const awards=[
+  {...item('starfruit-mystery',.69,false,null),name:'星之果实的神秘'},
+  {...item('angler',21.13,true),name:'渔夫'},
+  ...Array.from({length:47},(_,index)=>item('other-'+index,25+index*1.55,index%3!==0))
+ ];
+ const layout=createAchievementWallLayout(awards,16/9,'stardew-rarity-gap');
+ const tileSizes=sizes(layout);
+ assert.ok(tileSizes['starfruit-mystery']>tileSizes.angler,
+  'A 20.44 percentage-point rarity gap must create a visible size step');
+ assert.ok(verifyAchievementWallLayout(layout,awards.map(a=>a.id)));
+});
+
 test('layout handles missing rarity, empty groups and does not mutate source achievements',()=>{
  const awards=[item('a',null),item('b',null,false,null),item('c',null)];
  const before=awards.map(a=>a.id);
