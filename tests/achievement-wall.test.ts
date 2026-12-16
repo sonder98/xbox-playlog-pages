@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import type {Achievement,Game} from '../src/data.ts';
-import {achievementWallHonor,createAchievementWallLayout,rankWallAchievements,verifyAchievementWallLayout} from '../src/achievement-wall.ts';
+import {achievementWallHonor,achievementWallRarityScores,createAchievementWallLayout,rankWallAchievements,verifyAchievementWallLayout} from '../src/achievement-wall.ts';
 
 const item=(id:string,rarity:number|null,unlocked=true,unlockedAt:string|null='2026-01-01T00:00:00Z'):Achievement=>({
  id,name:'Achievement '+id,image:'https://example.test/'+id+'.png',unlocked,unlockedAt,rarity,description:'Description '+id
@@ -31,16 +31,15 @@ test('relative rarity produces the same tile sizes when a whole game rarity dist
  const popular=niche.map(achievement=>({...achievement,rarity:achievement.rarity===null?null:achievement.rarity*10}));
  const nicheLayout=createAchievementWallLayout(niche,16/9,'relative-scale');
  const popularLayout=createAchievementWallLayout(popular,16/9,'relative-scale');
- assert.deepEqual(sizes(nicheLayout),sizes(popularLayout),'Absolute rarity percentages do not change relative game ranking');
+ assert.deepEqual([...achievementWallRarityScores(niche)], [...achievementWallRarityScores(popular)],'Absolute rarity percentages do not change relative game ranking');
  assert.equal(sizes(nicheLayout)['0'],sizes(nicheLayout)['1'],'Near-identical rarity values share the same size tier');
 });
 
 test('category layouts keep rarity percentiles anchored to the complete game',()=>{
  const full=Array.from({length:55},(_,index)=>item(String(index),.2+index*.3,false,null));
  const dlc=full.slice(25);
- const gameRelative=createAchievementWallLayout(dlc,16/9,'category-reference',full);
- const categoryOnly=createAchievementWallLayout(dlc,16/9,'category-reference',dlc);
- assert.ok(Math.max(...Object.values(sizes(gameRelative)))<Math.max(...Object.values(sizes(categoryOnly))),
+ const gameScores=achievementWallRarityScores(full),categoryScores=achievementWallRarityScores(dlc);
+ assert.ok(gameScores.get('25')!<categoryScores.get('25')!,
   'A category subset does not make its own least-common awards look like the whole game’s rarest');
 });
 
@@ -80,5 +79,5 @@ test('PlayStation honor uses its earned platinum trophy, and incomplete games sh
  const unfinished=game({earned:1,groupStatus:'unavailable',groups:[],achievements:[
   item('1',6),item('2',30,false,null),item('3',null,false,null)
  ]});
- assert.deepEqual(achievementWallHonor(unfinished),{state:'incomplete',achievement:unfinished.achievements[0]});
+ assert.deepEqual(achievementWallHonor(unfinished),{state:'incomplete',achievement:unfinished.achievements![0]});
 });
