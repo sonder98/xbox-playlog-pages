@@ -126,7 +126,8 @@ export function createAchievementWallLayout(
   const maxRows=Math.max(minRows,Math.min(Math.ceil(n*2.8/cols),Math.ceil(cols*artRatio*1.7)+3));
   function push(rows:number,counts:number[]){
    const promotedCount=counts.reduce((sum,value)=>sum+value,0);
-   if(promotedCount>n||promotedCount>Math.max(1,Math.ceil(n*.27))||promotedCount>knownCount)return;
+   const minimumPromotedCount=target.reduce((sum,value)=>sum+value,0);
+   if(promotedCount<minimumPromotedCount||promotedCount>n||promotedCount>Math.max(1,Math.ceil(n*.27))||promotedCount>knownCount)return;
    if(!hasDistinctRaritySizeSteps(priorityRank.slice(0,promotedCount),achievementWallAssignedSizes(promotedCount,counts)))return;
    const visual=rows/(cols*artRatio);
    let error=0;
