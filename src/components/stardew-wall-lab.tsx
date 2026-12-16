@@ -6,8 +6,8 @@ import {Modal} from './game';
 import './stardew-wall-lab.css';
 
 const modes:LabMode[]=['current','bands','adaptive'];
-const titles={current:'A · 当前线上算法',bands:'B · 固定稀有度分档',adaptive:'C · 全量动态分档'};
-const descriptions={current:'原算法：相对排名、放大配额、装箱评分。',bands:'≤1% 使用 3×3，1%–15%（不含15%）使用 2×2，其余 1×1。',adaptive:'在全部成就的真实稀有度上寻找三档边界；≤1% 至少 2×2，≥15% 固定 1×1；优先减少明显差距同档，同时限制墙面面积。'};
+const titles={current:'A · 当前正式算法',bands:'B · 固定稀有度分档',adaptive:'C · 方案C动态分档'};
+const descriptions={current:'正式算法：按全游戏稀有度分布动态优化 1×1 至 5×5 尺寸；解锁状态不参与面积计算。',bands:'固定分档：≤1% 使用 3×3，1%–15%（不含15%）使用 2×2，其余 1×1。',adaptive:'与正式算法共用方案C尺寸分档；实验室保留独立装箱器，用于对照尺寸分布与稀有度关系，不设15%硬上限。'};
 const format=(a:Achievement)=>a.rarity===null?'未知':a.rarity+'%';
 function Art({a}:{a:Achievement}){
  const [attempt,setAttempt]=useState(0);
@@ -45,7 +45,7 @@ export default function StardewWallLab({game,at,onClose}:{game:Game|undefined;at
    {selectedAward&&<div className="stardew-lab-selection"><strong>{selectedAward.name}</strong> · {format(selectedAward)} · {sizes[mode].get(selectedAward.id)}×{sizes[mode].get(selectedAward.id)}<button onClick={()=>setSelected(null)} aria-label="取消选择">×</button></div>}
    <p className="muted">当前尺寸数量：{metrics.counts.map((n,i)=>n?(i+1)+'×'+(i+1)+'：'+n+' 项':'').filter(Boolean).join(' · ')}</p>
    <details open><summary>全部成就 · 稀有度排序 / 三方案尺寸</summary><div className="stardew-lab-table"><table><thead><tr><th>排名 / 成就</th><th>稀有度</th><th>A</th><th>B</th><th>C</th></tr></thead><tbody>{ranked.map((a,i)=><tr key={a.id} className={pair.includes(a)?'lab-target-row':''}><td>{i+1}. {a.name}</td><td>{format(a)}</td>{modes.map(m=><td key={m}>{sizes[m].get(a.id)}×{sizes[m].get(a.id)}</td>)}</tr>)}</tbody></table></div></details>
-   <p className="muted">明显差距：相差至少 15 个百分点，或相差至少 0.5 个百分点且解锁率达到 5 倍。尺寸有限，无法保证所有明显差距都不同档。实验方案允许末尾空格，不为填满而改变稀有度尺寸。</p>
+   <p className="muted">明显差距：相差至少 15 个百分点，或相差至少 0.5 个百分点且稀有度比例达到 5 倍。相邻差距小于 0.3 个百分点不强行拆档；尺寸等级有限，无法保证所有明显差距都不同档。布局无法整除时保留少量空格，不为填满而改变稀有度尺寸。</p>
   </>}
  </Modal>;
 }
