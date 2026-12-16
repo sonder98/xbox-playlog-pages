@@ -100,7 +100,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     // Separate mixed-tier fixture: only base, complete DLC, unfinished DLC.
     const tierArchive=await decryptVault(envelope,password);
     const [baseOnly,allContent,mythicOnly]=tierArchive.records[0].games;
-    mythicOnly.achievements=mythicOnly.achievements.map((a,i)=>({...a,unlocked:i<2,unlockedAt:i<2?'2026-10-28T12:24:00.000Z':null}));
+    mythicOnly.achievements=mythicOnly.achievements.map((a,i)=>({...a,unlocked:i<2,unlockedAt:i===0?'2026-10-27T12:24:00.000Z':i===1?'2026-10-28T12:24:00.000Z':null}));
     mythicOnly.earned=2;
     mythicOnly.groups=[
       {id:'base',name:'本体',kind:'base',achievementIds:['1','2'],earned:2,total:2},
