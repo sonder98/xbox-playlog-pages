@@ -46,39 +46,63 @@ function adaptiveSizes(awards:readonly Achievement[]){
  return new Map(rank.map((a,i)=>[a.id,i<cut3?3:i<cut2?2:1]));
 }
 
-function pack(awards:readonly Achievement[],sizes:Map<string,number>):AchievementWallLayout{
+function pack(awards:readonly Achievement[],sizes:Map<string,number>,seed:string):AchievementWallLayout{
  if(!awards.length)return {cols:1,rows:1,tiles:[]};
  const ranked=rankWallAchievements(awards);
  const large=ranked.filter(a=>(sizes.get(a.id)||1)>1);
  const small=ranked.filter(a=>(sizes.get(a.id)||1)===1);
+ const area=ranked.reduce((sum,a)=>sum+(sizes.get(a.id)||1)**2,0);
  let best:AchievementWallLayout|null=null,score=Infinity;
- for(let cols=6;cols<=10;cols++){
-  const rows:Array<boolean[]>=[],tiles:AchievementWallLayout['tiles']=[];
-  const put=(achievement:Achievement,size:number)=>{
-   for(let y=0;;y++){
-    while(rows.length<y+size)rows.push(Array(cols).fill(false));
-    for(let x=0;x+size<=cols;x++){
-     let ok=true;
-     for(let dy=0;dy<size;dy++)for(let dx=0;dx<size;dx++)if(rows[y+dy][x+dx])ok=false;
-     if(!ok)continue;
-     for(let dy=0;dy<size;dy++)for(let dx=0;dx<size;dx++)rows[y+dy][x+dx]=true;
-     tiles.push({achievement,x,y,size});return;
+ let hash=2166136261;
+ for(const c of seed)hash=Math.imul(hash^c.charCodeAt(0),16777619);
+ for(let cols=6;cols<=10;cols++)for(let extra=0;extra<=3;extra++){
+  const rows=Math.ceil(area/cols)+extra;
+  const cost=(cols*rows-area)*2+Math.abs(cols-7)*.8+Math.abs(rows/(cols*ratio)-1)*1.5;
+  if(cost>=score)continue;
+  for(let attempt=0;attempt<10;attempt++){
+   let value=(hash+cols*1009+rows*101+attempt)>>>0;
+   const random=()=>{value=(Math.imul(value,1664525)+1013904223)>>>0;return value/4294967296;};
+   const cells=new Uint8Array(cols*rows),tiles:AchievementWallLayout['tiles']=[];
+   let failed=false;
+   for(const achievement of large){
+    const size=sizes.get(achievement.id)!;
+    let location:{x:number;y:number}|null=null,quality=-Infinity;
+    for(let y=0;y+size<=rows;y++)for(let x=0;x+size<=cols;x++){
+     let open=true;
+     for(let dy=0;dy<size;dy++)for(let dx=0;dx<size;dx++)if(cells[(y+dy)*cols+x+dx])open=false;
+     if(!open)continue;
+     const distance=tiles.length?Math.min(...tiles.map(t=>Math.hypot((x+size/2-t.x-t.size/2)/cols,(y+size/2-t.y-t.size/2)/rows))):0;
+     const q=distance*.85+random()*.65;
+     if(q>quality){quality=q;location={x,y};}
     }
+    if(!location){failed=true;break;}
+    const {x,y}=location;
+    for(let dy=0;dy<size;dy++)for(let dx=0;dx<size;dx++)cells[(y+dy)*cols+x+dx]=1;
+    tiles.push({achievement,x,y,size});
    }
-  };
-  // Keep large tiles' sizes fixed. A layout may leave unused cells, never resize a rare tile to fill them.
-  for(const a of large)put(a,sizes.get(a.id)!);
-  for(const a of small)put(a,1);
-  const height=Math.max(...tiles.map(t=>t.y+t.size));
-  const empty=cols*height-tiles.reduce((s,t)=>s+t.size*t.size,0);
-  const cost=empty*2+Math.abs(cols-7)*.8+Math.abs(height/(cols*ratio)-1)*1.5;
-  if(cost<score){score=cost;best={cols,rows:height,tiles};}
+   if(failed)continue;
+   const rest=[...small];
+   for(let i=rest.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[rest[i],rest[j]]=[rest[j],rest[i]];}
+   let cursor=0;
+   for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)if(!cells[y*cols+x]&&cursor<rest.length)tiles.push({achievement:rest[cursor++],x,y,size:1});
+   if(cursor!==rest.length)continue;
+   best={cols,rows,tiles};score=cost;break;
+  }
  }
- return best!;
+ if(best)return best;
+ // Guaranteed fallback preserves the selected sizes, even if a taller wall is needed.
+ const cols=9,tiles:AchievementWallLayout['tiles']=[];
+ let y=0,x=0,height=0;
+ for(const achievement of ranked){
+  const size=sizes.get(achievement.id)||1;
+  if(x+size>cols){y+=height;x=0;height=0;}
+  tiles.push({achievement,x,y,size});x+=size;height=Math.max(height,size);
+ }
+ return {cols,rows:y+height,tiles};
 }
 
 export function stardewLabLayout(awards:readonly Achievement[],mode:LabMode,seed:string):AchievementWallLayout{
  if(mode==='current')return createAchievementWallLayout(awards,ratio,seed,awards);
  const sizes=mode==='adaptive'?adaptiveSizes(awards):new Map(awards.map(a=>[a.id,!known(a)?1:a.rarity!<=1?3:a.rarity!<15?2:1]));
- return pack(awards,sizes);
+ return pack(awards,sizes,seed);
 }
