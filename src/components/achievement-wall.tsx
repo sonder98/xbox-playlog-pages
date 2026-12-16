@@ -119,10 +119,10 @@ export function AchievementWall({game,achievements,category}:{game:Game;achievem
      <strong className="achievement-wall-honor-title">{highlighted?.name||'等待你的第一项成就'}</strong>
     </span>
     <span className="achievement-wall-honor-spark" aria-hidden="true">✦</span>
-   </>:<>
+   </>:honor.state==='complete'?<>
     <strong className="achievement-wall-honor-complete-label">{honor.label}</strong>
     <span className="achievement-wall-honor-complete-meta"><Award size={15} aria-hidden="true"/>{honor.date&&<time>{honor.date}</time>}</span>
-   </>}
+   </>:null}
   </div>
   <div className="achievement-wall" role="group" aria-label="成就墙" data-platform={ps?'playstation':'xbox'} data-art-ratio={ratio} data-cols={layout.cols} data-rows={layout.rows}
    style={{gridTemplateColumns:'repeat('+layout.cols+',minmax(0,1fr))',gridTemplateRows:'repeat('+layout.rows+',minmax(0,1fr))',aspectRatio:(layout.cols*ratio)+' / '+layout.rows}}>
