@@ -5,7 +5,8 @@ export type AchievementWallTile={achievement:Achievement;x:number;y:number;size:
 export type AchievementWallLayout={cols:number;rows:number;tiles:AchievementWallTile[]};
 export type AchievementWallHonor=
  |{state:'incomplete';achievement:Achievement|null}
- |{state:'complete';label:string;date:string|null};
+ |{state:'complete';label:string;date:string|null}
+ |{state:'platinum';date:string|null};
 
 const rarity=(achievement:Achievement):number|null=>
  typeof achievement.rarity==='number'&&Number.isFinite(achievement.rarity)&&achievement.rarity>=0&&achievement.rarity<=100
@@ -215,7 +216,7 @@ export function achievementWallHonor(game:Game):AchievementWallHonor{
  const unlocked=achievements.filter(a=>a.unlocked);
  if(game.id.startsWith('playstation:')){
   const platinum=unlocked.find(a=>a.trophyType==='platinum');
-  if(platinum)return {state:'complete',label:'白金奖杯达成',date:completionDate([platinum])};
+  if(platinum)return {state:'platinum',date:completionDate([platinum])};
  }
  const state=completion(game);
  if(!game.id.startsWith('playstation:')&&state.mythic){
