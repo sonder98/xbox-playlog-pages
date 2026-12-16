@@ -27,7 +27,7 @@ test('wall layout covers every achievement exactly once and is stable for square
 });
 
 test('relative rarity produces the same tile sizes when a whole game rarity distribution is scaled',()=>{
- const niche=Array.from({length:55},(_,index)=>item(String(index),index===0 ? .62 : index===1 ? .69 : .8+index*.25,index%4!==0));
+ const niche=Array.from({length:55},(_,index)=>item(String(index),index===0 ? .62 : index===1 ? .69 : .8+index*.15,index%4!==0));
  const popular=niche.map(achievement=>({...achievement,rarity:achievement.rarity===null?null:achievement.rarity*10}));
  const nicheLayout=createAchievementWallLayout(niche,16/9,'relative-scale');
  const popularLayout=createAchievementWallLayout(popular,16/9,'relative-scale');
