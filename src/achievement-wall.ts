@@ -81,8 +81,13 @@ function achievementWallSizeTargets(promoted:readonly Achievement[],maxSize:numb
   sizes[i]=Math.min(sizes[i],sizes[i-1]);
   for(let j=0;j<i;j++){
    const previous=rarity(promoted[j]);
-   if(previous!==null&&current!==null&&current-previous>=MIN_RARITY_GAP_FOR_SIZE_STEP&&sizes[j]>=2)
+   if(previous===null||current===null||current-previous<MIN_RARITY_GAP_FOR_SIZE_STEP||sizes[i]<sizes[j])continue;
+   if(sizes[j]<maxSize){
+    const nextSize=sizes[j]+1;
+    for(let k=0;k<=j;k++)sizes[k]=Math.max(sizes[k],nextSize);
+   }else if(sizes[i]>1){
     sizes[i]=Math.min(sizes[i],sizes[j]-1);
+   }
   }
  }
  target.fill(0);
