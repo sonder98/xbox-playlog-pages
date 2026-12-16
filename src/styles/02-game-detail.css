@@ -678,6 +678,16 @@
  .achievement-wall-honor-complete-meta{gap:4px;font-size:10px}
  .achievement-wall-honor-complete-meta svg{width:13px;height:13px}
 }
+.achievement-wall-honor.is-playstation{
+ height:auto;min-height:52px;margin:2px 0 12px;padding:10px 14px;overflow:visible;
+ justify-content:center;flex-wrap:wrap;gap:10px;border-color:var(--border);
+ background:var(--surface-raised);color:var(--text-primary);text-align:center;
+ font-size:clamp(13px,2vw,16px);font-weight:600;line-height:1.4;
+}
+.achievement-wall-honor-badge{
+ display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;
+}
+.achievement-wall-honor-badge .ps-trophy{display:block;width:38px;height:38px;object-fit:contain}
 .achievement-wall{
  display:grid;width:100%;min-width:0;position:relative;gap:2px;
 }
