@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import type {Achievement,Game} from '../src/data.ts';
-import {achievementWallHonor,createAchievementWallLayout,rankWallAchievements,verifyAchievementWallLayout} from '../src/achievement-wall.ts';
+import {achievementWallHonor,achievementWallRarityScores,createAchievementWallLayout,verifyAchievementWallLayout} from '../src/achievement-wall.ts';
 
 const item=(id:string,rarity:number|null,unlocked=true,unlockedAt:string|null='2026-01-01T00:00:00Z'):Achievement=>({
  id,name:'Achievement '+id,image:'https://example.test/'+id+'.png',unlocked,unlockedAt,rarity,description:'Description '+id
@@ -13,6 +13,7 @@ const game=(overrides:Partial<Game>):Game=>({
   {id:'dlc',name:'DLC',kind:'dlc',achievementIds:['3'],earned:0,total:1}
  ],groupStatus:'verified',...overrides
 });
+const sizes=(layout:ReturnType<typeof createAchievementWallLayout>)=>Object.fromEntries(layout.tiles.map(tile=>[tile.achievement.id,tile.size]));
 
 test('wall layout covers every achievement exactly once and is stable for square and widescreen art',()=>{
  for(const ratio of [1,16/9])for(const count of [1,2,3,5,10,17,36,55,137,200,300]){
@@ -25,15 +26,28 @@ test('wall layout covers every achievement exactly once and is stable for square
  }
 });
 
-test('rarity drives larger tiles and the original achievement image ratio remains platform-specific',()=>{
- const awards=Array.from({length:55},(_,index)=>item(String(index),index===0?0.1:index+1));
- const layout=createAchievementWallLayout(awards,16/9,'rarity');
- const large=layout.tiles.filter(tile=>tile.size>1).sort((a,b)=>b.size-a.size);
- assert.ok(large.length>0);
- const ranked=rankWallAchievements(awards);
- assert.deepEqual(large.map(tile=>tile.achievement.id),ranked.slice(0,large.length).map(a=>a.id));
- const square=createAchievementWallLayout(awards,1,'rarity');
- assert.notDeepEqual({cols:layout.cols,rows:layout.rows},{cols:square.cols,rows:square.rows});
+test('relative rarity scores stay invariant when a whole game rarity distribution is scaled',()=>{
+ const niche=Array.from({length:55},(_,index)=>item(String(index),index===0 ? .62 : index===1 ? .69 : .8+index*.15,index%4!==0));
+ const popular=niche.map(achievement=>({...achievement,rarity:achievement.rarity===null?null:achievement.rarity*10}));
+ const nicheLayout=createAchievementWallLayout(niche,16/9,'relative-scale');
+ const popularLayout=createAchievementWallLayout(popular,16/9,'relative-scale');
+ assert.deepEqual([...achievementWallRarityScores(niche)], [...achievementWallRarityScores(popular)],'Absolute rarity percentages do not change relative game ranking');
+ assert.equal(sizes(nicheLayout)['0'],sizes(nicheLayout)['1'],'Near-identical rarity values share the same size tier');
+});
+
+test('category layouts keep rarity percentiles anchored to the complete game',()=>{
+ const full=Array.from({length:55},(_,index)=>item(String(index),.2+index*.3,false,null));
+ const dlc=full.slice(25);
+ const gameScores=achievementWallRarityScores(full),categoryScores=achievementWallRarityScores(dlc);
+ assert.ok(gameScores.get('25')!<categoryScores.get('25')!,
+  'A category subset does not make its own least-common awards look like the whole game’s rarest');
+});
+
+test('rarest unlocked award retains a large tile even when rarer locked awards precede it',()=>{
+ const awards=Array.from({length:49},(_,index)=>item(String(index),.1+index*.1,index===12,index===12?'2026-01-13T00:00:00Z':null));
+ const layout=createAchievementWallLayout(awards,16/9,'unlocked-highlight');
+ assert.ok(layout.tiles.find(tile=>tile.achievement.id==='12')!.size>=2);
+ assert.ok(verifyAchievementWallLayout(layout,awards.map(a=>a.id)));
 });
 
 test('layout handles missing rarity, empty groups and does not mutate source achievements',()=>{
@@ -46,14 +60,14 @@ test('layout handles missing rarity, empty groups and does not mutate source ach
  assert.equal(verifyAchievementWallLayout(layout,['a','b','wrong']),false);
 });
 
-test('Xbox honor uses Mythic for base completion and the gold Apex badge for full DLC completion',()=>{
+test('Xbox honor uses Mythic for base completion and a distinct full-content label for DLC completion',()=>{
  const baseOnly=game({});
- assert.deepEqual(achievementWallHonor(baseOnly),{text:'2026/01/01 · Mythic',badge:'mythic'});
+ assert.deepEqual(achievementWallHonor(baseOnly),{state:'complete',label:'Mythic · 全成就达成',date:'2026.01.01'});
  const full=game({earned:3,achievements:[item('1',2),item('2',6),item('3',40)],groups:[
   {id:'base',name:'Base',kind:'base',achievementIds:['1','2'],earned:2,total:2},
   {id:'dlc',name:'DLC',kind:'dlc',achievementIds:['3'],earned:1,total:1}
  ]});
- assert.deepEqual(achievementWallHonor(full),{text:'2026/01/01 · 全成就',badge:'apex'});
+ assert.deepEqual(achievementWallHonor(full),{state:'complete',label:'全成就 · 本体+DLC达成',date:'2026.01.01'});
 });
 
 test('PlayStation honor uses its earned platinum trophy, and incomplete games show their rarest unlocked award',()=>{
@@ -61,9 +75,9 @@ test('PlayStation honor uses its earned platinum trophy, and incomplete games sh
   {...item('1',12),trophyType:'bronze'},
   {...item('2',5),trophyType:'platinum'}
  ]});
- assert.deepEqual(achievementWallHonor(ps),{text:'2026/01/01 · 白金奖杯达成',badge:'platinum'});
+ assert.deepEqual(achievementWallHonor(ps),{state:'platinum',date:'2026.01.01'});
  const unfinished=game({earned:1,groupStatus:'unavailable',groups:[],achievements:[
   item('1',6),item('2',30,false,null),item('3',null,false,null)
  ]});
- assert.deepEqual(achievementWallHonor(unfinished),{text:'已点亮仅 6% 玩家达成的「Achievement 1」',badge:null});
+ assert.deepEqual(achievementWallHonor(unfinished),{state:'incomplete',achievement:unfinished.achievements![0]});
 });
