@@ -216,8 +216,8 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
    assert.equal(await wall.getAttribute('data-platform'),'playstation');
    assert.equal(await wall.getAttribute('data-art-ratio'),'1','PlayStation achievements retain square cells');
    assert.equal(await wall.locator('.achievement-wall-tile').count(),3);
-   assert.equal(await wall.locator('.achievement-wall-honor').getAttribute('data-badge'),'platinum');
-   assert.match(await wall.locator('.achievement-wall-honor-badge img').getAttribute('src'),/ps-trophy-platinum-hd\\.png$/);
+   assert.equal(await dialog.locator('.achievement-wall-honor').getAttribute('data-badge'),'platinum');
+   assert.match(await dialog.locator('.achievement-wall-honor-badge img').getAttribute('src'),/ps-trophy-platinum-hd\\.png$/);
    await wall.locator('.achievement-wall-tile').first().click();
    const wallInspect=dialog.locator('.achievement-wall-inspect');
    await wallInspect.waitFor();
@@ -226,7 +226,7 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
    const honorSurfaces=[];
    for(const theme of ['light','dark']){
     await page.evaluate(value=>document.documentElement.dataset.theme=value,theme);
-    honorSurfaces.push(await wall.locator('.achievement-wall-honor').evaluate(el=>getComputedStyle(el).backgroundColor));
+    honorSurfaces.push(await dialog.locator('.achievement-wall-honor').evaluate(el=>getComputedStyle(el).backgroundColor));
    }
    assert.notEqual(honorSurfaces[0],honorSurfaces[1],'PlayStation wall adapts to both detail themes');
    await wallInspect.getByRole('button',{name:'关闭成就详情'}).click();
