@@ -234,3 +234,21 @@ test('Square production walls retain all achievements and identical rarity tiers
   assert.ok(verifyAchievementWallLayout(ps,awards.map(a=>a.id)));
  }
 });
+
+
+test('dense Horizon-sized walls finish quickly without dropping achievements or changing rarity tiers',()=>{
+ for(const [count,promoted] of [[178,80],[165,100],[178,120]]){
+  const awards=Array.from({length:count},(_,index)=>item(String(index),
+   index<promoted?1+(index%10)*.01:30+(index-promoted)*.4,index%3!==0));
+  const started=performance.now();
+  const layout=createAchievementWallLayout(awards,1,'horizon-fixture');
+  const elapsed=performance.now()-started;
+  assert.ok(elapsed<1500,'Dense '+count+'-achievement wall took '+elapsed.toFixed(1)+'ms');
+  assert.ok(verifyAchievementWallLayout(layout,awards.map(a=>a.id)));
+  assert.equal(layout.tiles.filter(tile=>tile.size===2).length,promoted);
+  assert.equal(layout.tiles.filter(tile=>tile.size===1).length,count-promoted);
+  const area=layout.tiles.reduce((sum,tile)=>sum+tile.size**2,0);
+  assert.ok(layout.cols*layout.rows<=area*1.15,'Dense packing keeps gaps limited');
+  assert.deepEqual(layout,createAchievementWallLayout(awards,1,'horizon-fixture'));
+ }
+});
