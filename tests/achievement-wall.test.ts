@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import type {Achievement,Game} from '../src/data.ts';
-import {achievementWallHonor,achievementWallRarityScores,createAchievementWallLayout,rankWallAchievements,verifyAchievementWallLayout} from '../src/achievement-wall.ts';
+import {achievementWallHonor,achievementWallRarityScores,createAchievementWallLayout,verifyAchievementWallLayout} from '../src/achievement-wall.ts';
 
 const item=(id:string,rarity:number|null,unlocked=true,unlockedAt:string|null='2026-01-01T00:00:00Z'):Achievement=>({
  id,name:'Achievement '+id,image:'https://example.test/'+id+'.png',unlocked,unlockedAt,rarity,description:'Description '+id
@@ -26,7 +26,7 @@ test('wall layout covers every achievement exactly once and is stable for square
  }
 });
 
-test('relative rarity produces the same tile sizes when a whole game rarity distribution is scaled',()=>{
+test('relative rarity scores stay invariant when a whole game rarity distribution is scaled',()=>{
  const niche=Array.from({length:55},(_,index)=>item(String(index),index===0 ? .62 : index===1 ? .69 : .8+index*.15,index%4!==0));
  const popular=niche.map(achievement=>({...achievement,rarity:achievement.rarity===null?null:achievement.rarity*10}));
  const nicheLayout=createAchievementWallLayout(niche,16/9,'relative-scale');
