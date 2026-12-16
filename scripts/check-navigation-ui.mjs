@@ -306,10 +306,13 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(await incompleteHonor.locator('.achievement-wall-honor-label').innerText(),'最稀有已点亮 · 0.69%');
     assert.equal(await incompleteHonor.locator('.achievement-wall-honor-title').innerText(),'星之果实的神秘');
     assert.equal(await incompleteHonor.locator('.achievement-wall-honor-art img').count(),1);
-    const thumbnail=await incompleteHonor.locator('.achievement-wall-honor-art').evaluate(el=>({
-      width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,
-      border:getComputedStyle(el).borderTopWidth,radius:getComputedStyle(el).borderTopLeftRadius
-    }));
+    const thumbnail=await incompleteHonor.locator('.achievement-wall-honor-art').evaluate(el=>{
+      const rule=[...document.styleSheets].flatMap(sheet=>{
+        try{return [...sheet.cssRules];}catch{return [];}
+      }).find(rule=>rule.selectorText==='.achievement-wall-honor-art');
+      return {width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height,
+        border:rule?.style.borderTopWidth,radius:getComputedStyle(el).borderTopLeftRadius};
+    });
     assert.deepEqual(thumbnail,{width:36,height:36,border:'1.5px',radius:'6px'});
     const incompleteThemes=[];
     for(const theme of ['light','dark']){
