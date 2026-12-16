@@ -98,12 +98,16 @@ export function AchievementWall({game,achievements,category}:{game:Game;achievem
  const honor=useMemo(()=>achievementWallHonor(game),[game]);
  const [selected,setSelected]=useState<Achievement|null>(null);
  const incomplete=honor.state==='incomplete';
+ const platinum=honor.state==='platinum';
  const highlighted=incomplete?honor.achievement:null;
  const rarityLabel=highlighted&&typeof highlighted.rarity==='number'&&Number.isFinite(highlighted.rarity)
   ?highlighted.rarity.toLocaleString('zh-CN',{maximumFractionDigits:2})+'%':null;
  return <div className="achievement-wall-view" data-category={category}>
-  <div className="achievement-wall-honor" data-state={honor.state}>
-   {incomplete?<>
+  <div className={'achievement-wall-honor'+(platinum?' is-playstation':'')} data-state={honor.state} data-badge={platinum?'platinum':'none'}>
+   {platinum?<>
+    <span>{honor.date?honor.date+' · ':''}白金奖杯达成</span>
+    <span className="achievement-wall-honor-badge is-platinum" role="img" aria-label="白金奖杯"><PlayStationTrophy type="platinum"/></span>
+   </>:incomplete?<>
     <HonorAchievementArt achievement={highlighted}/>
     <span className="achievement-wall-honor-copy">
      <span className="achievement-wall-honor-label">{highlighted?(rarityLabel?'最稀有已点亮 · '+rarityLabel:'已点亮成就'):'尚无已点亮成就'}</span>
