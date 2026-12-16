@@ -156,25 +156,15 @@ function packAchievementWall(
  const small=ranked.filter(a=>(sizes.get(a.id)||1)===1);
  const area=ranked.reduce((sum,a)=>sum+(sizes.get(a.id)||1)**2,0);
  const maxTileSize=Math.max(1,...ranked.map(a=>sizes.get(a.id)||1));
- const widescreen=ratio>1;
- const rowCoverage=ranked.reduce((sum,a)=>sum+(sizes.get(a.id)||1),0);
- const targetDensity=Math.min(4.5,ranked.length);
- const preferredCols=Math.max(2,widescreen
-  ?targetDensity*area/rowCoverage
-  :7*Math.sqrt(area/114)*Math.sqrt((16/9)/ratio));
- const minCols=Math.min(32,Math.max(maxTileSize,2,Math.floor(widescreen
-  ?Math.min(4,ranked.length)*area/rowCoverage:preferredCols*.72)));
- const maxCols=Math.min(32,Math.max(minCols,Math.ceil(widescreen
-  ?Math.min(5,ranked.length)*area/rowCoverage+1:preferredCols*1.38)));
+ const preferredCols=Math.max(2,7*Math.sqrt(area/114)*Math.sqrt((16/9)/ratio));
+ const minCols=Math.min(32,Math.max(maxTileSize,2,Math.floor(preferredCols*.72)));
+ const maxCols=Math.min(32,Math.max(minCols,Math.ceil(preferredCols*1.38)));
  const candidates:Array<{cols:number;rows:number;cost:number}>=[];
  for(let cols=minCols;cols<=maxCols;cols++)for(let extra=0;extra<=3;extra++){
   const rows=Math.ceil(area/cols)+extra;
   const empty=cols*rows-area;
-  const density=rowCoverage/rows;
-  const outsideDensity=Math.max(0,Math.min(4,ranked.length)-density,density-5);
-  const cost=widescreen
-   ?outsideDensity*100+empty*2+Math.abs(density-targetDensity)*4
-   :empty*2+Math.abs(cols-preferredCols)*.8+Math.abs(rows/(cols*ratio)-1)*1.5;
+  const cost=empty*2+Math.abs(cols-preferredCols)*.8+
+   Math.abs(rows/(cols*ratio)-1)*1.5;
   candidates.push({cols,rows,cost});
  }
  candidates.sort((a,b)=>a.cost-b.cost||a.cols-b.cols||a.rows-b.rows);
@@ -232,7 +222,7 @@ function packAchievementWall(
  return {cols,rows:y+rowHeight,tiles};
 }
 
-/** Relative rarity is measured against the complete game; Xbox artwork occupies 16:9 cells and PS artwork square cells. */
+/** Relative rarity is measured against the complete game; production walls use square cells on both platforms. */
 export function createAchievementWallLayout(
  achievements:readonly Achievement[],ratio:number,seed:string,referenceAchievements:readonly Achievement[]=achievements
 ):AchievementWallLayout{

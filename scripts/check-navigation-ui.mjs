@@ -177,7 +177,14 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
         const honor=page.locator('.game-detail .achievement-wall-honor');
         await wall.waitFor();
         assert.equal(await wall.getAttribute('data-platform'),'xbox');
-        assert.equal(await wall.getAttribute('data-art-ratio'),String(16/9));
+        assert.equal(await wall.getAttribute('data-art-ratio'),'1');
+        const wallArt=await wall.locator('.achievement-wall-art img').first().evaluate(img=>{
+          const r=img.parentElement.getBoundingClientRect();
+          return {ratio:r.width/r.height,fit:getComputedStyle(img).objectFit,position:getComputedStyle(img).objectPosition};
+        });
+        assert.ok(Math.abs(wallArt.ratio-1)<.06,'Xbox wall artwork has square geometry');
+        assert.equal(wallArt.fit,'cover','Only Xbox wall tiles crop their source artwork');
+        assert.equal(wallArt.position,'50% 50%','Crop is centered');
         assert.equal(await wall.locator('.achievement-wall-tile').count(),4);
         assert.equal(await honor.getAttribute('data-state'),'complete');
         assert.equal(await honor.locator('.achievement-wall-honor-complete-label').innerText(),'Mythic已达成 · 跨越1天');

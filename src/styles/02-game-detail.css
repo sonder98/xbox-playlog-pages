@@ -729,6 +729,8 @@
 .achievement-wall-art img{
  display:block;width:100%;height:100%;object-fit:contain;object-position:center;
 }
+.achievement-wall[data-platform="xbox"] .achievement-wall-art img,
+.stardew-lab-wall .achievement-wall-art img{object-fit:cover}
 .achievement-wall-tile.is-locked .achievement-wall-art img{
  filter:grayscale(1) brightness(.48);opacity:.68;
 }

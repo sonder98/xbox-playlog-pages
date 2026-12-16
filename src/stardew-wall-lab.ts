@@ -2,7 +2,7 @@ import type {Achievement} from './data.ts';
 import {adaptiveAchievementWallSizes,createAchievementWallLayout,rankWallAchievements,type AchievementWallLayout} from './achievement-wall.ts';
 
 export type LabMode='current'|'bands'|'adaptive';
-const ratio=16/9;
+const ratio=1;
 const known=(a:Achievement)=>typeof a.rarity==='number'&&Number.isFinite(a.rarity)&&a.rarity>=0&&a.rarity<=100;
 const meaningful=(a:number,b:number)=>b-a>=15||(b-a>=.5&&b>=5*Math.max(.01,a));
 
