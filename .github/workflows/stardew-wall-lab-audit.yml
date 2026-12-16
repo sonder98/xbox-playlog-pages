@@ -1,0 +1,66 @@
+name: Stardew rarity lab real-data audit
+on:
+  push:
+    branches: [lab/stardew-wall-rarity-audit]
+    paths: ['.github/workflows/stardew-wall-lab-audit.yml']
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Check real encrypted Stardew catalog in memory
+        env:
+          APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+          NEW_APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD }}
+        run: |
+          node --experimental-strip-types --input-type=module <<'NODE'
+          import {getPasswords,readVault} from './scripts/password.ts';
+          import {validateRecord} from './src/data.ts';
+          import {rankWallAchievements} from './src/achievement-wall.ts';
+          import {stardewLabLayout,labMetrics} from './src/stardew-wall-lab.ts';
+          try {
+            const {old,target}=getPasswords(process.env);
+            const response=await fetch('https://sonder98.github.io/xbox-playlog-pages/vault.json',{cache:'no-store',signal:AbortSignal.timeout(30000)});
+            if(!response.ok)throw Error('Snapshot unavailable');
+            const data=await readVault(await response.json(),old,target);
+            const latest=[...data.records].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at))[0];
+            const game=validateRecord(latest).games.find(g=>/^(Stardew Valley|星露谷物语)$/i.test(g.name));
+            if(!game||game.achievements?.length!==49)throw Error('Stardew catalog is not complete');
+            const awards=game.achievements;
+            const rare=awards.find(a=>a.name==='星之果实的神秘'||/^mystery of the stardrops$/i.test(a.name));
+            const common=awards.find(a=>a.name==='渔夫'||/^fisherman$/i.test(a.name));
+            if(!rare||!common||rare.rarity===null||common.rarity===null)throw Error('Target pair not found');
+            const ranks=rankWallAchievements(awards);
+            const output={catalogCount:awards.length,rareRank:ranks.indexOf(rare)+1,commonRank:ranks.indexOf(common)+1,modes:{}};
+            for(const mode of ['current','bands','adaptive']){
+              const layout=stardewLabLayout(awards,mode,game.id+':all');
+              const a=layout.tiles.find(t=>t.achievement.id===rare.id).size;
+              const b=layout.tiles.find(t=>t.achievement.id===common.id).size;
+              const stat=labMetrics(layout);
+              const cells=new Set();
+              for(const t of layout.tiles){
+                if(t.x<0||t.y<0||t.x+t.size>layout.cols||t.y+t.size>layout.rows)throw Error('Invalid geometry');
+                for(let y=t.y;y<t.y+t.size;y++)for(let x=t.x;x<t.x+t.size;x++){
+                  const key=x+':'+y;
+                  if(cells.has(key))throw Error('Overlap');
+                  cells.add(key);
+                }
+              }
+              if(layout.tiles.length!==49||new Set(layout.tiles.map(t=>t.achievement.id)).size!==49)throw Error('Incomplete wall');
+              if(mode!=='current'&&(a<=b||stat.inversions!==0))throw Error('Rarity separation failed');
+              output.modes[mode]={rareSize:a,commonSize:b,counts:stat.counts,area:stat.area,empty:stat.empty,merged:stat.merged,pairs:stat.pairs,inversions:stat.inversions,cols:layout.cols,rows:layout.rows};
+            }
+            console.log('LAB_AGGREGATE '+JSON.stringify(output));
+          } catch(error) {
+            console.error('Real-catalog validation did not complete. No decrypted archive or personal unlock data was written.');
+            process.exitCode=1;
+          }
+          NODE
