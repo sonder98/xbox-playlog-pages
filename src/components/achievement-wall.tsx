@@ -102,26 +102,28 @@ export function AchievementWall({game,achievements,category}:{game:Game;achievem
  const highlighted=incomplete?honor.achievement:null;
  const rarityLabel=highlighted&&typeof highlighted.rarity==='number'&&Number.isFinite(highlighted.rarity)
   ?highlighted.rarity.toLocaleString('zh-CN',{maximumFractionDigits:2})+'%':null;
- const psHonorText=platinum
-  ?(honor.date?honor.date.replaceAll('.','/')+' · ':'')+'白金奖杯达成'
+ const completionLabel=honor.state==='platinum'
+  ?'白金已达成'+(honor.spanDays!==null?' · 跨越'+honor.spanDays+'天':'')
   :honor.state==='complete'
-   ?(honor.date?honor.date.replaceAll('.','/')+' · ':'')+honor.label
-   :highlighted&&rarityLabel?'已点亮仅 '+rarityLabel+' 玩家达成的「'+highlighted.name+'」':'记录每一次达成';
+   ?honor.label+(honor.spanDays!==null?' · 跨越'+honor.spanDays+'天':'')
+   :'';
  return <div className="achievement-wall-view" data-category={category}>
   <div className={'achievement-wall-honor'+(ps?' is-playstation':'')} data-state={honor.state} data-badge={platinum?'platinum':'none'}>
-   {ps?<>
-    <span>{psHonorText}</span>
-    {platinum&&<span className="achievement-wall-honor-badge is-platinum" role="img" aria-label="白金奖杯"><PlayStationTrophy type="platinum"/></span>}
-   </>:incomplete?<>
+   {incomplete?<>
     <HonorAchievementArt achievement={highlighted}/>
     <span className="achievement-wall-honor-copy">
-     <span className="achievement-wall-honor-label">{highlighted?(rarityLabel?'最稀有已点亮 · '+rarityLabel:'已点亮成就'):'尚无已点亮成就'}</span>
-     <strong className="achievement-wall-honor-title">{highlighted?.name||'等待你的第一项成就'}</strong>
+     <span className="achievement-wall-honor-label">
+      {highlighted?(ps?'已解锁的最稀有奖杯':'已解锁的最稀有成就')+(rarityLabel?' · '+rarityLabel:''):(ps?'尚无已解锁奖杯':'尚无已解锁成就')}
+     </span>
+     <strong className="achievement-wall-honor-title">{highlighted?.name||(ps?'等待你的第一项奖杯':'等待你的第一项成就')}</strong>
     </span>
-    <span className="achievement-wall-honor-spark" aria-hidden="true">✦</span>
-   </>:honor.state==='complete'?<>
-    <strong className="achievement-wall-honor-complete-label">{honor.label}</strong>
-    <span className="achievement-wall-honor-complete-meta"><Award size={15} aria-hidden="true"/>{honor.date&&<time>{honor.date}</time>}</span>
+    {honor.date&&<time className="achievement-wall-honor-date">{honor.date}</time>}
+   </>:honor.state==='complete'||platinum?<>
+    <strong className="achievement-wall-honor-complete-label">{completionLabel}</strong>
+    <span className="achievement-wall-honor-complete-meta">
+     {ps&&platinum?<PlayStationTrophy type="platinum"/>:<Award size={15} aria-hidden="true"/>}
+     {honor.date&&<time>{honor.date}</time>}
+    </span>
    </>:null}
   </div>
   <div className="achievement-wall" role="group" aria-label="成就墙" data-platform={ps?'playstation':'xbox'} data-art-ratio={ratio} data-cols={layout.cols} data-rows={layout.rows}
