@@ -103,6 +103,12 @@ test('PlayStation honor uses platinum, all-trophy completion and the same date/s
   item('3',40,false,null)
  ]});
  assert.deepEqual(achievementWallHonor(ps),{state:'platinum',date:'2026.01.04',spanDays:3});
+ const missingHistory=game({id:'playstation:concept:124',earned:2,achievements:[
+  {...item('1',12,true,null),trophyType:'bronze'},
+  {...item('2',5,true,'2026-01-04T00:00:00Z'),trophyType:'platinum'},
+  item('3',40,false,null)
+ ]});
+ assert.deepEqual(achievementWallHonor(missingHistory),{state:'platinum',date:'2026.01.04',spanDays:null});
  const unfinished=game({id:'playstation:concept:456',earned:1,groupStatus:'unavailable',groups:[],achievements:[
   {...item('1',6,true,'2026-02-03T00:00:00Z'),trophyType:'bronze'},
   {...item('2',30,false,null),trophyType:'silver'},
