@@ -44,17 +44,43 @@ function randomGenerator(seed:number):()=>number{
  return ()=>{value=(Math.imul(value,1664525)+1013904223)>>>0;return value/4294967296;};
 }
 
-function achievementWallSizeTargets(promotedCount:number,maxSize:number):number[]{
- const target=Array(6).fill(0) as number[];
- if(maxSize>=5&&promotedCount>=10){
-  target[5]=2;target[4]=2;target[3]=2;target[2]=promotedCount-6;
- }else if(maxSize>=4&&promotedCount>=8){
-  target[4]=2;target[3]=2;target[2]=promotedCount-4;
- }else if(maxSize>=3&&promotedCount>=5){
-  target[3]=2;target[2]=promotedCount-2;
- }else{
-  target[2]=promotedCount;
+const MIN_RARITY_GAP_FOR_SIZE_STEP=15;
+
+function achievementWallAssignedSizes(promotedCount:number,counts:readonly number[]):number[]{
+ const sizes:number[]=[];
+ for(let size=5;size>=2;size--)for(let count=0;count<(counts[size]||0);count++)sizes.push(size);
+ while(sizes.length<promotedCount)sizes.push(1);
+ return sizes;
+}
+
+function hasDistinctRaritySizeSteps(promoted:readonly Achievement[],sizes:readonly number[]):boolean{
+ for(let i=1;i<promoted.length;i++){
+  const previous=rarity(promoted[i-1]),current=rarity(promoted[i]);
+  if(previous!==null&&current!==null&&current-previous>=MIN_RARITY_GAP_FOR_SIZE_STEP&&sizes[i]>=sizes[i-1])return false;
  }
+ return true;
+}
+
+function achievementWallSizeTargets(promoted:readonly Achievement[],maxSize:number):number[]{
+ const target=Array(6).fill(0) as number[];
+ if(maxSize>=5&&promoted.length>=10){
+  target[5]=2;target[4]=2;target[3]=2;target[2]=promoted.length-6;
+ }else if(maxSize>=4&&promoted.length>=8){
+  target[4]=2;target[3]=2;target[2]=promoted.length-4;
+ }else if(maxSize>=3&&promoted.length>=5){
+  target[3]=2;target[2]=promoted.length-2;
+ }else{
+  target[2]=promoted.length;
+ }
+ const sizes=achievementWallAssignedSizes(promoted.length,target);
+ for(let i=1;i<sizes.length;i++){
+  const previous=rarity(promoted[i-1]),current=rarity(promoted[i]);
+  if(previous!==null&&current!==null&&current-previous>=MIN_RARITY_GAP_FOR_SIZE_STEP)
+   sizes[i]=Math.min(sizes[i],Math.max(1,sizes[i-1]-1));
+  else sizes[i]=Math.min(sizes[i],sizes[i-1]);
+ }
+ target.fill(0);
+ for(const size of sizes)if(size>=2)target[size]++;
  return target;
 }
 
@@ -84,12 +110,13 @@ export function createAchievementWallLayout(
  const candidates:Array<{cols:number;rows:number;counts:number[];score:number}>=[];
  for(let cols=minCols;cols<=maxCols;cols++){
   const maxSize=Math.min(5,Math.floor(cols/2),Math.max(2,Math.floor(Math.sqrt(n)/3)+1));
-  const target=achievementWallSizeTargets(promoted.length,maxSize);
+  const target=achievementWallSizeTargets(promoted,maxSize);
   const minRows=Math.max(1,Math.ceil(n/cols));
   const maxRows=Math.max(minRows,Math.min(Math.ceil(n*2.8/cols),Math.ceil(cols*artRatio*1.7)+3));
   function push(rows:number,counts:number[]){
    const promotedCount=counts.reduce((sum,value)=>sum+value,0);
    if(promotedCount>n||promotedCount>Math.max(1,Math.ceil(n*.27))||promotedCount>knownCount)return;
+   if(!hasDistinctRaritySizeSteps(promoted,achievementWallAssignedSizes(promoted.length,counts)))return;
    const visual=rows/(cols*artRatio);
    let error=0;
    let missingTiers=0;
