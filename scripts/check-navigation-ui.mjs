@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {encryptVault,decryptVault} from '../src/crypto.ts';
-export async function runNavigationChecks({browser,games,envelope,password,FIXTURE_TIME,suite}){
+export async function runNavigationChecks({browser,games,envelope,password,FIXTURE_TIME,suite,incompleteWallGame,incompleteEnvelope}){
   for(const mobile of suite==='mobile'?[true]:suite==='desktop'?[false]:[true,false]){
     const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:1000},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?3:2});
     const page=await context.newPage();
@@ -295,8 +295,10 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       await page.getByRole('button',{name:'关闭Mythic纪念卡',exact:true}).click();
       await page.getByRole('button',{name:'关闭详情',exact:true}).click();
     }
+    activeEnvelope=incompleteEnvelope;
+    await unlock();
     await page.locator('.filter-pills').getByRole('button',{name:'全部',exact:true}).click();
-    const incompleteCard=page.locator('.library-games-panel .game-card[data-game-id="'+games[12].id+'"]');
+    const incompleteCard=page.locator('.library-games-panel .game-card[data-game-id="'+incompleteWallGame.id+'"]');
     await incompleteCard.click();
     await page.getByRole('button',{name:'成就墙',exact:true}).click();
     const incompleteWall=page.locator('.game-detail .achievement-wall');
