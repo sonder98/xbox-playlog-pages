@@ -776,6 +776,25 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
         'Navigation automatically hides again when scrolling stops');
       assert.equal(await mobileBar.evaluate(el=>getComputedStyle(el).transitionDuration.split(',')[0]),'0.8s','Only the idle exit animation is slower');
       assert.equal(await mobileBar.evaluate(el=>getComputedStyle(el).transitionDuration.split(',')[1].trim()),'0.75s','Exit opacity fades gradually instead of vanishing early');
+      await page.evaluate(()=>{
+        const target=document.createElement('div');
+        target.style.cssText='position:fixed;left:-100px;top:-100px;width:1px;height:1px';
+        target.addEventListener('touchstart',event=>event.stopPropagation());
+        target.addEventListener('touchmove',event=>event.stopPropagation());
+        document.body.append(target);
+        const touchEvent=(type,x,y)=>{
+          const event=new Event(type,{bubbles:true,cancelable:true});
+          Object.defineProperty(event,'touches',{value:[{clientX:x,clientY:y}]});
+          return event;
+        };
+        target.dispatchEvent(touchEvent('touchstart',20,20));
+        target.dispatchEvent(touchEvent('touchmove',20,48));
+        target.remove();
+      });
+      await page.waitForFunction(()=>document.querySelector('.mobile-nav')?.classList.contains('is-visible'));
+      assert.equal(await mobileBar.evaluate(el=>getComputedStyle(el).pointerEvents),'auto',
+        'A vertical touch gesture still reveals navigation when page components stop event bubbling');
+      await page.waitForFunction(()=>!document.querySelector('.mobile-nav')?.classList.contains('is-visible'),null,{timeout:4000});
       await switchMainTab('游戏库');
       await page.locator('.toolbar').waitFor();
       assert.equal(await page.locator('.mobile-nav.is-visible').count(),1,
