@@ -668,8 +668,12 @@
 }
 .achievement-wall-tile.is-rare:not(.is-locked)::after{
  content:"";position:absolute;inset:0;pointer-events:none;
- border:clamp(1px,.35vw,3px) solid #dfb64f;
- box-shadow:inset 0 0 0 1px #fff0a844;
+ border:2px solid #c48a1d;
+ box-shadow:inset 0 0 0 1px rgba(255,237,184,.92);
+}
+:root[data-theme="dark"] .achievement-wall-tile.is-rare:not(.is-locked)::after{
+ border-color:#edc35b;
+ box-shadow:inset 0 0 0 1px rgba(255,247,214,.94);
 }
 .achievement-wall-tile.is-selected{outline:2px solid var(--accent-text);outline-offset:-2px;z-index:1}
 .achievement-wall-tile>svg{color:var(--text-muted)}

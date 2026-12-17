@@ -100,7 +100,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     // Separate mixed-tier fixture: only base, complete DLC, unfinished DLC.
     const tierArchive=await decryptVault(envelope,password);
     const [baseOnly,allContent,mythicOnly]=tierArchive.records[0].games;
-    mythicOnly.achievements=mythicOnly.achievements.map((a,i)=>({...a,unlocked:i<2,unlockedAt:i===0?'2026-10-27T12:24:00.000Z':i===1?'2026-10-28T12:24:00.000Z':null}));
+    mythicOnly.achievements=mythicOnly.achievements.map((a,i)=>({...a,unlocked:i<2,rarity:i===0?.5:i===1?5:40+i,unlockedAt:i===0?'2026-10-27T12:24:00.000Z':i===1?'2026-10-28T12:24:00.000Z':null}));
     mythicOnly.earned=2;
     mythicOnly.groups=[
       {id:'base',name:'本体',kind:'base',achievementIds:['1','2'],earned:2,total:2},
@@ -197,6 +197,19 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
         await page.evaluate(()=>document.documentElement.dataset.theme='light');
         const frameStyle=await frame.evaluate(el=>({background:getComputedStyle(el).backgroundColor,border:getComputedStyle(el).borderTopWidth,radius:getComputedStyle(el).borderTopLeftRadius,padding:getComputedStyle(el).padding}));
         assert.equal(frameStyle.background,'rgb(245, 247, 246)');assert.equal(frameStyle.border,'1px');assert.equal(frameStyle.radius,'14px');assert.equal(frameStyle.padding,'6px 8px 8px');
+        const rareTiles=wall.locator('.achievement-wall-tile.is-rare:not(.is-locked)');
+        assert.equal(await rareTiles.count(),2,'The fixture exposes both rare and ultra-rare unlocked tiles');
+        for(const [theme,color] of [['light','rgb(196, 138, 29)'],['dark','rgb(237, 195, 91)']]){
+          await page.evaluate(value=>document.documentElement.dataset.theme=value,theme);
+          const rareFrames=await rareTiles.evaluateAll(els=>els.map(el=>{
+            const style=getComputedStyle(el,'::after');
+            return {width:style.borderTopWidth,color:style.borderTopColor,highlight:style.boxShadow};
+          }));
+          assert.ok(rareFrames.every(frame=>parseFloat(frame.width)>=2),theme+' theme keeps rare frames at least 2 CSS px thick');
+          assert.ok(rareFrames.every(frame=>frame.color===color),theme+' theme uses a high-contrast gold');
+          assert.ok(rareFrames.every(frame=>frame.highlight.includes('inset')),theme+' theme retains the inner metallic highlight');
+        }
+        await page.evaluate(()=>document.documentElement.dataset.theme='light');
         await page.getByRole('button',{name:'成就筛选'}).click();
         await page.getByRole('menuitemradio',{name:'未解锁',exact:true}).click();
         assert.equal(await wall.locator('.achievement-wall-tile').count(),4,'Unlock filtering does not remove greyed-out wall tiles');
