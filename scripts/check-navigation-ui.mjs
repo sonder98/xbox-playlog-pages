@@ -194,6 +194,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
         assert.equal(await honor.evaluate(el=>getComputedStyle(el).height),'27px');
         assert.equal(await frame.locator('.achievement-wall').count(),1);
         assert.equal(await frame.locator('.achievement-wall-honor,.achievement-wall-honor-art,svg').count(),0);
+        await page.evaluate(()=>document.documentElement.dataset.theme='light');
         const frameStyle=await frame.evaluate(el=>({background:getComputedStyle(el).backgroundColor,border:getComputedStyle(el).borderTopWidth,radius:getComputedStyle(el).borderTopLeftRadius,padding:getComputedStyle(el).padding}));
         assert.equal(frameStyle.background,'rgb(245, 247, 246)');assert.equal(frameStyle.border,'1px');assert.equal(frameStyle.radius,'14px');assert.equal(frameStyle.padding,'6px 8px 8px');
         await page.getByRole('button',{name:'成就筛选'}).click();
