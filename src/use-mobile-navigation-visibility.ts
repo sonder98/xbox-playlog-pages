@@ -39,15 +39,18 @@ export function useMobileNavigationVisibility(tab:PageTab,gameId:string|null,day
   const onWheel=(event:WheelEvent)=>{
    if(Math.abs(event.deltaY)>5&&Math.abs(event.deltaY)>Math.abs(event.deltaX))showOnMovement();
   };
-  window.addEventListener('scroll',onScroll,{passive:true});
-  window.addEventListener('touchstart',onTouchStart,{passive:true});
-  window.addEventListener('touchmove',onTouchMove,{passive:true});
-  window.addEventListener('wheel',onWheel,{passive:true});
+  const capturePassive={passive:true,capture:true};
+  window.addEventListener('scroll',onScroll,capturePassive);
+  document.addEventListener('scroll',onScroll,capturePassive);
+  window.addEventListener('touchstart',onTouchStart,capturePassive);
+  window.addEventListener('touchmove',onTouchMove,capturePassive);
+  window.addEventListener('wheel',onWheel,capturePassive);
   return ()=>{
-   window.removeEventListener('scroll',onScroll);
-   window.removeEventListener('touchstart',onTouchStart);
-   window.removeEventListener('touchmove',onTouchMove);
-   window.removeEventListener('wheel',onWheel);
+   window.removeEventListener('scroll',onScroll,true);
+   document.removeEventListener('scroll',onScroll,true);
+   window.removeEventListener('touchstart',onTouchStart,true);
+   window.removeEventListener('touchmove',onTouchMove,true);
+   window.removeEventListener('wheel',onWheel,true);
    window.clearTimeout(mobileNavHideTimer.current);
   };
  },[]);
