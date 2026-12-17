@@ -1,5 +1,5 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
-import {Award,Check,Lock,Trophy,X} from 'lucide-react';
+import {Check,Lock,Trophy,X} from 'lucide-react';
 import type {Achievement,Game} from '../data.ts';
 import {isPlayStationGame} from '../playstation.ts';
 import {achievementRarityTier} from '../rare-achievements.ts';
@@ -29,17 +29,6 @@ function WallTile({tile,layout,selected,onSelect}:{tile:AchievementWallTile;layo
    {image?<img src={image} alt="" loading={tile.y/layout.cols<.42?'eager':'lazy'} decoding="async" onError={()=>setAttempt(value=>value+1)}/>:<Trophy size={22} aria-hidden="true"/>}
   </span>
  </button>;
-}
-
-function HonorAchievementArt({achievement}:{achievement:Achievement|null}){
- const [attempt,setAttempt]=useState(0);
- useEffect(()=>setAttempt(0),[achievement?.id,achievement?.image,achievement?.cachedImage]);
- const images=[achievement?.cachedImage,achievement?.image]
-  .filter((url,index,all):url is string=>!!url&&all.indexOf(url)===index);
- const image=images[attempt];
- return <span className="achievement-wall-honor-art">
-  {image?<img src={image} alt="" decoding="async" onError={()=>setAttempt(value=>value+1)}/>:<Trophy size={18} aria-hidden="true"/>}
- </span>;
 }
 
 function inspectTime(value:string|null):string{
@@ -104,33 +93,27 @@ export function AchievementWall({game,achievements,category}:{game:Game;achievem
  const highlighted=incomplete?honor.achievement:null;
  const rarityLabel=highlighted&&typeof highlighted.rarity==='number'&&Number.isFinite(highlighted.rarity)
   ?highlighted.rarity.toLocaleString('zh-CN',{maximumFractionDigits:2})+'%':null;
- const completionLabel=honor.state==='platinum'
-  ?'白金已达成'+(honor.spanDays!==null?' · 跨越'+honor.spanDays+'天':'')
-  :honor.state==='complete'
-   ?honor.label+(honor.spanDays!==null?' · 跨越'+honor.spanDays+'天':'')
-   :'';
+ const signatureLabel=incomplete
+  ?highlighted?'最稀有 '+(rarityLabel||'—')+' · '+highlighted.name:(ps?'暂无已点亮奖杯':'暂无已点亮成就')
+  :platinum
+   ?'白金已达成'+(honor.spanDays!==null?' · 跨越 '+honor.spanDays+' 天':'')
+   :ps
+    ?'全奖杯已达成'+(honor.spanDays!==null?' · 跨越 '+honor.spanDays+' 天':'')
+    :'Mythic · 全成就达成';
+ const signatureDate=honor.date||(incomplete?(highlighted?'已点亮':'未点亮'):'已达成');
  return <div className="achievement-wall-view" data-category={category}>
-  <div className={'achievement-wall-honor'+(ps?' is-playstation':'')} data-state={honor.state}>
-   {incomplete?<>
-    <HonorAchievementArt achievement={highlighted}/>
-    <span className="achievement-wall-honor-copy">
-     <span className="achievement-wall-honor-label">
-      {highlighted?(ps?'已解锁的最稀有奖杯':'已解锁的最稀有成就')+(rarityLabel?' · '+rarityLabel:''):(ps?'尚无已解锁奖杯':'尚无已解锁成就')}
-     </span>
-     <strong className="achievement-wall-honor-title">{highlighted?.name||(ps?'等待你的第一项奖杯':'等待你的第一项成就')}</strong>
+  <div className="achievement-wall-frame" data-platform={ps?'playstation':'xbox'} data-state={honor.state}>
+   <div className="achievement-wall-signature" aria-label="成就达成状态">
+    <span className="achievement-wall-signature-copy">
+     <span className="achievement-wall-signature-dot" aria-hidden="true"/>
+     <span className="achievement-wall-signature-label">{signatureLabel}</span>
     </span>
-    {honor.date&&<time className="achievement-wall-honor-date">{honor.date}</time>}
-   </>:honor.state==='complete'||platinum?<>
-    <strong className="achievement-wall-honor-complete-label">{completionLabel}</strong>
-    <span className="achievement-wall-honor-complete-meta">
-     <Award size={15} aria-hidden="true"/>
-     {honor.date&&<time>{honor.date}</time>}
-    </span>
-   </>:null}
-  </div>
-  <div className="achievement-wall is-continuous" role="group" aria-label="成就墙" data-platform={ps?'playstation':'xbox'} data-art-ratio={ratio} data-cols={layout.cols} data-rows={layout.rows}
-   style={{aspectRatio:(layout.cols*ratio)+' / '+layout.rows}}>
-   {layout.tiles.map(tile=><WallTile key={tile.achievement.id} tile={tile} layout={layout} selected={selected?.id===tile.achievement.id} onSelect={()=>setSelected(tile.achievement)}/>)}
+    <time className="achievement-wall-signature-date">{signatureDate}</time>
+   </div>
+   <div className="achievement-wall is-continuous" role="group" aria-label="成就墙" data-platform={ps?'playstation':'xbox'} data-art-ratio={ratio} data-cols={layout.cols} data-rows={layout.rows}
+    style={{aspectRatio:(layout.cols*ratio)+' / '+layout.rows}}>
+    {layout.tiles.map(tile=><WallTile key={tile.achievement.id} tile={tile} layout={layout} selected={selected?.id===tile.achievement.id} onSelect={()=>setSelected(tile.achievement)}/>)}
+   </div>
   </div>
   {selected&&<AchievementWallInspect achievement={selected} ps={ps} onClose={()=>setSelected(null)}/>}
  </div>;
