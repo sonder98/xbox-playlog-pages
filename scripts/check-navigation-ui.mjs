@@ -174,7 +174,8 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
         const wallToggle=page.getByRole('button',{name:'成就墙',exact:true});
         await wallToggle.click();
         const wall=page.locator('.game-detail .achievement-wall');
-        const honor=page.locator('.game-detail .achievement-wall-honor');
+        const honor=page.locator('.game-detail .achievement-wall-signature');
+        const frame=page.locator('.game-detail .achievement-wall-frame');
         await wall.waitFor();
         assert.equal(await wall.getAttribute('data-platform'),'xbox');
         assert.equal(await wall.getAttribute('data-art-ratio'),'1');
@@ -186,12 +187,15 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
         assert.equal(wallArt.fit,'cover','Only Xbox wall tiles crop their source artwork');
         assert.equal(wallArt.position,'50% 50%','Crop is centered');
         assert.equal(await wall.locator('.achievement-wall-tile').count(),4);
-        assert.equal(await honor.getAttribute('data-state'),'complete');
-        assert.equal(await honor.locator('.achievement-wall-honor-complete-label').innerText(),'Mythic已达成 · 跨越1天');
-        assert.equal(await honor.locator('.achievement-wall-honor-complete-meta time').innerText(),'2026.10.28');
-        assert.equal(await honor.locator('.achievement-wall-honor-art,.achievement-wall-honor-badge').count(),0,
-          'The completed banner uses a small monochrome laurel, never a repeated platform badge');
-        assert.equal(await honor.evaluate(el=>getComputedStyle(el).height),'56px');
+        assert.equal(await frame.getAttribute('data-state'),'complete');
+        assert.equal(await honor.locator('.achievement-wall-signature-label').innerText(),'Mythic · 全成就达成');
+        assert.equal(await honor.locator('.achievement-wall-signature-date').innerText(),'2026.10.28');
+        assert.equal(await honor.locator('.achievement-wall-signature-dot').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(22, 128, 60)');
+        assert.equal(await honor.evaluate(el=>getComputedStyle(el).height),'27px');
+        assert.equal(await frame.locator('.achievement-wall').count(),1);
+        assert.equal(await frame.locator('.achievement-wall-honor,.achievement-wall-honor-art,svg').count(),0);
+        const frameStyle=await frame.evaluate(el=>({background:getComputedStyle(el).backgroundColor,border:getComputedStyle(el).borderTopWidth,radius:getComputedStyle(el).borderTopLeftRadius,padding:getComputedStyle(el).padding}));
+        assert.equal(frameStyle.background,'rgb(245, 247, 246)');assert.equal(frameStyle.border,'1px');assert.equal(frameStyle.radius,'14px');assert.equal(frameStyle.padding,'6px 8px 8px');
         await page.getByRole('button',{name:'成就筛选'}).click();
         await page.getByRole('menuitemradio',{name:'未解锁',exact:true}).click();
         assert.equal(await wall.locator('.achievement-wall-tile').count(),4,'Unlock filtering does not remove greyed-out wall tiles');
@@ -208,19 +212,14 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
         assert.equal(await inspect.locator('h3').innerText(),'Achievement 2');
         assert.ok((await inspect.locator('.achievement-wall-inspect-secondary p').innerText()).length>30);
         assert.equal(await inspect.locator('.achievement-wall-inspect-secondary p').evaluate(el=>getComputedStyle(el).whiteSpace),'normal');
-        const honorBackgrounds=[];
+        const frameBackgrounds=[];
         for(const theme of ['light','dark']){
           await page.evaluate(value=>document.documentElement.dataset.theme=value,theme);
-          honorBackgrounds.push(await honor.evaluate(el=>({
-            background:getComputedStyle(el).backgroundImage,
-            border:getComputedStyle(el).borderColor,
-            label:getComputedStyle(el.querySelector('.achievement-wall-honor-complete-label')).color
-          })));
+          frameBackgrounds.push(await frame.evaluate(el=>({background:getComputedStyle(el).backgroundColor,label:getComputedStyle(el.querySelector('.achievement-wall-signature-label')).color,date:getComputedStyle(el.querySelector('.achievement-wall-signature-date')).color})));
         }
-        assert.notEqual(honorBackgrounds[0].background,honorBackgrounds[1].background,'The completed banner adapts to light and dark themes');
-        assert.ok(honorBackgrounds[0].background.includes('linear-gradient'));
-        assert.equal(honorBackgrounds[0].label,'rgb(19, 71, 40)');
-        await honor.click();
+        assert.notEqual(frameBackgrounds[0].background,frameBackgrounds[1].background,'The unified frame adapts to light and dark themes');
+        assert.equal(frameBackgrounds[0].label,'rgb(75, 85, 99)');assert.equal(frameBackgrounds[0].date,'rgb(107, 114, 128)');
+        await honor.click();        await honor.click();
         await inspect.waitFor({state:'detached'});
         await wall.locator('[data-achievement-id="4"]').click();
         await inspect.waitFor();
@@ -309,7 +308,8 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await incompleteCard.click();
     await page.getByRole('button',{name:'成就墙',exact:true}).click();
     const incompleteWall=page.locator('.game-detail .achievement-wall');
-    const incompleteHonor=page.locator('.game-detail .achievement-wall-honor');
+    const incompleteHonor=page.locator('.game-detail .achievement-wall-signature');
+    const incompleteFrame=page.locator('.game-detail .achievement-wall-frame');
     await incompleteWall.waitFor();
     const starfruitTile=incompleteWall.locator('[data-achievement-id="2"]');
     const anglerTile=incompleteWall.locator('[data-achievement-id="angler"]');
@@ -322,33 +322,19 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       'The 0.69% Starfruit Mystery must be assigned a larger tile than the 21.13% Angler');
     assert.ok(mobileGeometry[0].width>mobileGeometry[1].width&&mobileGeometry[0].height>mobileGeometry[1].height,
       'The rare achievement must render visibly larger in the actual '+(mobile?'mobile':'desktop')+' browser layout');
-    assert.equal(await incompleteHonor.getAttribute('data-state'),'incomplete');
-    assert.equal(await incompleteHonor.locator('.achievement-wall-honor-label').innerText(),'已解锁的最稀有成就 · 0.69%');
-    assert.equal(await incompleteHonor.locator('.achievement-wall-honor-title').innerText(),'星之果实的神秘');
-    assert.equal(await incompleteHonor.locator('.achievement-wall-honor-date').innerText(),'2026.10.28');
-    assert.equal(await incompleteHonor.locator('.achievement-wall-honor-art img').count(),1);
-    const thumbnail=await incompleteHonor.locator('.achievement-wall-honor-art').evaluate(el=>{
-      const frame=el.getBoundingClientRect(),image=el.querySelector('img').getBoundingClientRect();
-      const frameStyle=getComputedStyle(el,'::after');
-      return {width:frame.width,height:frame.height,imageWidth:image.width,imageHeight:image.height,
-        border:frameStyle.borderTopWidth,radius:frameStyle.borderTopLeftRadius};
-    });
-    const artSize=mobile?36:38;
-    assert.equal(thumbnail.width,artSize);
-    assert.equal(thumbnail.height,artSize);
-    assert.equal(thumbnail.imageWidth,artSize);
-    assert.equal(thumbnail.imageHeight,artSize);
-    assert.ok(parseFloat(thumbnail.border)>=1,'The gold frame remains visible above the image');
-    assert.equal(thumbnail.radius,'8px');
+    assert.equal(await incompleteFrame.getAttribute('data-state'),'incomplete');
+    assert.equal(await incompleteHonor.locator('.achievement-wall-signature-label').innerText(),'最稀有 0.69% · 星之果实的神秘');
+    assert.equal(await incompleteHonor.locator('.achievement-wall-signature-date').innerText(),'2026.10.28');
+    assert.equal(await incompleteHonor.locator('.achievement-wall-signature-dot').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(194, 142, 44)');
+    assert.equal(await incompleteHonor.evaluate(el=>getComputedStyle(el).height),'27px');
+    assert.equal(await incompleteFrame.locator('.achievement-wall').count(),1);
+    assert.equal(await incompleteFrame.locator('.achievement-wall-honor,.achievement-wall-honor-art').count(),0);
     const incompleteThemes=[];
     for(const theme of ['light','dark']){
       await page.evaluate(value=>document.documentElement.dataset.theme=value,theme);
-      incompleteThemes.push(await incompleteHonor.evaluate(el=>({
-        background:getComputedStyle(el).backgroundImage,
-        label:getComputedStyle(el.querySelector('.achievement-wall-honor-label')).color
-      })));
+      incompleteThemes.push(await incompleteFrame.evaluate(el=>getComputedStyle(el).backgroundColor));
     }
-    assert.notEqual(incompleteThemes[0].background,incompleteThemes[1].background,'The rarest-unlocked banner adapts to light and dark themes');
+    assert.notEqual(incompleteThemes[0],incompleteThemes[1],'The unified frame adapts to both themes');
     await incompleteWall.locator('[data-achievement-id="2"]').click();
     const incompleteInspect=page.locator('.game-detail .achievement-wall-inspect');
     await incompleteInspect.waitFor();
