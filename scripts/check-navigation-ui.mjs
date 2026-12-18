@@ -944,6 +944,13 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(await page.locator('.manage-action-panel').count(),0,'Legacy shortcut cards are removed');
     const groups=await page.locator('.manage-section').evaluateAll(sections=>sections.map(section=>{const r=section.getBoundingClientRect();return {top:r.top,left:r.left,right:r.right,bottom:r.bottom,width:r.width};}));
     assert.equal(groups.length,5,'Management has three platform cards, a shared display entry and history');
+    const diagToggle=page.getByRole('button',{name:/底部导航故障诊断/});
+    assert.equal(await diagToggle.getAttribute('aria-pressed'),'true');
+    await diagToggle.click();
+    assert.equal(await diagToggle.getAttribute('aria-pressed'),'false');
+    assert.equal(await page.evaluate(()=>localStorage.getItem('playlog-nav-diagnostics-enabled')),'0');
+    await diagToggle.click();
+    assert.equal(await diagToggle.getAttribute('aria-pressed'),'true');
     assert.equal(await page.locator('.platform-sync-card').getByRole('button',{name:'管理展示',exact:true}).count(),0);
     if(mobile){
       assert.ok(groups[1].top>=groups[0].bottom,'Mobile platform sync cards are stacked vertically');
@@ -3565,6 +3572,11 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       await firePull();
       await page.locator('[data-pull-refresh="done"]').waitFor({timeout:15000});
       await hiddenThenWake();
+      await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide')));
+      const diagnosticEntries=await page.evaluate(()=>JSON.parse(localStorage.getItem('playlog-nav-diagnostics-outbox-v1')||'[]').flatMap(b=>b.events));
+      for(const kind of ['show','commit','render','refresh-start','refresh-result','refresh-end'])assert.ok(diagnosticEntries.some(e=>e[1]===kind),'Diagnostic recording includes '+kind);
+      assert.ok(diagnosticEntries.every(e=>e.slice(2).every(v=>typeof v==='number')),'Diagnostic data contains only allowlisted event names and numeric state');
+      console.log('Mobile: PASS sampled diagnostic event capture and local persistence');
       console.log('Mobile: PASS navigation recovery after completed, canceled, failed and repeated pulls');
       activeEnvelope=envelope;
       await unlock('#library');

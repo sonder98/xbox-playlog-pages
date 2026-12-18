@@ -195,11 +195,11 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
     <span className="display-management-icon"><Type size={22} aria-hidden="true"/></span><span className="display-management-copy"><strong>纪念卡字体</strong><small>{MYTHIC_FONTS[mythicFont].label}</small></span><ChevronRight size={18} aria-hidden="true"/>
    </button>
   </section>
-  <section className="manage-section" aria-label="故障诊断"><button type="button" className="panel display-management-entry" aria-pressed={navDiagnostics} onClick={toggleNavDiagnostics}><span className="display-management-icon"><Settings size={22} aria-hidden="true"/></span><span className="display-management-copy"><strong>底部导航故障诊断</strong><small>{navDiagnostics?'已开启 · 仅记录交互与渲染状态':'已关闭'}</small></span><span>{navDiagnostics?'开启':'关闭'}</span></button></section>
   <section className="manage-section" id="sync-history" aria-labelledby="manage-history-title">
    <div className="manage-section-heading"><div><h2 id="manage-history-title">同步历史</h2></div></div>
    <SyncHistory records={records} nintendoHistory={nintendo?.history||[]} playstationHistory={playstation?.history||[]} checking={cloudChecking||platformChecking}
     onCheckCloud={()=>void checkAllCloud()}/>
+   <button type="button" className="panel display-management-entry" aria-pressed={navDiagnostics} onClick={toggleNavDiagnostics}><span className="display-management-icon"><Settings size={22} aria-hidden="true"/></span><span className="display-management-copy"><strong>底部导航故障诊断</strong><small>{navDiagnostics?'已开启 · 仅记录交互与渲染状态':'已关闭'}</small></span><span>{navDiagnostics?'开启':'关闭'}</span></button>
   </section>
  </div></DeferredPanel>}
  {tab!=='manage'&&<footer><span><span className="dot green"/>GameTime</span><span>{current?'最后记录 '+dt(current.at):'连接账号后开始记录'} · 时间显示为北京时间</span></footer>}</div></main>

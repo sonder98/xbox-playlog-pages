@@ -3,7 +3,7 @@ import {archiveOwnerProof} from './vault';
 declare const __PLAYLOG_BUILD_ID__:string;
 type Entry=[number,NavEvent,...number[]];
 type Batch={session:string;version:string;events:Entry[]};
-const KEY='playlog-nav-diagnostics-outbox-v1',MAX_AGE=7*86400000,endpoint=import.meta.env.VITE_NAV_DIAGNOSTICS_URL;
+const KEY='playlog-nav-diagnostics-outbox-v1',BUDGET_KEY='playlog-nav-diagnostics-budget-v1',MAX_AGE=7*86400000,endpoint=import.meta.env.VITE_NAV_DIAGNOSTICS_URL;
 const sampled=new Set<NavEvent>(['scroll','touch-move','pointer-move','native-move','show','wheel']);
 export function startNavDiagnostics(){
  if(!window.matchMedia('(max-width:700px)').matches)return ()=>{};
@@ -46,7 +46,12 @@ export function startNavDiagnostics(){
   try{
    const batch=outbox[0],proof=await archiveOwnerProof();
    if(stopped)return;
-   const response=await fetch(endpoint+'/api/nav-diagnostics',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({...batch,ownerProof:proof}),cache:'no-store',signal:AbortSignal.timeout(10000)});
+   const payload=JSON.stringify({...batch,ownerProof:proof}),bytes=new TextEncoder().encode(payload).byteLength,day=new Date().toISOString().slice(0,10);
+   let used=0;
+   try{const budget=JSON.parse(localStorage.getItem(BUDGET_KEY)||'null');if(budget?.day===day)used=Number(budget.bytes)||0;}catch{}
+   if(used+bytes>1024*1024)return;
+   try{localStorage.setItem(BUDGET_KEY,JSON.stringify({day,bytes:used+bytes}));}catch{}
+   const response=await fetch(endpoint+'/api/nav-diagnostics',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:payload,cache:'no-store',signal:AbortSignal.timeout(10000)});
    if(response.ok&&!stopped){outbox=outbox.filter(b=>b!==batch);persist();}
    else if(response.status===400||response.status===413){outbox=outbox.filter(b=>b!==batch);persist();}
   }catch{}finally{busy=false;}
