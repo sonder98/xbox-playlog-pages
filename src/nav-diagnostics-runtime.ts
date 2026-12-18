@@ -1,22 +1,24 @@
 import {setNavDiagnosticSink,type NavEvent} from './nav-diagnostics';
 import {archiveOwnerProof} from './vault';
+import {DiagnosticQueue,clearDiagnosticStorage,MAX_BATCH,type Entry,type Batch} from './nav-diagnostics-buffer';
 declare const __PLAYLOG_BUILD_ID__:string;
-type Entry=[number,NavEvent,...number[]];
-type Batch={session:string;version:string;events:Entry[]};
-const KEY='playlog-nav-diagnostics-outbox-v1',BUDGET_KEY='playlog-nav-diagnostics-budget-v1',MAX_AGE=7*86400000,endpoint=import.meta.env.VITE_NAV_DIAGNOSTICS_URL;
+const BUDGET_KEY='playlog-nav-diagnostics-budget-v1',endpoint=import.meta.env.VITE_NAV_DIAGNOSTICS_URL;
 const sampled=new Set<NavEvent>(['scroll','touch-move','pointer-move','native-move','show','wheel']);
+const clamp=(v:number)=>Number.isFinite(v)?Math.max(-10000000,Math.min(10000000,Math.round(v*100)/100)):0;
 export function startNavDiagnostics(){
  if(!window.matchMedia('(max-width:700px)').matches)return ()=>{};
- const session=crypto.randomUUID(),ring:Entry[]=[],last=new Map<NavEvent,number>();
- let outbox:Batch[]=[],stopped=false,busy=false,probe=0,lateProbe=0;
- try{const data=JSON.parse(localStorage.getItem(KEY)||'[]') as Batch[];if(Array.isArray(data))outbox=data.filter(b=>b?.events?.length&&b.events[0][0]>=Date.now()-MAX_AGE).slice(-12);}catch{}
+ const session=crypto.randomUUID(),ring:Entry[]=[],pending:Entry[]=[],last=new Map<NavEvent,number>();
+ const queue=new DiagnosticQueue(localStorage);
+ let stopped=false,busy=false,probe=0,lateProbe=0,wakeTimer=0,seq=0,ringDrops=0,rejected=0,nativeCount=0,showCount=0,scrollCount=0,lastNative=0,lastHeartbeat=performance.now(),lastFlush=0,lastUpload=0,activeKey:string|undefined,uploaded=0,failures=0;
+ queue.load(Date.now(),session);queue.trim(Date.now());
  function add(kind:NavEvent,values:number[]=[]){
   if(stopped)return;
+  if(kind==='show')showCount++;
   const now=Date.now();
   if(sampled.has(kind)&&now-(last.get(kind)||0)<250)return;
   last.set(kind,now);
-  ring.push([now,kind,...values.map(v=>Number.isFinite(v)?Math.max(-10000000,Math.min(10000000,Math.round(v*100)/100)):0)]);
-  if(ring.length>400)ring.splice(0,ring.length-400);
+  ring.push([now,kind,...values.map(clamp),++seq]);
+  if(ring.length>2400){const n=ring.length-2400;ring.splice(0,n);ringDrops+=n;}
   if(kind==='commit'||kind==='show'||kind==='native-end'||kind==='refresh-end'||kind==='page-show')scheduleProbe();
  }
  function render(){
@@ -30,53 +32,87 @@ export function startNavDiagnostics(){
   if(!probe)probe=window.setTimeout(()=>{probe=0;render();},350);
   if(!lateProbe)lateProbe=window.setTimeout(()=>{lateProbe=0;render();},950);
  }
- function persist(){
-  try{localStorage.setItem(KEY,JSON.stringify(outbox));}catch{}
+ function batch(events:Entry[]):Batch{return {schema:2,session,version:__PLAYLOG_BUILD_ID__,events};}
+ function checkpoint(seal=false){
+  if(!ring.length&&!pending.length)return;
+  pending.push(...ring.splice(0));
+  while(pending.length>=MAX_BATCH||(seal&&pending.length))queue.add(batch(pending.splice(0,MAX_BATCH)));
+  queue.checkpoint(session,pending.length?batch(pending.slice()):null);
+  queue.trim(Date.now(),activeKey);
  }
- function collect(){
-  while(ring.length){outbox.push({session,version:__PLAYLOG_BUILD_ID__,events:ring.splice(0,180)});}
-  outbox=outbox.filter(b=>b.events[0][0]>=Date.now()-MAX_AGE).slice(-12);
-  persist();
+ function heartbeat(){
+  const now=performance.now(),nav=document.querySelector('.mobile-nav');
+  add('heartbeat',[now-lastHeartbeat,+(document.visibilityState==='visible'),+!!nav,+!!nav?.classList.contains('is-visible'),nativeCount,showCount,scrollCount,lastNative?Date.now()-lastNative:-1,ring.length+pending.length,queue.items.size,ringDrops,queue.dropped,rejected,queue.storageErrors,lastUpload]);
+  lastHeartbeat=now;
+  checkpoint();
  }
- async function flush(){
-  if(stopped||busy)return;
-  collect();
-  if(!endpoint||!outbox.length||!navigator.onLine)return;
-  busy=true;
+ function report(status:number,size:number){
+  lastUpload=status;
+  if(status===200)uploaded++;else failures++;
+  add('upload',[status,size,queue.items.size,uploaded,failures]);
+ }
+ async function flush(background=false){
+  if(stopped)return;
+  checkpoint(true);
+  if(busy||Date.now()-lastFlush<5000)return;
+  if(!endpoint){lastUpload=-4;return;}
+  if(!navigator.onLine){lastUpload=-1;return;}
+  queue.load(Date.now(),session);queue.trim(Date.now());
+  if(!queue.items.size)return;
+  busy=true;lastFlush=Date.now();
   try{
-   const batch=outbox[0],proof=await archiveOwnerProof();
-   if(stopped)return;
-   const payload=JSON.stringify({...batch,ownerProof:proof}),bytes=new TextEncoder().encode(payload).byteLength,day=new Date().toISOString().slice(0,10);
-   let used=0;
-   try{const budget=JSON.parse(localStorage.getItem(BUDGET_KEY)||'null');if(budget?.day===day)used=Number(budget.bytes)||0;}catch{}
-   if(used+bytes>1024*1024)return;
-   try{localStorage.setItem(BUDGET_KEY,JSON.stringify({day,bytes:used+bytes}));}catch{}
-   const response=await fetch(endpoint+'/api/nav-diagnostics',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:payload,cache:'no-store',signal:AbortSignal.timeout(10000)});
-   if(response.ok&&!stopped){outbox=outbox.filter(b=>b!==batch);persist();}
-   else if(response.status===400||response.status===413){outbox=outbox.filter(b=>b!==batch);persist();}
-  }catch{}finally{busy=false;}
+   let proof:string;
+   try{proof=await archiveOwnerProof();}catch{report(-5,0);return;}
+   for(let i=0;i<(background?1:8)&&!stopped;i++){
+    const item=queue.next();if(!item)break;
+    activeKey=item.key;
+    const payload=JSON.stringify({...item.batch,ownerProof:proof}),bytes=new TextEncoder().encode(payload).byteLength,day=new Date().toISOString().slice(0,10);
+    let used=0,requests=0;
+    try{const budget=JSON.parse(localStorage.getItem(BUDGET_KEY)||'null');if(budget?.day===day){used=Number(budget.bytes)||0;requests=Number(budget.requests)||0;}}catch{}
+    if(used+bytes>1024*1024||requests>=450){lastUpload=-2;break;}
+    try{localStorage.setItem(BUDGET_KEY,JSON.stringify({day,bytes:used+bytes,requests:requests+1}));}catch{}
+    let response:Response;
+    try{
+     const controller=new AbortController(),timeout=window.setTimeout(()=>controller.abort(),10000);
+     try{response=await fetch(endpoint+'/api/nav-diagnostics',{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:payload,cache:'no-store',keepalive:background,signal:controller.signal});}
+     finally{clearTimeout(timeout);}
+    }catch{report(-3,item.batch.events.length);break;}
+    if(stopped)break;
+    if(response.ok){queue.remove(item);report(200,item.batch.events.length);}
+    else if(response.status===400||response.status===413){queue.remove(item);rejected+=item.batch.events.length;report(response.status,item.batch.events.length);}
+    else{report(response.status,item.batch.events.length);break;}
+   }
+  }finally{activeKey=undefined;busy=false;checkpoint();}
  }
+ function wake(){if(!wakeTimer)wakeTimer=window.setTimeout(()=>{wakeTimer=0;void flush();},1000);}
  const native=(e:TouchEvent)=>{
+  nativeCount++;lastNative=Date.now();
   const names={'touchstart':'native-start','touchmove':'native-move','touchend':'native-end','touchcancel':'native-cancel'} as const;
   const kind=names[e.type as keyof typeof names],t=e.touches[0]||e.changedTouches[0];
   add(kind,[e.touches.length,+e.defaultPrevented,window.scrollY,t?Math.round(t.clientY):0]);
  };
- const visibility=()=>{add('visibility',[+(document.visibilityState==='visible')]);if(document.visibilityState==='hidden')collect();};
- const pageHide=()=>{add('page-hide');collect();};
- const pageShow=(e:PageTransitionEvent)=>add('page-show',[+e.persisted]);
+ const nativeScroll=()=>{scrollCount++;};
+ const visibility=()=>{
+  add('visibility',[+(document.visibilityState==='visible')]);heartbeat();
+  if(document.visibilityState==='hidden')void flush(true);else wake();
+ };
+ const pageHide=()=>{add('page-hide');heartbeat();void flush(true);};
+ const pageShow=(e:PageTransitionEvent)=>{add('page-show',[+e.persisted]);heartbeat();wake();};
  setNavDiagnosticSink(add);
  add('boot',[innerWidth,innerHeight,+matchMedia('(display-mode: standalone)').matches,+Boolean((navigator as Navigator&{standalone?:boolean}).standalone),window.scrollY]);
- render();
+ render();heartbeat();
  const events=['touchstart','touchmove','touchend','touchcancel'] as const;
  for(const event of events)document.addEventListener(event,native,{capture:true,passive:true});
+ document.addEventListener('scroll',nativeScroll,{capture:true,passive:true});
  document.addEventListener('visibilitychange',visibility);
- window.addEventListener('pagehide',pageHide);window.addEventListener('pageshow',pageShow);
- const timer=window.setInterval(()=>void flush(),60000);
+ window.addEventListener('pagehide',pageHide);window.addEventListener('pageshow',pageShow);window.addEventListener('online',wake);
+ const timer=window.setInterval(()=>void flush(),60000),pulse=window.setInterval(heartbeat,5000);
+ if(queue.items.size)wake();
  return ()=>{
-  stopped=true;setNavDiagnosticSink(null);clearInterval(timer);clearTimeout(probe);clearTimeout(lateProbe);
+  add('page-hide');checkpoint(true);
+  stopped=true;setNavDiagnosticSink(null);clearInterval(timer);clearInterval(pulse);clearTimeout(probe);clearTimeout(lateProbe);clearTimeout(wakeTimer);
   for(const event of events)document.removeEventListener(event,native,true);
-  document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',pageHide);window.removeEventListener('pageshow',pageShow);
-  ring.length=0;
+  document.removeEventListener('scroll',nativeScroll,true);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('pagehide',pageHide);window.removeEventListener('pageshow',pageShow);window.removeEventListener('online',wake);
  };
 }
-export function clearNavDiagnostics(){try{localStorage.removeItem(KEY);}catch{}}
+export function clearNavDiagnostics(){clearDiagnosticStorage(localStorage);}

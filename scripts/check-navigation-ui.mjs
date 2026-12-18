@@ -3573,10 +3573,14 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       await page.locator('[data-pull-refresh="done"]').waitFor({timeout:15000});
       await hiddenThenWake();
       await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide')));
-      const diagnosticEntries=await page.evaluate(()=>JSON.parse(localStorage.getItem('playlog-nav-diagnostics-outbox-v1')||'[]').flatMap(b=>b.events));
-      for(const kind of ['show','commit','render','refresh-start','refresh-result','refresh-end'])assert.ok(diagnosticEntries.some(e=>e[1]===kind),'Diagnostic recording includes '+kind);
+      const diagnosticBatches=await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('playlog-nav-diagnostics-v2:')).map(k=>JSON.parse(localStorage.getItem(k))));
+      const diagnosticEntries=diagnosticBatches.flatMap(b=>b.events);
+      for(const kind of ['heartbeat','show','commit','render','refresh-start','refresh-result','refresh-end'])assert.ok(diagnosticEntries.some(e=>e[1]===kind),'Diagnostic recording includes '+kind);
       assert.ok(diagnosticEntries.every(e=>e.slice(2).every(v=>typeof v==='number')),'Diagnostic data contains only allowlisted event names and numeric state');
-      console.log('Mobile: PASS sampled diagnostic event capture and local persistence');
+      assert.ok(diagnosticBatches.every(b=>b.schema===2&&b.events.every((e,i)=>Number.isSafeInteger(e.at(-1))&&(!i||e.at(-1)>b.events[i-1].at(-1)))),'Diagnostic batches have strictly increasing sequence numbers');
+      const pulses=diagnosticEntries.filter(e=>e[1]==='heartbeat');
+      assert.ok(pulses.length>=2&&pulses.some(e=>e[2]>=4000),'Independent periodic heartbeat runs without a navigation state change');
+      console.log('Mobile: PASS sampled diagnostic event capture, independent heartbeat, sequencing and local persistence');
       console.log('Mobile: PASS navigation recovery after completed, canceled, failed and repeated pulls');
       activeEnvelope=envelope;
       await unlock('#library');
