@@ -773,12 +773,13 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       // Replay the negative viewport scroll captured at 18:02:41 on iPhone.
       // Chromium cannot generate Safari's native rubber-band geometry, so inject its measured offsets.
       await page.evaluate(()=>{
+        window.__originalNavScrollY=Object.getOwnPropertyDescriptor(window,'scrollY');
         Object.defineProperty(window,'scrollY',{configurable:true,get:()=>-64});
         window.dispatchEvent(new Event('scroll'));
       });
       await page.waitForFunction(()=>getComputedStyle(document.querySelector('.mobile-nav')).bottom==='64px');
       assert.equal(await mobileBar.evaluate(el=>el.classList.contains('is-visible')),true,'Bounce compensation does not hide the visible bar');
-      await page.evaluate(()=>{delete window.scrollY;window.dispatchEvent(new Event('scroll'));});
+      await page.evaluate(()=>{const descriptor=window.__originalNavScrollY;if(descriptor)Object.defineProperty(window,'scrollY',descriptor);else delete window.scrollY;delete window.__originalNavScrollY;window.dispatchEvent(new Event('scroll'));});
       await page.waitForFunction(()=>getComputedStyle(document.querySelector('.mobile-nav')).bottom==='0px');
       console.log('Mobile: PASS measured -64px root bounce inset and restoration without changing navigation animation');
       await page.waitForTimeout(1400);
