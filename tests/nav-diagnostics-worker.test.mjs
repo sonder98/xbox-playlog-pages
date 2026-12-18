@@ -15,3 +15,14 @@ test('diagnostic sink authenticates and stores only bounded, allowlisted numeric
  const [key,value,options]=writes[0];assert.match(key,/^nav:/);assert.equal(options.expirationTtl,604800);assert.deepEqual(JSON.parse(value).events,body.events);assert.ok(!value.includes(proof)&&!value.includes('do-not-store'));
  assert.equal((await worker.fetch(new Request('https://worker.test/api/nav-diagnostics'),env)).status,404);
 });
+
+test('schema 2 accepts heartbeat and sequenced events, rejects invalid sequences, and preserves legacy records',async()=>{
+ const t=Date.now(),events=[[t,'heartbeat',5000,1,1,0,20,2,5,500,0,1,0,0,0,0,200,1],[t,'show',2,1,4]];
+ assert.equal((await send({...body,schema:2,events})).status,200);
+ const [key,value]=writes.at(-1);assert.match(key,/:1-4:/);assert.equal(JSON.parse(value).schema,2);assert.deepEqual(JSON.parse(value).events,events);
+ assert.equal((await send({...body,schema:2,events:[events[0],[t,'show',2,1,1]]})).status,400);
+ assert.equal((await send({...body,schema:2,events:[[t,'show',0]]})).status,400);
+ assert.equal((await send({...body,schema:1,events:[events[0]]})).status,400);
+ assert.equal((await send({...body,schema:3})).status,400);
+ const health=await worker.fetch(new Request('https://worker.test/health'),env);assert.deepEqual((await health.json()).schemas,[1,2]);
+});

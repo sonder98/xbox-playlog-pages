@@ -200,7 +200,7 @@ jobs:
         continue-on-error: true
         run: |
           base=https://playlog-nav-diagnostics.sonder98-playlog-3d9eb5.workers.dev
-          curl -fsS --retry 2 --max-time 10 "$base/health" | jq -e '.ok == true and .schema == 1'
+          curl -fsS --retry 2 --max-time 10 "$base/health" | jq -e '.ok == true and (.schemas | index(2) != null)'
           status=$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' -H 'Origin: https://sonder98.github.io' -H 'Content-Type: text/plain' -d '{}' "$base/api/nav-diagnostics")
           test "$status" = 401
           echo "Diagnostics health and authorization verified"
