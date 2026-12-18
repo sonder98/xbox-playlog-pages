@@ -19,7 +19,7 @@ export function PullToRefresh({checkRecords}:{checkRecords:(startup:boolean)=>Pr
  const [feedback,setFeedback]=useState<Feedback>('idle');
  const [message,setMessage]=useState('');
  const running=useRef(false);
- const state=useRef({tracking:false,startX:0,startY:0,pull:0,decided:false});
+ const state=useRef<{id:number;startX:number;startY:number;pull:number;decided:boolean}|null>(null);
  const checkRecordsRef=useRef(checkRecords);checkRecordsRef.current=checkRecords;
  const autoReloadKey='playlog-version-auto-reload';
  const feedbackTimer=useRef<number|undefined>(undefined);
@@ -29,18 +29,19 @@ export function PullToRefresh({checkRecords}:{checkRecords:(startup:boolean)=>Pr
  };
  useEffect(()=>{
   if(!window.matchMedia('(max-width:700px)').matches)return;
-  const reset=()=>{state.current.tracking=false;state.current.decided=false;state.current.pull=0;setDistance(0);};
+  const reset=()=>{if(state.current){state.current=null;setDistance(0);}};
   const begin=(event:TouchEvent)=>{
+   reset();
    if(running.current||hasPendingNintendoAuthorization()||event.touches.length!==1||window.scrollY>1)return;
    const target=event.target;
    if(target instanceof Element&&target.closest('input,textarea,select,[role="dialog"],.mobile-nav'))return;
    const finger=event.touches[0];
-   state.current={tracking:true,startX:finger.clientX,startY:finger.clientY,pull:0,decided:false};
+   state.current={id:finger.identifier,startX:finger.clientX,startY:finger.clientY,pull:0,decided:false};
   };
   const move=(event:TouchEvent)=>{
    const s=state.current;
-   if(!s.tracking||event.touches.length!==1)return;
-   if(window.scrollY>1){reset();return;}
+   if(!s)return;
+   if(event.touches.length!==1||event.touches[0].identifier!==s.id||event.defaultPrevented||window.scrollY>1){reset();return;}
    const finger=event.touches[0],dx=finger.clientX-s.startX,dy=finger.clientY-s.startY;
    if(!s.decided){
     if(Math.abs(dx)<9&&Math.abs(dy)<9)return;
@@ -53,20 +54,22 @@ export function PullToRefresh({checkRecords}:{checkRecords:(startup:boolean)=>Pr
    s.pull=Math.min(115,dy*.68);
    setDistance(s.pull);
   };
-  const end=()=>{
-   const activated=state.current.tracking&&state.current.pull>=DISTANCE;
+  const end=(event:TouchEvent)=>{
+   const s=state.current;
+   const activated=s&&s.pull>=DISTANCE&&!event.touches.length&&Array.from(event.changedTouches).some(t=>t.identifier===s.id);
    reset();
    if(activated)void runRefresh();
   };
-  window.addEventListener('touchstart',begin,{passive:true});
+  const capturePassive={passive:true,capture:true};
+  window.addEventListener('touchstart',begin,capturePassive);
   window.addEventListener('touchmove',move,{passive:false});
-  window.addEventListener('touchend',end,{passive:true});
-  window.addEventListener('touchcancel',reset,{passive:true});
+  window.addEventListener('touchend',end,capturePassive);
+  window.addEventListener('touchcancel',reset,capturePassive);
   return()=>{
-   window.removeEventListener('touchstart',begin);
+   window.removeEventListener('touchstart',begin,true);
    window.removeEventListener('touchmove',move);
-   window.removeEventListener('touchend',end);
-   window.removeEventListener('touchcancel',reset);
+   window.removeEventListener('touchend',end,true);
+   window.removeEventListener('touchcancel',reset,true);
    window.clearTimeout(feedbackTimer.current);
   };
  },[]);
