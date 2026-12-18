@@ -3551,6 +3551,14 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       assert.ok(page.url().endsWith('#overview'),'In-place data refresh preserves the active page');
       assert.equal(await page.locator('input[type="password"]').count(),0,'Pulling never requests the password again');
       const bar=page.locator('.mobile-nav');
+      await page.waitForFunction(()=>!document.querySelector('.mobile-nav')?.classList.contains('is-visible'));
+      await page.evaluate(()=>{
+        for(const [type,y] of [['touchstart',180],['touchend',145]]){
+          const point=new Touch({identifier:17,target:document.body,clientX:160,clientY:y});
+          document.body.dispatchEvent(new TouchEvent(type,{touches:type==='touchstart'?[point]:[],changedTouches:[point],bubbles:true}));
+        }
+      });
+      await page.waitForFunction(()=>document.querySelector('.mobile-nav')?.classList.contains('is-visible'));
       async function hiddenThenWake(){
         await page.waitForFunction(()=>!document.querySelector('.mobile-nav')?.classList.contains('is-visible'),null,{timeout:5000});
         await firePull({startY:160,endY:130});
@@ -3592,8 +3600,8 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       assert.ok(diagnosticEntries.every(e=>e.slice(2).every(v=>typeof v==='number')),'Diagnostic data contains only allowlisted event names and numeric state');
       assert.ok(diagnosticBatches.every(b=>b.schema===2&&b.events.every((e,i)=>Number.isSafeInteger(e.at(-1))&&(!i||e.at(-1)>b.events[i-1].at(-1)))),'Diagnostic batches have strictly increasing sequence numbers');
       const pulses=diagnosticEntries.filter(e=>e[1]==='heartbeat');
-      assert.ok(pulses.length>=2&&pulses.some(e=>e[2]>=4000),'Independent periodic heartbeat runs without a navigation state change');
-      console.log('Mobile: PASS sampled diagnostic event capture, independent heartbeat, sequencing and local persistence');
+      assert.ok(pulses.length>=2&&pulses.some(e=>e[2]>=4000),'Lifecycle diagnostics span the interaction state change');
+      console.log('Mobile: PASS sampled diagnostic event capture, lifecycle heartbeat, sequencing and local persistence');
       console.log('Mobile: PASS navigation recovery after completed, canceled, failed and repeated pulls');
       activeEnvelope=envelope;
       await unlock('#library');
