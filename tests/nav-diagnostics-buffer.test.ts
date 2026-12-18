@@ -40,3 +40,10 @@ test('checkpoint is incrementally replaceable and acknowledged batches do not re
  q.add(b2);q.checkpoint('s',null);assert.equal(store.getItem(PENDING_PREFIX+'s'),null);
  q.remove(q.next()!);q.load(t+5000,'s');assert.equal(q.items.size,0);
 });
+
+ test('expired abandoned diagnostic checkpoints are deleted without being uploaded',()=>{
+ const store=memoryStorage(),q=new DiagnosticQueue(store);
+ const b=batch('expired',[[t-8*86400000,'heartbeat',1]]);
+ store.setItem(PENDING_PREFIX+'expired',JSON.stringify(b));
+ q.load(t,'current');assert.equal(q.items.size,0);assert.equal(q.dropped,1);assert.equal(store.getItem(PENDING_PREFIX+'expired'),null);
+ });

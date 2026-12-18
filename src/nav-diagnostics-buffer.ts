@@ -53,7 +53,8 @@ export class DiagnosticQueue{
     if(!valid(batch)){this.erase(key,raw);continue;}
     if(key.startsWith(BATCH_PREFIX))this.items.set(key,{key,raw,batch,stored:true});
     else if(key!==PENDING_PREFIX+session&&now-last(batch)>90000){
-     if(this.add(batch))this.erase(key,raw);
+     if(last(batch)<now-MAX_AGE){this.dropped+=batch.events.length;this.erase(key,raw);}
+     else if(this.add(batch))this.erase(key,raw);
     }
    }catch{this.erase(key,raw);}
   }

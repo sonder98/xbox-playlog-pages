@@ -1,22 +1,31 @@
 import {setNavDiagnosticSink,type NavEvent} from './nav-diagnostics';
 import {archiveOwnerProof} from './vault';
 import {DiagnosticQueue,clearDiagnosticStorage,MAX_BATCH,type Entry,type Batch} from './nav-diagnostics-buffer';
+import {diagnosticHeartbeatDue,diagnosticRenderKey} from './nav-diagnostics-policy';
 declare const __PLAYLOG_BUILD_ID__:string;
 const BUDGET_KEY='playlog-nav-diagnostics-budget-v1',endpoint=import.meta.env.VITE_NAV_DIAGNOSTICS_URL;
 const sampled=new Set<NavEvent>(['scroll','touch-move','pointer-move','native-move','show','wheel']);
 const clamp=(v:number)=>Number.isFinite(v)?Math.max(-10000000,Math.min(10000000,Math.round(v*100)/100)):0;
 export function startNavDiagnostics(){
  if(!window.matchMedia('(max-width:700px)').matches)return ()=>{};
- const session=crypto.randomUUID(),ring:Entry[]=[],pending:Entry[]=[],last=new Map<NavEvent,number>();
+ const session=crypto.randomUUID(),ring:Entry[]=[],pending:Entry[]=[],last=new Map<string,number>();
  const queue=new DiagnosticQueue(localStorage);
- let stopped=false,busy=false,probe=0,lateProbe=0,wakeTimer=0,seq=0,ringDrops=0,rejected=0,nativeCount=0,showCount=0,scrollCount=0,lastNative=0,lastHeartbeat=performance.now(),lastFlush=0,lastUpload=0,activeKey:string|undefined,uploaded=0,failures=0;
+ let stopped=false,busy=false,probe=0,lateProbe=0,wakeTimer=0,seq=0,ringDrops=0,rejected=0,nativeCount=0,showCount=0,scrollCount=0,lastNative=0,lastHeartbeat=performance.now(),lastFlush=0,lastUpload=0,activeKey:string|undefined,uploaded=0,failures=0,lastActivity=Date.now(),lastRenderKey='',lastRenderAt=0;
  queue.load(Date.now(),session);queue.trim(Date.now());
  function add(kind:NavEvent,values:number[]=[]){
   if(stopped)return;
   if(kind==='show')showCount++;
   const now=Date.now();
-  if(sampled.has(kind)&&now-(last.get(kind)||0)<250)return;
-  last.set(kind,now);
+  if(kind==='show'||kind==='scroll'||kind.startsWith('touch-')||kind.startsWith('pointer-')||kind.startsWith('native-')||kind.startsWith('refresh-')||kind==='route')lastActivity=now;
+  // Keep the first accepted movement as well as the first rejected sample.
+  const sampleKey=kind==='touch-move'||kind==='pointer-move'?kind+':'+values[2]:kind==='show'?kind+':'+values[0]:kind;
+  if(sampled.has(kind)&&now-(last.get(sampleKey)||0)<250)return;
+  if(kind==='render'){
+   const key=diagnosticRenderKey(values);
+   if(key===lastRenderKey&&now-lastRenderAt<5000)return;
+   lastRenderKey=key;lastRenderAt=now;
+  }
+  last.set(sampleKey,now);
   ring.push([now,kind,...values.map(clamp),++seq]);
   if(ring.length>2400){const n=ring.length-2400;ring.splice(0,n);ringDrops+=n;}
   if(kind==='commit'||kind==='show'||kind==='native-end'||kind==='refresh-end'||kind==='page-show')scheduleProbe();
@@ -40,8 +49,10 @@ export function startNavDiagnostics(){
   queue.checkpoint(session,pending.length?batch(pending.slice()):null);
   queue.trim(Date.now(),activeKey);
  }
- function heartbeat(){
-  const now=performance.now(),nav=document.querySelector('.mobile-nav');
+ function heartbeat(force=false){
+  const now=performance.now();
+  if(!force&&!diagnosticHeartbeatDue(document.visibilityState==='visible',Date.now()-lastActivity,now-lastHeartbeat))return;
+  const nav=document.querySelector('.mobile-nav');
   add('heartbeat',[now-lastHeartbeat,+(document.visibilityState==='visible'),+!!nav,+!!nav?.classList.contains('is-visible'),nativeCount,showCount,scrollCount,lastNative?Date.now()-lastNative:-1,ring.length+pending.length,queue.items.size,ringDrops,queue.dropped,rejected,queue.storageErrors,lastUpload]);
   lastHeartbeat=now;
   checkpoint();
@@ -91,22 +102,22 @@ export function startNavDiagnostics(){
   const kind=names[e.type as keyof typeof names],t=e.touches[0]||e.changedTouches[0];
   add(kind,[e.touches.length,+e.defaultPrevented,window.scrollY,t?Math.round(t.clientY):0]);
  };
- const nativeScroll=()=>{scrollCount++;};
+ const nativeScroll=()=>{scrollCount++;lastActivity=Date.now();};
  const visibility=()=>{
-  add('visibility',[+(document.visibilityState==='visible')]);heartbeat();
+  add('visibility',[+(document.visibilityState==='visible')]);heartbeat(true);
   if(document.visibilityState==='hidden')void flush(true);else wake();
  };
- const pageHide=()=>{add('page-hide');heartbeat();void flush(true);};
- const pageShow=(e:PageTransitionEvent)=>{add('page-show',[+e.persisted]);heartbeat();wake();};
+ const pageHide=()=>{add('page-hide');heartbeat(true);void flush(true);};
+ const pageShow=(e:PageTransitionEvent)=>{add('page-show',[+e.persisted]);heartbeat(true);wake();};
  setNavDiagnosticSink(add);
  add('boot',[innerWidth,innerHeight,+matchMedia('(display-mode: standalone)').matches,+Boolean((navigator as Navigator&{standalone?:boolean}).standalone),window.scrollY]);
- render();heartbeat();
+ render();heartbeat(true);
  const events=['touchstart','touchmove','touchend','touchcancel'] as const;
  for(const event of events)document.addEventListener(event,native,{capture:true,passive:true});
  document.addEventListener('scroll',nativeScroll,{capture:true,passive:true});
  document.addEventListener('visibilitychange',visibility);
  window.addEventListener('pagehide',pageHide);window.addEventListener('pageshow',pageShow);window.addEventListener('online',wake);
- const timer=window.setInterval(()=>void flush(),60000),pulse=window.setInterval(heartbeat,5000);
+ const timer=window.setInterval(()=>void flush(),60000),pulse=window.setInterval(()=>heartbeat(),5000);
  if(queue.items.size)wake();
  return ()=>{
   add('page-hide');checkpoint(true);

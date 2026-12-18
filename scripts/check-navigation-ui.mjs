@@ -769,6 +769,19 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       assert.equal(await mobileBar.evaluate(el=>getComputedStyle(el).pointerEvents),'auto',
         'Vertical page movement reveals the navigation for tapping');
       assert.equal(await mobileBar.evaluate(el=>getComputedStyle(el).transitionDuration.split(',')[0]),'0.25s','Showing the bar stays responsive');
+      assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).overscrollBehaviorY),'none','Mobile root suppresses native vertical rubber-banding');
+      // Replay the negative viewport scroll captured at 18:02:41 on iPhone.
+      // Chromium cannot generate Safari's native rubber-band geometry, so inject its measured offsets.
+      await page.evaluate(()=>{
+        window.__originalNavScrollY=Object.getOwnPropertyDescriptor(window,'scrollY');
+        Object.defineProperty(window,'scrollY',{configurable:true,get:()=>-64});
+        window.dispatchEvent(new Event('scroll'));
+      });
+      await page.waitForFunction(()=>getComputedStyle(document.querySelector('.mobile-nav')).bottom==='64px');
+      assert.equal(await mobileBar.evaluate(el=>el.classList.contains('is-visible')),true,'Bounce compensation does not hide the visible bar');
+      await page.evaluate(()=>{const descriptor=window.__originalNavScrollY;if(descriptor)Object.defineProperty(window,'scrollY',descriptor);else delete window.scrollY;delete window.__originalNavScrollY;window.dispatchEvent(new Event('scroll'));});
+      await page.waitForFunction(()=>getComputedStyle(document.querySelector('.mobile-nav')).bottom==='0px');
+      console.log('Mobile: PASS measured -64px root bounce inset and restoration without changing navigation animation');
       await page.waitForTimeout(1400);
       assert.ok(await mobileBar.evaluate(el=>el.classList.contains('is-visible')),'Navigation remains visible beyond the former 1-second idle delay');
       await page.waitForFunction(()=>!document.querySelector('.mobile-nav')?.classList.contains('is-visible'),null,{timeout:4000});
