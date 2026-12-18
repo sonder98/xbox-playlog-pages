@@ -1262,6 +1262,8 @@ footer .dot {
   .data-actions>* {
     width:100%
   }
+  /* Keep viewport bounce from carrying the fixed bar off screen. */
+  html { overscroll-behavior-y:none }
   .mobile-nav {
     position:fixed;
     display:flex;
