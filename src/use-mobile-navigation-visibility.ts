@@ -1,14 +1,46 @@
 import {navLog} from './nav-diagnostics';
 import {useEffect,useRef,useState} from 'react';
 import type {PageTab} from './navigation';
+import {mobileNavBounceInset} from './mobile-nav-viewport';
 const MOBILE_NAV_IDLE_MS=2000;
 const MOBILE_NAV_TAP_MS=2500;
 /** Gesture visibility stays separate from history and tab navigation. */
 export function useMobileNavigationVisibility(tab:PageTab,gameId:string|null,dayId:string|null,showcase:boolean,gapShowcase:boolean){
  const [mobileNavVisible,setMobileNavVisible]=useState(false);
+ const mobileNavRef=useRef<HTMLElement|null>(null);
  const mobileNavHideTimer=useRef<number|undefined>(undefined);
  const ignoreMobileScrollUntil=useRef(0);
  const mobileNavKeepUntil=useRef(0);
+ useEffect(()=>{
+  const media=window.matchMedia('(max-width:700px)'),viewport=window.visualViewport;
+  let frame=0,lastInset=0;
+  const sync=()=>{
+   frame=0;
+   const inset=media.matches?mobileNavBounceInset(window.scrollY,viewport?.offsetTop??0):0;
+   if(inset===lastInset)return;
+   lastInset=inset;
+   const nav=mobileNavRef.current;
+   if(inset)nav?.style.setProperty('--mobile-nav-bounce-inset',inset+'px');
+   else nav?.style.removeProperty('--mobile-nav-bounce-inset');
+  };
+  const schedule=()=>{if(!frame)frame=window.requestAnimationFrame(sync);};
+  const options={passive:true,capture:true};
+  window.addEventListener('scroll',schedule,options);
+  window.addEventListener('pageshow',schedule);
+  window.addEventListener('resize',schedule,{passive:true});
+  viewport?.addEventListener('scroll',schedule,{passive:true});
+  viewport?.addEventListener('resize',schedule,{passive:true});
+  schedule();
+  return ()=>{
+   window.cancelAnimationFrame(frame);
+   window.removeEventListener('scroll',schedule,true);
+   window.removeEventListener('pageshow',schedule);
+   window.removeEventListener('resize',schedule);
+   viewport?.removeEventListener('scroll',schedule);
+   viewport?.removeEventListener('resize',schedule);
+   mobileNavRef.current?.style.removeProperty('--mobile-nav-bounce-inset');
+  };
+ },[]);
  useEffect(()=>{
   let lastScrollY=window.scrollY;
   type Gesture={id:number;x:number;y:number};
@@ -120,5 +152,5 @@ export function useMobileNavigationVisibility(tab:PageTab,gameId:string|null,day
     setMobileNavVisible(false);
    },MOBILE_NAV_TAP_MS);
  }
- return {mobileNavVisible,keepVisibleAfterTap};
+ return {mobileNavVisible,keepVisibleAfterTap,mobileNavRef};
 }

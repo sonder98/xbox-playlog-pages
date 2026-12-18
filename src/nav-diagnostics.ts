@@ -2,5 +2,5 @@ export type NavEvent='boot'|'route'|'scroll'|'touch-start'|'touch-move'|'touch-e
 type Sink=(kind:NavEvent,values:number[])=>void;
 let sink:Sink|null=null;
 export function setNavDiagnosticSink(next:Sink|null){sink=next;}
-export function navLog(kind:NavEvent,...values:number[]){sink?.(kind,values);}
+export function navLog(kind:NavEvent,...values:number[]){try{sink?.(kind,values);}catch{/* Diagnostics must never interrupt navigation or refresh. */}}
 export const NAV_DIAGNOSTICS_KEY='playlog-nav-diagnostics-enabled';

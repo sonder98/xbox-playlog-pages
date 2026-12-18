@@ -1262,10 +1262,12 @@ footer .dot {
   .data-actions>* {
     width:100%
   }
+  /* Keep native root rubber-banding from translating fixed navigation; custom pull-to-refresh remains active. */
+  html,body {overscroll-behavior-y:none}
   .mobile-nav {
     position:fixed;
     display:flex;
-    bottom:0;
+    bottom:var(--mobile-nav-bounce-inset,0px);
     left:0;
     right:0;
     background:var(--surface);
