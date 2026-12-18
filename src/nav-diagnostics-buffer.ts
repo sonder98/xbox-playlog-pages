@@ -2,7 +2,7 @@ import type {NavEvent} from './nav-diagnostics';
 export type Entry=[number,NavEvent,...number[]];
 export type Batch={schema?:1|2;session:string;version:string;events:Entry[]};
 export const LEGACY_KEY='playlog-nav-diagnostics-outbox-v1',PREFIX='playlog-nav-diagnostics-v2:',BATCH_PREFIX=PREFIX+'batch:',PENDING_PREFIX=PREFIX+'pending:';
-export const MAX_AGE=7*86400000,MAX_BATCH=120,MAX_QUEUE_BYTES=480*1024;
+export const MAX_AGE=2*86400000,MAX_BATCH=120,MAX_QUEUE_BYTES=96*1024;
 export type StoredBatch={key:string;raw:string;batch:Batch;stored:boolean};
 const first=(b:Batch)=>b.events[0][0];
 const last=(b:Batch)=>b.events.at(-1)![0];
