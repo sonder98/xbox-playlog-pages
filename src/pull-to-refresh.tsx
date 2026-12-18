@@ -109,7 +109,7 @@ export function PullToRefresh({checkRecords}:{checkRecords:(startup:boolean)=>Pr
    setFeedback('done');setMessage(updatedRecords?'已加载最新游戏记录':'当前已是最新版本和数据');
    dismiss();
   }catch(e){navLog('refresh-result',-1);setFeedback('error');setMessage(startup?'检查更新失败，暂时显示已有记录':'刷新失败：'+(e as Error).message);dismiss();}
-  finally{running.current=false;navLog('refresh-end');}
+  finally{running.current=false;navLog('refresh-end');window.dispatchEvent(new Event('playlog-refresh-end'));}
  }
  return <>
   {(distance>0||feedback!=='idle')&&<div className={'pull-refresh-indicator pull-refresh-'+feedback} role="status"

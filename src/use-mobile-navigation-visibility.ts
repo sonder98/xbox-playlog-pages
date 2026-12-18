@@ -24,17 +24,27 @@ export function useMobileNavigationVisibility(tab:PageTab,gameId:string|null,day
    else nav?.style.removeProperty('--mobile-nav-bounce-inset');
   };
   const schedule=()=>{if(!frame)frame=window.requestAnimationFrame(sync);};
+  const resume=()=>{
+   if(document.hidden||!media.matches)return;
+   window.cancelAnimationFrame(frame);
+   lastInset=-1;
+   frame=window.requestAnimationFrame(sync);
+  };
+  document.addEventListener('visibilitychange',resume);
+  window.addEventListener('playlog-refresh-end',resume);
   const options={passive:true,capture:true};
   window.addEventListener('scroll',schedule,options);
-  window.addEventListener('pageshow',schedule);
+  window.addEventListener('pageshow',resume);
   window.addEventListener('resize',schedule,{passive:true});
   viewport?.addEventListener('scroll',schedule,{passive:true});
   viewport?.addEventListener('resize',schedule,{passive:true});
   schedule();
   return ()=>{
    window.cancelAnimationFrame(frame);
+   document.removeEventListener('visibilitychange',resume);
+   window.removeEventListener('playlog-refresh-end',resume);
    window.removeEventListener('scroll',schedule,true);
-   window.removeEventListener('pageshow',schedule);
+   window.removeEventListener('pageshow',resume);
    window.removeEventListener('resize',schedule);
    viewport?.removeEventListener('scroll',schedule);
    viewport?.removeEventListener('resize',schedule);
@@ -137,7 +147,35 @@ export function useMobileNavigationVisibility(tab:PageTab,gameId:string|null,day
   window.clearTimeout(mobileNavHideTimer.current);
  },[tab,gameId,dayId,showcase,gapShowcase]);
 
- useEffect(()=>{navLog('commit',+mobileNavVisible);},[mobileNavVisible]);
+ useEffect(()=>{
+  navLog('commit',+mobileNavVisible);
+  if(!mobileNavVisible)return;
+  let check=0;
+  const verify=()=>{
+   window.clearTimeout(check);
+   if(document.hidden)return;
+   check=window.setTimeout(()=>{
+    const nav=mobileNavRef.current;
+    if(document.hidden||!nav?.classList.contains('is-visible'))return;
+    for(const animation of nav.getAnimations?.()??[]){
+     if(!('transitionProperty' in animation)||!['transform','opacity'].includes(String(animation.transitionProperty)))continue;
+     if(animation.playState!=='paused'&&!animation.pending)continue;
+     animation.finish();
+     navLog('render',-3,+(animation.transitionProperty==='transform'));
+    }
+   },400);
+  };
+  verify();
+  document.addEventListener('visibilitychange',verify);
+  window.addEventListener('pageshow',verify);
+  window.addEventListener('playlog-refresh-end',verify);
+  return ()=>{
+   window.clearTimeout(check);
+   document.removeEventListener('visibilitychange',verify);
+   window.removeEventListener('pageshow',verify);
+   window.removeEventListener('playlog-refresh-end',verify);
+  };
+ },[mobileNavVisible]);
  function keepVisibleAfterTap(){
    navLog('show',5,1);
    ignoreMobileScrollUntil.current=performance.now()+350;
