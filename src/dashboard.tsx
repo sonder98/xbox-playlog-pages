@@ -1,3 +1,4 @@
+import {NAV_DIAGNOSTICS_KEY} from './nav-diagnostics';
 import {sortNintendoByPlaytime} from './nintendo-game-detail';
 'use client';
 import {lazy,memo,useEffect,useMemo,useState} from 'react';
@@ -88,6 +89,16 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  const {tab,navigate:setTab,back,openLibrary,openAchievementHistory,openDusty,gameId,dayId,showcase,gapShowcase,mythicShowcase,mythicPosterId,openGame,changeGame,openAchievementDay,openAchievementShowcase,openAchievementGapShowcase,openAchievementGame,openMythicShowcase,openMythicPoster,changeAchievementDay}=usePageNavigation();
  const {mobileNavVisible,keepVisibleAfterTap}=useMobileNavigationVisibility(tab,gameId,dayId,showcase,gapShowcase);
  const current=records[0],games=current?.games||[];
+ const [navDiagnostics,setNavDiagnostics]=useState(true);
+ const [navDiagnosticsReady,setNavDiagnosticsReady]=useState(false);
+ useEffect(()=>{try{setNavDiagnostics(localStorage.getItem(NAV_DIAGNOSTICS_KEY)!=='0');}catch{}setNavDiagnosticsReady(true);},[]);
+ useEffect(()=>{
+  if(!current||!navDiagnosticsReady||!navDiagnostics||!window.matchMedia('(max-width:700px)').matches)return;
+  let stop:(()=>void)|undefined,cancelled=false;
+  const timer=window.setTimeout(()=>{void import('./nav-diagnostics-runtime').then(m=>{if(!cancelled)stop=m.startNavDiagnostics();}).catch(()=>{});},5000);
+  return()=>{cancelled=true;window.clearTimeout(timer);stop?.();};
+ },[Boolean(current),navDiagnosticsReady,navDiagnostics]);
+ function toggleNavDiagnostics(){const next=!navDiagnostics;setNavDiagnostics(next);try{localStorage.setItem(NAV_DIAGNOSTICS_KEY,next?'1':'0');}catch{}if(!next)void import('./nav-diagnostics-runtime').then(m=>m.clearNavDiagnostics()).catch(()=>{});}
  const cartridge=useCartridgePreferences(current?.profile.xuid,nintendo?.games);
  const allGames=useMemo(()=>[...games,...(nintendo?.games||[]).map(g=>withNintendoArtworkChoice(g,cartridge.preferences[g.id])),...(playstation?.games||[])],[current,nintendo,playstation,cartridge.preferences]);const playtimeLedger=playtimeLedgerForBackup();const combinedLedger=useMemo(()=>combinedPlaytimeLedger(playtimeLedger,nintendo?.games||[]),[playtimeLedger,nintendo]);const nintendoMax=Math.max(0,...(nintendo?.games||[]).map(g=>g.minutes||0));const pcScores=pcMetascoresForDisplay();const dusty=useMemo(()=>rankDustyGames(games,pcScores,Date.now(),current?.source||''),[current,pcScores]);const dustyIds=new Set(dusty.map(item=>item.game.id));const selected=allGames.find(g=>g.id===gameId&&(tab==='achievements'||dustyIds.has(g.id)||((isNintendoGame(g)||isPlayStationGame(g)||officialGameVisible(g,current?.source||''))&&!hiddenIds.includes(g.id))));
  useEffect(()=>{api('/api/records').then(async d=>{
@@ -184,6 +195,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
     <span className="display-management-icon"><Type size={22} aria-hidden="true"/></span><span className="display-management-copy"><strong>纪念卡字体</strong><small>{MYTHIC_FONTS[mythicFont].label}</small></span><ChevronRight size={18} aria-hidden="true"/>
    </button>
   </section>
+  <section className="manage-section" aria-label="故障诊断"><button type="button" className="panel display-management-entry" aria-pressed={navDiagnostics} onClick={toggleNavDiagnostics}><span className="display-management-icon"><Settings size={22} aria-hidden="true"/></span><span className="display-management-copy"><strong>底部导航故障诊断</strong><small>{navDiagnostics?'已开启 · 仅记录交互与渲染状态':'已关闭'}</small></span><span>{navDiagnostics?'开启':'关闭'}</span></button></section>
   <section className="manage-section" id="sync-history" aria-labelledby="manage-history-title">
    <div className="manage-section-heading"><div><h2 id="manage-history-title">同步历史</h2></div></div>
    <SyncHistory records={records} nintendoHistory={nintendo?.history||[]} playstationHistory={playstation?.history||[]} checking={cloudChecking||platformChecking}
