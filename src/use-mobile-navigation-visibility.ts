@@ -1,3 +1,4 @@
+import {navLog} from './nav-diagnostics';
 import {useEffect,useRef,useState} from 'react';
 import type {PageTab} from './navigation';
 const MOBILE_NAV_IDLE_MS=2000;
@@ -12,26 +13,32 @@ export function useMobileNavigationVisibility(tab:PageTab,gameId:string|null,day
   let lastScrollY=window.scrollY;
   type Gesture={id:number;x:number;y:number};
   let touch:Gesture|null=null,pointer:Gesture|null=null;
-  const showOnMovement=()=>{
+  const showOnMovement=(source:number)=>{
+   navLog('show',source,+window.matchMedia('(max-width:700px)').matches);
    if(!window.matchMedia('(max-width:700px)').matches)return;
    setMobileNavVisible(true);
    window.clearTimeout(mobileNavHideTimer.current);
    // Allow time to choose a tab after movement; a recent tab tap can extend the window.
    const remaining=mobileNavKeepUntil.current-performance.now();
-   mobileNavHideTimer.current=window.setTimeout(()=>setMobileNavVisible(false),Math.max(MOBILE_NAV_IDLE_MS,remaining));
+   mobileNavHideTimer.current=window.setTimeout(()=>{navLog('hide-timer',1);setMobileNavVisible(false);},Math.max(MOBILE_NAV_IDLE_MS,remaining));
   };
   const onScroll=()=>{
    const y=window.scrollY;
    if(Math.abs(y-lastScrollY)>1){
     lastScrollY=y;
-    if(performance.now()>=ignoreMobileScrollUntil.current)showOnMovement();
+    const allowed=performance.now()>=ignoreMobileScrollUntil.current;
+    navLog('scroll',y,+allowed);
+    if(allowed)showOnMovement(1);
    }
   };
-  const trackMovement=(start:Gesture,x:number,y:number)=>{
+  const trackMovement=(start:Gesture,x:number,y:number,source:number)=>{
    const dx=x-start.x,dy=y-start.y;
-   if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx))showOnMovement();
+   const accepted=Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx);
+   navLog(source===2?'touch-move':'pointer-move',dx,dy,+accepted);
+   if(accepted)showOnMovement(source);
   };
   const onTouchStart=(event:TouchEvent)=>{
+   navLog('touch-start',event.touches.length,window.scrollY);
    if(event.touches.length!==1){touch=null;pointer=null;return;}
    const t=event.touches[0];
    touch={id:t.identifier,x:t.clientX,y:t.clientY};
@@ -39,24 +46,25 @@ export function useMobileNavigationVisibility(tab:PageTab,gameId:string|null,day
   const onTouchMove=(event:TouchEvent)=>{
    if(event.touches.length!==1){touch=null;pointer=null;return;}
    const t=event.touches[0];
-   if(!touch||touch.id!==t.identifier){touch={id:t.identifier,x:t.clientX,y:t.clientY};return;}
-   trackMovement(touch,t.clientX,t.clientY);
+   if(!touch||touch.id!==t.identifier){navLog('touch-move',0,0,-1);touch={id:t.identifier,x:t.clientX,y:t.clientY};return;}
+   trackMovement(touch,t.clientX,t.clientY,2);
   };
-  const resetGesture=()=>{touch=null;pointer=null;};
+  const resetGesture=(event?:TouchEvent)=>{navLog(event?.type==='touchcancel'?'touch-cancel':'touch-end',+!!touch,+!!pointer);touch=null;pointer=null;};
   const onPointerDown=(event:PointerEvent)=>{
    if(event.pointerType!=='touch')return;
+   navLog('pointer-start',+event.isPrimary);
    if(!event.isPrimary){resetGesture();return;}
    pointer={id:event.pointerId,x:event.clientX,y:event.clientY};
   };
   const onPointerMove=(event:PointerEvent)=>{
    if(event.pointerType==='touch'&&event.isPrimary&&!touch&&pointer?.id===event.pointerId)
-    trackMovement(pointer,event.clientX,event.clientY);
+    trackMovement(pointer,event.clientX,event.clientY,3);
   };
   const onPointerEnd=(event:PointerEvent)=>{
-   if(pointer?.id===event.pointerId)pointer=null;
+   if(pointer?.id===event.pointerId){navLog('pointer-end',+(event.type==='pointercancel'));pointer=null;}
   };
   const onWheel=(event:WheelEvent)=>{
-   if(Math.abs(event.deltaY)>5&&Math.abs(event.deltaY)>Math.abs(event.deltaX))showOnMovement();
+   if(Math.abs(event.deltaY)>5&&Math.abs(event.deltaY)>Math.abs(event.deltaX)){navLog('wheel',event.deltaY);showOnMovement(4);}
   };
   const capturePassive={passive:true,capture:true};
   window.addEventListener('scroll',onScroll,capturePassive);
@@ -86,16 +94,20 @@ export function useMobileNavigationVisibility(tab:PageTab,gameId:string|null,day
   };
  },[]);
  useEffect(()=>{
+  navLog('route',['overview','library','achievements','manage'].indexOf(tab),+!!gameId,+!!dayId,+showcase,+gapShowcase);
   // Route restoration uses programmatic scrolling; only user movement should reveal tabs.
   ignoreMobileScrollUntil.current=performance.now()+350;
   // A bottom-tab tap deliberately keeps navigation on screen after the
   // route changes. Other route transitions still hide it immediately.
   if(performance.now()<mobileNavKeepUntil.current)return;
+  navLog('route-hide');
   setMobileNavVisible(false);
   window.clearTimeout(mobileNavHideTimer.current);
  },[tab,gameId,dayId,showcase,gapShowcase]);
 
+ useEffect(()=>{navLog('commit',+mobileNavVisible);},[mobileNavVisible]);
  function keepVisibleAfterTap(){
+   navLog('show',5,1);
    ignoreMobileScrollUntil.current=performance.now()+350;
    mobileNavKeepUntil.current=performance.now()+MOBILE_NAV_TAP_MS;
    setMobileNavVisible(true);
@@ -104,6 +116,7 @@ export function useMobileNavigationVisibility(tab:PageTab,gameId:string|null,day
    // already-active tab. This timer is shared with the scroll logic.
    mobileNavHideTimer.current=window.setTimeout(()=>{
     mobileNavKeepUntil.current=0;
+    navLog('keep-timer');
     setMobileNavVisible(false);
    },MOBILE_NAV_TAP_MS);
  }

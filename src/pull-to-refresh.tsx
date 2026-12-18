@@ -1,3 +1,4 @@
+import {navLog} from './nav-diagnostics';
 import {useEffect,useRef,useState} from 'react';
 import {ArrowDown,Check,RefreshCw,RotateCw} from 'lucide-react';
 import {recalledPassword} from './device';
@@ -29,14 +30,14 @@ export function PullToRefresh({checkRecords}:{checkRecords:(startup:boolean)=>Pr
  };
  useEffect(()=>{
   if(!window.matchMedia('(max-width:700px)').matches)return;
-  const reset=()=>{if(state.current){state.current=null;setDistance(0);}};
+  const reset=()=>{if(state.current){navLog('pull-reset',state.current.pull,+state.current.decided);state.current=null;setDistance(0);}};
   const begin=(event:TouchEvent)=>{
    reset();
    if(running.current||hasPendingNintendoAuthorization()||event.touches.length!==1||window.scrollY>1)return;
    const target=event.target;
    if(target instanceof Element&&target.closest('input,textarea,select,[role="dialog"],.mobile-nav'))return;
    const finger=event.touches[0];
-   state.current={id:finger.identifier,startX:finger.clientX,startY:finger.clientY,pull:0,decided:false};
+   state.current={id:finger.identifier,startX:finger.clientX,startY:finger.clientY,pull:0,decided:false};navLog('pull-start',window.scrollY);
   };
   const move=(event:TouchEvent)=>{
    const s=state.current;
@@ -50,6 +51,7 @@ export function PullToRefresh({checkRecords}:{checkRecords:(startup:boolean)=>Pr
    }
    if(dy<=0){reset();return;}
    // Suppress the browser's native overscroll refresh only during a deliberate pull.
+   if(!s.pull)navLog('pull-take',dy,+event.cancelable);
    if(event.cancelable)event.preventDefault();
    s.pull=Math.min(115,dy*.68);
    setDistance(s.pull);
@@ -57,6 +59,7 @@ export function PullToRefresh({checkRecords}:{checkRecords:(startup:boolean)=>Pr
   const end=(event:TouchEvent)=>{
    const s=state.current;
    const activated=s&&s.pull>=DISTANCE&&!event.touches.length&&Array.from(event.changedTouches).some(t=>t.identifier===s.id);
+   if(s)navLog('pull-end',s.pull,+!!activated);
    reset();
    if(activated)void runRefresh();
   };
@@ -80,6 +83,7 @@ export function PullToRefresh({checkRecords}:{checkRecords:(startup:boolean)=>Pr
  async function runRefresh(startup=false){
   if(running.current||hasPendingNintendoAuthorization())return;
   running.current=true;
+  navLog('refresh-start',+startup);
   window.clearTimeout(feedbackTimer.current);
   setFeedback('refreshing');setMessage('正在检查数据和新版本…');
   try{
@@ -87,6 +91,7 @@ export function PullToRefresh({checkRecords}:{checkRecords:(startup:boolean)=>Pr
    // the user already opted into the existing remembered-device mechanism.
    const [version,updatedRecords]=await Promise.all([detectSiteUpdate(),checkRecordsRef.current(startup)]);
    if(hasPendingNintendoAuthorization()){setFeedback('idle');setMessage('');return;}
+   navLog('refresh-result',+(version==='updated'),+updatedRecords);
    if(version==='updated'){
     const saved=await recalledPassword();
     // A stale cached shell must not enter a startup reload loop.
@@ -96,15 +101,15 @@ export function PullToRefresh({checkRecords}:{checkRecords:(startup:boolean)=>Pr
      try{sessionStorage.setItem(autoReloadKey,__PLAYLOG_BUILD_ID__);}catch{}
      await navigator.serviceWorker?.getRegistration(import.meta.env.BASE_URL).then(reg=>reg?.update()).catch(()=>{});
      if(hasPendingNintendoAuthorization()){setFeedback('idle');setMessage('');return;}
-     window.location.reload();return;
+     navLog('reload');window.location.reload();return;
     }
     setFeedback('update');setMessage(saved?'新版本已上线，点击更新':'新版本已上线，点击更新（需重新解锁）');return;
    }
    try{sessionStorage.removeItem(autoReloadKey);}catch{}
    setFeedback('done');setMessage(updatedRecords?'已加载最新游戏记录':'当前已是最新版本和数据');
    dismiss();
-  }catch(e){setFeedback('error');setMessage(startup?'检查更新失败，暂时显示已有记录':'刷新失败：'+(e as Error).message);dismiss();}
-  finally{running.current=false;}
+  }catch(e){navLog('refresh-result',-1);setFeedback('error');setMessage(startup?'检查更新失败，暂时显示已有记录':'刷新失败：'+(e as Error).message);dismiss();}
+  finally{running.current=false;navLog('refresh-end');}
  }
  return <>
   {(distance>0||feedback!=='idle')&&<div className={'pull-refresh-indicator pull-refresh-'+feedback} role="status"

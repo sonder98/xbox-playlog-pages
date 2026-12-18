@@ -103,6 +103,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VITE_NINTENDO_AUTH_WORKER_URL: https://xbox-playlog-scheduler.sonder98-playlog-3d9eb5.workers.dev
           VITE_CARTRIDGE_PREFS_URL: https://playlog-cartridge-preferences.sonder98-playlog-3d9eb5.workers.dev
+          VITE_NAV_DIAGNOSTICS_URL: https://playlog-nav-diagnostics.sonder98-playlog-3d9eb5.workers.dev
         run: |
           npm test
           npm run build
@@ -194,6 +195,15 @@ jobs:
             sleep 3
           done
           exit 1
+      - name: Verify navigation diagnostics service
+        if: inputs.data_only != true
+        continue-on-error: true
+        run: |
+          base=https://playlog-nav-diagnostics.sonder98-playlog-3d9eb5.workers.dev
+          curl -fsS --retry 2 --max-time 10 "$base/health" | jq -e '.ok == true and .schema == 1'
+          status=$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' -H 'Origin: https://sonder98.github.io' -H 'Content-Type: text/plain' -d '{}' "$base/api/nav-diagnostics")
+          test "$status" = 401
+          echo "Diagnostics health and authorization verified"
       - name: Verify independent Nintendo data publication
         continue-on-error: true
         run: |
