@@ -3503,6 +3503,22 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       await firePull({endX:340,endY:104});
       assert.equal(await page.locator('[data-pull-refresh="refreshing"]').count(),0,
         'Horizontal swipes at top must not start refresh');
+      await page.locator('.pull-refresh-indicator').waitFor({state:'hidden'});
+      // A child may consume the end of a pull. A later excluded input gesture must not
+      // inherit the old pull coordinates or accidentally trigger a refresh.
+      await page.evaluate(()=>{
+        const target=document.createElement('div'),input=document.createElement('input');
+        document.body.append(target,input);
+        target.addEventListener('touchend',e=>e.stopPropagation());
+        const send=(el,type,id,y,ending=false)=>{
+          const point=new Touch({identifier:id,target:el,clientX:180,clientY:y});
+          el.dispatchEvent(new TouchEvent(type,{touches:ending?[]:[point],changedTouches:[point],bubbles:true,cancelable:true}));
+        };
+        send(target,'touchstart',11,80);send(target,'touchmove',11,120);send(target,'touchend',11,120,true);
+        send(input,'touchstart',12,80);send(input,'touchmove',12,250);send(input,'touchend',12,250,true);
+        target.remove();input.remove();
+      });
+      assert.equal(await page.locator('.pull-refresh-indicator').count(),0,'Consumed touchend cannot leave a stale pull active on an excluded input');
       const updated=await decryptVault(envelope,password);
       updated.records[0].at='2026-11-02T01:00:00Z';
       updated.records[0].games[0].minutes=180;
@@ -3514,6 +3530,42 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
         'Pull-to-refresh updates new encrypted Xbox data without reloading or locking the page');
       assert.ok(page.url().endsWith('#overview'),'In-place data refresh preserves the active page');
       assert.equal(await page.locator('input[type="password"]').count(),0,'Pulling never requests the password again');
+      const bar=page.locator('.mobile-nav');
+      async function hiddenThenWake(){
+        await page.waitForFunction(()=>!document.querySelector('.mobile-nav')?.classList.contains('is-visible'),null,{timeout:5000});
+        await firePull({startY:160,endY:130});
+        await page.waitForFunction(()=>document.querySelector('.mobile-nav')?.classList.contains('is-visible'));
+        assert.equal(await bar.evaluate(el=>getComputedStyle(el).pointerEvents),'auto','A fresh vertical gesture wakes the tab after refresh');
+      }
+      await hiddenThenWake();
+      await page.evaluate(()=>window.scrollTo(0,0));
+      // Cancel an armed pull without refreshing, then exercise the pointer-only recovery path.
+      await page.locator('.pull-refresh-indicator').waitFor({state:'hidden'});
+      await page.evaluate(()=>{
+        const send=(type,y,ending=false)=>{
+          const point=new Touch({identifier:13,target:document.body,clientX:180,clientY:y});
+          document.body.dispatchEvent(new TouchEvent(type,{touches:ending?[]:[point],changedTouches:[point],bubbles:true,cancelable:true}));
+        };
+        send('touchstart',80);send('touchmove',250);send('touchcancel',250,true);
+      });
+      assert.equal(await page.locator('.pull-refresh-indicator').count(),0,'Canceled pull does not refresh or leave its indicator behind');
+      await page.waitForFunction(()=>!document.querySelector('.mobile-nav')?.classList.contains('is-visible'),null,{timeout:5000});
+      await page.evaluate(()=>{
+        const send=(type,y)=>document.body.dispatchEvent(new PointerEvent(type,{pointerId:21,pointerType:'touch',isPrimary:true,clientX:180,clientY:y,bubbles:true}));
+        send('pointerdown',160);send('pointermove',130);send('pointerup',130);
+      });
+      await page.waitForFunction(()=>document.querySelector('.mobile-nav')?.classList.contains('is-visible'));
+      assert.equal(await bar.evaluate(el=>getComputedStyle(el).pointerEvents),'auto','Touch pointer movement can recover navigation without TouchEvents');
+      const failVersion=route=>route.abort('failed');
+      await page.route('**/version.json?check=*',failVersion);
+      await firePull();
+      await page.locator('[data-pull-refresh="error"]').waitFor();
+      await hiddenThenWake();
+      await page.unroute('**/version.json?check=*',failVersion);
+      await firePull();
+      await page.locator('[data-pull-refresh="done"]').waitFor({timeout:15000});
+      await hiddenThenWake();
+      console.log('Mobile: PASS navigation recovery after completed, canceled, failed and repeated pulls');
       activeEnvelope=envelope;
       await unlock('#library');
       console.log('Mobile: PASS top pull, horizontal swipe guard and encrypted data update without sign-in');

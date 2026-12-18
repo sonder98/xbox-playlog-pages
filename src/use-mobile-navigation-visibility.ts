@@ -9,7 +9,9 @@ export function useMobileNavigationVisibility(tab:PageTab,gameId:string|null,day
  const ignoreMobileScrollUntil=useRef(0);
  const mobileNavKeepUntil=useRef(0);
  useEffect(()=>{
-  let touchStartX=0,touchStartY=0,lastScrollY=window.scrollY;
+  let lastScrollY=window.scrollY;
+  type Gesture={id:number;x:number;y:number};
+  let touch:Gesture|null=null,pointer:Gesture|null=null;
   const showOnMovement=()=>{
    if(!window.matchMedia('(max-width:700px)').matches)return;
    setMobileNavVisible(true);
@@ -25,16 +27,33 @@ export function useMobileNavigationVisibility(tab:PageTab,gameId:string|null,day
     if(performance.now()>=ignoreMobileScrollUntil.current)showOnMovement();
    }
   };
+  const trackMovement=(start:Gesture,x:number,y:number)=>{
+   const dx=x-start.x,dy=y-start.y;
+   if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx))showOnMovement();
+  };
   const onTouchStart=(event:TouchEvent)=>{
-   if(event.touches.length!==1)return;
-   touchStartX=event.touches[0].clientX;
-   touchStartY=event.touches[0].clientY;
+   if(event.touches.length!==1){touch=null;pointer=null;return;}
+   const t=event.touches[0];
+   touch={id:t.identifier,x:t.clientX,y:t.clientY};
   };
   const onTouchMove=(event:TouchEvent)=>{
-   if(event.touches.length!==1)return;
-   const dx=event.touches[0].clientX-touchStartX;
-   const dy=event.touches[0].clientY-touchStartY;
-   if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx))showOnMovement();
+   if(event.touches.length!==1){touch=null;pointer=null;return;}
+   const t=event.touches[0];
+   if(!touch||touch.id!==t.identifier){touch={id:t.identifier,x:t.clientX,y:t.clientY};return;}
+   trackMovement(touch,t.clientX,t.clientY);
+  };
+  const resetGesture=()=>{touch=null;pointer=null;};
+  const onPointerDown=(event:PointerEvent)=>{
+   if(event.pointerType!=='touch')return;
+   if(!event.isPrimary){resetGesture();return;}
+   pointer={id:event.pointerId,x:event.clientX,y:event.clientY};
+  };
+  const onPointerMove=(event:PointerEvent)=>{
+   if(event.pointerType==='touch'&&event.isPrimary&&!touch&&pointer?.id===event.pointerId)
+    trackMovement(pointer,event.clientX,event.clientY);
+  };
+  const onPointerEnd=(event:PointerEvent)=>{
+   if(pointer?.id===event.pointerId)pointer=null;
   };
   const onWheel=(event:WheelEvent)=>{
    if(Math.abs(event.deltaY)>5&&Math.abs(event.deltaY)>Math.abs(event.deltaX))showOnMovement();
@@ -44,12 +63,24 @@ export function useMobileNavigationVisibility(tab:PageTab,gameId:string|null,day
   document.addEventListener('scroll',onScroll,capturePassive);
   window.addEventListener('touchstart',onTouchStart,capturePassive);
   window.addEventListener('touchmove',onTouchMove,capturePassive);
+  window.addEventListener('touchend',resetGesture,capturePassive);
+  window.addEventListener('touchcancel',resetGesture,capturePassive);
+  window.addEventListener('pointerdown',onPointerDown,capturePassive);
+  window.addEventListener('pointermove',onPointerMove,capturePassive);
+  window.addEventListener('pointerup',onPointerEnd,capturePassive);
+  window.addEventListener('pointercancel',onPointerEnd,capturePassive);
   window.addEventListener('wheel',onWheel,capturePassive);
   return ()=>{
    window.removeEventListener('scroll',onScroll,true);
    document.removeEventListener('scroll',onScroll,true);
    window.removeEventListener('touchstart',onTouchStart,true);
    window.removeEventListener('touchmove',onTouchMove,true);
+   window.removeEventListener('touchend',resetGesture,true);
+   window.removeEventListener('touchcancel',resetGesture,true);
+   window.removeEventListener('pointerdown',onPointerDown,true);
+   window.removeEventListener('pointermove',onPointerMove,true);
+   window.removeEventListener('pointerup',onPointerEnd,true);
+   window.removeEventListener('pointercancel',onPointerEnd,true);
    window.removeEventListener('wheel',onWheel,true);
    window.clearTimeout(mobileNavHideTimer.current);
   };
