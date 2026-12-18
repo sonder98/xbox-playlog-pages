@@ -1275,14 +1275,14 @@ footer .dot {
     padding:8px 8px max(12px,env(safe-area-inset-bottom));
     z-index:30;
     gap:8px;
-    transform:translate3d(0,110%,0);
+    transform:translateY(110%);
     opacity:0;
     pointer-events:none;
     transition:transform .8s cubic-bezier(.4,0,.6,1),opacity .75s ease-in-out
   }
   .mobile-nav.is-visible,.mobile-nav:focus-within {
     transition:transform .25s ease,opacity .2s ease;
-    transform:translate3d(0,0,0);
+    transform:none;
     opacity:1;
     pointer-events:auto
   }

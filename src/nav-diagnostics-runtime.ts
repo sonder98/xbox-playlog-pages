@@ -20,7 +20,7 @@ export function startNavDiagnostics(){
   // Keep the first accepted movement as well as the first rejected sample.
   const sampleKey=kind==='touch-move'||kind==='pointer-move'?kind+':'+values[2]:kind==='show'?kind+':'+values[0]:kind;
   if(sampled.has(kind)&&now-(last.get(sampleKey)||0)<250)return;
-  if(kind==='render'){
+  if(kind==='render'&&values[0]>=0){
    const key=diagnosticRenderKey(values);
    if(key===lastRenderKey&&now-lastRenderAt<5000)return;
    lastRenderKey=key;lastRenderAt=now;
@@ -28,14 +28,14 @@ export function startNavDiagnostics(){
   last.set(sampleKey,now);
   ring.push([now,kind,...values.map(clamp),++seq]);
   if(ring.length>2400){const n=ring.length-2400;ring.splice(0,n);ringDrops+=n;}
-  if(kind==='commit'||kind==='show'||kind==='native-end'||kind==='refresh-end'||kind==='page-show')scheduleProbe();
+  if(kind==='commit'||kind==='show'||kind==='native-end'||kind==='refresh-end'||kind==='page-show'||(kind==='visibility'&&values[0]))scheduleProbe();
  }
  function render(){
   const el=document.querySelector<HTMLElement>('.mobile-nav'),vv=window.visualViewport;
   if(!el){add('render',[-1]);return;}
   const css=getComputedStyle(el),r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
   const hit=x>=0&&x<innerWidth&&y>=0&&y<innerHeight&&el.contains(document.elementFromPoint(x,y));
-  add('render',[+el.classList.contains('is-visible'),Number(css.opacity),+(css.pointerEvents!=='none'),+(css.display!=='none'&&css.visibility!=='hidden'),r.top,r.bottom,r.height,innerHeight,vv?.height??innerHeight,vv?.offsetTop??0,+hit,+!!document.querySelector('[aria-modal="true"]'),window.scrollY,innerWidth]);
+  add('render',[+el.classList.contains('is-visible'),Number(css.opacity),+(css.pointerEvents!=='none'),+(css.display!=='none'&&css.visibility!=='hidden'),r.top,r.bottom,r.height,innerHeight,vv?.height??innerHeight,vv?.offsetTop??0,+hit,+!!document.querySelector('[aria-modal="true"]'),window.scrollY,innerWidth,css.transform==='none'?0:new DOMMatrixReadOnly(css.transform).m42]);
  }
  function scheduleProbe(){
   if(!probe)probe=window.setTimeout(()=>{probe=0;render();},350);
@@ -109,6 +109,14 @@ export function startNavDiagnostics(){
  };
  const pageHide=()=>{add('page-hide');heartbeat(true);void flush(true);};
  const pageShow=(e:PageTransitionEvent)=>{add('page-show',[+e.persisted]);heartbeat(true);wake();};
+ const transition=(event:TransitionEvent)=>{
+  const el=event.target;
+  if(event.propertyName!=='transform'||!(el instanceof HTMLElement)||!el.classList.contains('mobile-nav'))return;
+  add('render',[-2,event.type==='transitionrun'?1:event.type==='transitionend'?2:3,+el.classList.contains('is-visible'),Math.round(event.elapsedTime*1000),+document.hidden]);
+ };
+ const transitions=['transitionrun','transitionend','transitioncancel'] as const;
+ const nav=document.querySelector('.mobile-nav');
+ for(const type of transitions)nav?.addEventListener(type,transition as EventListener);
  setNavDiagnosticSink(add);
  add('boot',[innerWidth,innerHeight,+matchMedia('(display-mode: standalone)').matches,+Boolean((navigator as Navigator&{standalone?:boolean}).standalone),window.scrollY]);
  render();heartbeat(true);
@@ -120,6 +128,7 @@ export function startNavDiagnostics(){
  const timer=window.setInterval(()=>void flush(),60000),pulse=window.setInterval(()=>heartbeat(),5000);
  if(queue.items.size)wake();
  return ()=>{
+  for(const type of transitions)nav?.removeEventListener(type,transition as EventListener);
   add('page-hide');checkpoint(true);
   stopped=true;setNavDiagnosticSink(null);clearInterval(timer);clearInterval(pulse);clearTimeout(probe);clearTimeout(lateProbe);clearTimeout(wakeTimer);
   for(const event of events)document.removeEventListener(event,native,true);
