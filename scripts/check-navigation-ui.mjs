@@ -1,3 +1,4 @@
+import {focusModal} from '../src/modal-focus.ts';
 import assert from 'node:assert/strict';
 import {encryptVault,decryptVault} from '../src/crypto.ts';
 export async function runNavigationChecks({browser,games,envelope,password,FIXTURE_TIME,suite,incompleteWallGame,incompleteEnvelope}){
@@ -78,6 +79,25 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await unlock();
     await page.locator('.recent-game-card').first().waitFor();
     await page.locator('[data-pull-refresh="done"]').waitFor();
+    const shelfFixture=await page.evaluateHandle(()=>{
+      const panel=document.createElement('section');
+      panel.id='switch-focus-fixture';
+      panel.innerHTML='<div tabindex="0" style="width:180px;overflow:auto;white-space:nowrap">'+
+        ['Zelda','Mario','Kirby','Hades','Stardew','Pokémon'].map(name=>'<button tabindex="-1" style="width:180px">'+name+'</button>').join('')+'</div>';
+      panel.style.cssText='position:fixed;top:0;left:0';
+      document.body.append(panel);
+      panel.firstElementChild.scrollLeft=720;
+      return panel;
+    });
+    await shelfFixture.evaluate(focusModal);
+    await page.waitForTimeout(180);
+    assert.deepEqual(await shelfFixture.evaluate(panel=>{
+      const rail=panel.firstElementChild;
+      const result=[document.activeElement===rail,rail.scrollLeft];
+      panel.remove();
+      return result;
+    }),[true,720],'Switch detail focus preserves the fifth cartridge instead of scrolling to Zelda');
+    await shelfFixture.dispose();
     const nintendoMetaLayout=await page.evaluate(()=>{
       const parent=document.createElement('div');
       parent.className='game-detail nintendo-game-detail';
