@@ -3551,12 +3551,14 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       assert.ok(page.url().endsWith('#overview'),'In-place data refresh preserves the active page');
       assert.equal(await page.locator('input[type="password"]').count(),0,'Pulling never requests the password again');
       const bar=page.locator('.mobile-nav');
+      assert.equal(await page.locator('body > nav.mobile-nav').count(),1);
       async function hiddenThenWake(){
         await page.waitForFunction(()=>!document.querySelector('.mobile-nav')?.classList.contains('is-visible'),null,{timeout:5000});
         await firePull({startY:160,endY:130});
         await page.waitForFunction(()=>document.querySelector('.mobile-nav')?.classList.contains('is-visible'));
         assert.equal(await bar.evaluate(el=>getComputedStyle(el).pointerEvents),'auto','A fresh vertical gesture wakes the tab after refresh');
       }
+      await bar.evaluate(el=>window.dispatchEvent(new Event('playlog-refresh-end')));
       await hiddenThenWake();
       await page.waitForFunction(()=>{
         const nav=document.querySelector('.mobile-nav');
@@ -3597,6 +3599,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       assert.ok(diagnosticBatches.every(b=>b.schema===2&&b.events.every((e,i)=>Number.isSafeInteger(e.at(-1))&&(!i||e.at(-1)>b.events[i-1].at(-1)))),'Diagnostic batches have strictly increasing sequence numbers');
       assert.ok(diagnosticEntries.some(e=>e[1]==='render'&&e[2]>=0&&e.length===18),'Render includes translation within Worker size limit');
       assert.ok(diagnosticEntries.every(e=>e.length<=18));
+      assert.ok(diagnosticEntries.some(e=>e[1]==='render'&&e[2]===-5&&e[3]===15),'All four tab positions hit the navigation');
       const pulses=diagnosticEntries.filter(e=>e[1]==='heartbeat');
       assert.ok(pulses.length>=2&&pulses.some(e=>e[2]>=4000),'Independent periodic heartbeat runs without a navigation state change');
       console.log('Mobile: PASS sampled diagnostic event capture, independent heartbeat, sequencing and local persistence');

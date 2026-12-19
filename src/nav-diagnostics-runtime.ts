@@ -30,11 +30,30 @@ export function startNavDiagnostics(){
   if(ring.length>2400){const n=ring.length-2400;ring.splice(0,n);ringDrops+=n;}
   if(kind==='commit'||kind==='show'||kind==='native-end'||kind==='refresh-end'||kind==='page-show'||(kind==='visibility'&&values[0]))scheduleProbe();
  }
+ let lastLayer='';
  function render(){
   const el=document.querySelector<HTMLElement>('.mobile-nav'),vv=window.visualViewport;
   if(!el){add('render',[-1]);return;}
   const css=getComputedStyle(el),r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;
   const hit=x>=0&&x<innerWidth&&y>=0&&y<innerHeight&&el.contains(document.elementFromPoint(x,y));
+  if(css.opacity==='1'&&el.classList.contains('is-visible')){
+   let mask=0,covered=0,flags=0,depth=0;
+   for(let i=0;i<4;i++){
+    const top=document.elementFromPoint(r.left+r.width*(i+.5)/4,y);
+    if(el.contains(top))mask|=1<<i;
+    else if(top?.closest('[aria-modal="true"]'))covered|=1<<i;
+   }
+   for(let p=el.parentElement;p;p=p.parentElement){
+    const style=getComputedStyle(p);
+    depth++;
+    if(style.transform!=='none'||style.filter!=='none'||style.perspective!=='none')flags|=1;
+    if(Number(style.opacity)<1||style.visibility!=='visible')flags|=2;
+    if(style.overflowY==='hidden'||style.overflowY==='clip')flags|=4;
+    if(style.isolation==='isolate'||style.contain!=='none')flags|=8;
+   }
+   const layer=[mask,covered,flags,depth,Number(css.zIndex)||0,+(el.parentElement===document.body)];
+   if(layer.join()!==lastLayer){lastLayer=layer.join();add('render',[-5,...layer]);}
+  }else lastLayer='';
   add('render',[+el.classList.contains('is-visible'),Number(css.opacity),+(css.pointerEvents!=='none'),+(css.display!=='none'&&css.visibility!=='hidden'),r.top,r.bottom,r.height,innerHeight,vv?.height??innerHeight,vv?.offsetTop??0,+hit,+!!document.querySelector('[aria-modal="true"]'),window.scrollY,innerWidth,css.transform==='none'?0:new DOMMatrixReadOnly(css.transform).m42]);
  }
  function scheduleProbe(){
@@ -115,8 +134,7 @@ export function startNavDiagnostics(){
   add('render',[-2,event.type==='transitionrun'?1:event.type==='transitionend'?2:3,+el.classList.contains('is-visible'),Math.round(event.elapsedTime*1000),+document.hidden]);
  };
  const transitions=['transitionrun','transitionend','transitioncancel'] as const;
- const nav=document.querySelector('.mobile-nav');
- for(const type of transitions)nav?.addEventListener(type,transition as EventListener);
+ for(const type of transitions)document.addEventListener(type,transition as EventListener);
  setNavDiagnosticSink(add);
  add('boot',[innerWidth,innerHeight,+matchMedia('(display-mode: standalone)').matches,+Boolean((navigator as Navigator&{standalone?:boolean}).standalone),window.scrollY]);
  render();heartbeat(true);
@@ -128,7 +146,7 @@ export function startNavDiagnostics(){
  const timer=window.setInterval(()=>void flush(),60000),pulse=window.setInterval(()=>heartbeat(),5000);
  if(queue.items.size)wake();
  return ()=>{
-  for(const type of transitions)nav?.removeEventListener(type,transition as EventListener);
+  for(const type of transitions)document.removeEventListener(type,transition as EventListener);
   add('page-hide');checkpoint(true);
   stopped=true;setNavDiagnosticSink(null);clearInterval(timer);clearInterval(pulse);clearTimeout(probe);clearTimeout(lateProbe);clearTimeout(wakeTimer);
   for(const event of events)document.removeEventListener(event,native,true);
