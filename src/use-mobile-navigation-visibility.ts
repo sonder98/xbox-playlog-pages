@@ -7,13 +7,14 @@ const MOBILE_NAV_TAP_MS=2500;
 /** Gesture visibility stays separate from history and tab navigation. */
 export function useMobileNavigationVisibility(tab:PageTab,gameId:string|null,dayId:string|null,showcase:boolean,gapShowcase:boolean){
  const [mobileNavVisible,setMobileNavVisible]=useState(false);
+ const [navGeneration,setNavGeneration]=useState(0);
  const mobileNavRef=useRef<HTMLElement|null>(null);
  const mobileNavHideTimer=useRef<number|undefined>(undefined);
  const ignoreMobileScrollUntil=useRef(0);
  const mobileNavKeepUntil=useRef(0);
  useEffect(()=>{
   const media=window.matchMedia('(max-width:700px)'),viewport=window.visualViewport;
-  let frame=0,lastInset=0;
+  let frame=0,lastInset=-1;
   const sync=()=>{
    frame=0;
    const inset=media.matches?mobileNavBounceInset(window.scrollY,viewport?.offsetTop??0):0;
@@ -50,7 +51,41 @@ export function useMobileNavigationVisibility(tab:PageTab,gameId:string|null,day
    viewport?.removeEventListener('resize',schedule);
    mobileNavRef.current?.style.removeProperty('--mobile-nav-bounce-inset');
   };
- },[]);
+ },[navGeneration]);
+ const recovering=useRef(0);
+ const detailOpen=useRef(!!gameId||!!dayId||showcase||gapShowcase);
+ useEffect(()=>{
+  const open=!!gameId||!!dayId||showcase||gapShowcase;
+  if(detailOpen.current&&!open)recovering.current|=1;
+  detailOpen.current=open;
+  const rebuild=()=>{
+   const el=mobileNavRef.current;
+   if(!recovering.current||document.hidden||!el||el.matches('.is-visible,:focus-within')||
+      !window.matchMedia('(max-width:700px)').matches||getComputedStyle(el).opacity!=='0')return;
+   navLog('render',-4,recovering.current);
+   recovering.current=0;
+   setNavGeneration(n=>n+1);
+  };
+  const request=(event:Event)=>{
+   if(document.hidden)return;
+   recovering.current|=event.type==='playlog-refresh-end'?2:4;
+   rebuild();
+  };
+  const end=(event:TransitionEvent)=>{
+   if(event.target===mobileNavRef.current&&event.propertyName==='transform')rebuild();
+  };
+  rebuild();
+  document.addEventListener('transitionend',end);
+  document.addEventListener('visibilitychange',request);
+  window.addEventListener('pageshow',request);
+  window.addEventListener('playlog-refresh-end',request);
+  return ()=>{
+   document.removeEventListener('transitionend',end);
+   document.removeEventListener('visibilitychange',request);
+   window.removeEventListener('pageshow',request);
+   window.removeEventListener('playlog-refresh-end',request);
+  };
+ },[gameId,dayId,showcase,gapShowcase,mobileNavVisible]);
  useEffect(()=>{
   let lastScrollY=window.scrollY;
   type Gesture={id:number;x:number;y:number};
@@ -190,5 +225,5 @@ export function useMobileNavigationVisibility(tab:PageTab,gameId:string|null,day
     setMobileNavVisible(false);
    },MOBILE_NAV_TAP_MS);
  }
- return {mobileNavVisible,keepVisibleAfterTap,mobileNavRef};
+ return {mobileNavVisible,keepVisibleAfterTap,mobileNavRef,navGeneration};
 }
