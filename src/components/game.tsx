@@ -1,3 +1,4 @@
+import {focusModal} from '../modal-focus';
 import {isPlayStationGame} from '../playstation';
 import {PlayStationTrophy,PlayStationLaurel} from './playstation-art';
 import {AchievementRarityIcon} from './achievement-rarity-icon';
@@ -104,11 +105,11 @@ export function Modal({title,onClose,children,className='',toolbarContent,bodyRe
   const panel=useRef<HTMLElement>(null),close=useRef(onClose);close.current=onClose;
   useEffect(()=>{
     const original=document.activeElement as HTMLElement|null,overflow=document.body.style.overflow;
-    document.body.style.overflow='hidden';panel.current?.querySelector<HTMLElement>('button')?.focus();
+    document.body.style.overflow='hidden';if(panel.current)focusModal(panel.current);
     const key=(event:KeyboardEvent)=>{
       if(event.key==='Escape'&&!event.defaultPrevented){event.preventDefault();close.current();}
       if(event.key==='Tab'){
-        const controls=[...(panel.current?.querySelectorAll<HTMLElement>('button,a[href],input,select,summary,[tabindex="0"]')||[])].filter(el=>!el.hasAttribute('disabled')&&el.getClientRects().length);
+        const controls=[...(panel.current?.querySelectorAll<HTMLElement>('button,a[href],input,select,summary,[tabindex="0"]')||[])].filter(el=>el.tabIndex>=0&&!el.hasAttribute('disabled')&&el.getClientRects().length);
         const first=controls[0],last=controls[controls.length-1];
         if(event.shiftKey&&document.activeElement===first){event.preventDefault();last?.focus();}
         else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first?.focus();}
