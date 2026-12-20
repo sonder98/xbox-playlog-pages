@@ -34,7 +34,10 @@ async function run(){
  stage='probe'
  const probe=await raw({search:'Forza Horizon 5',page_size:5})
  if(!probe.results.length)throw Error()
- console.log('RAWG access confirmed')
+ for(const slug of ['forza-horizon-5','baldurs-gate-3','the-witcher-3-wild-hunt','alan-wake-2']){
+ const d=await raw({},'/'+slug)
+ console.log('CONTROL',slug,JSON.stringify([d?.metacritic,d?.metacritic_platforms?.[0],Object.keys(d||{}).filter(k=>k.includes('meta'))]))
+ }
  const x=(await vault('')).records[0]
  const xbox=x.games.filter(g=>officialGameVisible(g,x.source))
  const ps=(await vault('playstation-')).games.map(g=>({id:g.gameId,name:g.title,devices:g.platforms}))
@@ -59,9 +62,30 @@ async function run(){
    const target=platform==='Switch'?/nintendo-switch/:platform==='PS'?/playstation[45]/:/windows|\(pc\)/i.test(g.name)?/^pc$/:/^xbox/
    const ids=hit.platforms?.map(p=>p.platform.slug)||[]
    if(!ids.some(p=>target.test(p)))add('platformUnverified')
-   if(!valid(score)||!old.has(g.id)){
+   {
     stage=platform+' detail'
     const d=await raw({},'/'+Number(hit.id))
+    const kind=v=>v===null?'null':v===undefined?'absent':valid(v)?'valid':v===0?'zero':typeof v
+    add('search_'+kind(score))
+    add('detail_'+kind(d?.metacritic))
+    if(!d||d.id!==hit.id)add('badID')
+    const rows=d?.metacritic_platforms
+    add('rows_'+(Array.isArray(rows)?rows.length?'present':'empty':kind(rows)))
+    if(!valid(d?.metacritic)){
+     if(old.has(g.id))add('oldRated')
+     if(d?.metacritic_url)add('url')
+     if(rows?.some(p=>valid(Number(p.metascore))))add('platformOnly')
+     if(rows?.length)add('rowsWithoutMain')
+     if(hit.slug&&(!stats.slugTest||stats.slugTest<6)){
+      add('slugTest')
+      const alt=await raw({},'/'+encodeURIComponent(hit.slug))
+      add('slug_'+kind(alt?.metacritic))
+      if(alt?.id===hit.id)add('sameSlugID')
+      const filtered=await raw({search:hit.name,metacritic:'1,100',page_size:25})
+      if(filtered.results.some(h=>h.id===hit.id))add('filterFound')
+      if(filtered.results.some(h=>h.id!==hit.id&&scoreTitle(h.name)===scoreTitle(title)&&valid(h.metacritic)))add('otherRated')
+     }
+    }
     const same=d?.metacritic_platforms?.filter(p=>target.test(p.platform?.slug)&&valid(p.metascore))||[]
     if(same.length)add('family')
     else if(valid(d?.metacritic??score))add('fallback')
