@@ -1,9 +1,10 @@
 /** Prioritize a verified PC Metascore, fall back to the current Xbox family.
  * These are professional critic scores, never Microsoft Store player stars. */
+import {scoreTitle,uniqueScoreMatch} from '../src/score-title.ts';
 export type PlatformScore={slug?:string;name?:string;criticScoreSummary?:{score?:number|null;reviewCount?:number|null}};
 export type PreferredMetascore={score:number;platform:'PC'|'Xbox Series X'|'Xbox One'|'Xbox 360'}|null;
 const valid=(n:unknown):n is number=>typeof n==='number'&&Number.isInteger(n)&&n>=0&&n<=100;
-export const normalTitle=(name:string)=>name.normalize('NFKC').toLowerCase().replace(/[™®©]/g,'').replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');
+export const normalTitle=scoreTitle;
 const platformNames:ReadonlyArray<{slug:string;label:NonNullable<PreferredMetascore>['platform']}>=
  [{slug:'pc',label:'PC'},{slug:'xbox-series-x',label:'Xbox Series X'},{slug:'xbox-one',label:'Xbox One'},{slug:'xbox-360',label:'Xbox 360'}];
 export function selectPreferredMetascore(platforms:PlatformScore[]):PreferredMetascore{
@@ -17,6 +18,6 @@ export function selectPreferredMetascore(platforms:PlatformScore[]):PreferredMet
 }
 export function strictGameSlug(name:string,searchItems:unknown):string|null{
  if(!Array.isArray(searchItems))return null;
- const matches=searchItems.filter((x:any)=>x&&x.type==='game-title'&&typeof x.title==='string'&&normalTitle(x.title)===normalTitle(name)&&typeof x.slug==='string'&&/^[a-z0-9-]+$/.test(x.slug));
- return matches.length===1?matches[0].slug:null;
+ const candidates=searchItems.filter((x:any)=>x&&x.type==='game-title'&&typeof x.title==='string'&&typeof x.slug==='string'&&/^[a-z0-9-]+$/.test(x.slug));
+ return uniqueScoreMatch(name,candidates,x=>x.title)?.slug??null;
 }
