@@ -86,6 +86,8 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.ok(ratings.length>1);
     assert.deepEqual(ratings,ratings.slice().sort((a,b)=>Number(b)-Number(a)));
     assert.equal(await labCards.locator('.game-time-span').count(),0);
+    assert.equal(await labCards.locator('.game-progress .dust-score').count(),0);
+    assert.equal(await labCards.locator('.game-copy .game-last > .dust-score').count(),ratings.length);
     await labCards.first().click();
     await page.locator('.detail-summary .lab-score').waitFor({timeout:6000});
     assert.equal((await page.locator('.detail-summary .lab-score').innerText()).trim(),ratings[0]);
