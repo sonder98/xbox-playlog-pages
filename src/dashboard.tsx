@@ -156,6 +156,9 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
   return sort==='metacritic'?[...list].sort((a,b)=>(scores?.get(b.id)??-1)-(scores?.get(a.id)??-1)):list;
  },[displayGames,platform,query,filter,sort,libraryMetrics,scores]);
  const cardScore=(id:string)=>sort==='metacritic'?scores?.get(id)??null:undefined;
+ const scoreAudit=scoreLab&&new URLSearchParams(window.location.search).get('score-audit')==='1';
+ const xboxAudit=scoreAudit&&scores?officialAvailableGames.filter(g=>!isNintendoGame(g)&&!isPlayStationGame(g)):[];
+ const missingXboxScores=xboxAudit.filter(g=>!scores?.has(g.id));
  function changeLibraryFilter(next:GameLibraryFilter){
   setFilter(next);
   setSort(current=>current==='metacritic'?current:normalizeGameLibrarySort(next,current,platform));
@@ -189,7 +192,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
 </>}
  {tab==='dusty'&&<DustyDetails items={dusty} onGame={openGame}/>}
  {tab==='achievements'&&<AchievementJourney games={allGames} records={records} playtimeLedger={combinedLedger} dayId={dayId} showcase={showcase} gapShowcase={gapShowcase} onBack={dayId?back:()=>setTab('overview')} onOpenDay={openAchievementDay} onChangeDay={changeAchievementDay} onOpenGame={openAchievementGame}/>} 
- {tab==='library'&&<section className="panel games-panel library-games-panel" data-title-foil={mythicTitleFoil(mythicRotationDay)}><div className="toolbar"><div className="filters"><PlatformFilters filter={filter} platform={platform} onFilter={changeLibraryFilter} onPlatform={changePlatform} onOpenMythic={openMythicShowcase} mythicDisabled={!mythicPosters.length} hasPlayStation={!!playstation?.games.length}/><div className="library-toolbar-actions"><GameLibrarySortControl scoreLab={scoreLab} sort={sort} filter={filter} platform={platform} onChange={setSort}/><GameLibrarySearchControl query={query} onChange={setQuery}/><span className="library-game-count" role="status" aria-live="polite">游戏数：{visible.length}</span></div></div></div>{renderGames(visible)}</section>}
+ {tab==='library'&&<section className="panel games-panel library-games-panel" data-title-foil={mythicTitleFoil(mythicRotationDay)}><div className="toolbar"><div className="filters"><PlatformFilters filter={filter} platform={platform} onFilter={changeLibraryFilter} onPlatform={changePlatform} onOpenMythic={openMythicShowcase} mythicDisabled={!mythicPosters.length} hasPlayStation={!!playstation?.games.length}/><div className="library-toolbar-actions"><GameLibrarySortControl scoreLab={scoreLab} sort={sort} filter={filter} platform={platform} onChange={setSort}/><GameLibrarySearchControl query={query} onChange={setQuery}/><span className="library-game-count" role="status" aria-live="polite">游戏数：{visible.length}</span></div></div></div>{scoreAudit&&scores&&<details open className="score-audit-panel"><summary>Xbox 评分核验：{xboxAudit.length-missingXboxScores.length}/{xboxAudit.length} · 未匹配 {missingXboxScores.length} 款</summary><p>仅显示本机已解锁档案中的未匹配游戏，不代表 Metacritic 没有评分。</p><textarea aria-label="Xbox 未匹配评分游戏名单" readOnly rows={Math.min(18,Math.max(3,missingXboxScores.length))} value={missingXboxScores.map(g=>g.name).sort((a,b)=>a.localeCompare(b)).join('\n')} style={{display:'block',width:'100%',resize:'vertical',marginBlock:'12px',font:'inherit',color:'inherit',background:'transparent'}}/></details>}{renderGames(visible)}</section>}
  {tab==='manage'&&<DeferredPanel><div className="manage-page" data-page="manage">
   <section className="manage-section" aria-label="Xbox 同步设置">
    <XboxManage record={current} loading={loading} phase={manualPhase} onSync={sync} onArtwork={()=>setModal('artwork')} healthFeed={healthFeed} healthNow={healthNow} onCheckHealth={()=>void checkAllCloud()}/>
