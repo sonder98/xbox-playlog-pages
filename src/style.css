@@ -18,6 +18,10 @@
 .library-games-panel .nintendo-game-card:has(.game-last) .game-playtime{margin-left:auto}
 .library-games-panel .game-last>.dust-score{display:inline-flex;align-items:center;gap:3px;vertical-align:middle}
 @media(max-width:700px){
+ .library-games-panel .game-card .game-last:has(>.dust-score){align-items:center;column-gap:8px}
+ .library-games-panel .game-last>.dust-score{font-size:inherit;line-height:1}
+ .library-games-panel .game-last>.dust-score .dust-score-mark{width:1.167em;height:1.167em}
+ .library-games-panel .game-last>.dust-score strong{font-size:inherit;min-width:1.583em;height:1.333em;padding:0 2px;border-radius:3px}
  .game-detail .detail-summary:has(.lab-score){column-gap:7px}
  .game-detail .detail-summary:has(.lab-score) .detail-metrics{gap:6px}
  .game-detail .detail-summary:has(.lab-score) .detail-stat{gap:3px}
