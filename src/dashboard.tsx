@@ -30,7 +30,7 @@ import {DustyPreview,DustyDetails} from './components/dusty-games';
 import {rankDustyGames} from './dusty-games';
 import {AchievementPreview,AchievementJourney,AchievementShowcases} from './components/achievement-heatmap';
 import {createLibraryMetrics,selectLibraryGames} from './library-view';
-import {api,playtimeLedgerForBackup,pcMetascoresForDisplay} from './vault';
+import {loadScorePreview,api,playtimeLedgerForBackup,pcMetascoresForDisplay} from './vault';
 import {GameLibrarySortControl,GameLibrarySearchControl} from './components/achievement-sort-control';
 import {normalizeGameLibrarySort,type GameLibraryFilter,type GameLibrarySort} from './game-library-sort';
 import {usePageNavigation} from './navigation';
@@ -56,7 +56,9 @@ const StardewWallLab=lazy(()=>import('./components/stardew-wall-lab'));
 const MemoGameCard=memo(GameCard);
 const MemoNintendoGameCard=memo(NintendoGameCard);
 export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:boolean}){
- const [records,setRecords]=useState<RecordData[]>([]),[modal,setModal]=useState<'sync'|'artwork'|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[loading,setLoading]=useState(true),[query,setQuery]=useState(''),[sort,setSort]=useState<GameLibrarySort>('recent'),[filter,setFilter]=useState<GameLibraryFilter>('all');
+ const [scoreLab]=useState(()=>new URLSearchParams(window.location.search).get('score-lab')==='1');
+ const [scores,setScores]=useState<Map<string,number>>();
+ const [records,setRecords]=useState<RecordData[]>([]),[modal,setModal]=useState<'sync'|'artwork'|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[loading,setLoading]=useState(true),[query,setQuery]=useState(''),[sort,setSort]=useState<GameLibrarySort|'metacritic'>(scoreLab?'metacritic':'recent'),[filter,setFilter]=useState<GameLibraryFilter>('all');
  const [playstation,setPlayStation]=useState<PlayStationLibrary|null>(null);
  const [nintendo,setNintendo]=useState<NintendoLibrary|null>(null),[platform,setPlatform]=useState<PlatformFilter>('all');
  const [manualPhase,setManualPhase]=useState<'idle'|'queued'|'running'|'deploying'|'ready'|'error'>('idle');
@@ -143,12 +145,22 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  async function saveDisplay(){setSavingDisplay(true);setDisplayError('');try{const saved=await api('/api/display-preferences',{hiddenGameIds:draftHidden});setHiddenIds(saved.hiddenGameIds);setManageDisplay(false);setNotice('游戏库显示设置已保存。');}catch(e){setDisplayError('显示设置保存失败：'+(e as Error).message);}finally{setSavingDisplay(false);}}
 
  const libraryMetrics=useMemo(()=>createLibraryMetrics(playtimeLedger),[current,playstation,playtimeLedger]);
- const visible=useMemo(()=>selectLibraryGames(displayGames,{platform,query,filter,sort},libraryMetrics),[displayGames,platform,query,filter,sort,libraryMetrics]);
+ useEffect(()=>{
+  if(!scoreLab||!current)return;
+  let live=true;
+  loadScorePreview().then(data=>{if(live)setScores(data);}).catch(()=>{if(live)setError('评分预览加载失败');});
+  return ()=>{live=false;};
+ },[scoreLab,!!current]);
+ const visible=useMemo(()=>{
+  const list=selectLibraryGames(displayGames,{platform,query,filter,sort:sort==='metacritic'?'recent':sort},libraryMetrics);
+  return sort==='metacritic'?[...list].sort((a,b)=>(scores?.get(b.id)??-1)-(scores?.get(a.id)??-1)):list;
+ },[displayGames,platform,query,filter,sort,libraryMetrics,scores]);
+ const cardScore=(id:string)=>sort==='metacritic'?scores?.get(id)??null:undefined;
  function changeLibraryFilter(next:GameLibraryFilter){
   setFilter(next);
-  setSort(current=>normalizeGameLibrarySort(next,current,platform));
+  setSort(current=>current==='metacritic'?current:normalizeGameLibrarySort(next,current,platform));
  }
- function changePlatform(next:PlatformFilter){setPlatform(next);if(next==='nintendo')setFilter('all');setSort(value=>normalizeGameLibrarySort(next==='nintendo'?'all':filter,value,next));}
+ function changePlatform(next:PlatformFilter){setPlatform(next);if(next==='nintendo')setFilter('all');setSort(value=>value==='metacritic'?value:normalizeGameLibrarySort(next==='nintendo'?'all':filter,value,next));}
  function sync(){setModal('sync');}
  const nav=[['overview','概览',LayoutDashboard],['library','游戏库',Library],['achievements','成就',CalendarDays],['manage','管理',Settings]] as const;
  const recent=useMemo(()=>displayGames.filter(g=>g.lastPlayed).sort((a,b)=>Date.parse(b.lastPlayed!)-Date.parse(a.lastPlayed!)||a.name.localeCompare(b.name)).slice(0,10),[displayGames]);
@@ -177,7 +189,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
 </>}
  {tab==='dusty'&&<DustyDetails items={dusty} onGame={openGame}/>}
  {tab==='achievements'&&<AchievementJourney games={allGames} records={records} playtimeLedger={combinedLedger} dayId={dayId} showcase={showcase} gapShowcase={gapShowcase} onBack={dayId?back:()=>setTab('overview')} onOpenDay={openAchievementDay} onChangeDay={changeAchievementDay} onOpenGame={openAchievementGame}/>} 
- {tab==='library'&&<section className="panel games-panel library-games-panel" data-title-foil={mythicTitleFoil(mythicRotationDay)}><div className="toolbar"><div className="filters"><PlatformFilters filter={filter} platform={platform} onFilter={changeLibraryFilter} onPlatform={changePlatform} onOpenMythic={openMythicShowcase} mythicDisabled={!mythicPosters.length} hasPlayStation={!!playstation?.games.length}/><div className="library-toolbar-actions"><GameLibrarySortControl sort={sort} filter={filter} platform={platform} onChange={setSort}/><GameLibrarySearchControl query={query} onChange={setQuery}/><span className="library-game-count" role="status" aria-live="polite">游戏数：{visible.length}</span></div></div></div>{renderGames(visible)}</section>}
+ {tab==='library'&&<section className="panel games-panel library-games-panel" data-title-foil={mythicTitleFoil(mythicRotationDay)}><div className="toolbar"><div className="filters"><PlatformFilters filter={filter} platform={platform} onFilter={changeLibraryFilter} onPlatform={changePlatform} onOpenMythic={openMythicShowcase} mythicDisabled={!mythicPosters.length} hasPlayStation={!!playstation?.games.length}/><div className="library-toolbar-actions"><GameLibrarySortControl scoreLab={scoreLab} sort={sort} filter={filter} platform={platform} onChange={setSort}/><GameLibrarySearchControl query={query} onChange={setQuery}/><span className="library-game-count" role="status" aria-live="polite">游戏数：{visible.length}</span></div></div></div>{renderGames(visible)}</section>}
  {tab==='manage'&&<DeferredPanel><div className="manage-page" data-page="manage">
   <section className="manage-section" aria-label="Xbox 同步设置">
    <XboxManage record={current} loading={loading} phase={manualPhase} onSync={sync} onArtwork={()=>setModal('artwork')} healthFeed={healthFeed} healthNow={healthNow} onCheckHealth={()=>void checkAllCloud()}/>
@@ -238,7 +250,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  {manageCartridges&&tab==='manage'&&<CartridgeManager games={nintendo?.games||[]} hiddenIds={hiddenIds} preferences={cartridge.preferences} onSave={cartridge.save} onClose={()=>setManageCartridges(false)} loading={cartridge.loading} syncError={cartridge.error}/>}
   {mythicShowcase&&tab==='library'&&current&&<MythicShowcase posters={mythicPosters} profile={current.profile}
    onClose={back} onOpen={openMythicPoster}/>}
- {selected&&!mythicPosterId&&!mythicShowcase&&!fontDemoOpen&&!goldDemoOpen&&!momentDemoOpen&&!particleLabOpen&&!stardewLabOpen&&!wallSizeLabOpen&&(isNintendoGame(selected)?<NintendoGameDetail key="nintendo-gallery" game={selected} games={nintendo?.games||[]} shelfGames={shelfGames} preferences={cartridge.preferences} coverageDates={nintendo?.coverageDates||[]} max={nintendoMax} onClose={back} onSelect={changeGame} detailPageLab={detailPageLab}/>:<GameDetail game={selected} onClose={back} detailPageLab={detailPageLab}
+ {selected&&!mythicPosterId&&!mythicShowcase&&!fontDemoOpen&&!goldDemoOpen&&!momentDemoOpen&&!particleLabOpen&&!stardewLabOpen&&!wallSizeLabOpen&&(isNintendoGame(selected)?<NintendoGameDetail key="nintendo-gallery" previewScore={scores?.get(selected.id)} game={selected} games={nintendo?.games||[]} shelfGames={shelfGames} preferences={cartridge.preferences} coverageDates={nintendo?.coverageDates||[]} max={nintendoMax} onClose={back} onSelect={changeGame} detailPageLab={detailPageLab}/>:<GameDetail game={selected} previewScore={scores?.get(selected.id)} onClose={back} detailPageLab={detailPageLab}
    titleFoil={mythicTitleFoil(mythicRotationDay)}
    onOpenMythic={mythicPosters.some(p=>p.game.id===selected.id)?
     ()=>openMythicPoster(selected.id):undefined}/>)}
@@ -292,7 +304,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
   }} aria-current={tab===id?'page':undefined}><Icon size={21}/><span>{label}</span></button>)}</nav>,document.body)}
 
  </div>;
- function renderGames(list:Game[]){return list.length?<div className="game-cards">{list.map((g,index)=>isNintendoGame(g)?<MemoNintendoGameCard key={g.id} game={g} max={nintendoMax} priority={index<2} onOpen={openGame}/>:<MemoGameCard key={g.id} game={g} priority={index<2} span={libraryMetrics.span(g)} onOpen={openGame}/>)}</div>:<Empty title={loading?'正在读取记录…':hiddenCount===officialAvailableGames.length&&officialAvailableGames.length?'所有游戏已隐藏':query||filter!=='all'?'没有匹配的游戏':'游戏故事，从连接开始'} text={hiddenCount===officialAvailableGames.length&&officialAvailableGames.length?'前往「管理」页面，恢复想展示的游戏。':query||filter!=='all'?'试试其他名称或筛选条件。':'微软 首次同步成功后，你的游戏会出现在这里。'}/>;}
+ function renderGames(list:Game[]){return list.length?<div className="game-cards">{list.map((g,index)=>isNintendoGame(g)?<MemoNintendoGameCard key={g.id} previewScore={cardScore(g.id)} game={g} max={nintendoMax} priority={index<2} onOpen={openGame}/>:<MemoGameCard key={g.id} previewScore={cardScore(g.id)} game={g} priority={index<2} span={libraryMetrics.span(g)} onOpen={openGame}/>)}</div>:<Empty title={loading?'正在读取记录…':hiddenCount===officialAvailableGames.length&&officialAvailableGames.length?'所有游戏已隐藏':query||filter!=='all'?'没有匹配的游戏':'游戏故事，从连接开始'} text={hiddenCount===officialAvailableGames.length&&officialAvailableGames.length?'前往「管理」页面，恢复想展示的游戏。':query||filter!=='all'?'试试其他名称或筛选条件。':'微软 首次同步成功后，你的游戏会出现在这里。'}/>;}
 
 }
 function Empty({title,text,action}:{title:string;text:string;action?:React.ReactNode}){return <div className="empty"><div className="empty-icon"><Gamepad2 size={32}/></div><h3>{title}</h3><p>{text}</p>{action}</div>}
