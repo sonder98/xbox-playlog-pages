@@ -57,9 +57,10 @@ const StardewWallLab=lazy(()=>import('./components/stardew-wall-lab'));
 const MemoGameCard=memo(GameCard);
 const MemoNintendoGameCard=memo(NintendoGameCard);
 export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:boolean}){
- const [scoreLab]=useState(()=>new URLSearchParams(window.location.search).get('score-lab')==='1');
+ const [scoreShortcut]=useState(()=>new URLSearchParams(window.location.search).get('score-lab')==='1');
+ const [scoreLoadFailed,setScoreLoadFailed]=useState(false);
  const [snapshotScores,setScores]=useState<Map<string,number>>();
- const [records,setRecords]=useState<RecordData[]>([]),[modal,setModal]=useState<'sync'|'artwork'|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[loading,setLoading]=useState(true),[query,setQuery]=useState(''),[sort,setSort]=useState<GameLibrarySort|'metacritic'>(scoreLab?'metacritic':'recent'),[filter,setFilter]=useState<GameLibraryFilter>('all');
+ const [records,setRecords]=useState<RecordData[]>([]),[modal,setModal]=useState<'sync'|'artwork'|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[loading,setLoading]=useState(true),[query,setQuery]=useState(''),[sort,setSort]=useState<GameLibrarySort|'metacritic'>(scoreShortcut?'metacritic':'recent'),[filter,setFilter]=useState<GameLibraryFilter>('all');
  const [playstation,setPlayStation]=useState<PlayStationLibrary|null>(null);
  const [nintendo,setNintendo]=useState<NintendoLibrary|null>(null),[platform,setPlatform]=useState<PlatformFilter>('all');
  const [manualPhase,setManualPhase]=useState<'idle'|'queued'|'running'|'deploying'|'ready'|'error'>('idle');
@@ -146,19 +147,20 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  async function saveDisplay(){setSavingDisplay(true);setDisplayError('');try{const saved=await api('/api/display-preferences',{hiddenGameIds:draftHidden});setHiddenIds(saved.hiddenGameIds);setManageDisplay(false);setNotice('游戏库显示设置已保存。');}catch(e){setDisplayError('显示设置保存失败：'+(e as Error).message);}finally{setSavingDisplay(false);}}
 
  const libraryMetrics=useMemo(()=>createLibraryMetrics(playtimeLedger),[current,playstation,playtimeLedger]);
+ const needsScores=tab==='library'||!!gameId;
  useEffect(()=>{
-  if(!scoreLab||!current)return;
+  if(!current||!needsScores||snapshotScores||scoreLoadFailed)return;
   let live=true;
-  loadScorePreview().then(data=>{if(live)setScores(data);}).catch(()=>{if(live)setError('评分预览加载失败');});
+  loadScorePreview().then(data=>{if(live)setScores(data);}).catch(()=>{if(live)setScoreLoadFailed(true);});
   return ()=>{live=false;};
- },[scoreLab,!!current]);
+ },[!!current,needsScores,snapshotScores,scoreLoadFailed]);
  const scores=useMemo(()=>snapshotScores?addMissingPublicReviews(snapshotScores,officialAvailableGames.filter(g=>!isNintendoGame(g)&&!isPlayStationGame(g))):undefined,[snapshotScores,officialAvailableGames]);
  const visible=useMemo(()=>{
   const list=selectLibraryGames(displayGames,{platform,query,filter,sort:sort==='metacritic'?'recent':sort},libraryMetrics);
   return sort==='metacritic'?[...list].sort((a,b)=>(scores?.get(b.id)??-1)-(scores?.get(a.id)??-1)):list;
  },[displayGames,platform,query,filter,sort,libraryMetrics,scores]);
  const cardScore=(id:string)=>sort==='metacritic'?scores?.get(id)??null:undefined;
- const scoreAudit=scoreLab&&new URLSearchParams(window.location.search).get('score-audit')==='1';
+ const scoreAudit=new URLSearchParams(window.location.search).get('score-audit')==='1';
  const xboxAudit=scoreAudit&&scores?officialAvailableGames.filter(g=>!isNintendoGame(g)&&!isPlayStationGame(g)):[];
  const missingXboxScores=xboxAudit.filter(g=>!scores?.has(g.id));
  function changeLibraryFilter(next:GameLibraryFilter){
@@ -194,7 +196,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
 </>}
  {tab==='dusty'&&<DustyDetails items={dusty} onGame={openGame}/>}
  {tab==='achievements'&&<AchievementJourney games={allGames} records={records} playtimeLedger={combinedLedger} dayId={dayId} showcase={showcase} gapShowcase={gapShowcase} onBack={dayId?back:()=>setTab('overview')} onOpenDay={openAchievementDay} onChangeDay={changeAchievementDay} onOpenGame={openAchievementGame}/>} 
- {tab==='library'&&<section className="panel games-panel library-games-panel" data-title-foil={mythicTitleFoil(mythicRotationDay)}><div className="toolbar"><div className="filters"><PlatformFilters filter={filter} platform={platform} onFilter={changeLibraryFilter} onPlatform={changePlatform} onOpenMythic={openMythicShowcase} mythicDisabled={!mythicPosters.length} hasPlayStation={!!playstation?.games.length}/><div className="library-toolbar-actions"><GameLibrarySortControl scoreLab={scoreLab} sort={sort} filter={filter} platform={platform} onChange={setSort}/><GameLibrarySearchControl query={query} onChange={setQuery}/><span className="library-game-count" role="status" aria-live="polite">游戏数：{visible.length}</span></div></div></div>{scoreAudit&&scores&&<details open className="score-audit-panel"><summary>Xbox 评分核验：{xboxAudit.length-missingXboxScores.length}/{xboxAudit.length} · 未匹配 {missingXboxScores.length} 款</summary><p>仅显示本机已解锁档案中的未匹配游戏，不代表 Metacritic 没有评分。</p><textarea aria-label="Xbox 未匹配评分游戏名单" readOnly rows={Math.min(18,Math.max(3,missingXboxScores.length))} value={missingXboxScores.map(g=>g.name).sort((a,b)=>a.localeCompare(b)).join('\n')} style={{display:'block',width:'100%',resize:'vertical',marginBlock:'12px',font:'inherit',color:'inherit',background:'transparent'}}/></details>}{renderGames(visible)}</section>}
+ {tab==='library'&&<section className="panel games-panel library-games-panel" data-title-foil={mythicTitleFoil(mythicRotationDay)}><div className="toolbar"><div className="filters"><PlatformFilters filter={filter} platform={platform} onFilter={changeLibraryFilter} onPlatform={changePlatform} onOpenMythic={openMythicShowcase} mythicDisabled={!mythicPosters.length} hasPlayStation={!!playstation?.games.length}/><div className="library-toolbar-actions"><GameLibrarySortControl sort={sort} filter={filter} platform={platform} onChange={setSort}/><GameLibrarySearchControl query={query} onChange={setQuery}/><span className="library-game-count" role="status" aria-live="polite">游戏数：{visible.length}</span></div></div></div>{scoreAudit&&scoreLoadFailed&&<p>评分档案加载失败，请重新打开页面。</p>}{scoreAudit&&scores&&<details open className="score-audit-panel"><summary>Xbox 评分核验：{xboxAudit.length-missingXboxScores.length}/{xboxAudit.length} · 未匹配 {missingXboxScores.length} 款</summary><p>仅显示本机已解锁档案中的未匹配游戏，不代表 Metacritic 没有评分。</p><textarea aria-label="Xbox 未匹配评分游戏名单" readOnly rows={Math.min(18,Math.max(3,missingXboxScores.length))} value={missingXboxScores.map(g=>g.name).sort((a,b)=>a.localeCompare(b)).join('\n')} style={{display:'block',width:'100%',resize:'vertical',marginBlock:'12px',font:'inherit',color:'inherit',background:'transparent'}}/></details>}{renderGames(visible)}</section>}
  {tab==='manage'&&<DeferredPanel><div className="manage-page" data-page="manage">
   <section className="manage-section" aria-label="Xbox 同步设置">
    <XboxManage record={current} loading={loading} phase={manualPhase} onSync={sync} onArtwork={()=>setModal('artwork')} healthFeed={healthFeed} healthNow={healthNow} onCheckHealth={()=>void checkAllCloud()}/>
