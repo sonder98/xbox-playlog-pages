@@ -1,0 +1,22 @@
+name: RAWG read-only comparison
+on:
+  push:
+    branches: [lab/rawg-readonly-1220]
+    paths: ['scripts/rawg-lab.mjs', '.github/workflows/rawg-lab.yml']
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: node scripts/rawg-lab.mjs
+        env:
+          RAWG_API_KEY: ${{ secrets.RAWG_API_KEY }}
+          APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
