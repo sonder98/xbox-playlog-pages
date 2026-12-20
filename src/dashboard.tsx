@@ -1,4 +1,5 @@
 import {createPortal} from 'react-dom';
+import {addMissingPublicReviews} from './score-reference';
 import {NAV_DIAGNOSTICS_KEY} from './nav-diagnostics';
 import {sortNintendoByPlaytime} from './nintendo-game-detail';
 'use client';
@@ -57,7 +58,7 @@ const MemoGameCard=memo(GameCard);
 const MemoNintendoGameCard=memo(NintendoGameCard);
 export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:boolean}){
  const [scoreLab]=useState(()=>new URLSearchParams(window.location.search).get('score-lab')==='1');
- const [scores,setScores]=useState<Map<string,number>>();
+ const [snapshotScores,setScores]=useState<Map<string,number>>();
  const [records,setRecords]=useState<RecordData[]>([]),[modal,setModal]=useState<'sync'|'artwork'|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[loading,setLoading]=useState(true),[query,setQuery]=useState(''),[sort,setSort]=useState<GameLibrarySort|'metacritic'>(scoreLab?'metacritic':'recent'),[filter,setFilter]=useState<GameLibraryFilter>('all');
  const [playstation,setPlayStation]=useState<PlayStationLibrary|null>(null);
  const [nintendo,setNintendo]=useState<NintendoLibrary|null>(null),[platform,setPlatform]=useState<PlatformFilter>('all');
@@ -151,6 +152,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
   loadScorePreview().then(data=>{if(live)setScores(data);}).catch(()=>{if(live)setError('评分预览加载失败');});
   return ()=>{live=false;};
  },[scoreLab,!!current]);
+ const scores=useMemo(()=>snapshotScores?addMissingPublicReviews(snapshotScores,officialAvailableGames.filter(g=>!isNintendoGame(g)&&!isPlayStationGame(g))):undefined,[snapshotScores,officialAvailableGames]);
  const visible=useMemo(()=>{
   const list=selectLibraryGames(displayGames,{platform,query,filter,sort:sort==='metacritic'?'recent':sort},libraryMetrics);
   return sort==='metacritic'?[...list].sort((a,b)=>(scores?.get(b.id)??-1)-(scores?.get(a.id)??-1)):list;
