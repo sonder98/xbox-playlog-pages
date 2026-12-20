@@ -32,8 +32,8 @@ export async function runLibrarySortPerformance({browser,mobile,password}){
   await cdp.send('Emulation.setCPUThrottlingRate',{rate:mobile?4:1});
   const metrics=createLibraryMetrics(ledger);
   const samples=[];
-  for(const sort of ['span-desc','span-asc','recent','span-desc','span-asc','time','span-desc','span-asc']){
-   const label={'span-desc':'时间跨度：长 → 短','span-asc':'时间跨度：短 → 长',recent:'最近游玩',time:'游玩时长'}[sort];
+  for(const sort of ['span-desc','recent','span-desc','time','span-desc','recent','span-desc','time']){
+   const label={'span-desc':'时间跨度',recent:'最近游玩',time:'游玩时长'}[sort];
    const expected=selectLibraryGames(games,{platform:'all',query:'',filter:'all',sort},metrics).map(g=>g.id);
    await page.getByRole('button',{name:'游戏排序',exact:true}).click();
    const option=page.getByRole('menuitemradio',{name:label,exact:true});

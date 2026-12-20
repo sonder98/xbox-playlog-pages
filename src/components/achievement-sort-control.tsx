@@ -1,9 +1,9 @@
 import {useEffect,useId,useRef,useState,type ReactNode} from 'react';
-import {ArrowDownUp,Check,ListFilter,Search,X} from 'lucide-react';
+import {ArrowDownUp,CalendarRange,Check,Clock3,History,ListFilter,Medal,Search,Star,Trophy,X} from 'lucide-react';
 import type {AchievementSort,AchievementUnlockFilter} from '../achievement-sort';
 import {gameLibrarySortChoices,type GameLibraryFilter,type GameLibrarySort} from '../game-library-sort';
 
-type Option<T extends string>=[T,string];
+type Option<T extends string>=[T,string,ReactNode?];
 
 const sortChoices:Option<AchievementSort>[]=[
  ['date-desc','解锁时间：新 → 旧'],
@@ -49,9 +49,9 @@ function AchievementDropdown<T extends string>({title,label,menuLabel,value,opti
     const current=items.indexOf(document.activeElement as HTMLButtonElement);
     const next=event.key==='Home'?0:event.key==='End'?items.length-1:(current+(event.key==='ArrowDown'?1:-1)+items.length)%items.length;
     items[next]?.focus();
-   }}>{options.map(([id,optionLabel])=><button type="button" className={'achievement-sort-option'+(value===id?' selected':'')} key={id}
+   }}>{options.map(([id,optionLabel,optionIcon])=><button type="button" className={'achievement-sort-option'+(value===id?' selected':'')} key={id}
     role="menuitemradio" aria-checked={value===id} onClick={()=>{onChange(id);setOpen(false);trigger.current?.focus();}}>
-    <span>{optionLabel}</span>{value===id&&<Check size={16} aria-hidden="true"/>}
+    <span className={optionIcon?'sort-option-label':undefined}>{optionIcon}{optionLabel}</span>{value===id&&<Check size={16} aria-hidden="true"/>}
    </button>)}</div>}
  </div>;
 }
@@ -77,11 +77,13 @@ export function AchievementUnlockFilterControl({filter,onChange}:{
 export function GameLibrarySortControl({sort,filter,onChange,platform='all'}:{
  sort:GameLibrarySort|'metacritic';filter:GameLibraryFilter;platform?:'all'|'xbox'|'nintendo'|'playstation';onChange:(next:GameLibrarySort|'metacritic')=>void;
 }){
- const choices:Array<[GameLibrarySort|'metacritic',string]>=[...gameLibrarySortChoices(filter,platform)];
+ const choices:Option<GameLibrarySort|'metacritic'>[]=[...gameLibrarySortChoices(filter,platform)];
  choices.splice(2,0,['metacritic','Metacritic 评分']);
+ const icons={recent:History,time:Clock3,metacritic:Star,'span-desc':CalendarRange,'span-asc':CalendarRange,'full-date-asc':Trophy,'full-date-desc':Trophy,'mythic-date-asc':Medal,'mythic-date-desc':Medal};
+ const options:Option<GameLibrarySort|'metacritic'>[]=choices.map(([id,label])=>{const Icon=icons[id];return [id,label,<Icon size={16} strokeWidth={1.8} aria-hidden="true"/>];});
  return <div className="game-library-sort">
   <AchievementDropdown title="排序" label="游戏排序" menuLabel="游戏排序方式"
-   value={sort} onChange={onChange} options={choices}
+   value={sort} onChange={onChange} options={options}
    icon={<ArrowDownUp size={17} aria-hidden="true"/>}/>
  </div>;
 }

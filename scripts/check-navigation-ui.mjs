@@ -97,6 +97,12 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(await labCards.locator('.game-time-span').count(),0);
     assert.equal(await labCards.locator('.game-progress .dust-score').count(),0);
     assert.equal(await labCards.locator('.game-copy .game-last > .dust-score').count(),ratings.length);
+    const trailingAlignment=await labCards.locator('.game-last:has(>.dust-score)').evaluateAll(rows=>rows.map(row=>{
+      const badge=row.querySelector('.dust-score'),date=row.querySelector('.game-last-played');
+      const r=row.getBoundingClientRect(),b=badge.getBoundingClientRect(),d=date.getBoundingClientRect();
+      return {right:Math.abs(r.right-b.right),left:Math.abs(r.left-d.left),overlap:d.right>b.left+1,sameRow:d.top<b.bottom&&b.top<d.bottom};
+    }));
+    assert.ok(trailingAlignment.length>0&&trailingAlignment.every(a=>a.right<1&&a.left<1&&!a.overlap&&a.sameRow),'Scores sit at the right edge of the same metadata row: '+JSON.stringify(trailingAlignment));
     if(mobile){
       const alignment=await labCards.locator('.game-last:has(>.dust-score)').evaluateAll(rows=>rows.map(row=>{
         const date=row.querySelector('.game-last-played'),badge=row.querySelector('.dust-score'),mark=badge.querySelector('.dust-score-mark'),value=badge.querySelector('strong');
@@ -2902,11 +2908,12 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await gameSort.press('ArrowDown');
     let gameSortMenu=page.getByRole('menu',{name:'游戏排序方式'});
     await gameSortMenu.waitFor();
-    const sharedGameSorts=['最近游玩','游玩时长','Metacritic 评分','时间跨度：长 → 短','时间跨度：短 → 长'];
+    const sharedGameSorts=['最近游玩','游玩时长','Metacritic 评分','时间跨度'];
     const fullGameSorts=[...sharedGameSorts,'Apex 日期：早 → 晚','Apex 日期：晚 → 早'];
     const mythicGameSorts=[...sharedGameSorts,'Mythic 日期：早 → 晚','Mythic 日期：晚 → 早'];
     assert.deepEqual(await gameSortMenu.getByRole('menuitemradio').allTextContents(),sharedGameSorts,
       'All games exposes recent play, playtime, Metacritic and time-span sorting');
+    assert.equal(await gameSortMenu.locator('[role=menuitemradio] .sort-option-label > svg').count(),sharedGameSorts.length,'Each library sort has a leading outline icon');
     assert.equal(await gameSortMenu.getByRole('menuitemradio',{name:'成就完成度'}).count(),0,
       'The obsolete completion-percentage sort is removed');
     assert.equal(await gameSortMenu.getByRole('menuitemradio',{checked:true}).innerText(),'最近游玩',
@@ -2919,14 +2926,12 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       'The custom sort menu stays inside the viewport on desktop and mobile');
     assert.ok(libraryMenuBounds.height<=220,
       'The All games menu stays compact with only shared sort choices');
-    await gameSortMenu.getByRole('menuitemradio',{name:'时间跨度：长 → 短'}).click();
+    await gameSortMenu.getByRole('menuitemradio',{name:'时间跨度',exact:true}).click();
     await gameSortMenu.waitFor({state:'hidden'});
     assert.equal(await page.locator('.game-card .game-time-span').first().innerText(),'时间跨度：1天');
     await gameSort.click();
     gameSortMenu=page.getByRole('menu',{name:'游戏排序方式'});
-    await gameSortMenu.getByRole('menuitemradio',{name:'时间跨度：短 → 长'}).click();
-    await gameSort.click();
-    gameSortMenu=page.getByRole('menu',{name:'游戏排序方式'});
+    assert.equal(await gameSortMenu.getByRole('menuitemradio',{name:'时间跨度：短 → 长'}).count(),0);
     await gameSortMenu.getByRole('menuitemradio',{name:'游玩时长'}).click();
 
     await page.locator('.filter-pills').getByRole('button',{name:'未完成',exact:true}).click();

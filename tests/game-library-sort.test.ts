@@ -3,11 +3,17 @@ import assert from 'node:assert/strict';
 import {gameLibrarySortChoices,normalizeGameLibrarySort,type GameLibraryFilter,type GameLibrarySort} from '../src/game-library-sort.ts';
 
 const values=(filter:GameLibraryFilter)=>gameLibrarySortChoices(filter).map(([value])=>value);
-const common:GameLibrarySort[]=['recent','time','span-desc','span-asc'];
+const common:GameLibrarySort[]=['recent','time','span-desc'];
 
 test('all games and unfinished games only expose the three shared sort types',()=>{
  assert.deepEqual(values('all'),common);
  assert.deepEqual(values('playing'),common);
+});
+
+test('time span is longest-first only, with legacy ascending state normalized',()=>{
+ assert.equal(gameLibrarySortChoices('all').find(([value])=>value==='span-desc')?.[1],'时间跨度');
+ assert.equal(normalizeGameLibrarySort('all','span-asc'),'span-desc');
+ assert.equal(normalizeGameLibrarySort('all','span-asc','nintendo'),'recent');
 });
 
 test('Mythic adds only Mythic completion date directions',()=>{
