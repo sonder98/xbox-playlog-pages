@@ -13,21 +13,23 @@
 @import './styles/11-platform-health-and-finishing.css';
 
 .game-detail .detail-summary:has(.lab-score):has(.detail-mythic-trigger){grid-template-columns:minmax(0,1fr) auto auto}
-.game-detail .detail-summary .lab-score,.nintendo-detail-meta .lab-score{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;flex:none;justify-self:end;font-variant-numeric:tabular-nums}
+.game-detail .detail-summary .lab-score,.nintendo-detail-meta .lab-score{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;flex:none;justify-self:end;font-variant-numeric:tabular-nums}
+.nintendo-detail-meta .lab-score{align-self:flex-end}
 .game-detail .detail-summary .lab-score svg{flex:none}
 .library-games-panel .nintendo-game-card:has(.game-last) .game-playtime{margin-left:auto}
 .library-games-panel .game-last>.dust-score{display:inline-flex;align-items:center;gap:3px;vertical-align:middle}
 @media(max-width:700px){
  .library-games-panel .game-card .game-last:has(>.dust-score){align-items:center;column-gap:8px}
  .library-games-panel .game-last>.dust-score{font-size:inherit;line-height:1}
- .library-games-panel .game-last>.dust-score .dust-score-mark{width:1.167em;height:1.167em}
- .library-games-panel .game-last>.dust-score strong{font-size:inherit;min-width:1.583em;height:1.333em;padding:0 2px;border-radius:3px}
+ .game-detail .lab-score{font-size:12px;line-height:1}
+ .library-games-panel .game-last>.dust-score .dust-score-mark,.game-detail .lab-score .dust-score-mark{width:1.167em;height:1.167em}
+ .library-games-panel .game-last>.dust-score strong,.game-detail .lab-score strong{font-size:inherit;min-width:1.583em;height:1.333em;padding:0 2px;border-radius:3px}
  .game-detail .detail-summary:has(.lab-score){column-gap:7px}
  .game-detail .detail-summary:has(.lab-score) .detail-metrics{gap:6px}
  .game-detail .detail-summary:has(.lab-score) .detail-stat{gap:3px}
  .game-detail .detail-summary:has(.lab-score) .detail-mythic-label{display:none}
  .nintendo-detail-meta:has(.lab-score){gap:8px}
- .nintendo-detail-meta:has(.lab-score)>span{gap:4px}
+ .nintendo-detail-meta:has(.lab-score)>span:not(.lab-score){gap:4px}
 }
 @media(max-width:390px){
  .game-detail .detail-summary:has(.lab-score){column-gap:4px}
