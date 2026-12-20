@@ -88,6 +88,16 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(await labCards.locator('.game-time-span').count(),0);
     assert.equal(await labCards.locator('.game-progress .dust-score').count(),0);
     assert.equal(await labCards.locator('.game-copy .game-last > .dust-score').count(),ratings.length);
+    if(mobile){
+      const alignment=await labCards.locator('.game-last:has(>.dust-score)').evaluateAll(rows=>rows.map(row=>{
+        const date=row.querySelector('.game-last-played'),badge=row.querySelector('.dust-score'),mark=badge.querySelector('.dust-score-mark'),value=badge.querySelector('strong');
+        const center=el=>{const rect=el.getBoundingClientRect();return rect.top+rect.height/2;};
+        const font=Number.parseFloat(getComputedStyle(date).fontSize);
+        return {align:getComputedStyle(row).alignItems,offset:Math.abs(center(date)-center(badge)),markHeight:mark.getBoundingClientRect().height,valueHeight:value.getBoundingClientRect().height,font,valueFont:Number.parseFloat(getComputedStyle(value).fontSize),overflow:badge.getBoundingClientRect().right>row.getBoundingClientRect().right+1};
+      }));
+      assert.ok(alignment.length>0);
+      assert.ok(alignment.every(a=>a.align==='center'&&a.offset<=1&&a.markHeight<=a.font*1.2+0.1&&a.valueHeight<=a.font*1.35+0.1&&a.valueFont===a.font&&!a.overflow),'Mobile score matches the date row scale and vertical center: '+JSON.stringify(alignment));
+    }
     await labCards.first().click();
     await page.locator('.detail-summary .lab-score').waitFor({timeout:6000});
     assert.equal((await page.locator('.detail-summary .lab-score').innerText()).trim(),ratings[0]);
