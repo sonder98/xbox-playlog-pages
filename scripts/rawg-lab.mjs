@@ -59,7 +59,7 @@ async function run(){
    const target=platform==='Switch'?/nintendo-switch/:platform==='PS'?/playstation[45]/:/windows|\(pc\)/i.test(g.name)?/^pc$/:/^xbox/
    const ids=hit.platforms?.map(p=>p.platform.slug)||[]
    if(!ids.some(p=>target.test(p)))add('platformUnverified')
-   if(valid(score)||!old.has(g.id)){
+   if(!valid(score)||!old.has(g.id)){
     stage=platform+' detail'
     const d=await raw({},'/'+Number(hit.id))
     const same=d?.metacritic_platforms?.filter(p=>target.test(p.platform?.slug)&&valid(p.metascore))||[]
@@ -69,14 +69,20 @@ async function run(){
     if(valid(score)){
      add('rated')
      const prev=old.get(g.id)
-     if(!prev)add(same.length?'newFamily':'newFallback')
+     if(!prev){
+       add(same.length?'newFamily':'newFallback')
+       if(ids.some(p=>target.test(p)))add('newListed')
+       if(g.name===hit.name)add('newExact')
+       if(/Switch 2 Edition/i.test(g.name))add('newSwitch2')
+       if(same.some(p=>g.devices?.some(dev=>p.platform.slug===dev.toLowerCase().replace('ps','playstation'))))add('newDevice')
+     }
      else if(prev===score)add('equal')
      else {add('diff');if(Math.abs(prev-score)>=5)add('diff5')}
     }
    }
    if(++i%50===0)console.log('progress',platform,i,calls)
   }
-  console.log('RESULT',platform,JSON.stringify(stats),calls)
+  console.log('SUPPLEMENT',platform,JSON.stringify(stats),calls)
  }
 }
 run().catch(()=>{console.error('Stopped',stage,calls);process.exitCode=1})
