@@ -79,8 +79,17 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     const scoreFixture=await encryptVault({scores:(await decryptVault(envelope,password)).records[0].games.map((game,i)=>[game.id,70+i%25])},password);
     const labModule=/\/score-preview-data[^/]*\.js/;
     await page.route(labModule,route=>route.fulfill({contentType:'text/javascript',body:'export default '+JSON.stringify(scoreFixture)}));
-    await unlock('?score-lab=1#library');
+    await unlock('#library');
     const labCards=page.locator('.game-card');
+    await labCards.first().waitFor();
+    assert.equal(await page.locator('.score-audit-panel').count(),0,'Normal library does not show the score audit');
+    assert.equal(await labCards.locator('.dust-score').count(),0,'Recent-play sorting retains original card metadata');
+    assert.ok(await labCards.locator('.game-time-span').count()>0);
+    const productionSort=page.getByRole('button',{name:'游戏排序',exact:true});
+    await productionSort.click();
+    const productionMenu=page.getByRole('menu',{name:'游戏排序方式'});
+    assert.equal(await productionMenu.getByRole('menuitemradio',{checked:true}).innerText(),'最近游玩');
+    await productionMenu.getByRole('menuitemradio',{name:'Metacritic 评分',exact:true}).click();
     await labCards.first().locator('.dust-score strong').waitFor({timeout:12000});
     const ratings=await page.locator('.game-card .dust-score strong').allTextContents();
     assert.ok(ratings.length>1);
@@ -112,6 +121,13 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       const b=el.getBoundingClientRect(),row=el.closest('.detail-summary').getBoundingClientRect(),metrics=el.parentElement.querySelector('.detail-metrics').getBoundingClientRect();
       return b.left>=metrics.right-1&&b.right<=row.right+1&&Math.abs(b.top+b.height/2-row.top-row.height/2)<1;
     }),'Detail score fits in the original summary row');
+    await page.goBack();
+    await detailBadge.waitFor({state:'hidden'});
+    await productionSort.click();
+    await productionMenu.getByRole('menuitemradio',{name:'最近游玩',exact:true}).click();
+    assert.equal(await labCards.locator('.dust-score').count(),0,'Changing sort restores ordinary card metadata');
+    await labCards.first().click();
+    await page.locator('.detail-summary .lab-score').waitFor({timeout:6000});
     await page.unroute(labModule);
     await unlock();
     await page.locator('.recent-game-card').first().waitFor();
@@ -2886,11 +2902,11 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await gameSort.press('ArrowDown');
     let gameSortMenu=page.getByRole('menu',{name:'游戏排序方式'});
     await gameSortMenu.waitFor();
-    const sharedGameSorts=['最近游玩','游玩时长','时间跨度：长 → 短','时间跨度：短 → 长'];
+    const sharedGameSorts=['最近游玩','游玩时长','Metacritic 评分','时间跨度：长 → 短','时间跨度：短 → 长'];
     const fullGameSorts=[...sharedGameSorts,'Apex 日期：早 → 晚','Apex 日期：晚 → 早'];
     const mythicGameSorts=[...sharedGameSorts,'Mythic 日期：早 → 晚','Mythic 日期：晚 → 早'];
     assert.deepEqual(await gameSortMenu.getByRole('menuitemradio').allTextContents(),sharedGameSorts,
-      'All games exposes only recent play, playtime and time-span sorting');
+      'All games exposes recent play, playtime, Metacritic and time-span sorting');
     assert.equal(await gameSortMenu.getByRole('menuitemradio',{name:'成就完成度'}).count(),0,
       'The obsolete completion-percentage sort is removed');
     assert.equal(await gameSortMenu.getByRole('menuitemradio',{checked:true}).innerText(),'最近游玩',
