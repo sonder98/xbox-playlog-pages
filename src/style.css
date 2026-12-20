@@ -15,7 +15,7 @@
 .game-detail .detail-summary:has(.lab-score):has(.detail-mythic-trigger){grid-template-columns:minmax(0,1fr) auto auto}
 .game-detail .detail-summary .lab-score,.nintendo-detail-meta .lab-score{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;flex:none;justify-self:end;font-variant-numeric:tabular-nums}
 .game-detail .detail-summary .lab-score svg{flex:none}
-.nintendo-game-metrics:has(.dust-score) .game-playtime{margin-left:auto}
+.library-games-panel .nintendo-game-card:has(.game-last) .game-playtime{margin-left:auto}
 .library-games-panel .game-last>.dust-score{display:inline-flex;align-items:center;gap:3px;vertical-align:middle}
 @media(max-width:700px){
  .game-detail .detail-summary:has(.lab-score){column-gap:7px}
