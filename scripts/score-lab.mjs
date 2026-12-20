@@ -27,42 +27,27 @@ for(const p of ['nintendo','playstation','xbox']){
  console.log('INPUT',JSON.stringify(a))
 }
 
+
 for(const g of groups){
- const {a,name,code}=g;
+ const {a,code}=g;
+ if(/\b(demo|trial)$/i.test(g.name)){g.demo=true;continue}
+ const name=g.name.replace(/\s*(?:[-–—]\s*)?(?:Nintendo Switch 2 Edition|Xbox Series X\|S|\(PC\)|Standard Edition)$/i,'').trim().replace(/^PUBG:\s*BATTLEGROUNDS$/i,"PlayerUnknown's Battlegrounds");
  try{
  const data=JSON.parse(await get('https://backend.metacritic.com/finder/metacritic/search/'+encodeURIComponent(name)+'/web?offset=0&limit=10&mcoTypeId=13&sortBy=&sortDirection=DESC&componentName=search&componentDisplayName=Search&componentType=SearchResults',a,'search')||'{}');
- const items=data.data?.items||[];
- if(items.length)g.hit=true;
- const opts=items.map(x=>x.item||x).filter(x=>x.title&&key(x.title)===key(name)&&x.slug);
- if(opts.length!==1){g.miss=[opts.length,items.slice(0,4).map(x=>[x.title,x.slug])];continue;}
- g.m=true;
+ let opts=(data.data?.items||[]).filter(x=>x.title&&key(x.title)===key(name)&&x.slug);
+ if(opts.length>1)opts=opts.filter(x=>key(x.slug)===key(name));
+ if(opts.length!==1)continue;
  const detail=JSON.parse(await get('https://backend.metacritic.com/games/metacritic/'+encodeURIComponent(opts[0].slug)+'/web',a,'detail')||'{}').data?.item;
  if(!detail||key(detail.title)!==key(name))continue;
- g.d=true;
- const ps=detail.platforms||[];
- const score=p=>ps.find(x=>x.name===p)?.criticScoreSummary?.score;
- g.s=score(({PC:'PC',PS4:'PlayStation 4',PS5:'PlayStation 5',NS:'Nintendo Switch',NS2:'Nintendo Switch 2'})[code]);
- if(!g.s)g.miss=ps.map(x=>[x.name,x.criticScoreSummary?.score,x.criticScoreSummary?.reviewCount]);
- g.any=ps.some(x=>x.criticScoreSummary?.score);
- if(code==='PC')g.alt=score('Xbox Series X')||score('Xbox One')||score('Xbox 360');
- }catch{a.error=(a.error||0)+1}
+ g.match=true;
+ const order={PC:['PC','Xbox Series X','Xbox One','Xbox 360'],PS4:['PlayStation 4'],PS5:['PlayStation 5'],NS:['Nintendo Switch'],NS2:['Nintendo Switch 2','Nintendo Switch']}[code]||[];
+ for(const [i,p] of order.entries()){
+ const value=detail.platforms?.find(x=>x.name===p)?.criticScoreSummary?.score;
+ if(Number.isInteger(value)&&value>0&&value<=100){g.score=value;g.source=p;g.fallback=i>0;break}
+ }
+ }catch{a.errors=(a.errors||0)+1}
 }
 for(const a of new Set(groups.map(g=>g.a))){
  const n=f=>groups.filter(g=>g.a===a&&f(g)).length;
- console.log('RESULT',JSON.stringify({...a,hit:n(g=>g.hit),match:n(g=>g.m),detail:n(g=>g.d),any:n(g=>g.any),score:n(g=>g.s),altOnly:n(g=>!g.s&&g.alt),manual:n(g=>g.manual),compared:n(g=>g.manual&&g.s),same:n(g=>g.manual&&g.manual===g.s)}))
+ console.log('RESULT',JSON.stringify({...a,demo:n(g=>g.demo),matched:n(g=>g.match),primary:n(g=>!g.fallback&&g.score),fallbackAdded:n(g=>g.fallback&&!g.manual),manualOnly:n(g=>g.manual&&!g.score),totalScored:n(g=>!g.demo&&(g.manual||g.score)),compared:n(g=>g.manual&&g.score&&!g.fallback),diff:n(g=>g.manual&&g.score&&!g.fallback&&g.score!==g.manual),noScore:n(g=>g.match&&!g.score&&!g.manual),unmatched:n(g=>!g.demo&&!g.match&&!g.manual)}))
 }
-import {randomBytes,publicEncrypt,createCipheriv} from 'node:crypto';
-import {gzipSync} from 'node:zlib';
-const secret=randomBytes(32),iv=randomBytes(12),c=createCipheriv('aes-256-gcm',secret,iv);
-const result=groups.filter(g=>!g.s).map(g=>[g.code,g.name,g.manual,g.miss]);
-const data=Buffer.concat([publicEncrypt(`-----BEGIN PUBLIC KEY-----
-MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0z8EC4noZ+BnetKGP8qm
-Tcu7r75mDkT5phENrvZl38j4J9WTPBKP4Yke5hr0BAAcFz95yqF44k5P3jsEwpng
-GKFbZoTzESA/e41nHiUax/tk92/lZF0PdkwGJozqxiOceCM6fXvi/TapfGrnGZio
-zdNSCQTZTwEZYmPwe9aDmjG2PR9BDMjKHdF2KY9qWfogw/Ml+2NLW0T50cBNvj8n
-1IUwdmMF9rY1A7HwmTSewj/uF3G0DtoTEMbwhrRR02i6eurYfVWMCOqgW8mv1FGl
-xLDwj89ig5mtAqJras0l1bh2zKDrFFKc+Wnkf+3CIDQJ5utDRkzQLuDo9RSUDMct
-WwIDAQAB
------END PUBLIC KEY-----
-`,secret),iv,c.update(gzipSync(JSON.stringify(result))),c.final(),c.getAuthTag()]);
-for(const part of data.toString('base64').match(/.{1,500}/g))console.log('SEALED '+part);
