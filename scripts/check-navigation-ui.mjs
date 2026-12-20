@@ -98,9 +98,20 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       assert.ok(alignment.length>0);
       assert.ok(alignment.every(a=>a.align==='center'&&a.offset<=1&&a.markHeight<=a.font*1.2+0.1&&a.valueHeight<=a.font*1.35+0.1&&a.valueFont===a.font&&!a.overflow),'Mobile score matches the date row scale and vertical center: '+JSON.stringify(alignment));
     }
+    const scoreAppearance=el=>{
+      const mark=el.querySelector('.dust-score-mark'),value=el.querySelector('strong'),style=getComputedStyle(value);
+      return {tier:el.dataset.scoreTier,mark:mark.innerHTML,markSize:mark.getBoundingClientRect().width,valueHeight:value.getBoundingClientRect().height,font:style.fontSize,color:style.color,background:style.backgroundColor,radius:style.borderRadius,gap:getComputedStyle(el).gap};
+    };
+    const cardAppearance=await labCards.first().locator('.dust-score').evaluate(scoreAppearance);
     await labCards.first().click();
-    await page.locator('.detail-summary .lab-score').waitFor({timeout:6000});
-    assert.equal((await page.locator('.detail-summary .lab-score').innerText()).trim(),ratings[0]);
+    const detailBadge=page.locator('.detail-summary .lab-score');
+    await detailBadge.waitFor({timeout:6000});
+    assert.equal((await detailBadge.innerText()).trim(),ratings[0]);
+    assert.deepEqual(await detailBadge.evaluate(scoreAppearance),cardAppearance,'Detail score uses the same colored mark, typography and dimensions as the library');
+    assert.ok(await detailBadge.evaluate(el=>{
+      const b=el.getBoundingClientRect(),row=el.closest('.detail-summary').getBoundingClientRect(),metrics=el.parentElement.querySelector('.detail-metrics').getBoundingClientRect();
+      return b.left>=metrics.right-1&&b.right<=row.right+1&&Math.abs(b.top+b.height/2-row.top-row.height/2)<1;
+    }),'Detail score fits in the original summary row');
     await page.unroute(labModule);
     await unlock();
     await page.locator('.recent-game-card').first().waitFor();
