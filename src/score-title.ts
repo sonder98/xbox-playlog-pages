@@ -12,8 +12,8 @@ export function scoreTitle(name:string):string {
  let key=exactScoreTitle(name);
  key=key.replace(/\b(?:for )?windows(?: 10| 11)?$/,'').trim();
  key=key.replace(/\b(?:digital standard edition|standard edition)$/,'').trim();
- key=key.split(' ').map(token=>roman[token]??token).join(' ');
- return aliases[key]??key;
+ key=key.split(' ').map(token=>Object.hasOwn(roman,token)?roman[token]:token).join(' ');
+ return Object.hasOwn(aliases,key)?aliases[key]:key;
 }
 export function uniqueScoreMatch<T>(title:string,candidates:readonly T[],name:(item:T)=>string):T|null {
  const exact=exactScoreTitle(title),key=scoreTitle(title);
