@@ -137,3 +137,9 @@ export async function writeCartridgePreference(id:string,kind:CartridgeKind,sele
  if(password!==secret||records[0]?.profile.xuid!==scope)throw Error('档案已切换。');
  await cartridgeCacheOperation(async()=>{const current=await readCartridgePreferences(scope,secret,localStorage).catch(()=>({} as CartridgePreferences));await saveCartridgePreferences(scope,secret,mergeCartridgePreferences(current,{[id]:choice}),localStorage);}).catch(e=>{if(!cartridgeCloudUrl)throw e;});return choice;
 }
+
+export async function loadScorePreview(){
+ const snapshot=await import('./score-preview-data');
+ const data=await decryptVault(snapshot.default,password);
+ return new Map<string,number>(data.scores);
+}

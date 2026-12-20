@@ -1,3 +1,4 @@
+import {ScorePreview} from './score-preview';
 import {useEffect,useRef} from 'react';
 import {Clock3,CalendarDays,CalendarCheck} from 'lucide-react';
 import {GameCover,Modal,Progress,date,observeLibraryProgress} from './game';
@@ -16,18 +17,18 @@ function formatNintendoHours(minutes:number|null):string {
  return minutes===null?'暂无时长':(minutes/60).toLocaleString('zh-CN',{maximumFractionDigits:1});
 }
 
-export function NintendoGameCard({game,onOpen,priority,max}:{game:NintendoGame;onOpen:(id:string)=>void;priority:boolean;max:number}){
+export function NintendoGameCard({game,onOpen,priority,max,previewScore}:{previewScore?:number|null;game:NintendoGame;onOpen:(id:string)=>void;priority:boolean;max:number}){
  const flowing=(game.minutes??0)>100*60;
  const cardRef=useRef<HTMLButtonElement>(null);
  useEffect(()=>{if(flowing&&cardRef.current)return observeLibraryProgress(cardRef.current);},[flowing]);
  return <button ref={cardRef} type="button" className="game-card nintendo-game-card" data-playtime-flow={flowing?'true':undefined} data-game-id={game.id} data-platform="nintendo" onClick={()=>onOpen(game.id)} aria-label={'查看 '+game.name+' 的游戏详情'}>
   <span className="game-art"><GameCover game={game} priority={priority}/></span>
   <span className="game-copy"><span className="game-title">{game.name}</span></span>
-  <span className="game-progress"><span className="game-achievement nintendo-game-metrics"><span className="achievement-metric nintendo-game-last-played" title={'最近游玩 '+date(game.lastPlayed)} aria-label={'最近游玩 '+date(game.lastPlayed)}><CalendarCheck size={13}/><span className="nintendo-last-played-label">最近游玩</span><span className="nintendo-last-played-date">{date(game.lastPlayed)}</span></span><span className="achievement-metric game-playtime" data-testid="nintendo-card-playtime" aria-label={'游玩时长 '+(game.minutes===null?'暂无时长':formatNintendoHours(game.minutes)+' 小时')}><Clock3 size={13}/>{game.minutes===null?'暂无时长':formatNintendoHours(game.minutes)+' 小时'}</span></span><Progress earned={game.minutes??0} total={max} label={game.name+' 相对游玩时长'} className="nintendo-progress" minimumFill/></span>
+  <span className="game-progress"><span className="game-achievement nintendo-game-metrics">{previewScore!==undefined?<ScorePreview score={previewScore}/>:<span className="achievement-metric nintendo-game-last-played" title={'最近游玩 '+date(game.lastPlayed)} aria-label={'最近游玩 '+date(game.lastPlayed)}><CalendarCheck size={13}/><span className="nintendo-last-played-label">最近游玩</span><span className="nintendo-last-played-date">{date(game.lastPlayed)}</span></span>}<span className="achievement-metric game-playtime" data-testid="nintendo-card-playtime" aria-label={'游玩时长 '+(game.minutes===null?'暂无时长':formatNintendoHours(game.minutes)+' 小时')}><Clock3 size={13}/>{game.minutes===null?'暂无时长':formatNintendoHours(game.minutes)+' 小时'}</span></span><Progress earned={game.minutes??0} total={max} label={game.name+' 相对游玩时长'} className="nintendo-progress" minimumFill/></span>
  </button>;
 }
 
-export function NintendoGameDetail({game,games,shelfGames,preferences,coverageDates,max,onClose,onSelect,detailPageLab=false}:{game:NintendoGame;games:readonly NintendoGame[];shelfGames:readonly NintendoGame[];preferences:CartridgePreferences;coverageDates:readonly string[];max:number;onClose:()=>void;onSelect:(id:string)=>void;detailPageLab?:boolean}){
+export function NintendoGameDetail({game,games,shelfGames,preferences,coverageDates,max,onClose,onSelect,detailPageLab=false,previewScore}:{previewScore?:number|null;game:NintendoGame;games:readonly NintendoGame[];shelfGames:readonly NintendoGame[];preferences:CartridgePreferences;coverageDates:readonly string[];max:number;onClose:()=>void;onSelect:(id:string)=>void;detailPageLab?:boolean}){
  const totalMinutes=game.minutes??0;
  const ranking=getNintendoPlaytimeStats(game,games);
  const hasDailyActivity=game.dailyActivity.length>0;
@@ -42,6 +43,7 @@ export function NintendoGameDetail({game,games,shelfGames,preferences,coverageDa
    <div className="nintendo-detail-meta" aria-label="游戏统计">
     <span className="nintendo-detail-played-range" data-testid="nintendo-detail-played-range"><CalendarDays size={16} strokeWidth={1.75} aria-hidden="true"/><span>{date(game.firstPlayed)} – {date(game.lastPlayed)}</span></span>
     <span className="nintendo-detail-playtime" data-testid="nintendo-detail-playtime"><Clock3 size={16} strokeWidth={1.75} aria-hidden="true"/><span>{formatNintendoHours(game.minutes)} 小时</span></span>
+    <ScorePreview detail score={previewScore}/>
    </div>
    <Progress earned={totalMinutes} total={max} label={game.name+' 相对游玩时长'} className="nintendo-progress nintendo-detail-progress" minimumFill/>
    {hasDailyActivity?(
