@@ -22,7 +22,7 @@ for(const p of ['nintendo','playstation','xbox']){
  for(const g of games){
  const name=clean(g.name||g.titleName||g.title);
  const code=p==='xbox'?'PC':p==='playstation'?g.platforms?.[0]:g.sourceSystemCodes?.includes('BEE')?'NS2':'NS';
- groups.push({name,code,a,manual:v.metacriticScores?.[g.id]?.score})
+ groups.push({id:g.gameId||g.id,name,code,a,manual:v.metacriticScores?.[g.id]?.score})
  }
  console.log('INPUT',JSON.stringify(a))
 }
@@ -51,3 +51,6 @@ for(const a of new Set(groups.map(g=>g.a))){
  const n=f=>groups.filter(g=>g.a===a&&f(g)).length;
  console.log('RESULT',JSON.stringify({...a,demo:n(g=>g.demo),matched:n(g=>g.match),primary:n(g=>!g.fallback&&g.score),fallbackAdded:n(g=>g.fallback&&!g.manual),manualOnly:n(g=>g.manual&&!g.score),totalScored:n(g=>!g.demo&&(g.manual||g.score)),compared:n(g=>g.manual&&g.score&&!g.fallback),diff:n(g=>g.manual&&g.score&&!g.fallback&&g.score!==g.manual),noScore:n(g=>g.match&&!g.score&&!g.manual),unmatched:n(g=>!g.demo&&!g.match&&!g.manual)}))
 }
+import {encryptVault} from '../src/crypto.ts';
+const scores=groups.filter(g=>!g.demo&&(g.manual||g.score)).map(g=>[g.id,g.manual||g.score]);
+console.log('PREVIEW '+JSON.stringify(await encryptVault({scores},target)));
