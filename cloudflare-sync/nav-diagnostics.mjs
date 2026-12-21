@@ -1,12 +1,13 @@
 const names=new Set(['boot','route','scroll','touch-start','touch-move','touch-end','touch-cancel','pointer-start','pointer-move','pointer-end','wheel','show','hide-timer','keep-timer','route-hide','commit','pull-start','pull-take','pull-reset','pull-end','pull-cancel','refresh-start','refresh-result','refresh-end','reload','native-start','native-end','native-cancel','native-move','visibility','page-show','page-hide','render','heartbeat','upload']);
-const origin='https://sonder98.github.io';
-const reply=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':origin,'X-Content-Type-Options':'nosniff'}});
+const origins=new Set(['https://sonder98.github.io','https://gametime-sonder98.pages.dev']);
 const validEvent=(e,now)=>Array.isArray(e)&&e.length>=2&&e.length<=18&&Number.isSafeInteger(e[0])&&e[0]>=now-7*86400000&&e[0]<=now+300000&&names.has(e[1])&&e.slice(2).every(x=>typeof x==='number'&&Number.isFinite(x)&&Math.abs(x)<=10000000);
 export default {async fetch(request,env){
+ const origin=request.headers.get('Origin');
+ const reply=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store','Vary':'Origin','Access-Control-Allow-Origin':origins.has(origin)?origin:'https://sonder98.github.io','X-Content-Type-Options':'nosniff'}});
  const path=new URL(request.url).pathname;
  if(path==='/health'&&request.method==='GET')return reply({ok:!!env.NAV_LOGS&&!!env.OWNER_VERIFIER,schema:1,schemas:[1,2],service:'nav-diagnostics'},env.NAV_LOGS&&env.OWNER_VERIFIER?200:503);
  if(path!=='/api/nav-diagnostics'||request.method!=='POST')return reply({error:'Not found'},404);
- if(request.headers.get('Origin')!==origin)return reply({error:'Forbidden'},403);
+ if(!origins.has(origin))return reply({error:'Forbidden'},403);
  if(!env.NAV_LOGS||!env.OWNER_VERIFIER)return reply({error:'Unavailable'},503);
  try{
   if(Number(request.headers.get('Content-Length')||0)>24000)return reply({error:'Too large'},413);
