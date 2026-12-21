@@ -1,13 +1,21 @@
 # GameTime 开发与维护交接
 
-更新：2026-12-12。以最新 main、实际源码、GitHub Actions 及正式站校验为准。本文件替代早期 Xbox 单平台交接；历史细节可从 Git 历史与各专题文档查阅。
+更新：2026-12-21。以最新 main、实际源码、GitHub Actions 及正式站校验为准。本文件替代早期 Xbox 单平台交接；历史细节可从 Git 历史与各专题文档查阅。
 
 ## 项目
 
 - 仓库：https://github.com/sonder98/xbox-playlog-pages
-- 正式站：https://sonder98.github.io/xbox-playlog-pages/
+- [Cloudflare 正式入口](https://gametime-sonder98.pages.dev/xbox-playlog-pages/) · [GitHub Pages 源站及备用入口](https://sonder98.github.io/xbox-playlog-pages/)
 - React 19 / TypeScript / Vite 8 / Node 22 / 原生 CSS / PWA / GitHub Pages。
 - 概览、游戏库、成就、管理四个 Tab；共享平台筛选、游戏详情、展示管理、Mythic/PlayStation 收藏纪念墙、深浅色与移动端手势。不要擅自改动统计口径或历史数据。
+
+## 开发与发布约定
+
+用户只需说明功能需求。开发者默认维护两个入口，按[双站发布与验收](OPERATIONS.md#双站发布与验收)完成上线检查。普通功能、样式和修复共用一次前端发布。涉及网站部署时，持续跟进到部署成功且两个入口通过验收，再向用户报告完成。
+
+- 保留 `/xbox-playlog-pages/` 基础路径。站内资源和导航使用应用基础路径，避免硬编码源站域名。
+- 新增接口时核对两个来源的跨域权限、授权回调及代理路径。修改 Cloudflare 代码后单独发布对应服务。
+- 两个域名的 localStorage、IndexedDB 和 PWA 缓存彼此独立。新增需要跨站保留的设置时，明确云端存储、旧值迁移与冲突处理，并测试新入口首次打开时不会清空旧设置。
 
 ## 正式数据与调度
 

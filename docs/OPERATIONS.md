@@ -1,6 +1,27 @@
 # GameTime 无人值守运维
 
-更新：2026-12-12。正式站：https://sonder98.github.io/xbox-playlog-pages/ 。本手册不包含任何真实凭据。运行结构见 HANDOFF.md。
+更新：2026-12-21。[Cloudflare 正式入口](https://gametime-sonder98.pages.dev/xbox-playlog-pages/) · [GitHub Pages 源站及备用入口](https://sonder98.github.io/xbox-playlog-pages/)
+
+## 双站发布与验收
+
+Cloudflare Pages 项目 `gametime-sonder98` 通过[代理脚本](../cloudflare-sync/pages-mirror.mjs)读取 GitHub Pages。两个入口共用应用版本和加密快照。源站异常时，镜像也可能受影响。
+
+| 变更 | 发布动作 |
+|---|---|
+| 前端功能、样式、修复 | 在 main 上由 [Deploy Playlog](../.github/workflows/pages.yml) 构建并发布到 GitHub Pages。无需在 Cloudflare 重复构建。 |
+| 例行三平台同步 | 数据发布复用已有前端包，检查最新快照，应用版本可以保持不变。 |
+| 代理路径、缓存或转发规则 | 单独部署 `gametime-sonder98` 的 Pages 高级模式 `_worker.js`，核对生产域名。 |
+| 调度、授权、偏好或诊断 Worker | 分别发布改动的 Worker，保留密钥与 KV 绑定。新增接口时检查两站来源白名单和预检请求。 |
+| 仅改说明文档 | 当前工作流不触发网站部署。 |
+
+**验收步骤**
+
+1. 持续监控本次变更涉及的 Actions 和 Cloudflare 部署直至成功。前端构建核对对应发布提交，后续仅改文档或 Worker 的提交可能不会改变前端版本。
+2. 分别访问两站的 `/xbox-playlog-pages/`。完整发布时核对 `version.json` 与发布提交 SHA 前 12 位，实际请求首页引用的 JS、CSS 和相关资源，确认返回正确内容。仅首页返回 200 无法证明应用可用。
+3. 核对 Xbox、Nintendo、PlayStation 的状态文件和密文摘要。若恰逢同步切换，等同一轮发布稳定后重试。只记录摘要和时间。
+4. 在两个入口验证本次改动。若版本或资源不一致，先检查源站，再检查代理与缓存。当前代理给成功的 `assets/` 响应设置一天缓存，其他站内文件要求重新验证。保留带内容哈希的资源名。
+
+**隐藏游戏迁移**：在原来保存名单的浏览器或主屏幕 App 中打开原站新版并解锁一次，再刷新镜像。隐藏名单通过独立的加密偏好服务同步。镜像上的 `POST /api/cartridges/display` 由代理转发到偏好 Worker。排查时先保留原设备数据，检查接口和授权，避免清除唯一的本机副本。
 
 ## 正常情况
 每小时北京时间 :17 独立采集三平台并合并一次 Pages 发布；23:42 与 00:02 的 Xbox 日界采样保留。:37 由 Cloudflare 独立派发健康监控，GitHub :47 备用，工作流完成时仍检查。三平台记录在独立加密档案中，页面解锁后合并。本机缓存可丢弃，不能作为唯一备份。检查管理页的同步时间和 Actions 结果，正常不需要人工操作。

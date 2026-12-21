@@ -2,7 +2,9 @@
 
 个人跨平台游戏档案，汇集 **Xbox、Nintendo Switch / Switch 2、PlayStation** 的游玩记录、时长与成就。以游戏封面、卡带和收藏纪念卡为核心视觉表达。
 
-**[打开 GameTime](https://sonder98.github.io/xbox-playlog-pages/)** · [运行状态](https://github.com/sonder98/xbox-playlog-pages/actions) · [运维手册](docs/OPERATIONS.md)
+**[打开 GameTime](https://gametime-sonder98.pages.dev/xbox-playlog-pages/)** · [备用入口](https://sonder98.github.io/xbox-playlog-pages/) · [运行状态](https://github.com/sonder98/xbox-playlog-pages/actions) · [运维手册](docs/OPERATIONS.md)
+
+日常访问和安装 PWA 使用 Cloudflare。常规前端更新只需发布到 GitHub Pages，Cloudflare 按请求读取同一份产物。开发者负责核对两个入口，详见[发布与双站验收](docs/OPERATIONS.md#双站发布与验收)。
 
 ## 主要功能
 
@@ -39,10 +41,12 @@ flowchart TD
     X --> R["Release / 加密检查点"]
     N --> S["Nintendo 独立数据分支"]
     P --> T["PlayStation 独立数据分支"]
-    R --> D["Pages 统一发布"]
+    R --> D["GitHub Pages 源站"]
     S --> D
     T --> D
-    D --> U["浏览器本地解锁与合并"]
+    D --> C["Cloudflare Pages 反向代理"]
+    C --> U["浏览器本地解锁与合并"]
+    D -->|备用入口| U
     D --> H["健康检查与有界恢复"]
 ```
 
