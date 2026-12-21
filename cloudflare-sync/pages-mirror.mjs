@@ -9,7 +9,7 @@ export default {async fetch(request){
  const headers=new Headers()
  for(const key of ['Range','If-None-Match','If-Modified-Since'])if(request.headers.has(key))headers.set(key,request.headers.get(key))
  const asset=url.pathname.startsWith('/xbox-playlog-pages/assets/')
- const response=await fetch(upstream,{method:request.method,headers,redirect:'manual',cache:asset?'default':'no-store'})
+ const response=await fetch(upstream,{method:request.method,headers,redirect:'manual',...(asset?{}:{cache:'no-store'})})
  const out=new Response(response.body,response)
  out.headers.set('Cache-Control',asset&&response.ok?'public,max-age=86400':'no-cache')
  return out
