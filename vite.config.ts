@@ -1,4 +1,5 @@
 import {defineConfig} from 'vite';
+import {readFileSync} from 'node:fs';
 import react from '@vitejs/plugin-react';
 import {execFileSync} from 'node:child_process';
 
@@ -11,10 +12,14 @@ export default defineConfig({
  plugins:[
   react(),
   {name:'playlog-version-check',generateBundle(){
+   const pkg=JSON.parse(readFileSync('package.json','utf8'));
+   for(const name of Object.keys(pkg.dependencies).filter(n=>n.startsWith('@fontsource/'))){
+    this.emitFile({type:'asset',fileName:'licenses/'+name.split('/')[1]+'.txt',source:readFileSync('node_modules/'+name+'/LICENSE')});
+   }
    this.emitFile({type:'asset',fileName:'version.json',source:JSON.stringify({version})});
   }}
  ],
  define:{__PLAYLOG_BUILD_ID__:JSON.stringify(version)},
- build:{rollupOptions:{input:{main:'index.html',nintendoPreview:'nintendo-preview.html'}}},
+ build:{assetsInlineLimit:file=>/\.woff2?$/.test(file)?false:undefined,rollupOptions:{input:{main:'index.html',nintendoPreview:'nintendo-preview.html'}}},
  server:{allowedHosts:['terminal.local']}
 });

@@ -1,4 +1,18 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Manjari:wght@700&family=Cactus+Classical+Serif&family=Cormorant+Garamond:wght@400;500;600;700&family=Marcellus&family=Noto+Serif+SC:wght@400;500;600;700&family=Playfair+Display:wght@900&family=ZCOOL+XiaoWei&display=swap');
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/500.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/700.css';
+@import '@fontsource/inter/800.css';
+@import '@fontsource/manjari/700.css';
+@import '@fontsource/cormorant-garamond/400.css';
+@import '@fontsource/cormorant-garamond/500.css';
+@import '@fontsource/cormorant-garamond/600.css';
+@import '@fontsource/cormorant-garamond/700.css';
+@import '@fontsource/marcellus/400.css';
+@import '@fontsource/playfair-display/900.css';
+@import '@fontsource/cinzel/900.css';
+@import '@fontsource/libre-baskerville/700.css';
+@import '@fontsource/fraunces/800.css';
 /* Ordered cascade; later sections deliberately refine earlier rules. */
 @import './styles/01-foundations.css';
 @import './styles/02-game-detail.css';

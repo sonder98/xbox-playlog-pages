@@ -10,6 +10,18 @@
     "sync": "node --experimental-strip-types scripts/microsoft-sync.ts"
   },
   "dependencies": {
+    "@fontsource/cactus-classical-serif": "^5.3.2",
+    "@fontsource/cinzel": "^5.3.1",
+    "@fontsource/cormorant-garamond": "^5.3.1",
+    "@fontsource/fraunces": "^5.3.2",
+    "@fontsource/inter": "^5.3.2",
+    "@fontsource/libre-baskerville": "^5.3.1",
+    "@fontsource/manjari": "^5.3.1",
+    "@fontsource/marcellus": "^5.3.1",
+    "@fontsource/noto-sans-sc": "^5.3.2",
+    "@fontsource/noto-serif-sc": "^5.3.2",
+    "@fontsource/playfair-display": "^5.3.1",
+    "@fontsource/zcool-xiaowei": "^5.3.1",
     "lucide-react": "1.31.0",
     "react": "19.2.6",
     "react-dom": "19.2.6",

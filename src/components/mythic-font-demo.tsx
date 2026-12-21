@@ -22,7 +22,9 @@ const CHINESE={
 } as const;
 type ChineseChoice=keyof typeof CHINESE;
 
-const DEMO_FONT_STYLESHEET='https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Fraunces:wght@700&family=Libre+Baskerville:wght@700&family=Noto+Sans+SC:wght@700&display=swap';
+import '@fontsource/cinzel/700.css';
+import '@fontsource/fraunces/700.css';
+import '@fontsource/noto-sans-sc/700.css';
 
 export function MythicFontDemo({posters,profile,onClose}:{
  posters:MythicPoster[];profile:Profile;onClose:()=>void;
@@ -32,7 +34,6 @@ export function MythicFontDemo({posters,profile,onClose}:{
  const [titleSize,setTitleSize]=useState(100);
  const initialTheme=useRef(readThemePreference());
  const [theme,setTheme]=useState<PlaylogTheme>(initialTheme.current);
- const [stylesheetReady,setStylesheetReady]=useState(false);
  const [loadStatus,setLoadStatus]=useState<'loading'|'ready'|'fallback'>('loading');
 
  // Do not persist preview theme to localStorage. Closing returns to the
@@ -41,18 +42,7 @@ export function MythicFontDemo({posters,profile,onClose}:{
  useEffect(()=>applyTheme(theme),[theme]);
 
  useEffect(()=>{
-  let active=true;
-  const link=document.createElement('link');
-  link.rel='stylesheet';link.href=DEMO_FONT_STYLESHEET;
-  link.dataset.mythicFontDemo='true';
-  link.onload=()=>{if(active)setStylesheetReady(true);};
-  link.onerror=()=>{if(active)setLoadStatus('fallback');};
-  document.head.appendChild(link);
-  return()=>{active=false;link.remove();};
- },[]);
 
- useEffect(()=>{
-  if(!stylesheetReady)return;
   let active=true;
   setLoadStatus('loading');
   const latin=ENGLISH[english],han=CHINESE[chinese];
@@ -64,7 +54,7 @@ export function MythicFontDemo({posters,profile,onClose}:{
    if(active)setLoadStatus(latinFaces.length&&hanFaces.length?'ready':'fallback');
   }).catch(()=>{if(active)setLoadStatus('fallback');}).finally(()=>window.clearTimeout(watchdog));
   return()=>{active=false;window.clearTimeout(watchdog);};
- },[english,chinese,stylesheetReady]);
+ },[english,chinese]);
 
  const han=CHINESE[chinese];
  const style={

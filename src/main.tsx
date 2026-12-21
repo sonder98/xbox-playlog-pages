@@ -6,6 +6,7 @@ import {readEncryptedHistory} from './encrypted-history';
 import {loadCartridgeCatalog} from './cartridge-catalog';
 import {rememberDevice,recalledPassword,forgetDevice} from './device';
 import './style.css';
+void import('./chinese-fonts.css').catch(()=>{});
 
 // Initial cloud downloads can be large on mobile data; cached startups never wait for them.
 const FETCH_TIMEOUT_MS=30_000;
