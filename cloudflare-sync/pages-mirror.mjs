@@ -1,5 +1,12 @@
 export default {async fetch(request){
  const url=new URL(request.url)
+ if(url.pathname==='/api/cartridges/display'&&request.method==='POST'){
+  const origin=request.headers.get('Origin')
+  if(origin!=='https://gametime-sonder98.pages.dev')return new Response(null,{status:403})
+  return fetch('https://playlog-cartridge-preferences.sonder98-playlog-3d9eb5.workers.dev/api/cartridges/display',{
+   method:'POST',headers:{Origin:origin,'Content-Type':'text/plain;charset=UTF-8'},body:request.body,redirect:'manual'
+  })
+ }
  if(url.pathname==='/')return Response.redirect(url.origin+'/xbox-playlog-pages/'+url.search,302)
  if(!url.pathname.startsWith('/xbox-playlog-pages/'))return new Response('Not found',{status:404})
  if(!['GET','HEAD'].includes(request.method))return new Response(null,{status:405})

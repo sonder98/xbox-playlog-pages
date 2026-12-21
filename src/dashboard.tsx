@@ -31,7 +31,7 @@ import {DustyPreview,DustyDetails} from './components/dusty-games';
 import {rankDustyGames} from './dusty-games';
 import {AchievementPreview,AchievementJourney,AchievementShowcases} from './components/achievement-heatmap';
 import {createLibraryMetrics,selectLibraryGames} from './library-view';
-import {loadScorePreview,api,playtimeLedgerForBackup,pcMetascoresForDisplay} from './vault';
+import {loadScorePreview,syncDisplay,api,playtimeLedgerForBackup,pcMetascoresForDisplay} from './vault';
 import {GameLibrarySortControl,GameLibrarySearchControl} from './components/achievement-sort-control';
 import {normalizeGameLibrarySort,type GameLibraryFilter,type GameLibrarySort} from './game-library-sort';
 import {usePageNavigation} from './navigation';
@@ -114,6 +114,26 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
   const fresh=await api('/api/records');
   setRecords(previous=>previous[0]&&fresh.records[0]&&previous[0].at>fresh.records[0].at?previous:fresh.records);
  }).catch(e=>setError(e.message)).finally(()=>setLoading(false));},[]);
+ const [displayBase,setDisplayBase]=useState<string[]>([]);
+ const displayScope=current?.profile.xuid;
+ useEffect(()=>{
+  if(!displayScope)return;
+  let active=true,busy=false;
+  const refresh=async()=>{
+   if(busy||document.hidden)return;
+   busy=true;
+   try{
+    const value=await syncDisplay();
+    if(active&&value)setHiddenIds(prev=>JSON.stringify(prev)===JSON.stringify(value.hiddenGameIds)?prev:value.hiddenGameIds);
+   }catch{ /* Keep the encrypted device cache until the next refresh. */ }
+   finally{busy=false;}
+  };
+  void refresh();
+  document.addEventListener('visibilitychange',refresh);
+  window.addEventListener('online',refresh);
+  const timer=setInterval(refresh,90000);
+  return()=>{active=false;clearInterval(timer);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('online',refresh);};
+ },[displayScope]);
  const {cloudChecking,platformChecking,healthFeed,healthNow,checkRefreshRecords,checkAllCloud,refreshNintendoAfterManual}=useArchiveRefresh({refreshFromCache,tab,accountId:current?.profile.xuid,setRecords,setNintendo,setPlayStation,setError});
  const hiddenSet=useMemo(()=>new Set(hiddenIds),[hiddenIds]);
  const officialAvailableGames=useMemo(()=>allGames.filter(g=>isNintendoGame(g)||isPlayStationGame(g)||officialGameVisible(g,current?.source||'')),[allGames,current?.source]);
@@ -143,8 +163,8 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  },[mythicPosters,current?.profile,selected?.id]);
  const managementPlatformGames=useMemo(()=>manageDisplay?officialAvailableGames.filter(g=>matchesPlatform(g,displayPlatform)):[],[manageDisplay,officialAvailableGames,displayPlatform]);
  const managementGames=useMemo(()=>managementPlatformGames.filter(g=>g.name.toLowerCase().includes(displayQuery.trim().toLowerCase())&&(!onlyHidden||draftHidden.includes(g.id))),[managementPlatformGames,displayQuery,onlyHidden,draftHidden]);
- function openDisplayManager(){setDisplayError('');setDraftHidden([...hiddenIds]);setDisplayQuery('');setDisplayPlatform('all');setOnlyHidden(false);setManageDisplay(true);}
- async function saveDisplay(){setSavingDisplay(true);setDisplayError('');try{const saved=await api('/api/display-preferences',{hiddenGameIds:draftHidden});setHiddenIds(saved.hiddenGameIds);setManageDisplay(false);setNotice('游戏库显示设置已保存。');}catch(e){setDisplayError('显示设置保存失败：'+(e as Error).message);}finally{setSavingDisplay(false);}}
+ function openDisplayManager(){setDisplayError('');setDisplayBase(hiddenIds);setDraftHidden([...hiddenIds]);setDisplayQuery('');setDisplayPlatform('all');setOnlyHidden(false);setManageDisplay(true);}
+ async function saveDisplay(){setSavingDisplay(true);setDisplayError('');try{const saved=await api('/api/display-preferences',{hiddenGameIds:draftHidden,previous:displayBase});setHiddenIds(saved.hiddenGameIds);setManageDisplay(false);setNotice('游戏库显示设置已保存。');}catch(e){setDisplayError('显示设置保存失败：'+(e as Error).message);}finally{setSavingDisplay(false);}}
 
  const libraryMetrics=useMemo(()=>createLibraryMetrics(playtimeLedger),[current,playstation,playtimeLedger]);
  const needsScores=tab==='library'||!!gameId;

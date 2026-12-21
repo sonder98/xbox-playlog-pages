@@ -6,7 +6,7 @@ const idOK=id=>typeof id==='string'&&/^nintendo:(?:title|game):[A-Za-z0-9_-]{1,1
 const enc=new TextEncoder(),dec=new TextDecoder();
 const sha=async text=>new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(text)));
 const hex=b=>Array.from(b,n=>n.toString(16).padStart(2,'0')).join('');
-const b64=b=>btoa(String.fromCharCode(...b)),un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const b64=b=>btoa(Array.from(b,x=>String.fromCharCode(x)).join('')),un64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 function reply(request,body,status=200){
  const headers={'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Vary':'Origin'};
@@ -29,15 +29,41 @@ async function readOne(env,key,proof,id){
  const value=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(v.iv),additionalData:enc.encode(name)},key,un64(v.ciphertext))));
  if(!kinds.has(value.kind)||!Number.isSafeInteger(value.updatedAt)||value.region!=null&&!regions.has(value.region)||value.code!=null&&(!codeOK(value.code)||!value.region)||(!value.kind.startsWith('physical')&&(value.region!=null||value.code!=null)))throw Error('Invalid stored preference');return value;
 }
+const displayId=id=>typeof id==='string'&&(/^[0-9]{1,20}$/.test(id)||idOK(id)||/^playstation:(?:concept|title):[A-Za-z0-9_-]{1,100}$/.test(id));
+async function display(env,key,proof,body){
+ const {scope,legacy=[],hide=[],show=[],revision=0}=body;
+ if(typeof scope!=='string'||!/^\d{1,20}$/.test(scope)||![legacy,hide,show].every(ids=>Array.isArray(ids)&&ids.length<=5000&&ids.every(displayId)))throw fail(400,'Invalid display preferences');
+ const name=await storageKey(proof,'display:'+scope),additionalData=enc.encode(name);
+ const raw=await env.CARTRIDGE_PREFS.get(name);
+ let state={hidden:[],shown:[],revision:0};
+ if(raw){
+  const {iv,ciphertext}=JSON.parse(raw);
+  state=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(iv),additionalData},key,un64(ciphertext))));
+ }
+ if(revision>state.revision)throw fail(409,'Waiting for replication');
+ const hidden=new Set(state.hidden),shown=new Set(state.shown);
+ for(const id of legacy)if(!shown.has(id))hidden.add(id);
+ for(const id of hide){hidden.add(id);shown.delete(id);}
+ for(const id of show){shown.add(id);hidden.delete(id);}
+ if(hidden.size>5000)throw fail(400,'Too many games');
+ if(hidden.size!==state.hidden.length||hide.length||show.length){
+  state={hidden:[...hidden],shown:[...shown],revision:Math.max(Date.now(),state.revision+1)};
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const data=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData},key,enc.encode(JSON.stringify(state)));
+  await env.CARTRIDGE_PREFS.put(name,JSON.stringify({iv:b64(iv),ciphertext:b64(new Uint8Array(data))}));
+ }
+ return {hiddenGameIds:state.hidden,revision:state.revision};
+}
 export default {async fetch(request,env){
  const origin=request.headers.get('Origin');if(origin&&!origins.has(origin))return reply(request,{error:'Forbidden'},403);
- const path=new URL(request.url).pathname;if(path==='/health'&&request.method==='GET')return reply(request,{ok:!!env.OWNER_VERIFIER&&!!env.CARTRIDGE_PREFS,schema:1,service:'cartridge-preferences'},env.OWNER_VERIFIER&&env.CARTRIDGE_PREFS?200:503);if(!['/api/cartridges/read','/api/cartridges/write'].includes(path))return reply(request,{error:'Not found'},404);
+ const path=new URL(request.url).pathname;if(path==='/health'&&request.method==='GET')return reply(request,{ok:!!env.OWNER_VERIFIER&&!!env.CARTRIDGE_PREFS,schema:1,service:'cartridge-preferences'},env.OWNER_VERIFIER&&env.CARTRIDGE_PREFS?200:503);if(!['/api/cartridges/display','/api/cartridges/read','/api/cartridges/write'].includes(path))return reply(request,{error:'Not found'},404);
  if(request.method==='OPTIONS')return reply(request,null,204);
  if(request.method!=='POST')return reply(request,{error:'Method not allowed'},405);
  try{
-  const bytes=await request.arrayBuffer();if(bytes.byteLength>16000)throw fail(413,'Request too large');
+  const bytes=await request.arrayBuffer();if(bytes.byteLength>(path.endsWith('/display')?1500000:16000))throw fail(413,'Request too large');
   let body;try{body=JSON.parse(dec.decode(bytes));}catch{throw fail(400,'Invalid request');}
   const proof=body?.ownerProof,key=await owner(env,proof);
+  if(path.endsWith('/display'))return reply(request,await display(env,key,proof,body));
   if(path.endsWith('/read')){
    if(!Array.isArray(body.ids)||body.ids.length>35||body.ids.some(id=>!idOK(id)))throw fail(400,'Invalid game IDs');
    const values=await Promise.all([...new Set(body.ids)].map(async id=>[id,await readOne(env,key,proof,id)]));

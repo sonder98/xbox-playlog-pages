@@ -42,7 +42,8 @@ export function needsFullCloudCheckOnOpen(){return cachedSnapshotNeedsFullCheck(
 export function lock(){configureRasterStorage();xboxGeneration++;nintendoArchive.reset();playstationArchive.reset();records=[];password='';nintendoOwnerProofPromise=null;cloudLatestAt='';dailyPlaytime=null;pcMetascores={};}
 export function pcMetascoresForDisplay(){return pcMetascores;}
 export function playtimeLedgerForBackup(){return dailyPlaytime;}
-export async function api(path:string,body?:any):Promise<any>{if(!password)throw Error('请先解锁游戏档案。');if(path==='/api/records'&&!body)return {records};if(path==='/api/display-preferences'){if(import.meta.env.DEV&&designPreferences){if(body)designPreferences=normalizeDisplayPreferences(body);return designPreferences;}const xuid=records[0]?.profile.xuid;if(!xuid)throw Error('请先读取游戏档案。');return body?saveDisplayPreferences(xuid,password,body,localStorage):readDisplayPreferences(xuid,password,localStorage);}if(path==='/api/records'&&body){const data=validateRecord(body);if(records[0]&&records[0].profile.xuid!==data.profile.xuid)throw Error('导入记录属于另一个 Xbox 账号。');const record={...data,id:crypto.randomUUID(),at:new Date().toISOString()};const existing=localStorage.getItem(localKey);const imported=existing?(await decryptVault(JSON.parse(existing),password)).records:[];localStorage.setItem(localKey,JSON.stringify(await encryptVault({records:[record,...imported]},password)));records=[record,...records];return {record};}throw Error('此功能已迁移到 GitHub 同步任务。');}
+export async function api(path:string,body?:any):Promise<any>{if(!password)throw Error('请先解锁游戏档案。');if(path==='/api/records'&&!body)return {records};if(path==='/api/display-preferences'){if(import.meta.env.DEV&&designPreferences){if(body)designPreferences=normalizeDisplayPreferences(body);return designPreferences;}const xuid=records[0]?.profile.xuid;if(!xuid)throw Error('请先读取游戏档案。');if(body&&cartridgeCloudUrl)return syncDisplay(body);
+return body?saveDisplayPreferences(xuid,password,body,localStorage):readDisplayPreferences(xuid,password,localStorage);}if(path==='/api/records'&&body){const data=validateRecord(body);if(records[0]&&records[0].profile.xuid!==data.profile.xuid)throw Error('导入记录属于另一个 Xbox 账号。');const record={...data,id:crypto.randomUUID(),at:new Date().toISOString()};const existing=localStorage.getItem(localKey);const imported=existing?(await decryptVault(JSON.parse(existing),password)).records:[];localStorage.setItem(localKey,JSON.stringify(await encryptVault({records:[record,...imported]},password)));records=[record,...records];return {record};}throw Error('此功能已迁移到 GitHub 同步任务。');}
 
 
 // Fine-grained GitHub Actions token; encrypted with the same app password in this browser only.
@@ -119,7 +120,8 @@ const cartridgeCloudUrl=(import.meta.env.VITE_CARTRIDGE_PREFS_URL||'').replace(/
 let cartridgeCacheTail:Promise<unknown>=Promise.resolve();
 function cartridgeCacheOperation<T>(task:()=>Promise<T>):Promise<T>{const p=cartridgeCacheTail.then(task,task);cartridgeCacheTail=p.catch(()=>{});return p;}
 function cartridgeContext(){const scope=records[0]?.profile.xuid,secret=password;if(!scope||!secret)throw Error('请先解锁游戏档案。');return {scope,secret};}
-async function cartridgeRequest(path:string,body:Record<string,unknown>){const proof=await archiveOwnerProof();const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);try{const response=await fetch(cartridgeCloudUrl+'/api/cartridges/'+path,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({...body,ownerProof:proof}),cache:'no-store',signal:controller.signal});if(!response.ok)throw Error('卡带版本云同步失败（HTTP '+response.status+'）');return await response.json();}finally{clearTimeout(timeout);}}
+async function cartridgeRequest(path:string,body:Record<string,unknown>){const proof=await archiveOwnerProof();const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);try{const response=await fetch((path==='display'&&location.origin==='https://gametime-sonder98.pages.dev'?'':cartridgeCloudUrl)+'/api/cartridges/'+path,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({...body,ownerProof:proof}),cache:'no-store',signal:controller.signal});if(!response.ok&&path==='display')throw Error('隐藏游戏同步失败，请稍后重试。');
+if(!response.ok)throw Error('卡带版本云同步失败（HTTP '+response.status+'）');return await response.json();}finally{clearTimeout(timeout);}}
 export async function loadCartridgePreferences(ids:readonly string[],onCached?:(value:CartridgePreferences)=>void):Promise<{preferences:CartridgePreferences;error:string}>{
  const {scope,secret}=cartridgeContext();
  const local=await cartridgeCacheOperation(()=>readCartridgePreferences(scope,secret,localStorage)).catch(()=>({} as CartridgePreferences));
@@ -142,4 +144,30 @@ export async function loadScorePreview(){
  const snapshot=await import('./score-preview-data');
  const data=await decryptVault(snapshot.default,password);
  return new Map<string,number>(data.scores);
+}
+
+let displayQueue:Promise<unknown>=Promise.resolve();
+export function syncDisplay(edit?:DisplayPreferences&{previous:string[]}):Promise<DisplayPreferences|null>{
+ if(!cartridgeCloudUrl||import.meta.env.DEV&&designPreferences)return Promise.resolve(null);
+ const {scope,secret}=cartridgeContext();
+ const active=()=>password===secret&&records[0]?.profile.xuid===scope;
+ const run=async()=>{
+  if(!active())return null;
+  const marker='playlog-display-revision:'+scope;
+  const revision=Number(localStorage.getItem(marker)||0);
+  const local=await readDisplayPreferences(scope,secret,localStorage);
+  const before=new Set(edit?.previous),after=new Set(edit?.hiddenGameIds);
+  if(!active())return null;
+  const result=await cartridgeRequest('display',{scope,revision,
+   legacy:revision?[]:local.hiddenGameIds,
+   hide:[...after].filter(id=>!before.has(id)),show:[...before].filter(id=>!after.has(id))});
+  if(!active()||result.revision<Number(localStorage.getItem(marker)||0))return null;
+  const value=normalizeDisplayPreferences(result);
+  if(JSON.stringify(value)!==JSON.stringify(local))await saveDisplayPreferences(scope,secret,value,localStorage);
+  localStorage.setItem(marker,String(result.revision));
+  return value;
+ };
+ const pending=displayQueue.then(run,run);
+ displayQueue=pending.catch(()=>null);
+ return pending;
 }

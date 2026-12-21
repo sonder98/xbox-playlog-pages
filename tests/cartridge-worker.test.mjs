@@ -30,3 +30,17 @@ test('verified numeric suffix codes persist with the selected market independent
  }
  const res=await request('read',{ids:[id],ownerProof:proof});assert.equal((await res.json()).preferences[id].code,'LA-H-A7RAA-USA1');
 });
+test('empty mirror, legacy migration, unhide and account isolation',async()=>{
+ const call=async (opts={},origin='https://gametime-sonder98.pages.dev')=>(await request('display',{ownerProof:proof,scope:'123',...opts},origin)).json();
+ assert.deepEqual((await call()).hiddenGameIds,[]);
+ const first=await call({legacy:['99',id]},'https://sonder98.github.io');
+ assert.deepEqual((await call()).hiddenGameIds,['99',id]);
+ assert.deepEqual((await call({legacy:['playstation:title:abc']})).hiddenGameIds,['99',id,'playstation:title:abc']);
+ await call({show:['99',id,'playstation:title:abc']});
+ assert.deepEqual((await call({legacy:['99',id]})).hiddenGameIds,[]);
+ assert.deepEqual((await call({hide:[id]})).hiddenGameIds,[id]);
+ assert.deepEqual((await call({scope:'456'})).hiddenGameIds,[]);
+ assert.ok(first.revision>0);
+ assert.ok([...memory.values()].every(v=>!v.includes(id)));
+ assert.equal((await request('display',{scope:'123'})).status,401);
+});
