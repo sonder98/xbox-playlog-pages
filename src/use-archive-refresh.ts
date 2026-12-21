@@ -1,3 +1,4 @@
+import type {ArchiveCheck} from './auxiliary-archive';
 import {useCallback,useEffect,useRef,useState,type Dispatch,type SetStateAction} from 'react';
 import type {RecordData} from './data';
 import type {NintendoLibrary} from './nintendo';
@@ -24,8 +25,8 @@ export function useArchiveRefresh({refreshFromCache,tab,accountId,setRecords,set
  const activeRef=useRef(true);
  useEffect(()=>{activeRef.current=true;return()=>{activeRef.current=false;};},[]);
  const nintendoSeenAt=useRef(''),playstationSeenAt=useRef('');
- const refreshPS=useCallback(async(force=false)=>{const next=await refreshPlayStationLibrary(cached=>{if(activeRef.current)setPlayStation(cached);},force);if(!next||!activeRef.current)return false;const changed=next.fetchedAt!==playstationSeenAt.current;playstationSeenAt.current=next.fetchedAt;setPlayStation(next);return changed;},[]);
- const refreshNintendo=useCallback(async(force=false)=>{const next=await refreshNintendoLibrary(cached=>{if(activeRef.current)setNintendo(cached);},force);if(!next||!activeRef.current)return false;const changed=next.fetchedAt!==nintendoSeenAt.current;nintendoSeenAt.current=next.fetchedAt;setNintendo(next);return changed;},[]);
+ const refreshPS=useCallback(async(force:ArchiveCheck=false)=>{const next=await refreshPlayStationLibrary(cached=>{if(activeRef.current)setPlayStation(cached);},force);if(!next||!activeRef.current)return false;const changed=next.fetchedAt!==playstationSeenAt.current;playstationSeenAt.current=next.fetchedAt;setPlayStation(next);return changed;},[]);
+ const refreshNintendo=useCallback(async(force:ArchiveCheck=false)=>{const next=await refreshNintendoLibrary(cached=>{if(activeRef.current)setNintendo(cached);},force);if(!next||!activeRef.current)return false;const changed=next.fetchedAt!==nintendoSeenAt.current;nintendoSeenAt.current=next.fetchedAt;setNintendo(next);return changed;},[]);
  // Nintendo's manual-sync completion polling must bypass a lagging public marker.
  const refreshNintendoAfterManual=useCallback(()=>refreshNintendo(true).catch(()=>false),[refreshNintendo]);
  const refreshLatest=useCallback((minIntervalMs=15_000,force=false):Promise<boolean>=>{
@@ -46,7 +47,11 @@ export function useArchiveRefresh({refreshFromCache,tab,accountId,setRecords,set
  },[]);
  // Startup and manual pull share the same in-flight data check and visual feedback.
  const checkRefreshRecords=useCallback(async(startup:boolean)=>{
-  const results=await Promise.allSettled([refreshLatest(0,!startup||refreshFromCache&&needsFullCloudCheckOnOpen()),refreshNintendo(!startup),refreshPS(!startup)]);
+  const check=startup?false:'pull';
+  const results=await Promise.allSettled([
+   refreshLatest(0,needsFullCloudCheckOnOpen()&&(startup?refreshFromCache:Date.now()-lastForcedCloudCheckAt.current>=5*60_000)),
+   refreshNintendo(check),refreshPS(check)
+  ]);
   if(!startup&&results.some(result=>result.status==='rejected'))throw Error('部分云端档案暂时无法读取。');
   if(results[0].status==='rejected'&&!results.some(result=>result.status==='fulfilled'&&result.value))throw results[0].reason;
   return results.some(result=>result.status==='fulfilled'&&result.value);

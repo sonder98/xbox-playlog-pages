@@ -1,3 +1,4 @@
+import type {ArchiveCheck} from './auxiliary-archive';
 import {readCartridgePreferences,saveCartridgePreferences,normalizeCartridgePreferences,mergeCartridgePreferences,isCartridgeId,isCartridgeKind,type CartridgeKind,type CartridgePreferences,type CartridgeChoice,type CartridgeSelection} from './cartridge-preferences';
 import {decryptVault,encryptVault} from './crypto';
 import {configureRasterStorage} from './cartridge/raster-storage.js';
@@ -74,10 +75,10 @@ export async function refreshCloudRecords({force=false}:{force?:boolean}={}):Pro
  // when an already-open PWA is resumed or the Manage tab is visited.
  // Third-party vault endpoints are checked directly because their release
  // timeline may differ from the Pages status marker.
- if(cloudVaultUrl()===import.meta.env.BASE_URL+'vault.json'){
+ if(!force&&cloudVaultUrl()===import.meta.env.BASE_URL+'vault.json'){
   try{
    const status=await fetch(import.meta.env.BASE_URL+'status.json?check='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(10000)});
-   if(status.ok&&publishedSnapshotNewer(await status.json(),cloudLatestAt)===false&&!force)return null;
+   if(status.ok&&publishedSnapshotNewer(await status.json(),cloudLatestAt)===false)return null;
   }catch{/* Old/missing status: use the encrypted cloud snapshot as before. */}
  }
  if(!current())return null;
@@ -109,10 +110,10 @@ function platformArchive<T extends {fetchedAt:string}>(platform:AuxiliaryPlatfor
 // nintendo-vault.json and playstation-vault.json are independently authenticated.
 const nintendoArchive=platformArchive('nintendo',normalizeNintendoLibrary);
 const playstationArchive=platformArchive('playstation',normalizePlayStationLibrary);
-export function refreshNintendoLibrary(onCached?:(value:NintendoLibrary)=>void,force=false):Promise<NintendoLibrary|null>{
+export function refreshNintendoLibrary(onCached?:(value:NintendoLibrary)=>void,force:ArchiveCheck=false):Promise<NintendoLibrary|null>{
  return nintendoArchive.refresh({scope:records[0]?.profile.xuid||'',secret:password},onCached,force);
 }
-export function refreshPlayStationLibrary(onCached?:(value:PlayStationLibrary)=>void,force=false):Promise<PlayStationLibrary|null>{
+export function refreshPlayStationLibrary(onCached?:(value:PlayStationLibrary)=>void,force:ArchiveCheck=false):Promise<PlayStationLibrary|null>{
  return playstationArchive.refresh({scope:records[0]?.profile.xuid||'',secret:password},onCached,force);
 }
 

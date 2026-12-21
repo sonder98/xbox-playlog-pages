@@ -9,7 +9,7 @@ const DISTANCE=82;
 type Feedback='idle'|'refreshing'|'done'|'update'|'error';
 type UpdateResult='latest'|'updated';
 export async function detectSiteUpdate(request:typeof fetch=fetch):Promise<UpdateResult>{
- const response=await request(import.meta.env.BASE_URL+'version.json?check='+Date.now(),{cache:'no-store'});
+ const response=await request(import.meta.env.BASE_URL+'version.json?check='+Date.now(),{cache:'no-store',signal:AbortSignal.timeout(8000)});
  if(!response.ok)throw Error('无法检查网站版本（HTTP '+response.status+'）');
  const data=await response.json() as {version?:unknown};
  if(typeof data.version!=='string'||!data.version)throw Error('网站版本信息无效');
@@ -89,10 +89,14 @@ export function PullToRefresh({checkRecords}:{checkRecords:(startup:boolean)=>Pr
   try{
    // Reloads lose in-memory passwords, so only automatically reload app code if
    // the user already opted into the existing remembered-device mechanism.
-   const [version,updatedRecords]=await Promise.all([detectSiteUpdate(),checkRecordsRef.current(startup)]);
+   const records=checkRecordsRef.current(startup);
+   // A new app build can reload immediately while the old view is still checking archives.
+   const settled=records.then(updated=>({updated}),error=>({error}));
+   const version=await detectSiteUpdate();
    if(hasPendingNintendoAuthorization()){setFeedback('idle');setMessage('');return;}
-   navLog('refresh-result',+(version==='updated'),+updatedRecords);
+
    if(version==='updated'){
+    navLog('refresh-result',1,0);
     const saved=await recalledPassword();
     // A stale cached shell must not enter a startup reload loop.
     let alreadyReloaded=false;
@@ -105,6 +109,11 @@ export function PullToRefresh({checkRecords}:{checkRecords:(startup:boolean)=>Pr
     }
     setFeedback('update');setMessage(saved?'新版本已上线，点击更新':'新版本已上线，点击更新（需重新解锁）');return;
    }
+   const result=await settled;
+   if(hasPendingNintendoAuthorization()){setFeedback('idle');setMessage('');return;}
+   if('error' in result)throw result.error;
+   const updatedRecords=result.updated;
+   navLog('refresh-result',0,+updatedRecords);
    try{sessionStorage.removeItem(autoReloadKey);}catch{}
    setFeedback('done');setMessage(updatedRecords?'已加载最新游戏记录':'当前已是最新版本和数据');
    dismiss();

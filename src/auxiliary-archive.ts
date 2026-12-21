@@ -1,6 +1,7 @@
 // A public marker is only a bandwidth hint, never proof of valid game data.
 // A full read always authenticates the encrypted payload before replacing state.
 import type {AuxiliaryPlatform} from './encrypted-history.ts';
+export type ArchiveCheck=boolean|'pull';
 type Context={scope:string;secret:string};
 type Library={fetchedAt:string};
 type Dependencies<T extends Library>={
@@ -22,10 +23,12 @@ export function matchingArchiveMarker(value:unknown,platform:AuxiliaryPlatform,d
 }
 export function createAuxiliaryArchive<T extends Library>(deps:Dependencies<T>){
  let generation=0,scope='',secret='',library:T|null=null,digest='',nextFullAt=0;
- let pending:{force:boolean;promise:Promise<T|null>}|null=null;
+ let pending:{force:boolean;promise:Promise<T|null>;cached:Promise<T|null>}|null=null;
  const now=deps.now||Date.now;
  function reset(){generation++;scope='';secret='';library=null;digest='';nextFullAt=0;pending=null;}
- function refresh(context:Context,onCached?:(value:T)=>void,force=false):Promise<T|null>{
+ function refresh(context:Context,onCached?:(value:T)=>void,check:ArchiveCheck=false):Promise<T|null>{
+  const force=check===true;
+  const strict=force||check==='pull';
   if(scope!==context.scope||secret!==context.secret){reset();scope=context.scope;secret=context.secret;}
   if(!scope||!secret)return Promise.resolve(null);
   if(pending){
@@ -33,7 +36,7 @@ export function createAuxiliaryArchive<T extends Library>(deps:Dependencies<T>){
     const requestedGeneration=generation;
     return pending.promise.catch(()=>null).then(()=>requestedGeneration===generation&&scope===context.scope&&secret===context.secret?refresh(context,onCached,true):null);
    }
-   return pending.promise;
+   return strict?pending.promise:pending.cached;
   }
   const started=generation,owner=scope,password=secret;
   const current=()=>started===generation&&scope===owner&&secret===password;
@@ -69,7 +72,7 @@ export function createAuxiliaryArchive<T extends Library>(deps:Dependencies<T>){
    if(!current())return null;
    try{
     // An unchanged marker suppresses the full transfer and PBKDF2 work. A
-    // periodic direct read and all explicit checks bypass stale CDN markers.
+    // periodic direct read and forced sync checks bypass stale CDN markers.
     if(library&&!force&&now()<nextFullAt){
      try{
       const response=await deps.request(deps.base+deps.platform+'-status.json?check='+now(),{cache:'no-store',signal:AbortSignal.timeout(3000)});
@@ -85,13 +88,13 @@ export function createAuxiliaryArchive<T extends Library>(deps:Dependencies<T>){
     nextFullAt=now()+FULL_INTERVAL;
     if(before!==digest)void deps.saveLocal(owner,raw,current).catch(()=>{});
     return library;
-   }catch(error){if(!current())return null;if(force)throw error;return library;}
+   }catch(error){if(!current())return null;throw error;}
   }
   const task=run();
-  const entry={force,promise:task};pending=entry;
+  const entry={force,promise:task,cached:task.catch(()=>current()?library:null)};pending=entry;
   const clear=()=>{if(pending===entry)pending=null;};
   void task.then(clear,clear);
-  return task;
+  return strict?task:entry.cached;
  }
  return {refresh,reset};
 }

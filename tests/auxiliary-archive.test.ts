@@ -49,3 +49,20 @@ test('marker must match exact encrypted bytes and platform',async()=>{
 
 test('explicit refresh queued behind an automatic check still reads the full archive',async()=>{const f=fixture();const auto=f.archive.refresh(ctx),manual=f.archive.refresh(ctx,undefined,true);await Promise.all([auto,manual]);assert.equal(f.reads.length,2);assert.ok(f.reads[0].endsWith('-status.json'));assert.ok(f.reads[1].endsWith('-vault.json'));assert.equal(f.decodes,1);});
 test('queued explicit refresh cannot resume an old generation after locking',async()=>{const f=fixture();const auto=f.archive.refresh(ctx),manual=f.archive.refresh(ctx,undefined,true);f.archive.reset();const fresh=f.archive.refresh(ctx);assert.equal(await auto,null);assert.equal(await manual,null);await fresh;assert.equal(f.reads.length,1);});
+test('manual pull shares a marker check, downloads only changed archives and reports offline failures',async()=>{
+ const f=fixture();
+ await f.archive.refresh(ctx);
+ f.reads.length=0;
+ const auto=f.archive.refresh(ctx);
+ const pull=f.archive.refresh(ctx,undefined,'pull');
+ await Promise.all([auto,pull]);
+ assert.equal(f.reads.length,1);
+ assert.ok(f.reads[0].endsWith('-status.json'));
+ f.setRaw(second);
+ assert.deepEqual(await f.archive.refresh(ctx,undefined,'pull'),JSON.parse(second));
+ assert.ok(f.reads.at(-1)?.endsWith('-vault.json'));
+ f.offline();
+ const background=f.archive.refresh(ctx);
+ await assert.rejects(f.archive.refresh(ctx,undefined,'pull'));
+ assert.deepEqual(await background,JSON.parse(second));
+});
