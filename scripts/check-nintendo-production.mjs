@@ -82,6 +82,8 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await page.route('https://playlog-worker.example.test/**',r=>r.fulfill({json:{connected:true},headers:{'Access-Control-Allow-Origin':'*'}}));
   await page.route('https://playlog-cartridges.example.test/**',async route=>{const req=route.request();const response=await cartridgeWorker.fetch(new Request(req.url(),{method:req.method(),headers:{Origin:'http://127.0.0.1:4173'},...(req.method()==='POST'?{body:req.postData()}:{} )}),workerEnv);await route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:await response.text()});});
   await page.route('**/nintendo-vault.json*',r=>r.fulfill({json:nintendo}));
+  const scoreFixture=await encryptVault({scores:[[game.gameId,87]]},password);
+  await page.route(/\/score-preview-data[^/]*\.js/,r=>r.fulfill({contentType:'text/javascript',body:'export default '+JSON.stringify(scoreFixture)}));
   await page.route('**/cartridge-catalog.json*',r=>r.fulfill({json:{version:1,games:[{id:'fixture-ns2',names:['nintendo fixture'],editions:{'2':{regions:{JPN:['LN-AB123-JPN-0'],USA:['LN-AB123-USA-0'],AUS:['LN-AB123-EUR-0']}}}}],ids:{}}}));
   await page.route('https://covers.example.test/**',r=>r.fulfill({contentType:'image/svg+xml',headers:{'Access-Control-Allow-Origin':'*'},body:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#222"/></svg>'}));
   await page.route('**/nintendo-media/*.webp',r=>r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="'+(r.request().url().includes('cccc')||r.request().url().includes('dddd')?'#556677':'#223344')+'"/></svg>'}));
@@ -232,14 +234,18 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.equal(await detail.locator('.nintendo-platform-pill').count(),0,'The separate Switch text pill is removed');
   assert.equal(await detail.locator('[data-testid="nintendo-detail-playtime"]').innerText(),'200 小时');
   assert.equal(await detail.locator('[data-testid="nintendo-detail-played-range"]').innerText(),'2023/05/11 – 2026/11/14');
-  const metaGeometry=await detail.locator('.nintendo-detail-meta').evaluate(el=>{
-   const r=el.getBoundingClientRect(),date=el.querySelector('.nintendo-detail-played-range').getBoundingClientRect(),time=el.querySelector('.nintendo-detail-playtime').getBoundingClientRect();
-   return {left:r.left,right:r.right,dateLeft:date.left,dateTop:date.top,dateRight:date.right,timeLeft:time.left,timeTop:time.top,timeRight:time.right};
+  const meta=detail.locator('.nintendo-detail-meta');
+  await meta.locator('.lab-score').waitFor();
+  assert.equal(await meta.locator('.lab-score strong').innerText(),'87');
+  const metaGeometry=await meta.evaluate(el=>{
+   const r=el.getBoundingClientRect(),date=el.querySelector('.nintendo-detail-played-range').getBoundingClientRect(),time=el.querySelector('.nintendo-detail-playtime').getBoundingClientRect(),score=el.querySelector('.lab-score').getBoundingClientRect();
+   const center=b=>b.top+b.height/2;
+   return {left:r.left,right:r.right,dateLeft:date.left,dateCenter:center(date),dateRight:date.right,timeLeft:time.left,timeCenter:center(time),timeRight:time.right,scoreLeft:score.left,scoreCenter:center(score),scoreRight:score.right};
   });
   assert.ok(Math.abs(metaGeometry.dateLeft-metaGeometry.left)<1,'The play-date row starts at the content edge');
-  assert.ok(Math.abs(metaGeometry.timeTop-metaGeometry.dateTop)<2,'Date range and lifetime hours share one horizontal row');
-  assert.ok(metaGeometry.dateRight<=metaGeometry.timeLeft,'Date range and lifetime hours keep a clear gap without overlap');
-  assert.ok(Math.abs(metaGeometry.timeRight-metaGeometry.right)<1,'Lifetime hours align to the far right');
+  assert.ok(Math.abs(metaGeometry.timeCenter-metaGeometry.dateCenter)<1&&Math.abs(metaGeometry.scoreCenter-metaGeometry.timeCenter)<1,'Date, hours and Metacritic badge share a vertical center: '+JSON.stringify(metaGeometry));
+  assert.ok(metaGeometry.dateRight<=metaGeometry.timeLeft&&metaGeometry.timeRight<=metaGeometry.scoreLeft,'All three metrics keep a clear gap without overlap');
+  assert.ok(Math.abs(metaGeometry.scoreRight-metaGeometry.right)<1,'Metacritic score aligns to the far right');
   const title=detail.locator('.detail-heading h2');
   const titleTypography=await title.evaluate(el=>{const s=getComputedStyle(el);return {fontFamily:s.fontFamily,fontSize:s.fontSize,fontWeight:s.fontWeight,fontStyle:s.fontStyle,lineHeight:s.lineHeight};});
   assert.deepEqual(titleTypography,xboxTitleTypography,'Nintendo title typography exactly matches Xbox');
@@ -321,6 +327,8 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   const archive=archiveDialog.locator('.game-detail-content');
   assert.equal(await archive.getAttribute('data-detail-state'),'archive','A game without dailyActivity uses the historical archive state');
   assert.equal(await archive.locator('.nintendo-monthly-heatmap').count(),0,'Historical archive games do not render an empty calendar');
+  assert.equal(await archive.locator('.nintendo-detail-meta .lab-score').count(),0,'Unscored games retain their original statistics');
+  assert.ok(await archive.locator('.nintendo-detail-meta').evaluate(el=>Math.abs(el.getBoundingClientRect().right-el.querySelector('.nintendo-detail-playtime').getBoundingClientRect().right)<1),'Unscored game hours still align at the far right');
   assert.equal(await archive.locator('[data-testid="nintendo-archive-layout"]').count(),1);
   assert.equal(await archive.locator('[data-testid="nintendo-playtime-rank"]').innerText(),'时长排名\n#2\nSwitch 游戏榜');
   assert.equal(await archive.locator('[data-testid="nintendo-playtime-share"]').innerText(),'时长占比\n33.3%\n占 Switch 总时长');
