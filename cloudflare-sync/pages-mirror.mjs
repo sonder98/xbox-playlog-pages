@@ -1,9 +1,9 @@
 export default {async fetch(request){
  const url=new URL(request.url)
- if(url.pathname==='/api/cartridges/display'&&request.method==='POST'){
+ if(['/api/cartridges/display','/api/cartridges/read','/api/cartridges/write'].includes(url.pathname)&&request.method==='POST'){
   const origin=request.headers.get('Origin')
   if(origin!=='https://gametime-sonder98.pages.dev')return new Response(null,{status:403})
-  return fetch('https://playlog-cartridge-preferences.sonder98-playlog-3d9eb5.workers.dev/api/cartridges/display',{
+  return fetch('https://playlog-cartridge-preferences.sonder98-playlog-3d9eb5.workers.dev'+url.pathname,{
    method:'POST',headers:{Origin:origin,'Content-Type':'text/plain;charset=UTF-8'},body:request.body,redirect:'manual'
   })
  }

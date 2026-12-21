@@ -120,7 +120,7 @@ const cartridgeCloudUrl=(import.meta.env.VITE_CARTRIDGE_PREFS_URL||'').replace(/
 let cartridgeCacheTail:Promise<unknown>=Promise.resolve();
 function cartridgeCacheOperation<T>(task:()=>Promise<T>):Promise<T>{const p=cartridgeCacheTail.then(task,task);cartridgeCacheTail=p.catch(()=>{});return p;}
 function cartridgeContext(){const scope=records[0]?.profile.xuid,secret=password;if(!scope||!secret)throw Error('请先解锁游戏档案。');return {scope,secret};}
-async function cartridgeRequest(path:string,body:Record<string,unknown>){const proof=await archiveOwnerProof();const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);try{const response=await fetch((path==='display'&&location.origin==='https://gametime-sonder98.pages.dev'?'':cartridgeCloudUrl)+'/api/cartridges/'+path,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({...body,ownerProof:proof}),cache:'no-store',signal:controller.signal});if(!response.ok&&path==='display')throw Error('隐藏游戏同步失败，请稍后重试。');
+async function cartridgeRequest(path:string,body:Record<string,unknown>){const proof=await archiveOwnerProof();const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);try{const response=await fetch((location.origin==='https://gametime-sonder98.pages.dev'?'':cartridgeCloudUrl)+'/api/cartridges/'+path,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({...body,ownerProof:proof}),cache:'no-store',signal:controller.signal});if(!response.ok&&path==='display')throw Error('隐藏游戏同步失败，请稍后重试。');
 if(!response.ok)throw Error('卡带版本云同步失败（HTTP '+response.status+'）');return await response.json();}finally{clearTimeout(timeout);}}
 export async function loadCartridgePreferences(ids:readonly string[],onCached?:(value:CartridgePreferences)=>void):Promise<{preferences:CartridgePreferences;error:string}>{
  const {scope,secret}=cartridgeContext();
@@ -128,10 +128,26 @@ export async function loadCartridgePreferences(ids:readonly string[],onCached?:(
  if(password!==secret||records[0]?.profile.xuid!==scope)throw Error('档案已切换。');
  onCached?.(local);
  if(!cartridgeCloudUrl)return {preferences:local,error:''};
- try{let remote:CartridgePreferences={};const unique=[...new Set(ids)].filter(isCartridgeId);for(let i=0;i<unique.length;i+=35){const result=await cartridgeRequest('read',{ids:unique.slice(i,i+35)});remote=mergeCartridgePreferences(remote,normalizeCartridgePreferences(result.preferences));}
+ const unique=[...new Set(ids)].filter(isCartridgeId);
+ const batches:Promise<CartridgePreferences>[]=[];
+ for(let i=0;i<unique.length;i+=35){
+  batches.push(cartridgeRequest('read',{ids:unique.slice(i,i+35)}).then(r=>normalizeCartridgePreferences(r.preferences)));
+ }
+ const results=await Promise.allSettled(batches);
+ let remote:CartridgePreferences={},failed=0;
+ for(const result of results){
+  if(result.status==='fulfilled')remote=mergeCartridgePreferences(remote,result.value);
+  else failed++;
+ }
   if(password!==secret||records[0]?.profile.xuid!==scope)throw Error('档案已切换。');
-  const merged=await cartridgeCacheOperation(async()=>{const latest=await readCartridgePreferences(scope,secret,localStorage).catch(()=>local);const result=mergeCartridgePreferences(latest,remote);if(result!==latest)await saveCartridgePreferences(scope,secret,result,localStorage).catch(()=>{});return result;});return {preferences:merged,error:''};
- }catch{return {preferences:local,error:'云端版本暂不可用，当前显示本机已保存设置。'};}
+ const merged=await cartridgeCacheOperation(async()=>{
+  const latest=await readCartridgePreferences(scope,secret,localStorage).catch(()=>local);
+  const result=mergeCartridgePreferences(latest,remote);
+  if(result!==latest)await saveCartridgePreferences(scope,secret,result,localStorage).catch(()=>{});
+  return result;
+ });
+ const error=!failed?'':failed===results.length?'云端版本暂不可用，当前显示本机已保存设置。':'部分卡带版本读取失败，稍后将自动重试。';
+ return {preferences:merged,error};
 }
 export async function writeCartridgePreference(id:string,kind:CartridgeKind,selection:CartridgeSelection={}):Promise<CartridgeChoice>{
  if(!isCartridgeId(id)||!isCartridgeKind(kind))throw Error('卡带版本格式无效。');const {scope,secret}=cartridgeContext();let choice:CartridgeChoice=normalizeCartridgePreferences({[id]:{kind,updatedAt:Date.now(),...(selection.region?{region:selection.region}:{}),...(selection.code?{code:selection.code}:{})}})[id];
