@@ -31,13 +31,13 @@ export function candidateUrls(g,assets){
  ]);
  return {square,hero};
 }
-async function fetchBytes(url,fetcher=fetch){
+export async function fetchBytes(url,fetcher=fetch){
  try{
   let u=allowed(url);
   for(let attempt=0;u&&attempt<3;attempt++){
    const r=await fetcher(u,{redirect:'manual',signal:AbortSignal.timeout(7000)});
    if(r.status>=300&&r.status<400){const next=r.headers.get('location');await r.body?.cancel();u=next?allowed(new URL(next,u)):null;continue;}
-   if(!r.ok||!/^image\//i.test(r.headers.get('content-type')??'')||Number(r.headers.get('content-length'))>maxBytes||!r.body){await r.body?.cancel();return null;}
+   if(!r.ok||!(/^(image\/|application\/octet-stream)/i.test(r.headers.get('content-type')??''))||Number(r.headers.get('content-length'))>maxBytes||!r.body){await r.body?.cancel();return null;}
    const reader=r.body.getReader(),parts=[];let size=0;
    try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>maxBytes){await reader.cancel();return null;}parts.push(value);}}finally{reader.releaseLock();}
    return size?Buffer.concat(parts):null;
@@ -74,7 +74,7 @@ export async function selectNative(urls,kind,fetcher=fetch){
  }
  return best;
 }
-async function storeAssets(ids,fetcher=fetch){
+export async function storeAssets(ids,fetcher=fetch){
  const map=new Map();
  for(let start=0;start<ids.length;start+=30){
   const url=new URL('https://api.steampowered.com/IStoreBrowseService/GetItems/v1/');
