@@ -1,0 +1,63 @@
+name: Steam square icon lab
+on:
+  push:
+    branches: [lab/steam-api-validation]
+    paths: ['.github/workflows/steam-square-icons-lab.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: steam-isolated-archive-lab
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.repository == 'sonder98/xbox-playlog-pages' && github.ref == 'refs/heads/lab/steam-api-validation'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow
+      - run: npm ci --ignore-scripts
+      - run: node --test tests/steam-square-icons.test.mjs
+      - name: Collect official square assets only
+        env:
+          APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD || secrets.APP_PASSWORD }}
+        run: |
+          set -eu
+          git fetch --no-tags origin refs/heads/data/steam-lab-web
+          git worktree add --detach "$RUNNER_TEMP/steam-web-branch" FETCH_HEAD
+          cp "$RUNNER_TEMP/steam-web-branch/steam-archive.json" "$RUNNER_TEMP/steam-square.json"
+          node --experimental-strip-types tools/steam-square-icons.mjs "$RUNNER_TEMP/steam-square.json"
+      - name: Publish encrypted artwork-only update
+        run: |
+          set -eu
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cd "$RUNNER_TEMP/steam-web-branch"
+          cp "$RUNNER_TEMP/steam-square.json" steam-archive.json
+          git add -- steam-archive.json
+          git commit -m "Experiment with native Steam P0 and P1 square icons"
+          git push origin HEAD:refs/heads/data/steam-lab-web
+          echo "STEAM_SQUARE_PUBLISHED $(git rev-parse HEAD)"
+      - name: Verify live ciphertext and unchanged UI
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP/steam-web-branch"
+          url="https://gametime-steam-lab.sonder98-playlog-3d9eb5.workers.dev"
+          for attempt in $(seq 1 15); do
+            if curl -fsS --max-time 90 "$url/steam-archive.json" -o "$RUNNER_TEMP/live-archive.json" && cmp -s steam-archive.json "$RUNNER_TEMP/live-archive.json" && curl -fsS --max-time 30 "$url/" -o "$RUNNER_TEMP/live-index.html" && cmp -s index.html "$RUNNER_TEMP/live-index.html"; then
+              echo "STEAM_SQUARE_ONLINE_VERIFIED"
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
