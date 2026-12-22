@@ -3,6 +3,7 @@ import {readFile,writeFile,rename,mkdir} from 'node:fs/promises';
 import {dirname} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {steamClient,ownedGames,summarizeAchievements} from './steam-lab.mjs';
+import {cacheSteamArtwork} from './steam-artwork-cache.mjs';
 
 const api='https://api.steampowered.com',stats='/ISteamUserStats/',player='/IPlayerService/';
 const store='https://store.steampowered.com/api/appdetails';
@@ -113,7 +114,7 @@ export function mergeArchive(accounts,metadata){
   const selected=known[0]??rows.find(x=>x.achievements?.items?.length)??rows[0];
   const meta=metadata[appid];
   const full=known.some(x=>x.achievements.unlocked===x.achievements.total);
-  const currentBase=known.some(x=>x.achievements?.groups?.some(g=>g.kind==='base'&&g.currentlyComplete===true));
+  const currentBase=rows.some(x=>!x.achievements?.stale&&accounts.find(a=>a.account===x.account)?.status==='ok'&&x.achievements?.groups?.some(g=>g.kind==='base'&&g.currentlyComplete===true));
   return {appid,name:rows.find(x=>x.name)?.name??String(appid),accounts:rows.map(x=>x.account),minutes:complete?sum(rows,'minutes'):null,deckMinutes:complete?sum(rows,'deckMinutes'):null,
    lastPlayed:rows.map(x=>x.lastPlayed).filter(Boolean).sort().at(-1)??null,score:meta?.shop?.score??null,
    header:meta?.shop?.header??null,capsule:meta?.shop?.capsule??null,
@@ -178,6 +179,8 @@ async function main(){
  const report=await collectArchive([{key,steamid},{key:key2,steamid:steamid2}],{previous});
  if(!report.complete){console.error('STEAM_ARCHIVE_INCOMPLETE '+JSON.stringify(report.accounts.map(a=>({account:a.account,status:a.status}))));process.exitCode=1;return;}
  await mkdir(dirname(output),{recursive:true});
+ const artwork=await cacheSteamArtwork(report,previous?.artwork?.cache);
+ report.artwork=artwork;
  const temp=output+'.tmp';
  await writeFile(temp,JSON.stringify(await encryptVault(report,password,2)),{mode:0o600});
  await rename(temp,output);
