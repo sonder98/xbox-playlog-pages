@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {accountProbe,ownedGames,publicProbe,steamClient,summarizeAchievements} from '../tools/steam-lab.mjs';
+import {accountProbe,ownedGames,publicProbe,steamClient,summarizeAchievements,mergeAccounts,multiAccountProbe} from '../tools/steam-lab.mjs';
 const ok=body=>({status:'ok',body});
 test('private or incomplete library never becomes an empty collection',()=>{
  assert.equal(ownedGames(ok({response:{}})).games,null);
@@ -41,4 +41,32 @@ test('network and HTTP errors are sanitized, and public probe needs no credentia
  assert.deepEqual(await client.read('https://example.test','/',{}),{status:'network'});
  const report=await publicProbe(steamClient(async()=>new Response('private body',{status:403})));
  assert.equal(report.rarityStatus,'http-403');assert.equal(report.storeStatus,'http-403');assert.equal(report.metacritic,null);
+});
+
+test('duplicate title playtime sums; separate achievements are never unioned',()=>{
+ const game={appid:1,minutes:90,deckMinutes:0,lastPlayed:'2026-01-01T00:00:00Z'};
+ const sample=(unlocked,id)=>({appid:1,achievements:{total:2,unlocked,items:[{id,unlocked:true}]}});
+ const a={account:1,status:'ok',games:[game],samples:[sample(1,'A')]};
+ const b={account:2,status:'ok',games:[{...game,minutes:60,deckMinutes:null,lastPlayed:'2026-02-01T00:00:00Z'}],samples:[sample(1,'B')]};
+ const merged=mergeAccounts([a,b]);
+ assert.equal(merged.unique,1);assert.equal(merged.overlap,1);
+ assert.equal(merged.games[0].minutes,150);assert.equal(merged.games[0].deckMinutes,null);
+ assert.equal(merged.games[0].lastPlayed,'2026-02-01T00:00:00Z');
+ assert.equal(merged.games[0].completion.unlocked,1);assert.equal(merged.games[0].full,false);
+ b.samples=[sample(2,'B')];
+ assert.equal(mergeAccounts([a,b]).games[0].full,true);
+ const partial=mergeAccounts([a,{account:2,status:'http-403'}]);
+ assert.equal(partial.complete,false);
+});
+test('independent account failures cannot erase a readable account',async()=>{
+ const key='a'.repeat(32);
+ const good=steamClient(async url=>url.pathname.includes('GetOwnedGames')?Response.json({response:{game_count:1,games:[{appid:1,playtime_forever:0}]}}):Response.json({response:{total_count:0}}));
+ const bad=steamClient(async()=>new Response('',{status:403}));
+ const report=await multiAccountProbe([{key,steamid:'76561198000000000',client:good},{key,steamid:'76561198000000001',client:bad}]);
+ assert.equal(report.status,'partial');assert.equal(report.accounts[0].status,'ok');assert.equal(report.accounts[1].status,'http-403');
+ assert.equal(report.merged.complete,false);assert.equal(report.merged.unique,1);
+});
+test('duplicate configured IDs are rejected without any network request',async()=>{
+ const key='a'.repeat(32),steamid='76561198000000000';
+ await assert.rejects(multiAccountProbe([{key,steamid},{key,steamid}]),/Duplicate Steam account/);
 });
