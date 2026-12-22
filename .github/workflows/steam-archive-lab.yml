@@ -101,3 +101,16 @@ jobs:
             git push origin HEAD:refs/heads/data/steam-lab-web
           fi
           printf 'STEAM_LAB_PUBLISHED %s\n' "$(git rev-parse HEAD)"
+      - name: Verify live lab and exact ciphertext via HTTPS
+        run: |
+          set -eu
+          url="https://gametime-steam-lab.sonder98-playlog-3d9eb5.workers.dev"
+          for attempt in $(seq 1 15); do
+            if curl --fail --silent --show-error --max-time 30 "$url/" -o "$RUNNER_TEMP/live-index.html" && cmp -s "$RUNNER_TEMP/live-index.html" "$RUNNER_TEMP/steam-web/index.html" && curl --fail --silent --show-error --max-time 90 "$url/steam-archive.json" -o "$RUNNER_TEMP/live-archive.json" && cmp -s "$RUNNER_TEMP/live-archive.json" "$RUNNER_TEMP/steam-web/steam-archive.json"; then
+              echo "STEAM_LAB_ONLINE_VERIFIED"
+              sha256sum "$RUNNER_TEMP/live-archive.json"
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
