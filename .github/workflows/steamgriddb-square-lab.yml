@@ -24,7 +24,7 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: node --test tests/steamgriddb-square-lab.test.mjs
-      - name: Collect and rank SteamGridDB covers
+      - name: Collect and rank SteamGridDB covers with response diagnostics
         env:
           APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD || secrets.APP_PASSWORD }}
           STEAMGRIDDB_API_KEY: ${{ secrets.STEAMGRIDDB_API_KEY }}
