@@ -39,6 +39,25 @@ try{
   assert.equal(await page.locator('.ach').count(),1);
   assert.deepEqual(errors,[]);
   await page.close();
+  const online=await browser.newPage({viewport:{width,height:844}});
+  const requests=[];
+  const html=await (await import('node:fs/promises')).readFile('labs/steam/index.html','utf8');
+  await online.route('https://steam-lab.example.test/**',async r=>{
+   const u=new URL(r.request().url());requests.push({path:u.pathname,method:r.request().method,body:r.request().postData()});
+   if(u.pathname==='/steam-archive.json')return r.fulfill({json:envelope});
+   return r.fulfill({contentType:'text/html; charset=utf-8',body:html});
+  });
+  await online.goto('https://steam-lab.example.test/');
+  assert.equal(await online.locator('.game').count(),0);
+  assert.equal(await online.locator('#file').isVisible(),false);
+  await online.locator('#password').fill(password);
+  await online.locator('#unlock').click();
+  await online.getByText('Encrypted Fixture',{exact:true}).waitFor();
+  assert.equal(await online.locator('#password').inputValue(),'');
+  assert.ok(requests.some(r=>r.path==='/steam-archive.json'));
+  assert.ok(requests.every(r=>r.method==='GET'&&!r.body));
+  assert.equal(await online.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  await online.close();
  }
- console.log('STEAM_LAB_UI_OK desktop/mobile, group filters, local v2 decryption, no network');
+ console.log('STEAM_LAB_UI_OK desktop/mobile, group filters, local and hosted v2 decryption, password never sent');
 }finally{await browser.close();}
