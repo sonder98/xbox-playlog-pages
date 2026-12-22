@@ -43,7 +43,7 @@ try{
   const requests=[];
   const html=await (await import('node:fs/promises')).readFile('labs/steam/index.html','utf8');
   await online.route('https://steam-lab.example.test/**',async r=>{
-   const u=new URL(r.request().url());requests.push({path:u.pathname,method:r.request().method,body:r.request().postData()});
+   const u=new URL(r.request().url());requests.push({path:u.pathname,query:u.search,method:r.request().method(),body:r.request().postData()});
    if(u.pathname==='/steam-archive.json')return r.fulfill({json:envelope});
    return r.fulfill({contentType:'text/html; charset=utf-8',body:html});
   });
@@ -55,7 +55,8 @@ try{
   await online.getByText('Encrypted Fixture',{exact:true}).waitFor();
   assert.equal(await online.locator('#password').inputValue(),'');
   assert.ok(requests.some(r=>r.path==='/steam-archive.json'));
-  assert.ok(requests.every(r=>r.method==='GET'&&!r.body));
+  assert.ok(requests.filter(r=>r.path==='/steam-archive.json').every(r=>r.method==='GET'&&!r.body));
+  assert.ok(requests.every(r=>!r.body&&!r.query.includes(password)));
   assert.equal(await online.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   await online.close();
  }
