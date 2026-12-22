@@ -26,3 +26,9 @@ node --experimental-strip-types --input-type=module -e 'import {readFileSync} fr
 unset APP_PASSWORD
 ```
 只有本人设备可查看真实报告。不要把真实报告作为 CI fixture。首次/每日历史游玩时长不从累计时长推算；不把 Steam 全成就直接映射为 Xbox Mythic/Apex。待真实实验验证后再讨论独立快照、同步频率、全成就口径及界面。
+
+## 在线独立实验室
+入口：https://gametime-steam-lab.sonder98-playlog-3d9eb5.workers.dev/ 。
+实验分支的全量任务 `.github/workflows/steam-archive-lab.yml` 先验证单测和桌面/移动浏览器，再采集两个账号，将 AES-GCM 加密档案及独立 HTML 保存到 `data/steam-lab-web`。仅发布这两个文件；不修改 main、GitHub Pages、Cloudflare 正式镜像或正式平台调度。独立 Worker 源码见 `labs/steam/worker.mjs`，固定代理该数据分支，不接收密码、不持有平台密钥。上线验收逐字节比对实际返回的 HTML 和密文。在线入口使用 GameTime 原密码在浏览器本地解锁，无需下载。离线文件导入仅保留为备用。
+
+官方 Community 成就页中的 SSR 嵌套 JSON 可提供 groups、dlcappid、api_name、archived；仅当组内 API 标识与 Web API 完整一致时关联。默认组与独立 DLC 组的覆盖率以实际档案为准；未明确区分 DLC 的默认组不作为正式 Mythic/Apex 认定依据。实验室只用于验证，不新增收藏等级。
