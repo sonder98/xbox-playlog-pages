@@ -8,7 +8,7 @@ const MAX_BYTES=4*1024*1024,MAX_DISPLAY=1024*1024,MAX_ADDED=24*1024*1024;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const number=v=>Number.isFinite(v)?v:0;
 const vote=v=>Number.isInteger(v)&&v>=0?v:0;
-const safeUrl=v=>{try{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password&&['cdn.steamgriddb.com','steamgriddb.com','www.steamgriddb.com'].includes(u.hostname)?u.href:null;}catch{return null;}};
+const safeUrl=v=>{try{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password&&(u.hostname==='steamgriddb.com'||u.hostname.endsWith('.steamgriddb.com'))?u.href:null;}catch{return null;}};
 const styleRank=s=>s==='alternate'||s==='white_logo'?0:s==='material'?1:s==='no_logo'?2:3;
 function voteConfidence(a){
  const up=vote(a.upvotes),down=vote(a.downvotes),n=up+down;
@@ -67,7 +67,7 @@ const info=r=>({id:r.id,width:r.width,height:r.height,style:r.style??null,upvote
 export async function enrichGrids(report,key,fetcher=fetch){
  // Confirm authorization before scheduling the whole library.
  const probe=await queryGrids(413150,key,fetcher);
- console.log('STEAMGRIDDB_PROBE '+JSON.stringify({status:probe.status,count:probe.rows.length,fields:Object.keys(probe.rows[0]??{}),shape:probe.rows[0]?{width:probe.rows[0].width,height:probe.rows[0].height,style:probe.rows[0].style,mime:probe.rows[0].mime,host:safeUrl(probe.rows[0].url)?'allowed':'other'}:null}));
+ console.log('STEAMGRIDDB_PROBE '+JSON.stringify({status:probe.status,count:probe.rows.length,fields:Object.keys(probe.rows[0]??{}),shape:probe.rows[0]?{width:probe.rows[0].width,height:probe.rows[0].height,style:probe.rows[0].style,mime:probe.rows[0].mime,host:(()=>{try{return new URL(probe.rows[0].url).hostname;}catch{return 'invalid';}})()}:null}));
  if(!['ok','not-found'].includes(probe.status))throw Error('SGDB_PROBE_FAILED');
  const stats={total:report.games.length,apiOk:0,notFound:0,apiError:0,eligible:0,multiple:0,rawCandidates:0,eligibleCandidates:0,withVoteFields:0,selected:0,fallback:0,missing:0,res512:0,res1024:0,reencoded:0,changedOrder:0,budgetSkipped:0,styles:{}};
  let cursor=0;
