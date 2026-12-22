@@ -84,3 +84,13 @@ test('cache allows only Steam artwork, preserves valid cache entries and enforce
  const c=await cacheSteamArtwork(report,a.cache,fetcher,2);
  assert.equal(c.coverage.cached,0);
 });
+
+test('nested SSR query-state JSON decodes without destroying quotes inside descriptions',()=>{
+ const groups=[{id:0,name:'',dlcappid:0,achievements:[{api_name:'A',description:'Quote "x" & [bracket]'}]},{id:4,name:'DLC',dlcappid:55,achievements:[{api_name:'B'}]}];
+ const data={appid:1,groups};
+ const ssr=JSON.stringify({route:'/achievements/1',queryData:JSON.stringify({queries:[{state:{data}}]})});
+ const html='<script type="application/json" id="valve-ssr-data">'+ssr+'</script>';
+ const r=parseCommunityGroups(html,['A','B']);
+ assert.equal(r.status,'explicit-membership');assert.equal(r.groups[0].kind,'base');assert.equal(r.groups[1].kind,'dlc');
+ assert.equal(parseCommunityGroups(html,['A']).status,'unverified');
+});
