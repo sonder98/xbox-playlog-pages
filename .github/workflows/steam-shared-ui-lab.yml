@@ -38,7 +38,7 @@ jobs:
     needs: verify
     if: github.repository == 'sonder98/xbox-playlog-pages' && github.ref == 'refs/heads/lab/steam-api-validation'
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 15
     permissions:
       contents: write
     steps:
@@ -47,27 +47,38 @@ jobs:
         with:
           name: steam-shared-ui-build
           path: ${{ runner.temp }}/steam-ui
-      - name: Publish isolated shared UI without touching existing Steam archive
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Enrich existing encrypted archive with native artwork only
+        env:
+          APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD || secrets.APP_PASSWORD }}
+        run: |
+          set -eu
+          git fetch --no-tags origin refs/heads/data/steam-lab-web
+          git worktree add --detach "$RUNNER_TEMP/steam-web-branch" FETCH_HEAD
+          cp "$RUNNER_TEMP/steam-web-branch/steam-archive.json" "$RUNNER_TEMP/steam-native.json"
+          node --experimental-strip-types tools/steam-native-artwork.mjs "$RUNNER_TEMP/steam-native.json"
+      - name: Publish isolated shared UI and native artwork
         run: |
           set -eu
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch --no-tags origin refs/heads/data/steam-lab-web
-          git worktree add --detach "$RUNNER_TEMP/steam-web-branch" FETCH_HEAD
           cd "$RUNNER_TEMP/steam-web-branch"
-          test -s steam-archive.json
-          sha256sum steam-archive.json > "$RUNNER_TEMP/steam-archive.sha"
+          test -s "$RUNNER_TEMP/steam-native.json"
+          cp "$RUNNER_TEMP/steam-native.json" steam-archive.json
           cp "$RUNNER_TEMP/steam-ui/index.html" .
           mkdir -p assets
           cp -a "$RUNNER_TEMP/steam-ui/assets/." assets/
-          git add -- index.html assets/
-          sha256sum -c "$RUNNER_TEMP/steam-archive.sha"
+          git add -- index.html assets/ steam-archive.json
           if ! git diff --cached --quiet; then
             git commit -m "Publish shared GameTime Steam lab UI"
             git push origin HEAD:refs/heads/data/steam-lab-web
           fi
           echo "STEAM_SHARED_UI_PUBLISHED $(git rev-parse HEAD)"
-      - name: Verify live HTML, scripts, CSS and unchanged ciphertext
+      - name: Verify live HTML, scripts, CSS and updated ciphertext
         run: |
           set -eu
           url="https://gametime-steam-lab.sonder98-playlog-3d9eb5.workers.dev"
