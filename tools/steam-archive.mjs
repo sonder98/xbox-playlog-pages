@@ -4,6 +4,7 @@ import {dirname} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {steamClient,ownedGames,summarizeAchievements} from './steam-lab.mjs';
 import {cacheSteamArtwork} from './steam-artwork-cache.mjs';
+import {fetchCommunityGroups} from './steam-community-sets.mjs';
 
 const api='https://api.steampowered.com',stats='/ISteamUserStats/',player='/IPlayerService/';
 const store='https://store.steampowered.com/api/appdetails';
@@ -69,7 +70,7 @@ export function groupProgress(groups,items){
  });
 }
 
-async function titleMetadata(client,key,appid,previous,now){
+async function titleMetadata(client,key,appid,previous,now,communityFetcher){
  const at=new Date(now).toISOString();
  let schema=previous?.schema,global=previous?.global,shop=previous?.shop;
  if(!schema||schema.status!=='ok'||!age(previous?.schemaAt,7,now)){
@@ -92,7 +93,20 @@ async function titleMetadata(client,key,appid,previous,now){
    previous={...previous,shopAt:at};
   }else if(!shop)shop={status:r.status==='ok'?'unavailable':r.status,score:null,header:null,capsule:null,dlc:[]};
  }
- return {schema,global,shop,schemaAt:previous?.schemaAt??null,globalAt:previous?.globalAt??null,shopAt:previous?.shopAt??null,groups:inspectGroups(schema)};
+ let groups=inspectGroups(schema),groupsAt=previous?.groupsAt??null;
+ const definitions=schema?.body?.game?.availableGameStats?.achievements;
+ const expected=Array.isArray(definitions)?definitions.map(x=>x.name):[];
+ if(groups.status==='unverified'&&expected.length){
+  const prior=previous?.groups;
+  const matches=prior?.status==='explicit-membership'&&Object.keys(prior.membership).length===expected.length&&expected.every(x=>Object.hasOwn(prior.membership,x));
+  if(matches&&age(groupsAt,7,now))groups=prior;
+  else{
+   const fresh=await fetchCommunityGroups(appid,expected,communityFetcher);
+   if(fresh.status==='explicit-membership'){groups=fresh;groupsAt=at;}
+   else groups={...fresh,shape:groups.shape};
+  }
+ }
+ return {schema,global,shop,schemaAt:previous?.schemaAt??null,globalAt:previous?.globalAt??null,shopAt:previous?.shopAt??null,groups,groupsAt};
 }
 function normalizedPersonal(meta,personal){
  const defs=meta.schema?.body?.game?.availableGameStats?.achievements;
@@ -123,7 +137,7 @@ export function mergeArchive(accounts,metadata){
    baseCurrentlyComplete:currentBase?true:null,accountRecords:rows};
  });
 }
-export async function collectArchive(configs,{previous=null,clientFactory=steamClient,now=Date.now(),parallel=3}={}){
+export async function collectArchive(configs,{previous=null,clientFactory=steamClient,communityFetcher=fetch,now=Date.now(),parallel=3}={}){
  if(!configs.length||configs.some(c=>!/^[a-f0-9]{32}$/i.test(c.key??'')||!/^\d{17}$/.test(c.steamid??''))||new Set(configs.map(c=>c.steamid)).size!==configs.length)throw Error('Invalid Steam account configuration.');
  const accounts=await Promise.all(configs.map(async(c,i)=>{
   const client=c.client??clientFactory(),account=i+1,accountHash=identity(c.steamid);
@@ -142,7 +156,7 @@ export async function collectArchive(configs,{previous=null,clientFactory=steamC
   while(cursor<jobs.length){
    const appid=jobs[cursor++],owners=accounts.filter(a=>a.status==='ok'&&a.games.some(g=>g.appid===appid));
    const owner=owners[0];
-   const meta=await titleMetadata(owner.client,owner.config.key,appid,metadata[appid],now);
+   const meta=await titleMetadata(owner.client,owner.config.key,appid,metadata[appid],now,communityFetcher);
    metadata[appid]=meta;
    for(const a of owners){
     const g=a.games.find(x=>x.appid===appid);
@@ -164,7 +178,10 @@ export async function publicGroupProbe(client=steamClient(),key){
  for(const appid of ids){
   const schema=key?await readRetry(client,api,stats+'GetSchemaForGame/v2/',{key,appid,l:'english'}):null;
   const groups=inspectGroups(schema);
-  result.push({appid,http:schema?.status??'not-requested',status:groups.status,shape:groups.shape,groups:groups.groups.map(g=>({id:g.id,kind:g.kind,count:g.achievementIds.length}))});
+  const definitions=schema?.body?.game?.availableGameStats?.achievements;
+  const community=await fetchCommunityGroups(appid,Array.isArray(definitions)&&definitions.length?definitions.map(x=>x.name):null);
+  const compact=x=>x.groups.map(g=>({id:g.id,kind:g.kind,count:g.achievementIds.length}));
+  result.push({appid,http:schema?.status??'not-requested',status:groups.status,shape:groups.shape,groups:compact(groups),community:{http:community.http??null,status:community.status,groups:compact(community)}});
  }
  return result;
 }
