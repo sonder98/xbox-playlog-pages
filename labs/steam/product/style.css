@@ -12,3 +12,5 @@
 :root[data-theme=dark] .achievement-wall-frame[data-platform=steam]{background:#202824}
 .achievement-wall-frame[data-platform=steam]:not([data-state=incomplete]) .achievement-wall-signature-dot{background:#16803c}
 @media(max-width:700px){.steam-lab-shell .library-filter-row{width:auto;flex:0 0 auto}.steam-detail-accounts{gap:6px}.steam-detail-accounts button{padding:5px 8px;font-size:11px}}
+
+.steam-lab-shell .game-detail .detail-cover.has-landscape .cover-artwork{object-fit:contain}
