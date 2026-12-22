@@ -59,3 +59,28 @@ test('no verified membership means base completion unknown even at all-listed 10
  const rows=[{account:1,status:'ok',games:[{appid:1,name:'Test',minutes:0,deckMinutes:null,achievements:{total:1,unlocked:1,groups:[]}}]}];
  const g=mergeArchive(rows,{})[0];assert.equal(g.baseCurrentlyComplete,null);assert.equal(g.allListedComplete,true);
 });
+
+import {parseCommunityGroups,normalizeCommunityGroups} from '../tools/steam-community-sets.mjs';
+import {cacheSteamArtwork} from '../tools/steam-artwork-cache.mjs';
+test('community achievement set JSON accepts HTML entities and embedded quotes, but requires exact API membership',()=>{
+ const groups=[{id:0,name:'Base Game',achievements:[{api_name:'A',archived:false,description:'Say "hello" & continue'}]},{id:2,name:'Expansion',dlcappid:55,achievements:[{api_name:'B',archived:false}]}];
+ const raw=JSON.stringify({groups}),escaped=raw.replaceAll('&','&amp;').replaceAll('"','&quot;');
+ const r=parseCommunityGroups('<div data-achievements="'+escaped+'"></div>',['A','B']);
+ assert.equal(r.status,'explicit-membership');
+ assert.equal(r.groups[1].kind,'dlc');assert.equal(r.groups[1].dlcAppId,55);
+ assert.equal(parseCommunityGroups(raw,['A','B','C']).status,'unverified');
+ assert.equal(normalizeCommunityGroups(groups).status,'public-membership');
+ const conflict=JSON.stringify({groups:[{id:0,achievements:[{api_name:'A'},{api_name:'B'}]}]});
+ assert.equal(parseCommunityGroups(raw+conflict,['A','B']).status,'unverified');
+});
+test('cache allows only Steam artwork, preserves valid cache entries and enforces capacity',async()=>{
+ const url='https://cdn.cloudflare.steamstatic.com/test.jpg';
+ const report={games:[{minutes:1,header:url,capsule:'https://example.com/not-steam.jpg',achievements:{items:[]}}]};
+ let calls=0;const fetcher=async u=>{calls++;assert.equal(u,url);return new Response(new Uint8Array([1,2,3]),{headers:{'content-type':'image/jpeg'}});};
+ const a=await cacheSteamArtwork(report,{},fetcher,3);
+ assert.equal(a.coverage.requested,1);assert.equal(a.coverage.cached,1);assert.equal(a.coverage.bytes,3);
+ const b=await cacheSteamArtwork(report,a.cache,fetcher,3);
+ assert.equal(b.coverage.cached,1);assert.equal(calls,1);
+ const c=await cacheSteamArtwork(report,a.cache,fetcher,2);
+ assert.equal(c.coverage.cached,0);
+});
