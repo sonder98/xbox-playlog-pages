@@ -62,3 +62,42 @@ jobs:
           path: ${{ runner.temp }}/steam-preview/
           retention-days: 7
           if-no-files-found: error
+  publish:
+    needs: collect
+    if: github.repository == 'sonder98/xbox-playlog-pages' && github.ref == 'refs/heads/lab/steam-api-validation'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: steam-full-archive-lab
+          path: ${{ runner.temp }}/steam-web
+      - name: Validate encrypted envelope before publication
+        run: |
+          set -eu
+          jq -e 'keys == ["algorithm","ciphertext","compression","iterations","iv","kdf","salt","version"] and .version == 2 and .algorithm == "AES-GCM" and .kdf == "PBKDF2-SHA256" and .iterations == 600000 and .compression == "gzip" and (.ciphertext | type == "string" and length > 0 and length < 120000000)' "$RUNNER_TEMP/steam-web/steam-archive.json" >/dev/null
+          test -s "$RUNNER_TEMP/steam-web/index.html"
+          cmp labs/steam/index.html "$RUNNER_TEMP/steam-web/index.html"
+      - name: Publish only the standalone lab and ciphertext to isolated branch
+        run: |
+          set -eu
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code origin refs/heads/data/steam-lab-web >/dev/null 2>&1; then
+            git fetch --no-tags origin refs/heads/data/steam-lab-web
+            git worktree add --detach "$RUNNER_TEMP/steam-web-branch" FETCH_HEAD
+          else
+            git worktree add --orphan -b data/steam-lab-web "$RUNNER_TEMP/steam-web-branch"
+          fi
+          cd "$RUNNER_TEMP/steam-web-branch"
+          cp "$RUNNER_TEMP/steam-web/index.html" .
+          cp "$RUNNER_TEMP/steam-web/steam-archive.json" .
+          git add -- index.html steam-archive.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish encrypted Steam lab snapshot"
+            git push origin HEAD:refs/heads/data/steam-lab-web
+          fi
+          printf 'STEAM_LAB_PUBLISHED %s\n' "$(git rev-parse HEAD)"
