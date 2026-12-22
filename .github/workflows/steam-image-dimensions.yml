@@ -1,0 +1,70 @@
+name: Steam official artwork dimensions diagnostic
+on:
+  push:
+    branches: [lab/steam-api-validation]
+    paths: ['.github/workflows/steam-image-dimensions.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install pillow requests
+      - name: Inspect public sample artwork without any account data
+        shell: python
+        run: |
+          import requests, json, io, concurrent.futures
+          from PIL import Image
+          samples = {
+              993090: ('42900f430ed7828d2dfa25f07ac02e3de96bc520','2fec9b7de2981af2a4242de5bf69c11d6b24ee08'),
+              1329410: ('9403eb9b90dc6f036dde903a669d70dab3b65e12','eb4606d3c5887c5cbf42974f7ef4cee7530c9860'),
+              431960: ('72edaed9d748c6cf7397ffb1c83f0b837b9ebd9d','5b3bd0d9e5800b933245b5308089a688804787eb'),
+              3513350: ('645fa03b0cf2967e63dde224cc7ee9854d51e834','645fa03b0cf2967e63dde224cc7ee9854d51e834')
+          }
+          root='https://shared.fastly.steamstatic.com'
+          def measure(url):
+              try:
+                  with requests.get(url,timeout=9,stream=True) as r:
+                      if r.status_code!=200: return {'http':r.status_code}
+                      b=io.BytesIO()
+                      for chunk in r.iter_content(65536):
+                          b.write(chunk)
+                          if b.tell()>8*1024*1024: return {'status':'too-large'}
+                      b.seek(0)
+                      with Image.open(b) as im:
+                          return {'format':im.format,'size':list(im.size),'frames':sorted([list(s) for s in im.ico.sizes()]) if im.format=='ICO' else None}
+              except Exception as e: return {'error':type(e).__name__}
+          try:
+              response=requests.get('https://api.steampowered.com/IStoreBrowseService/GetItems/v1/',params={'input_json':json.dumps({'ids':[{'appid':i} for i in samples],'context':{'country_code':'US','language':'english'},'data_request':{'include_assets':True,'include_assets_without_overrides':True}})},timeout=15)
+              print('STORE_HTTP',response.status_code,flush=True)
+              items={int(x['appid']):x.get('assets',{}) for x in response.json().get('response',{}).get('store_items',[])}
+          except Exception as e:
+              print('STORE_ERROR',type(e).__name__,flush=True); items={}
+          def probe(pair):
+              appid,(icon,clienticon)=pair
+              out={'appid':appid}
+              try:
+                  r=requests.get('https://api.steamcmd.net/v1/info/'+str(appid),timeout=12)
+                  out['appinfo_http']=r.status_code
+                  common=r.json().get('data',{}).get(str(appid),{}).get('common',{})
+                  icon=common.get('icon',icon);clienticon=common.get('clienticon',clienticon)
+                  out['appinfo_fields']=[k for k in ['icon','clienticon','clienttga','logo','logo_small','linuxclienticon'] if common.get(k)]
+              except Exception as e:out['appinfo_error']=type(e).__name__
+              urls={}
+              prefix=root+'/community_assets/images/apps/'+str(appid)+'/'
+              for name,suffix in [('app_icon','.jpg'),('app_full','_full.jpg')]:urls[name]=prefix+icon+suffix
+              urls['client_ico']=prefix+clienticon+'.ico'
+              a=items.get(appid,{})
+              out['store_fields']=sorted(a.keys())
+              fmt=a.get('asset_url_format','')
+              for k in ['community_icon','main_capsule','main_capsule_2x','header','library_capsule','library_hero','library_header','small_capsule','page_background']:
+                  if a.get(k) and '${FILENAME}' in fmt:
+                      urls['store_'+k]=root+'/store_item_assets/'+fmt.replace('${FILENAME}',a[k])
+              with concurrent.futures.ThreadPoolExecutor(max_workers=5) as ex:
+                  out['assets']=dict(zip(urls,ex.map(measure,urls.values())))
+              print('STEAM_IMAGE_DIMENSIONS '+json.dumps(out),flush=True)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as ex:list(ex.map(probe,samples.items()))
