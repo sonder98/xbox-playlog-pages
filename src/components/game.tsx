@@ -4,7 +4,7 @@ import {isPlayStationGame} from '../playstation';
 import {PlayStationTrophy,PlayStationLaurel} from './playstation-art';
 import {AchievementRarityIcon} from './achievement-rarity-icon';
 import {useEffect,useLayoutEffect,useMemo,useRef,useState,useId,type ReactNode,type RefObject} from 'react';
-import {Gamepad2,Trophy,X,Lock,Check,Clock3,LayoutGrid} from 'lucide-react';
+import {Gamepad2,Trophy,X,Lock,Check,Clock3,LayoutGrid,ArrowLeft} from 'lucide-react';
 import {completion} from '../completion';
 import {GamerscoreIcon} from './gamerscore-icon';
 import {GameJourney} from './game-journey';
@@ -225,7 +225,7 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil,detailPageLab=fa
     toolbarContent={GAME_JOURNEY_ENABLED?<div className="journey-view-switch" role="group" aria-label="详情页面切换">
       <button type="button" aria-pressed={view==='detail'} onClick={()=>changeView('detail')}>游戏详情</button>
       <button type="button" aria-pressed={view==='journey'} onClick={()=>changeView('journey')}>游戏历程</button>
-    </div>:undefined}>
+    </div>:game.id.startsWith('steam:')?<button type="button" className="icon-button close" aria-label="返回游戏库" onClick={onClose}><ArrowLeft size={20}/></button>:undefined}>
     <section className="game-detail-content" id={viewId+'-detail'} hidden={view!=='detail'}>
     <GameCover game={game} wide/>
     <div className="detail-heading" data-title-foil={completion(game).mythic?titleFoil:undefined} data-apex={completion(game).apexVisual?"true":undefined}><h2>{game.name+'\u00a0'}<PlatformTitleMark game={game}/></h2></div>
