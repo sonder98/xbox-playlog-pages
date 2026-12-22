@@ -19,14 +19,17 @@ export async function cacheSteamArtwork(report,previous={},fetcher=fetch,budget=
  for(const g of titles){add(g.header);add(g.capsule);add(g.libraryPortrait);}
  for(const g of titles)for(const a of g.achievements?.items??[])if(a.unlocked)add(a.icon);
  for(const g of titles)for(const a of g.achievements?.items??[]){add(a.icon);add(a.lockedIcon);}
- const cache={};let bytes=0,cursor=0;const queue=[...urls];
+ const cache={};let bytes=0,cursor=0;const queue=[...urls];const deadline=Date.now()+180000;let requests=0;
  await Promise.all(Array.from({length:4},async()=>{
-  while(cursor<queue.length&&bytes<budget){
+  while(cursor<queue.length&&bytes<budget&&Date.now()<deadline){
    const url=queue[cursor++],key=keyFor(url);
    const old=previous[key];
-   const item=old&&Number.isSafeInteger(old.size)&&old.size>0&&old.size<=MAX_ITEM&&typeof old.data==='string'&&old.data.length<=Math.ceil(MAX_ITEM/3)*4&&['image/jpeg','image/png','image/webp','image/gif'].includes(old.type)?old:await getImage(url,fetcher);
+   const reusable=old&&Number.isSafeInteger(old.size)&&old.size>0&&old.size<=MAX_ITEM&&typeof old.data==='string'&&old.data.length<=Math.ceil(MAX_ITEM/3)*4&&['image/jpeg','image/png','image/webp','image/gif'].includes(old.type);
+   if(!reusable&&requests>=1000)continue;
+   if(!reusable)requests++;
+   const item=reusable?old:await getImage(url,fetcher);
    if(item&&bytes+item.size<=budget){cache[key]=item;bytes+=item.size;}
   }
  }));
- return {cache,coverage:{requested:urls.size,cached:Object.keys(cache).length,bytes}};
+ return {cache,coverage:{requested:urls.size,cached:Object.keys(cache).length,bytes,requests}};
 }
