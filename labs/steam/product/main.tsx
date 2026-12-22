@@ -17,7 +17,8 @@ type ArchiveAchievement={id:string;name:string|null;description:string|null;icon
 type ArchiveGroup={id:string;kind:'base'|'dlc'|'other';name:string;achievementIds:string[];archived?:boolean;total:number;earned:number|null};
 type ArchiveProgress={total:number|null;unlocked:number|null;items:ArchiveAchievement[];groups?:ArchiveGroup[];groupStatus?:string;stale?:boolean};
 type AccountRecord={account:number;minutes:number|null;lastPlayed:string|null;achievements:ArchiveProgress|null};
-type ArchiveGame={appid:number;name:string;minutes:number|null;lastPlayed:string|null;score:number|null;header:string|null;capsule:string|null;libraryPortrait:string|null;accounts:number[];completionAccount:number;achievements:ArchiveProgress|null;accountRecords:AccountRecord[]};
+type NativeArt={type:string;data:string;width:number;height:number;source:string};
+type ArchiveGame={nativeArtwork?:{square:NativeArt|null;hero:NativeArt|null};appid:number;name:string;minutes:number|null;lastPlayed:string|null;score:number|null;header:string|null;capsule:string|null;libraryPortrait:string|null;accounts:number[];completionAccount:number;achievements:ArchiveProgress|null;accountRecords:AccountRecord[]};
 type Archive={schemaVersion:1;platform:'Steam';checkedAt:string;complete:boolean;accounts:{account:number;status:string}[];games:ArchiveGame[];artwork?:{cache:Record<string,{type:string;data:string}>}};
 type Sort=GameLibrarySort|'metacritic';
 type Account='all'|number;
@@ -48,12 +49,13 @@ export function toGame(row:ArchiveGame,images:Map<string,string>,account:Account
  const a=r?r.achievements:row.achievements;
  const known=!!a&&!a.stale&&safeCount(a.total)&&safeCount(a.unlocked)&&a.unlocked<=a.total&&Array.isArray(a.items)&&a.items.length===a.total&&a.items.every(x=>typeof x.unlocked==='boolean')&&a.items.filter(x=>x.unlocked).length===a.unlocked;
  const img=(v:string|null|undefined)=>v?images.get(v)??'':'';
+ const native=(kind:'square'|'hero')=>{const v=row.nativeArtwork?.[kind];return v&&imageTypes.has(v.type)&&typeof v.data==='string'&&v.data.length<=1_400_000&&(kind==='square'?v.width===v.height&&v.width>=128:v.width>=460&&v.height>=200&&v.width/v.height>=1.65&&v.width/v.height<=2.2)?'data:'+v.type+';base64,'+v.data:'';};
  const items:Achievement[]=known?a!.items.map(x=>({id:x.id,name:x.name||x.id,description:x.description??undefined,image:img(x.unlocked?x.icon:x.lockedIcon)||img(x.icon),unlocked:x.unlocked===true,unlockedAt:x.unlocked?safeTime(x.unlockedAt):null,rarity:typeof x.rarity==='number'&&Number.isFinite(x.rarity)&&x.rarity>=0&&x.rarity<=100?x.rarity:null})):[];
  // A single default group is not evidence that DLC has been correctly separated.
  const rawGroups=known&&a!.groupStatus==='explicit-membership'&&a!.groups?.some(g=>g.kind==='base')&&a!.groups?.some(g=>g.kind!=='base')?a!.groups.filter(g=>!g.archived).map(g=>({id:g.id,name:g.name,kind:g.kind==='other'?'update':g.kind,achievementIds:g.achievementIds})):undefined;
  const total=known?a!.total!:0,earned=known?a!.unlocked!:0;
  const groups=validateGroups(rawGroups,items,total,earned);
- return {id:'steam:'+row.appid,name:row.name,image:img(row.libraryPortrait)||img(row.capsule)||img(row.header),imageWide:img(row.header)||img(row.capsule),devices:['Steam'],lastPlayed:safeTime(r?r.lastPlayed:row.lastPlayed),minutes:safeMinutes(r?r.minutes:row.minutes),earned,total,score:0,maxScore:0,achievements:items,groups,groupStatus:groups?'verified':'unavailable',steamAchievementStatus:known?'known':'unknown'};
+ return {id:'steam:'+row.appid,name:row.name,image:native('square'),imageWide:native('hero'),devices:['Steam'],lastPlayed:safeTime(r?r.lastPlayed:row.lastPlayed),minutes:safeMinutes(r?r.minutes:row.minutes),earned,total,score:0,maxScore:0,achievements:items,groups,groupStatus:groups?'verified':'unavailable',steamAchievementStatus:known?'known':'unknown'};
 }
 function validateArchive(v:unknown):Archive{
  const r=v as Archive;
