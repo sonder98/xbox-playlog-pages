@@ -47,6 +47,31 @@ export function parseCommunityGroups(html,expectedIds=null){
  const unknown={status:'unverified',source:'Steam Community achievements',groups:[],membership:{}};
  if(typeof html!=='string'||html.length>10_000_000)return unknown;
  const decoded=entities(html),candidates=[];
+ // The current Community page embeds dehydrated query state as a JSON string
+ // inside valve-ssr-data. Parse each JSON layer rather than replacing escaped quotes.
+ const inspect=(root)=>{
+  const stack=[[root,0]];let visited=0;
+  while(stack.length&&visited++<50000&&candidates.length<50){
+   const [value,depth]=stack.pop();
+   if(depth>18)continue;
+   if(typeof value==='string'){
+    const trimmed=value.trim();
+    if(trimmed.length<=10_000_000&&/^[\[{]/.test(trimmed)){
+     try{stack.push([JSON.parse(trimmed),depth+1]);}catch{}
+    }
+   }else if(value&&typeof value==='object'){
+    if(Array.isArray(value.groups)){
+     const g=normalizeCommunityGroups(value.groups,expectedIds);
+     if(g.status!=='unverified')candidates.push(g);
+    }
+    for(const child of Object.values(value))if(child&&typeof child==='object'||typeof child==='string'&&child.length>10)stack.push([child,depth+1]);
+   }
+  }
+ };
+ const ssr=/<script\b[^>]*\bid=["']valve-ssr-data["'][^>]*>([\s\S]*?)<\/script\s*>/gi;
+ for(const m of html.matchAll(ssr)){
+  try{inspect(JSON.parse(m[1]));}catch{try{inspect(JSON.parse(entities(m[1])));}catch{}}
+ }
  for(const source of [html,decoded]){
   const pattern=/"groups"\s*:\s*\[/g;
   for(let m;(m=pattern.exec(source))&&candidates.length<50;){
