@@ -25,7 +25,7 @@ export function rankGrids(rows){
 }
 export async function queryGrids(appid,key,fetcher=fetch){
  const url=new URL(API+'/grids/steam/'+appid);
- for(const [k,v] of Object.entries({dimensions:'512x512,1024x1024',types:'static',nsfw:'false',humor:'false',epilepsy:'false',mimes:'image/png,image/jpeg,image/webp',limit:'50'}))url.searchParams.set(k,v);
+ for(const [k,v] of Object.entries({dimensions:'512x512,1024x1024',types:'static',nsfw:'false',humor:'false',epilepsy:'false'}))url.searchParams.set(k,v);
  for(let i=0;i<3;i++){
   try{
    const r=await fetcher(url,{headers:{Authorization:'Bearer '+key,Accept:'application/json'},redirect:'error',signal:AbortSignal.timeout(12000)});
@@ -67,6 +67,7 @@ const info=r=>({id:r.id,width:r.width,height:r.height,style:r.style??null,upvote
 export async function enrichGrids(report,key,fetcher=fetch){
  // Confirm authorization before scheduling the whole library.
  const probe=await queryGrids(413150,key,fetcher);
+ console.log('STEAMGRIDDB_PROBE '+JSON.stringify({status:probe.status,count:probe.rows.length,fields:Object.keys(probe.rows[0]??{}),shape:probe.rows[0]?{width:probe.rows[0].width,height:probe.rows[0].height,style:probe.rows[0].style,mime:probe.rows[0].mime,host:safeUrl(probe.rows[0].url)?'allowed':'other'}:null}));
  if(!['ok','not-found'].includes(probe.status))throw Error('SGDB_PROBE_FAILED');
  const stats={total:report.games.length,apiOk:0,notFound:0,apiError:0,eligible:0,multiple:0,rawCandidates:0,eligibleCandidates:0,withVoteFields:0,selected:0,fallback:0,missing:0,res512:0,res1024:0,reencoded:0,changedOrder:0,budgetSkipped:0,styles:{}};
  let cursor=0;
@@ -115,11 +116,14 @@ async function main(){
  if(archive.platform!=='Steam'||archive.schemaVersion!==1||!archive.complete||!Array.isArray(archive.games))throw Error('Invalid archive');
  const before=nonSquareDigest(archive);
  const stats=await enrichGrids(archive,key);
- if(!stats.selected||stats.apiError>Math.ceil(stats.total*.1)||before!==nonSquareDigest(archive))throw Error('Coverage or data preservation check failed');
+ console.log('STEAMGRIDDB_ATTEMPT '+JSON.stringify(stats));
+ if(!stats.selected)throw Error('SGDB_NO_SELECTED');
+ if(stats.apiError>Math.ceil(stats.total*.1))throw Error('SGDB_API_ERRORS');
+ if(before!==nonSquareDigest(archive))throw Error('SGDB_INVARIANT');
  const envelope=JSON.stringify(await encryptVault(archive,password,2));
  if(Buffer.byteLength(envelope)>95*1024*1024)throw Error('Archive size exceeds publication budget');
  const temp=path+'.tmp';await writeFile(temp,envelope,{mode:0o600});await rename(temp,path);
  console.log('STEAMGRIDDB_COVERAGE '+JSON.stringify(stats));
  console.log('STEAMGRIDDB_NON_SQUARE_DATA_UNCHANGED');
 }
-if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(e=>{console.error(e.message==='SGDB_AUTH'?'SteamGridDB authorization failed.':'SteamGridDB experiment failed; original archive preserved.');process.exitCode=1;});
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(e=>{console.error(/^SGDB_[A-Z_]+$/.test(e.message)?e.message:'SteamGridDB experiment failed; original archive preserved.');process.exitCode=1;});
