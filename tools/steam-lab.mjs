@@ -91,6 +91,13 @@ export async function publicProbe(client=steamClient()){
  const r=await publicTitle(client,413150);
  return {sample:'Stardew Valley (public AppID 413150)',requests:client.calls,rarityStatus:r.rates.status,rarityCount:r.rarityCount,rawRarityCount:r.rawRarityCount,percentTypes:r.percentTypes,storeStatus:r.store.status,metacritic:r.store.score,headerPresent:!!r.store.header,capsulePresent:!!r.store.capsule};
 }
+async function sampleTitle({key,steamid,client},appid){
+ const personal=await client.read(api,stats+'GetPlayerAchievements/v1/',{key,steamid,appid,l:'schinese'});
+ const schema=await client.read(api,stats+'GetSchemaForGame/v2/',{key,appid,l:'schinese'});
+ const english=await client.read(api,stats+'GetSchemaForGame/v2/',{key,appid,l:'english'});
+ const pub=await publicTitle(client,appid);
+ return {appid,achievements:summarizeAchievements(personal,schema,english,pub.rates),store:pub.store};
+}
 export async function accountProbe({key,steamid,client=steamClient()}){
  if(!/^[a-f0-9]{32}$/i.test(key??'')||!/^[0-9]{17}$/.test(steamid??''))throw Error('Missing or invalid Steam credentials.');
  const start=Date.now();
@@ -103,19 +110,73 @@ export async function accountProbe({key,steamid,client=steamClient()}){
  const samples=[];
  const played=games.filter(g=>(g.minutes??0)>0);
  const candidates=[...played].sort((a,b)=>Number(b.communityStats===true)-Number(a.communityStats===true)||b.minutes-a.minutes||a.appid-b.appid).slice(0,3);
- for(const game of candidates){
-  const appid=game.appid;
-  const personal=await client.read(api,stats+'GetPlayerAchievements/v1/',{key,steamid,appid,l:'schinese'});
-  const schema=await client.read(api,stats+'GetSchemaForGame/v2/',{key,appid,l:'schinese'});
-  const english=await client.read(api,stats+'GetSchemaForGame/v2/',{key,appid,l:'english'});
-  const pub=await publicTitle(client,appid);
-  samples.push({appid,achievements:summarizeAchievements(personal,schema,english,pub.rates),store:pub.store});
- }
+ for(const game of candidates)samples.push(await sampleTitle({key,steamid,client},game.appid));
  return {status:'ok',checkedAt:new Date().toISOString(),requests:client.calls,elapsedMs:Date.now()-start,
   coverage:{owned:games.length,played:played.length,minutes:games.filter(x=>x.minutes!==null).length,
    recentCount,lastPlayed:played.filter(x=>x.lastPlayed!==null).length,deckField:played.filter(x=>x.deckMinutes!==null).length,
    positiveDeckTime:played.filter(x=>(x.deckMinutes??0)>0).length,icon:games.filter(x=>x.iconHash!==null).length},
   games,samples};
+}
+
+export function mergeAccounts(accounts){
+ const successful=accounts.filter(a=>a.status==='ok'),titles=new Map();
+ for(const a of successful)for(const g of a.games){
+  const list=titles.get(g.appid)??[];
+  list.push({...g,account:a.account,achievements:a.samples.find(s=>s.appid===g.appid)?.achievements??null});
+  titles.set(g.appid,list);
+ }
+ const sum=(rows,key)=>rows.every(g=>g[key]!==null)?rows.reduce((n,g)=>n+g[key],0):null;
+ const games=[...titles].map(([appid,rows])=>{
+  const known=rows.filter(g=>g.achievements?.total>0&&g.achievements.unlocked!==null);
+  known.sort((a,b)=>b.achievements.unlocked/b.achievements.total-a.achievements.unlocked/a.achievements.total||b.achievements.unlocked-a.achievements.unlocked);
+  const full=known.some(g=>g.achievements.unlocked===g.achievements.total);
+  return {appid,accounts:rows.map(g=>g.account),minutes:sum(rows,'minutes'),deckMinutes:sum(rows,'deckMinutes'),
+   lastPlayed:rows.map(g=>g.lastPlayed).filter(Boolean).sort().at(-1)??null,
+   completion:known.length?{account:known[0].account,total:known[0].achievements.total,unlocked:known[0].achievements.unlocked}:null,
+   full:full?true:known.length===rows.length?false:null};
+ });
+ return {complete:successful.length===accounts.length,unique:games.length,overlap:games.filter(g=>g.accounts.length>1).length,games};
+}
+
+export async function multiAccountProbe(configs){
+ if(new Set(configs.map(c=>c.steamid)).size!==configs.length)throw Error('Duplicate Steam account configuration.');
+ const configsWithClients=configs.map(c=>({...c,client:c.client??steamClient()}));
+ const accounts=await Promise.all(configsWithClients.map(async(c,i)=>{
+  try{return {account:i+1,...await accountProbe(c)};}
+  catch{return {account:i+1,status:'configuration-or-probe-failure'};}
+ }));
+ const successful=accounts.filter(a=>a.status==='ok');
+ if(successful.length>=2){
+  const shared=successful[0].games.filter(g=>g.minutes>0&&successful.every(a=>a.games.some(x=>x.appid===g.appid&&x.minutes>0)));
+  shared.sort((a,b)=>Number(b.communityStats===true)-Number(a.communityStats===true)||b.minutes-a.minutes||a.appid-b.appid);
+  if(shared.length){
+   const id=shared[0].appid;
+   await Promise.all(successful.map(async a=>{
+    if(!a.samples.some(s=>s.appid===id)){
+     const c=configsWithClients[a.account-1],start=Date.now();
+     a.samples.push(await sampleTitle(c,id));
+     a.requests=c.client.calls;a.elapsedMs+=Date.now()-start;
+    }
+   }));
+  }
+ }
+ return {status:successful.length===accounts.length?'ok':'partial',accounts,merged:mergeAccounts(accounts)};
+}
+
+function safeStatus(a){
+ if(a.status!=='ok')return {account:a.account,status:a.status};
+ const samples=a.samples;
+ const any=fn=>samples.some(fn)?'observed':'not-observed';
+ return {account:a.account,status:'ok',playtimeField:a.coverage.minutes>0?'observed':'not-observed',
+  lastPlayedField:a.coverage.lastPlayed>0?'observed':'not-observed',deckField:a.coverage.deckField>0?'observed':'not-observed',
+  recentEndpoint:a.coverage.recentCount!==null?'ok':'unavailable',
+  achievementDefinitions:any(s=>s.achievements.total!==null),
+  personalCompletion:any(s=>s.achievements.unlocked!==null),
+  unlockTimestamps:any(s=>s.achievements.unlockDates>0),
+  rarity:any(s=>s.achievements.rarityCoverage>0),
+  chineseNames:any(s=>s.achievements.chineseNames>0),
+  chineseDescriptions:any(s=>s.achievements.chineseDescriptions>0),
+  storeScore:any(s=>s.store.score!==null),artwork:any(s=>!!s.store.header)};
 }
 
 async function main(){
@@ -125,10 +186,11 @@ async function main(){
   return;
  }
  if(mode!=='--account')throw Error('Use --public or --account.');
- const {STEAM_WEB_API_KEY:key,STEAM_ID64:steamid,APP_PASSWORD:password}=process.env;
+ const {STEAM_WEB_API_KEY:key,STEAM_ID64:steamid,STEAM_WEB_API_KEY_2:key2,STEAM_ID64_2:steamid2,APP_PASSWORD:password}=process.env;
  if(!password||password.length<8)throw Error('Missing APP_PASSWORD.');
- const result=await accountProbe({key,steamid});
- if(result.status!=='ok'){console.error('Steam library probe failed: '+result.status);process.exitCode=1;return;}
+ const result=await multiAccountProbe([{key,steamid},{key:key2,steamid:steamid2}]);
+ console.log('STEAM_ACCOUNT_STATUS '+JSON.stringify({accounts:result.accounts.map(safeStatus),status:result.status}));
+ if(result.status!=='ok')process.exitCode=1;
  const {encryptVault}=await import('../src/crypto.ts');
  const encrypted=await encryptVault(result,password,1);
  const output=process.argv[3]||'steam-lab-report.json';
