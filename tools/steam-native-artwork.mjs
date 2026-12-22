@@ -3,7 +3,7 @@ import {readFile,writeFile,rename} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 
 const root='https://shared.fastly.steamstatic.com';
-const maxBytes=4*1024*1024;
+const maxBytes=1024*1024;
 const allowed=value=>{try{const u=new URL(value);return u.protocol==='https:'&&/(^|\.)(steamstatic\.com|akamaihd\.net|steampowered\.com|steamusercontent\.com)$/.test(u.hostname)?u.href:null;}catch{return null;}};
 const hash=v=>typeof v==='string'&&/^[a-f0-9]{40}$/i.test(v)?v:null;
 const unique=xs=>[...new Set(xs.map(allowed).filter(Boolean))];
@@ -96,6 +96,8 @@ export async function enrichNativeArtwork(report,fetcher=fetch){
    g.nativeArtwork={square,hero};
   }
  }));
+ let budget=20*1024*1024;
+ for(const g of report.games)for(const kind of ['square','hero']){const a=g.nativeArtwork[kind];if(a){const bytes=Math.ceil(a.data.length*3/4);if(bytes>budget)g.nativeArtwork[kind]=null;else budget-=bytes;}}
  const count=kind=>report.games.filter(g=>g.nativeArtwork?.[kind]).length;
  return {total:report.games.length,square:count('square'),hero:count('hero')};
 }
