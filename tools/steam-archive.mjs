@@ -73,7 +73,7 @@ async function titleMetadata(client,key,appid,previous,now){
  let schema=previous?.schema,global=previous?.global,shop=previous?.shop;
  if(!schema||schema.status!=='ok'||!age(previous?.schemaAt,7,now)){
   const fresh=await readRetry(client,api,stats+'GetSchemaForGame/v2/',{key,appid,l:'schinese'});
-  if(fresh.status==='ok'&&object(fresh.body?.game))schema=fresh;
+  if(fresh.status==='ok'&&object(fresh.body?.game)&&(!schema?.body?.game?.availableGameStats?.achievements?.length||Array.isArray(fresh.body.game.availableGameStats?.achievements)))schema=fresh;
   else if(!schema)schema=fresh;
   if(schema===fresh&&fresh.status==='ok')previous={...previous,schemaAt:at};
  }
@@ -108,12 +108,12 @@ export function mergeArchive(accounts,metadata){
  const sum=(rows,key)=>rows.every(x=>typeof x[key]==='number')?rows.reduce((n,x)=>n+x[key],0):null;
  const complete=accounts.every(a=>a.status==='ok');
  return [...titles].map(([appid,rows])=>{
-  const known=rows.filter(x=>x.achievements?.total>0&&x.achievements.unlocked!==null);
+  const known=rows.filter(x=>x.achievements?.total>0&&x.achievements.unlocked!==null&&!x.achievements.stale&&accounts.find(a=>a.account===x.account)?.status==='ok');
   known.sort((a,b)=>b.achievements.unlocked/b.achievements.total-a.achievements.unlocked/a.achievements.total||b.achievements.unlocked-a.achievements.unlocked||a.account-b.account);
   const selected=known[0]??rows.find(x=>x.achievements?.items?.length)??rows[0];
   const meta=metadata[appid];
   const full=known.some(x=>x.achievements.unlocked===x.achievements.total);
-  const currentBase=rows.some(x=>x.achievements?.groups?.some(g=>g.kind==='base'&&g.currentlyComplete===true));
+  const currentBase=known.some(x=>x.achievements?.groups?.some(g=>g.kind==='base'&&g.currentlyComplete===true));
   return {appid,name:rows.find(x=>x.name)?.name??String(appid),accounts:rows.map(x=>x.account),minutes:complete?sum(rows,'minutes'):null,deckMinutes:complete?sum(rows,'deckMinutes'):null,
    lastPlayed:rows.map(x=>x.lastPlayed).filter(Boolean).sort().at(-1)??null,score:meta?.shop?.score??null,
    header:meta?.shop?.header??null,capsule:meta?.shop?.capsule??null,
@@ -129,8 +129,8 @@ export async function collectArchive(configs,{previous=null,clientFactory=steamC
   const old=previous?.accounts?.find(a=>a.accountHash===accountHash);
   const r=ownedGames(await readRetry(client,api,player+'GetOwnedGames/v1/',{key:c.key,steamid:c.steamid,include_appinfo:1,include_played_free_games:1}));
   if(r.games===null)return {account,accountHash,status:r.status,games:old?.games??[],checkedAt:old?.checkedAt??null,client,config:c};
+  if(old?.games?.length&&!r.games.length)return {account,accountHash,status:'unexpected-empty-library',games:old.games,checkedAt:old.checkedAt,client,config:c};
   const recent=await readRetry(client,api,player+'GetRecentlyPlayedGames/v1/',{key:c.key,steamid:c.steamid,count:0});
-  const recentRows=list(recent.body?.response?.games);
   return {account,accountHash,status:'ok',games:r.games,checkedAt:new Date(now).toISOString(),recentCount:recent.status==='ok'&&Number.isInteger(recent.body?.response?.total_count)?recent.body.response.total_count:null,client,config:c};
  }));
  const metadata={...previous?.metadata};
