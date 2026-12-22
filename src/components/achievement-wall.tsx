@@ -83,7 +83,7 @@ function AchievementWallInspect({achievement,ps,onClose}:{achievement:Achievemen
 }
 
 export function AchievementWall({game,achievements,category}:{game:Game;achievements:Achievement[];category:Category}){
- const ps=isPlayStationGame(game);
+ const ps=isPlayStationGame(game),steam=game.id.startsWith('steam:');
  const ratio=1;
  const layout=useMemo(()=>constrainedWallLayout(achievements,game.id+':'+category,game.achievements||achievements),[achievements,ratio,game.id,game.achievements,category]);
  const honor=useMemo(()=>achievementWallHonor(game),[game]);
@@ -99,10 +99,10 @@ export function AchievementWall({game,achievements,category}:{game:Game;achievem
    ?'白金已达成'+(honor.spanDays!==null?' · 跨越 '+honor.spanDays+' 天':'')
    :ps
     ?'全奖杯已达成'+(honor.spanDays!==null?' · 跨越 '+honor.spanDays+' 天':'')
-    :'Mythic · 全成就达成';
+    :steam?'全成就达成':'Mythic · 全成就达成';
  const signatureDate=honor.date||(incomplete?(highlighted?'已点亮':'未点亮'):'已达成');
  return <div className="achievement-wall-view" data-category={category}>
-  <div className="achievement-wall-frame" data-platform={ps?'playstation':'xbox'} data-state={honor.state}>
+  <div className="achievement-wall-frame" data-platform={steam?'steam':ps?'playstation':'xbox'} data-state={honor.state}>
    <div className="achievement-wall-signature" aria-label="成就达成状态">
     <span className="achievement-wall-signature-copy">
      <span className="achievement-wall-signature-dot" aria-hidden="true"/>
@@ -110,7 +110,7 @@ export function AchievementWall({game,achievements,category}:{game:Game;achievem
     </span>
     <time className="achievement-wall-signature-date">{signatureDate}</time>
    </div>
-   <div className="achievement-wall is-continuous" role="group" aria-label="成就墙" data-platform={ps?'playstation':'xbox'} data-art-ratio={ratio} data-cols={layout.cols} data-rows={layout.rows}
+   <div className="achievement-wall is-continuous" role="group" aria-label="成就墙" data-platform={steam?'steam':ps?'playstation':'xbox'} data-art-ratio={ratio} data-cols={layout.cols} data-rows={layout.rows}
     style={{aspectRatio:(layout.cols*ratio)+' / '+layout.rows}}>
     {layout.tiles.map(tile=><WallTile key={tile.achievement.id} tile={tile} layout={layout} selected={selected?.id===tile.achievement.id} onSelect={()=>setSelected(tile.achievement)}/>)}
    </div>
