@@ -8,6 +8,7 @@ const player='/IPlayerService/';
 const integer=n=>Number.isSafeInteger(n)&&n>=0;
 const text=v=>typeof v==='string'&&v.length>0?v:null;
 const number=v=>integer(v)?v:null;
+const percent=v=>{const n=typeof v==='string'&&/^\d+(?:\.\d+)?(?:e[+-]?\d+)?$/i.test(v)?Number(v):v;return typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=100?n:null;};
 const date=v=>integer(v)&&v>0&&v<253402300800?new Date(v*1000).toISOString():null;
 const chinese=v=>typeof v==='string'&&/[\u3400-\u9fff]/u.test(v);
 
@@ -56,7 +57,7 @@ export function summarizeAchievements(earned,schema,english,global){
  const rates=global.status==='ok'&&Array.isArray(p)?p:null;
  const byEarned=new Map((personal??[]).filter(x=>text(x.apiname)).map(x=>[x.apiname,x]));
  const byEnglish=new Map((Array.isArray(en)?en:[]).map(x=>[x.name,x]));
- const byRate=new Map((rates??[]).filter(x=>text(x.name)&&typeof x.percent==='number'&&Number.isFinite(x.percent)&&x.percent>=0&&x.percent<=100).map(x=>[x.name,x.percent]));
+ const byRate=new Map((rates??[]).filter(x=>text(x.name)&&percent(x.percent)!==null).map(x=>[x.name,percent(x.percent)]));
  const items=(definitions??[]).filter(x=>text(x.name)).map(x=>{
   const a=byEarned.get(x.name);
   return {id:x.name,name:text(x.displayName),description:text(x.description),icon:text(x.icon),lockedIcon:text(x.icongray),
@@ -83,12 +84,12 @@ async function publicTitle(client,appid){
  const rates=await client.read(api,stats+'GetGlobalAchievementPercentagesForApp/v2/',{gameid:appid});
  const storeResult=await client.read(store,'',{appids:appid,l:'schinese',cc:'US'});
  const list=rates.body?.achievementpercentages?.achievements;
- return {rates,store:storeFields(storeResult,appid),rarityCount:Array.isArray(list)?list.filter(x=>typeof x.percent==='number'&&x.percent>=0&&x.percent<=100).length:null};
+ return {rates,store:storeFields(storeResult,appid),rarityCount:Array.isArray(list)?list.filter(x=>text(x.name)&&percent(x.percent)!==null).length:null,rawRarityCount:Array.isArray(list)?list.length:null,percentTypes:Array.isArray(list)?[...new Set(list.map(x=>typeof x.percent))]:[]};
 }
 
 export async function publicProbe(client=steamClient()){
  const r=await publicTitle(client,413150);
- return {sample:'Stardew Valley (public AppID 413150)',requests:client.calls,rarityStatus:r.rates.status,rarityCount:r.rarityCount,storeStatus:r.store.status,metacritic:r.store.score,headerPresent:!!r.store.header,capsulePresent:!!r.store.capsule};
+ return {sample:'Stardew Valley (public AppID 413150)',requests:client.calls,rarityStatus:r.rates.status,rarityCount:r.rarityCount,rawRarityCount:r.rawRarityCount,percentTypes:r.percentTypes,storeStatus:r.store.status,metacritic:r.store.score,headerPresent:!!r.store.header,capsulePresent:!!r.store.capsule};
 }
 export async function accountProbe({key,steamid,client=steamClient()}){
  if(!/^[a-f0-9]{32}$/i.test(key??'')||!/^[0-9]{17}$/.test(steamid??''))throw Error('Missing or invalid Steam credentials.');
@@ -127,7 +128,7 @@ async function main(){
  const {STEAM_WEB_API_KEY:key,STEAM_ID64:steamid,APP_PASSWORD:password}=process.env;
  if(!password||password.length<8)throw Error('Missing APP_PASSWORD.');
  const result=await accountProbe({key,steamid});
- if(result.status!=='ok')throw Error('Steam library probe failed: '+result.status);
+ if(result.status!=='ok'){console.error('Steam library probe failed: '+result.status);process.exitCode=1;return;}
  const {encryptVault}=await import('../src/crypto.ts');
  const encrypted=await encryptVault(result,password,1);
  const output=process.argv[3]||'steam-lab-report.json';
