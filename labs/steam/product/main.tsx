@@ -73,6 +73,8 @@ function App(){
  const [sort,setSort]=useState<Sort>('recent'),[query,setQuery]=useState(''),[account,setAccount]=useState<Account>('all');
  const [detailId,setDetailId]=useState<string|null>(null),[detailAccount,setDetailAccount]=useState<Account>('all');
  useEffect(()=>{document.documentElement.dataset.theme=theme;},[theme]);
+ useEffect(()=>{const back=()=>setDetailId(null);window.addEventListener('popstate',back);return()=>window.removeEventListener('popstate',back);},[]);
+ const closeDetail=()=>{setDetailId(null);if(history.state?.steamDetail)history.back();};
  async function unlock(){
   setBusy(true);setError('');
   try{
@@ -105,9 +107,9 @@ function App(){
   <main><div className="content"><div className="title-row app-page-heading"><div className="page-heading-actions"><h1>全部游戏</h1><button className="theme-toggle" type="button" aria-label={theme==='dark'?'切换至浅色模式':'切换至深色模式'} onClick={()=>setTheme(t=>t==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={19}/>:<Moon size={19}/>}</button></div><div className="account page-account"><span className="gamertag">Steam Lab</span><span className="avatar"><SteamMark/></span></div></div>
   <section className="panel games-panel library-games-panel">
    <div className="toolbar"><div className="filters"><AccountPills account={account} accounts={archive.accounts} onChange={setAccount}/><div className="library-toolbar-actions"><GameLibrarySortControl sort={sort} filter="all" onChange={setSort}/><GameLibrarySearchControl query={query} onChange={setQuery}/><span className="library-game-count" role="status" aria-live="polite">游戏数：{visible.length}</span></div></div></div>
-   {visible.length?<div className="game-cards">{visible.map(({game,score},index)=><GameCard key={game.id} game={game} priority={index<2} span={achievementTimeSpan(game,null)} previewScore={sort==='metacritic'?score:undefined} onOpen={id=>{setDetailId(id);setDetailAccount(account);}}/>)}</div>:<div className="empty"><div className="empty-icon"><Gamepad2 size={32}/></div><h3>没有匹配的游戏</h3><p>试试其他名称或筛选条件。</p></div>}
+   {visible.length?<div className="game-cards">{visible.map(({game,score},index)=><GameCard key={game.id} game={game} priority={index<2} span={achievementTimeSpan(game,null)} previewScore={sort==='metacritic'?score:undefined} onOpen={id=>{history.pushState({steamDetail:true},'',location.pathname+'#game='+encodeURIComponent(id));setDetailId(id);setDetailAccount(account);}}/>)}</div>:<div className="empty"><div className="empty-icon"><Gamepad2 size={32}/></div><h3>没有匹配的游戏</h3><p>试试其他名称或筛选条件。</p></div>}
   </section><footer><span><span className="dot green"/>GameTime · Steam Lab</span><span>最后记录 {new Date(archive.checkedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})}</span></footer></div></main>
-  {selected&&detail&&<GameDetail key={detailId+':'+detailAccount} game={detail} previewScore={selected.score} onClose={()=>setDetailId(null)} detailExtra={selected.accountRecords.length>1?<div className="steam-detail-accounts"><Users size={15} aria-hidden="true"/><div role="group" aria-label="游戏账号记录"><button type="button" aria-pressed={detailAccount==='all'} onClick={()=>setDetailAccount('all')}>合并</button>{selected.accountRecords.map(a=><button type="button" key={a.account} aria-pressed={detailAccount===a.account} onClick={()=>setDetailAccount(a.account)}>{a.account===1?'主账号':'副账号'} · {hours(a.minutes)}</button>)}</div></div>:undefined}/>}
+  {selected&&detail&&<GameDetail key={detailId+':'+detailAccount} game={detail} previewScore={selected.score} onClose={closeDetail} detailExtra={selected.accountRecords.length>1?<div className="steam-detail-accounts"><Users size={15} aria-hidden="true"/><div role="group" aria-label="游戏账号记录"><button type="button" aria-pressed={detailAccount==='all'} onClick={()=>setDetailAccount('all')}>合并</button>{selected.accountRecords.map(a=><button type="button" key={a.account} aria-pressed={detailAccount===a.account} onClick={()=>setDetailAccount(a.account)}>{a.account===1?'主账号':'副账号'} · {hours(a.minutes)}</button>)}</div></div>:undefined}/>}
  </div>;
 }
 createRoot(document.getElementById('root')!).render(<App/>);
