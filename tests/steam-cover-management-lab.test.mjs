@@ -43,6 +43,7 @@ test('when SGDB is empty, official square wins before official portrait crop',as
  const fetcher=async url=>{
   const u=String(url);
   if(u.includes('api.steampowered.com'))return Response.json({response:{store_items:[]}});
+  if(u.includes('/grids/steam/413150'))return Response.json({success:true,data:[]});
   if(u.includes('/grids/steam/'))return new Response('',{status:404});
   throw Error('Portrait must not be fetched when official square exists');
  };
@@ -56,6 +57,7 @@ test('when SGDB and official square are missing, official vertical crop is the f
  const fetcher=async url=>{
   const u=String(url);
   if(u.includes('api.steampowered.com'))return Response.json({response:{store_items:[]}});
+  if(u.includes('/grids/steam/413150'))return Response.json({success:true,data:[]});
   if(u.includes('/grids/steam/'))return new Response('',{status:404});
   if(u.includes('library_600x900.jpg'))return new Response(p,{headers:{'content-type':'image/png'}});
   return new Response('',{status:404});
