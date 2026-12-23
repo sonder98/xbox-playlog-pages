@@ -29,7 +29,12 @@ export function candidateUrls(g,assets){
   assetUrl(assets,'library_header'),assetUrl(assets,'header'),g.header,g.capsule,
   root+'/store_item_assets/steam/apps/'+g.appid+'/header.jpg'
  ]);
- return {square,hero};
+ const portrait=unique([
+  assetUrl(assets,'library_capsule_2x'),
+  root+'/store_item_assets/steam/apps/'+g.appid+'/library_600x900.jpg',
+  assetUrl(assets,'library_capsule')
+ ]);
+ return {square,hero,portrait};
 }
 export async function fetchBytes(url,fetcher=fetch){
  try{
@@ -53,6 +58,7 @@ export async function inspectNative(bytes,kind){
   const ratio=width/height;
   if(kind==='square'&&(width!==height||width<128))return null;
   if(kind==='hero'&&(width<460||height<200||ratio<1.65||ratio>2.2))return null;
+  if(kind==='portrait'&&(width<300||height<400||ratio<0.55||ratio>0.85))return null;
   // Keep the source bytes and dimensions. No resize, crop, stretching or compositing.
   return {type:meta.format==='jpeg'?'image/jpeg':'image/'+meta.format,data:bytes.toString('base64'),width,height};
  }catch{return null;}
@@ -66,6 +72,9 @@ export async function selectNative(urls,kind,fetcher=fetch){
   if(kind==='square'){
    if(!best||candidate.width>best.width)best=candidate;
    if(candidate.width>=184)return candidate;
+  }else if(kind==='portrait'){
+   if(!best||candidate.width>best.width)best=candidate;
+   if(candidate.width>=600)return candidate;
   }else{
    const distance=x=>Math.abs(x.width/x.height-16/9);
    if(!best||distance(candidate)<distance(best))best=candidate;
