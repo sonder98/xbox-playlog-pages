@@ -245,6 +245,7 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil,detailPageLab=fa
         aria-label={`打开 ${game.name} 的${ps?'Platinum':steam?'Perfect Game':'Mythic'}纪念卡`}>
         {ps?<PlayStationTrophy type="platinum"/>:steam?<img className="steam-perfect-game-icon" src={steamPerfectGameIcon} alt=""/>:<MythicBadgeArt compact/>}<span className="detail-mythic-label">{ps?'Platinum':steam?'Perfect Game':'Mythic'}</span>
        </button>}
+      {hasFullBadge&&steam&&!onOpenMythic&&<span className="detail-mythic-trigger detail-mythic-static" role="img" aria-label="Perfect Game"><img className="steam-perfect-game-icon" src={steamPerfectGameIcon} alt=""/><span className="detail-mythic-label">Perfect Game</span></span>}
     </div>
     {detailExtra}
     {!!game.achievements?.length&&<>
