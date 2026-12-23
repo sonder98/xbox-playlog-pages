@@ -45,7 +45,7 @@ export async function runSteamStartupChecks({browser,envelope,password}){
    await page.locator('.library-mythic-wall-entry').waitFor();
    await page.locator('.library-mythic-wall-entry').click();
    const galleryCard=page.locator('.mythic-showcase-item[data-platform="steam"]');await galleryCard.waitFor();
-   assert.match(await page.locator('.mythic-showcase-hero h1').innerText(),/Perfect Game/);
+   assert.equal(await page.locator('.mythic-showcase-hero h1').innerText(),'纪念墙');
    assert.equal(await galleryCard.locator('.mythic-showcase-card-caption span').first().innerText(),'PERFECT GAME');
    assert.equal(await galleryCard.locator('.mythic-showcase-player span').innerText(),'Test Player');
    assert.ok((await galleryCard.locator('.mythic-showcase-player img').getAttribute('src')).endsWith('avatar-cached.svg'));

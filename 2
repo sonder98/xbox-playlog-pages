@@ -1,0 +1,21 @@
+undefined
+
+/* Give the Steam Perfect Game medal the same layered, collectible finish as the Xbox Mythic emblem. */
+.mythic-poster[data-platform=steam] .mythic-poster-emblem{
+ border:2px solid #a7dcf8;
+ background:radial-gradient(circle at 34% 23%,#315d79 0%,#1a405b 62%,#102a40 100%);
+ box-shadow:0 0 0 2px #102d43,0 0 0 4px #6faedb,0 0 0 5px #d4efff55,0 0 28px #6faedb88,inset 0 0 0 1px #e2f4ff9c;
+}
+.mythic-poster[data-platform=steam] .mythic-poster-emblem::after{
+ content:"";position:absolute;inset:5px;border:1px solid #d7f0ff88;border-radius:50%;pointer-events:none;
+}
+.mythic-poster-emblem .steam-perfect-game-icon{position:relative;z-index:1;width:80%;height:80%;filter:drop-shadow(0 1px 1px #081c2b) drop-shadow(0 3px 3px #06172699);}
+.mythic-showcase-item[data-platform=steam] .mythic-showcase-emblem{
+ border:1px solid #a7dcf8;
+ background:radial-gradient(circle at 34% 23%,#315d79 0%,#1a405b 62%,#102a40 100%);
+ box-shadow:0 0 0 .7cqw #102d43,0 0 0 1.3cqw #6faedb,0 0 0 1.7cqw #d4efff55,0 0 5cqw #6faedb99,inset 0 0 0 .5cqw #e2f4ff9c;
+}
+.mythic-showcase-item[data-platform=steam] .mythic-showcase-emblem::after{
+ content:"";position:absolute;inset:2cqw;border:1px solid #d7f0ff88;border-radius:50%;pointer-events:none;
+}
+.mythic-showcase-emblem .steam-perfect-game-icon{position:relative;z-index:1;width:84%;height:84%;filter:drop-shadow(0 1px 1px #081c2b) drop-shadow(0 2px 2px #06172699);}

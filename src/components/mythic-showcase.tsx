@@ -154,7 +154,7 @@ export function MythicShowcase({posters,profile,onClose,onOpen}:{
    </div>
    <div className="mythic-showcase-hero">
     <div className="mythic-showcase-hero-copy">
-     <h1>{[posters.some(p=>p.kind==='mythic')?'Mythic':null,posters.some(p=>p.kind==='platinum')?'Platinum':null,posters.some(p=>p.kind==='perfect')?'Perfect Game':null].filter(Boolean).join(' · ')} 纪念墙</h1>
+     <h1>纪念墙</h1>
      
     </div>
     <div className="mythic-showcase-counter">
