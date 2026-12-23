@@ -41,7 +41,7 @@ function CollectionPreview({entry,profile,index,total,rotationDay,onOpen,onPrefe
     <div className="mythic-showcase-greeting"><span>✧</span> 恭喜 {steam?'PERFECT GAME':ps?'PLATINUM':'MYTHIC'} <span>✧</span></div>
     <strong className="mythic-showcase-game-name" title={game.name}><span>{game.name}</span></strong>
     <div className="mythic-showcase-player">
-     {steam?<SteamMark aria-hidden="true"/>:avatar?<img src={avatar} alt="" width={26} height={26} loading="lazy" decoding="async"/>:
+     {steam?<span className="mythic-showcase-steam-player-mark"><SteamMark/></span>:avatar?<img src={avatar} alt="" width={26} height={26} loading="lazy" decoding="async"/>:
       <CircleUserRound aria-hidden="true" size={14}/>}
      <span>{steam?'Steam 玩家':profile.gamertag||'Xbox 玩家'}</span>
     </div>
@@ -144,7 +144,7 @@ export function MythicShowcase({posters,profile,onClose,onOpen}:{
    for(const timer of timers)window.clearTimeout(timer);
   };
  },[posters,profile,rotationDay]);
- return <section ref={screenRef} className="mythic-showcase-screen" aria-label="Mythic纪念墙展示柜" data-showcase="grid">
+ return <section ref={screenRef} className="mythic-showcase-screen" aria-label="成就纪念墙展示柜" data-showcase="grid">
   <div className="mythic-showcase-inner">
    <div className="mythic-showcase-toolbar">
     <button type="button" className="mythic-showcase-back" onClick={onClose}>

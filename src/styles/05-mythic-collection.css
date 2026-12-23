@@ -649,3 +649,6 @@
 .mythic-showcase-item[data-platform=steam] .mythic-showcase-seat-light{background:linear-gradient(90deg,transparent,#6faedb99,transparent);}
 .mythic-showcase-item[data-platform=steam] .mythic-showcase-emblem .steam-perfect-game-icon{display:block;}
 
+
+.mythic-showcase-steam-player-mark{display:grid;place-items:center;width:26px;height:26px;flex:none;color:#8bc6ef;}
+.mythic-showcase-steam-player-mark svg{display:block;width:100%;height:100%;}
