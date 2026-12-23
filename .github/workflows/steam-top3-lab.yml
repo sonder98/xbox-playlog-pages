@@ -1,4 +1,4 @@
-name: SteamGridDB TOP3 cover lab
+name: Steam cover management lab
 on:
   push:
     branches: [lab/steam-api-validation]
@@ -23,7 +23,7 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: node scripts/generate-journey-art.mjs
-      - run: node --test tests/steam-top3-lab.test.mjs tests/steamgriddb-square-lab.test.mjs
+      - run: node --test tests/steam-cover-management-lab.test.mjs tests/steamgriddb-square-lab.test.mjs
       - run: npx tsc --noEmit
       - run: npx vite build --config labs/steam/product/vite.config.ts
       - run: npm install --no-save --ignore-scripts playwright
@@ -53,7 +53,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci --ignore-scripts
-      - name: Collect ranked TOP3 native square covers
+      - name: Collect TOP5 covers and official fallback artwork
         env:
           APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD || secrets.APP_PASSWORD }}
           STEAMGRIDDB_API_KEY: ${{ secrets.STEAMGRIDDB_API_KEY }}
@@ -62,7 +62,7 @@ jobs:
           git fetch --no-tags origin refs/heads/data/steam-lab-web
           git worktree add --detach "$RUNNER_TEMP/steam-web-branch" FETCH_HEAD
           cp "$RUNNER_TEMP/steam-web-branch/steam-archive.json" "$RUNNER_TEMP/steam-native.json"
-          node --experimental-strip-types tools/steam-top3-lab.mjs "$RUNNER_TEMP/steam-native.json"
+          node --experimental-strip-types tools/steam-cover-management-lab.mjs "$RUNNER_TEMP/steam-native.json"
       - name: Publish isolated shared UI and native artwork
         run: |
           set -eu
@@ -79,7 +79,7 @@ jobs:
             git commit -m "Publish SteamGridDB TOP3 cover lab"
             git push origin HEAD:refs/heads/data/steam-lab-web
           fi
-          echo "STEAM_TOP3_UI_PUBLISHED $(git rev-parse HEAD)"
+          echo "STEAM_COVER_MANAGEMENT_UI_PUBLISHED $(git rev-parse HEAD)"
       - name: Verify live HTML, scripts, CSS and updated ciphertext
         run: |
           set -eu
@@ -98,4 +98,4 @@ jobs:
           done
           curl -fsS --max-time 90 "$url/steam-archive.json" -o "$RUNNER_TEMP/live-archive.json"
           cmp steam-archive.json "$RUNNER_TEMP/live-archive.json"
-          echo "STEAM_TOP3_UI_ONLINE_VERIFIED"
+          echo "STEAM_COVER_MANAGEMENT_UI_ONLINE_VERIFIED"
