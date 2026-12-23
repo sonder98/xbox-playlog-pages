@@ -169,7 +169,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  },[hasNintendoGames]);
  const shelfGames=useMemo(()=>sortNintendoByPlaytime((nintendo?.games||[]).filter(g=>!hiddenIds.includes(g.id)||g.id===gameId&&tab==='achievements')),[nintendo,hiddenIds,tab,gameId]);
  const mythicPosters=useMemo(()=>mythicPosterWall([...(current?.games||[]),...(playstation?.games||[])].filter(g=>
-  (isPlayStationGame(g)||officialGameVisible(g,current?.source||''))&&!hiddenIds.includes(g.id))),[current,hiddenIds,playstation]);
+  (g.platform!=='steam'&&(isPlayStationGame(g)||officialGameVisible(g,current?.source||'')))&&!hiddenIds.includes(g.id))),[current,hiddenIds,playstation]);
  useEffect(()=>{
   if(!current||!mythicPosters.length)return;
   // Start downloading collectible fonts and only the first two posters when
