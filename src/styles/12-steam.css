@@ -54,7 +54,7 @@
 .library-mythic-wall-entry .steam-perfect-game-icon{display:block;width:18px;height:19px;flex:none;}
 
 
-/* Steam Perfect Game uses the exact badge artwork supplied by the user. Its gold rim and blue mount are already part of the image. */
+/* Steam medal preserves the supplied artwork and gold rim, with a transparent interior. */
 .steam-completion-ornament .steam-perfect-game-icon{width:28px;height:28px;object-fit:contain;filter:none}
 .detail-cover .steam-completion-ornament .steam-perfect-game-icon{width:42px;height:42px}
 .game-detail.steam-detail .detail-mythic-trigger .steam-perfect-game-icon{width:23px;height:23px;object-fit:contain;filter:none}

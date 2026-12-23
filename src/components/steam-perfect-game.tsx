@@ -1,10 +1,10 @@
 import {useId} from 'react';
 
-const STEAM_PERFECT_GAME_BADGE_URL=(import.meta.env?.BASE_URL??'/xbox-playlog-pages/')+'steam-perfect-game-medal.webp';
+const STEAM_PERFECT_GAME_BADGE_URL=(import.meta.env?.BASE_URL??'/xbox-playlog-pages/')+'steam-perfect-game-medal-hollow.webp';
 
 export function SteamPerfectGameArt(){
  return <img className="steam-perfect-game-icon" src={STEAM_PERFECT_GAME_BADGE_URL} alt="" aria-hidden="true"
-  width={112} height={112} loading="eager" decoding="async" draggable={false}/>;
+  width={448} height={448} loading="eager" decoding="async" draggable={false}/>;
 }
 
 export function SteamCompletionOrnament(){
