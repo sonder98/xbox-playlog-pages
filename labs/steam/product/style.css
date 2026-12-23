@@ -15,8 +15,12 @@
 
 .steam-lab-shell .game-detail .detail-cover.has-landscape .cover-artwork{object-fit:contain}
 
-.steam-cover-experiment{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px}
-.steam-cover-experiment>div{display:inline-flex;gap:4px;padding:3px;background:var(--surface-raised);border-radius:100px}
-.steam-cover-experiment button{font:inherit;font-size:12px;border:0;border-radius:100px;background:transparent;color:var(--text-secondary);padding:7px 12px;cursor:pointer}
-.steam-cover-experiment button[aria-pressed=true]{background:var(--surface);color:var(--accent-text);box-shadow:0 0 0 1px var(--border)}
-.steam-cover-experiment small{color:var(--text-muted);font-size:11px}
+.steam-cover-picker{margin:12px 0 16px}
+.steam-cover-picker-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.steam-cover-toggle,.steam-cover-reset{font:inherit;font-size:12px;cursor:pointer;color:var(--text-secondary);background:var(--surface-raised);border:1px solid var(--border);border-radius:100px;padding:7px 11px}
+.steam-cover-toggle span{color:var(--text-muted);margin-left:4px}
+.steam-cover-reset{background:transparent;color:var(--accent-text)}
+.steam-cover-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;max-width:420px;margin-top:10px}
+.steam-cover-option{min-width:0;display:flex;flex-direction:column;gap:5px;padding:3px;border:1px solid transparent;background:transparent;border-radius:10px;cursor:pointer;color:var(--text-secondary);font:inherit;font-size:11px;text-align:center}
+.steam-cover-option img{display:block;width:100%;aspect-ratio:1;object-fit:contain;border-radius:7px;background:var(--surface-raised)}
+.steam-cover-option[aria-pressed=true]{border-color:var(--accent);color:var(--accent-text)}
