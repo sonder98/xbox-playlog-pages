@@ -256,7 +256,7 @@ export function MythicPosterWall({posters,profile,initialGameId,allowNavigation=
   aria-label={single?'Mythic纪念卡':'Mythic纪念墙'} data-display-mode={single?'single':'wall'}
   data-entry={allowNavigation?'showcase':single?'detail':'legacy'} data-transition="idle">
   <header className="mythic-wall-header">
-   <div><strong>{previewToolbar?(previewLabel||'Mythic 字体对比'):single?(posters[initial]?.kind==='perfect'?'Steam Perfect Game 纪念卡':'成就纪念卡'):allowNavigation?'成就纪念卡':'成就纪念墙'}</strong></div>
+   <div><strong>{previewToolbar?(previewLabel||'Mythic 字体对比'):single?(posters[initial]?.kind==='perfect'?'Steam Perfect Game 纪念卡':'Mythic纪念卡'):allowNavigation?'Mythic纪念卡':'Mythic纪念墙'}</strong></div>
    {!single&&<span className="mythic-wall-counter" aria-live="polite">{index+1} / {posters.length}</span>}
    <button type="button" className="mythic-wall-close" onClick={onClose} aria-label={previewToolbar?(previewKind==='gold'?'关闭鎏金预览':previewKind==='moment'?'关闭成就布局预览':'关闭字体预览'):allowNavigation?'返回展示柜':single?'关闭Mythic纪念卡':'关闭Mythic纪念墙'}><X size={20}/></button>
   </header>
