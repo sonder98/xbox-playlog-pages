@@ -94,26 +94,19 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   const row=page.locator('.library-filter-row');
   await row.waitFor();
   assert.deepEqual(await switchArtwork(row.getByRole('button',{name:'Nintendo Switch',exact:true}).locator('svg')),expectedSwitch,'Library filter uses solid Joy-Con artwork');
-  assert.equal(await row.locator('.library-mythic-wall-entry').count(),1,'Mythic wall entry shares the filter row');
-  const entry=row.locator('.library-mythic-wall-entry');
-  assert.equal(await entry.innerText(),'');
-  assert.equal(await entry.locator('svg[data-collection-mark="mythic"]').count(),1);
+  const entry=page.locator('.library-page-heading .library-mythic-wall-entry');
+  assert.equal(await entry.count(),1);
+  assert.equal(await entry.innerText(),'纪念卡');
+  assert.equal(await entry.locator('svg[data-collection-mark]').count(),3);
   const xboxPill=row.locator('button[data-platform="xbox"]');
-  assert.equal(await xboxPill.locator('svg rect').count(),0,'Xbox filter has no nested white tile');
-  assert.equal(await xboxPill.locator('svg path').evaluate(el=>getComputedStyle(el).fill),'rgb(255, 255, 255)','Selected Xbox filter has white ink on its green control');
+  assert.equal(await xboxPill.locator('svg rect').count(),0);
   await page.getByRole('button',{name:'切换至浅色模式'}).click();
-  assert.equal(await xboxPill.locator('svg path').evaluate(el=>getComputedStyle(el).fill),'rgb(255, 255, 255)','Selected Xbox filter stays white on green in light mode');
+  assert.equal(await xboxPill.locator('svg path').evaluate(el=>getComputedStyle(el).fill),'rgb(16, 124, 16)');
+  await xboxPill.click();
+  assert.equal(await xboxPill.locator('svg path').evaluate(el=>getComputedStyle(el).fill),'rgb(255, 255, 255)');
+  await xboxPill.click();
   await page.getByRole('button',{name:'切换至深色模式'}).click();
-  assert.equal(await page.locator('.library-page-actions').count(),0,'Mythic wall no longer reserves a separate row');
-  const filterLayout=await row.evaluate(el=>{
-   const selectors=['.library-platform-pills','.library-mythic-wall-entry','.library-icon-pills'];
-   const boxes=selectors.map(selector=>{const r=el.querySelector(selector).getBoundingClientRect();return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,width:r.width};});
-   return {width:el.clientWidth,scrollWidth:el.scrollWidth,boxes};
-  });
-  assert.ok(filterLayout.scrollWidth<=filterLayout.width+1,'Platform, Mythic and game filters fit without horizontal overflow: '+JSON.stringify(filterLayout));
-  assert.ok(filterLayout.boxes.every(b=>Math.abs(b.top-filterLayout.boxes[0].top)<1),'All three filter groups share one row');
-  assert.ok(filterLayout.boxes[0].right<filterLayout.boxes[1].left&&filterLayout.boxes[1].right<filterLayout.boxes[2].left,
-   'Mythic wall entry sits between platform and game filters with visible whitespace');
+  assert.equal(await page.locator('.toolbar .library-mythic-wall-entry').count(),0);
   await page.locator('.game-card[data-platform="nintendo"]').first().waitFor();
   assert.equal(await page.locator('.game-card[data-platform="nintendo"]').count(),2);
   const xboxCard=page.locator('.game-card[data-game-id="100"]');
@@ -149,7 +142,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await page.keyboard.press('Escape');
   await row.getByRole('button',{name:'Nintendo Switch',exact:true}).click();
   assert.equal(await page.locator('.game-card').count(),2);
-  assert.equal(await page.locator('.library-icon-pills button').count(),0);
+  assert.equal(await page.locator('.library-progress-trigger').count(),0);
   await page.waitForFunction(()=>{
    const button=document.querySelector('.library-platform-pills button[data-platform="xbox"]');
    return button?.getAttribute('aria-pressed')==='false'&&getComputedStyle(button.querySelector('path')).fill===getComputedStyle(button).color;

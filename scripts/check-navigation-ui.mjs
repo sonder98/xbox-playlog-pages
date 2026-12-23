@@ -239,9 +239,11 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       assert.equal(await baseCard.locator('.game-title').evaluate(el=>getComputedStyle(el).animationName),'none');
       assert.equal(await allCard.locator('.game-title').evaluate(el=>getComputedStyle(el).animationName.startsWith('mythic-title-continuous-')),true);
     }
-    await page.locator('.filter-pills').getByRole('button',{name:'Apex',exact:true}).click();
+    await page.getByRole('button',{name:'筛选游戏',exact:true}).click();
+    await page.getByRole('menuitemradio',{name:'全成就',exact:true}).click();
     assert.equal(await tierCards.count(),2);
-    await page.locator('.filter-pills').getByRole('button',{name:'Mythic',exact:true}).click();
+    await page.getByRole('button',{name:'筛选游戏',exact:true}).click();
+    await page.getByRole('menuitemradio',{name:'本体达成',exact:true}).click();
     assert.equal(await tierCards.count(),12,'Apex remains included in the Mythic collection');
     for(const [card,isApex] of [[baseCard,false],[allCard,true],[mythicCard,false]]){
       await card.click();
@@ -397,7 +399,8 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     }
     activeEnvelope=incompleteEnvelope;
     await unlock('#library');
-    await page.locator('.filter-pills').getByRole('button',{name:'全部',exact:true}).click();
+    await page.getByRole('button',{name:'筛选游戏',exact:true}).click();
+    await page.getByRole('menuitemradio',{name:'全部',exact:true}).click();
     const incompleteCard=page.locator('.library-games-panel .game-card[data-game-id="'+incompleteWallGame.id+'"]');
     await incompleteCard.click();
     await page.getByRole('button',{name:'成就墙',exact:true}).click();
@@ -2590,21 +2593,15 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(await page.locator('.title-row p').count(),0,
       'Game library no longer repeats counts below its page title');
     const liveLibraryCount=page.locator('.library-game-count');
-    assert.equal((await liveLibraryCount.innerText()).trim(),'游戏数：12',
+    assert.equal((await liveLibraryCount.innerText()).trim(),'12',
       'The sort/search row initially shows all 12 visible games');
-    const countLayout=await page.locator('.library-toolbar-actions').evaluate(el=>{
-      const row=el.getBoundingClientRect(),count=el.querySelector('.library-game-count').getBoundingClientRect();
-      const sort=el.querySelector('.game-library-sort').getBoundingClientRect();
-      const search=el.querySelector('.game-library-search').getBoundingClientRect();
-      return {rowRight:row.right,countRight:count.right,countTop:count.top,
-        sortTop:sort.top,searchRight:search.right,countLeft:count.left};
+    assert.equal(await page.locator('.library-page-heading .library-game-count').count(),1);
+    assert.equal(await page.locator('.toolbar .library-game-count').count(),0);
+    const countLayout=await page.locator('.library-page-heading').evaluate(el=>{
+      const h=el.querySelector('h1').getBoundingClientRect(),count=el.querySelector('.library-game-count').getBoundingClientRect(),theme=el.querySelector('.theme-toggle').getBoundingClientRect();
+      return {titleRight:h.right,countLeft:count.left,countRight:count.right,themeLeft:theme.left};
     });
-    assert.ok(Math.abs(countLayout.countRight-countLayout.rowRight)<3,
-      'Live game count pins to the far right of the sort/search row');
-    assert.ok(Math.abs(countLayout.countTop-countLayout.sortTop)<13,
-      'Live count shares a single row with sort and search');
-    assert.ok(countLayout.searchRight<=countLayout.countLeft,
-      'Count never overlaps the search control');
+    assert.ok(countLayout.titleRight<=countLayout.countLeft&&countLayout.countRight<=countLayout.themeLeft);
     // iPad landscape/portrait must use spare space for the progress track while
     // the existing mobile layout remains pixel-identical at the 700px breakpoint.
     const measureLibraryCard=()=>libraryCard.evaluate(el=>{
@@ -2879,27 +2876,14 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     const gameSearchInput=page.getByRole('searchbox',{name:'搜索游戏名称'});
     await gameSearchInput.waitFor();
     const searchRowAfter=await page.locator('.library-toolbar-actions').evaluate(el=>{
-      const row=el.getBoundingClientRect();
-      const sort=el.querySelector('.game-library-sort')?.getBoundingClientRect();
-      const button=el.querySelector('.game-library-search-toggle')?.getBoundingClientRect();
-      const field=el.querySelector('.game-library-search-field')?.getBoundingClientRect();
-      const count=el.querySelector('.library-game-count')?.getBoundingClientRect();
-      return {top:row.top,height:row.height,right:row.right,sortRight:sort?.right,
-        sortTop:sort?.top,buttonLeft:button?.left,buttonTop:button?.top,
-        fieldLeft:field?.left,fieldRight:field?.right,fieldTop:field?.top,
-        countLeft:count?.left,countRight:count?.right};
+      const row=el.getBoundingClientRect(),button=el.querySelector('.game-library-search-toggle').getBoundingClientRect(),field=el.querySelector('.game-library-search-field').getBoundingClientRect();
+      return {height:row.height,buttonLeft:button.left,buttonBottom:button.bottom,fieldTop:field.top,fieldRight:field.right,fieldLeft:field.left};
     });
-    assert.ok(Math.abs(searchRowAfter.height-searchRowBefore.height)<2&&
-      Math.abs(searchRowAfter.buttonTop-searchRowAfter.sortTop)<6,
-      'Expanding search does not create a dropdown or an extra toolbar row');
-    assert.ok(Math.abs(searchRowAfter.buttonLeft-searchRowBefore.buttonLeft)<2&&
-      searchRowAfter.fieldLeft>=searchRowAfter.sortRight&&
-      searchRowAfter.fieldRight<=searchRowAfter.countLeft+1&&
-      Math.abs(searchRowAfter.countRight-searchRowAfter.right)<3,
-      'Search expands only up to the live count, without covering sorting');
+    assert.ok(Math.abs(searchRowAfter.height-searchRowBefore.height)<2&&Math.abs(searchRowAfter.buttonLeft-searchRowBefore.buttonLeft)<2);
+    assert.ok(searchRowAfter.fieldTop>=searchRowAfter.buttonBottom&&searchRowAfter.fieldLeft>=0&&searchRowAfter.fieldRight<=page.viewportSize().width);
     assert.equal(await gameSearch.getAttribute('aria-expanded'),'true');
     await gameSearchInput.fill('Test Game 0');
-    await page.waitForFunction(()=>document.querySelector('.library-game-count')?.textContent==='游戏数：1');
+    await page.waitForFunction(()=>document.querySelector('.library-game-count')?.textContent==='1');
     assert.equal(await page.locator('.library-games-panel .game-card').count(),1,
       'Search dynamically reduces the displayed game count');
     await gameSearchInput.press('Enter');
@@ -2938,12 +2922,14 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(await gameSortMenu.getByRole('menuitemradio',{name:'时间跨度：短 → 长'}).count(),0);
     await gameSortMenu.getByRole('menuitemradio',{name:'游玩时长'}).click();
 
-    await page.locator('.filter-pills').getByRole('button',{name:'未完成',exact:true}).click();
-    assert.equal((await liveLibraryCount.innerText()).trim(),'游戏数：0',
+    await page.getByRole('button',{name:'筛选游戏',exact:true}).click();
+    await page.getByRole('menuitemradio',{name:'未完成',exact:true}).click();
+    assert.equal((await liveLibraryCount.innerText()).trim(),'0',
       'A Mythic game with unfinished DLC is excluded from unfinished games');
     assert.equal(await page.locator('.library-games-panel .game-card').count(),0);
-    await page.locator('.filter-pills').getByRole('button',{name:'Mythic',exact:true}).click();
-    assert.equal((await liveLibraryCount.innerText()).trim(),'游戏数：1',
+    await page.getByRole('button',{name:'筛选游戏',exact:true}).click();
+    await page.getByRole('menuitemradio',{name:'本体达成',exact:true}).click();
+    assert.equal((await liveLibraryCount.innerText()).trim(),'1',
       'Mythic count reflects current group and search');
     await gameSort.click();
     gameSortMenu=page.getByRole('menu',{name:'游戏排序方式'});
@@ -2953,8 +2939,9 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       'Shared sort selections survive a group change');
     await gameSortMenu.getByRole('menuitemradio',{name:'Mythic 日期：晚 → 早'}).click();
 
-    await page.locator('.filter-pills').getByRole('button',{name:'Apex',exact:true}).click();
-    assert.equal((await liveLibraryCount.innerText()).trim(),'游戏数：0',
+    await page.getByRole('button',{name:'筛选游戏',exact:true}).click();
+    await page.getByRole('menuitemradio',{name:'全成就',exact:true}).click();
+    assert.equal((await liveLibraryCount.innerText()).trim(),'0',
       'Full count is zero when no games qualify');
     await gameSort.click();
     gameSortMenu=page.getByRole('menu',{name:'游戏排序方式'});
@@ -2964,8 +2951,9 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       'Switching from Mythic to Full resets the unavailable Mythic date sort');
     await gameSortMenu.getByRole('menuitemradio',{name:'Apex 日期：早 → 晚'}).click();
 
-    await page.locator('.filter-pills').getByRole('button',{name:'全部',exact:true}).click();
-    assert.equal((await liveLibraryCount.innerText()).trim(),'游戏数：1',
+    await page.getByRole('button',{name:'筛选游戏',exact:true}).click();
+    await page.getByRole('menuitemradio',{name:'全部',exact:true}).click();
+    assert.equal((await liveLibraryCount.innerText()).trim(),'1',
       'Returning to All restores the search result count');
     await gameSort.click();
     gameSortMenu=page.getByRole('menu',{name:'游戏排序方式'});
@@ -2974,12 +2962,14 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(await gameSortMenu.getByRole('menuitemradio',{checked:true}).innerText(),'最近游玩',
       'Leaving Full resets its unavailable completion date sort');
 
-    await page.locator('.filter-pills').getByRole('button',{name:'Mythic',exact:true}).click();
+    await page.getByRole('button',{name:'筛选游戏',exact:true}).click();
+    await page.getByRole('menuitemradio',{name:'本体达成',exact:true}).click();
     await gameSort.click();
     gameSortMenu=page.getByRole('menu',{name:'游戏排序方式'});
     assert.equal(await gameSortMenu.getByRole('menuitemradio',{checked:true}).innerText(),'最近游玩');
     await gameSortMenu.getByRole('menuitemradio',{name:'Mythic 日期：晚 → 早'}).click();
-    await page.locator('.filter-pills').getByRole('button',{name:'全部',exact:true}).click();
+    await page.getByRole('button',{name:'筛选游戏',exact:true}).click();
+    await page.getByRole('menuitemradio',{name:'全部',exact:true}).click();
     await gameSort.click();
     gameSortMenu=page.getByRole('menu',{name:'游戏排序方式'});
     assert.deepEqual(await gameSortMenu.getByRole('menuitemradio').allTextContents(),sharedGameSorts);
