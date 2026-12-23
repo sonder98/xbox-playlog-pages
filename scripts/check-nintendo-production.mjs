@@ -101,8 +101,10 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   const xboxPill=row.locator('button[data-platform="xbox"]');
   assert.equal(await xboxPill.locator('svg rect').count(),0);
   await page.getByRole('button',{name:'切换至浅色模式'}).click();
+  await page.waitForFunction(()=>document.documentElement.dataset.theme==='light'&&getComputedStyle(document.querySelector('.library-platform-pills button[data-platform=xbox] svg path')).fill==='rgb(16, 124, 16)');
   assert.equal(await xboxPill.locator('svg path').evaluate(el=>getComputedStyle(el).fill),'rgb(16, 124, 16)');
   await xboxPill.click();
+  await page.waitForFunction(()=>getComputedStyle(document.querySelector('.library-platform-pills button[data-platform=xbox] svg path')).fill==='rgb(255, 255, 255)');
   assert.equal(await xboxPill.locator('svg path').evaluate(el=>getComputedStyle(el).fill),'rgb(255, 255, 255)');
   await xboxPill.click();
   await page.getByRole('button',{name:'切换至深色模式'}).click();
