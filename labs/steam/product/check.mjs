@@ -76,6 +76,11 @@ try{
   await page.getByRole('button',{name:'游戏库'}).click();
   await page.locator('[data-game-id="steam:1"] .cover-artwork').evaluate(img=>img.decode());
   assert.deepEqual(await page.locator('[data-game-id="steam:1"] .cover-artwork').evaluate(img=>[img.naturalWidth,img.naturalHeight]),[1024,1024]);
+  await page.locator('[data-game-id="steam:3"]').click();
+  await page.locator('.detail-mythic-trigger .steam-perfect-game-icon').evaluate(img=>img.decode());
+  assert.deepEqual(await page.locator('.detail-mythic-trigger .steam-perfect-game-icon').evaluate(img=>[img.naturalWidth,img.naturalHeight]),[440,446]);
+  await page.getByRole('button',{name:'返回游戏库'}).click();
+  await page.locator('.game-detail').waitFor({state:'detached'});
 
   await page.getByRole('button',{name:'游戏排序',exact:true}).click();
   await page.getByRole('menuitemradio',{name:'Metacritic 评分'}).click();
@@ -115,11 +120,6 @@ try{
   await page.getByRole('button',{name:'返回游戏库'}).click();
   await page.locator('.game-detail').waitFor({state:'detached'});
 
-  await page.locator('[data-game-id="steam:3"]').click();
-  await page.locator('.detail-mythic-trigger .steam-perfect-game-icon').evaluate(img=>img.decode());
-  assert.deepEqual(await page.locator('.detail-mythic-trigger .steam-perfect-game-icon').evaluate(img=>[img.naturalWidth,img.naturalHeight]),[440,446]);
-  await page.getByRole('button',{name:'返回游戏库'}).click();
-  await page.locator('.game-detail').waitFor({state:'detached'});
   await page.reload();
   await page.locator('input[type=password]').fill(password);
   await page.getByRole('button',{name:'解锁我的游戏档案'}).click();
