@@ -104,7 +104,7 @@ export function AchievementWall({game,achievements,category}:{game:Game;achievem
      :'Mythic · 全成就达成';
  const signatureDate=honor.date||(incomplete?(highlighted?'已点亮':'未点亮'):'已达成');
  return <div className="achievement-wall-view" data-category={category}>
-  <div className="achievement-wall-frame" data-platform={ps?'playstation':'xbox'} data-state={honor.state}>
+  <div className="achievement-wall-frame" data-platform={steam?'steam':ps?'playstation':'xbox'} data-state={honor.state}>
    <div className="achievement-wall-signature" aria-label="成就达成状态">
     <span className="achievement-wall-signature-copy">
      <span className="achievement-wall-signature-dot" aria-hidden="true"/>

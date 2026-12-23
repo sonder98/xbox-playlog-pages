@@ -91,7 +91,7 @@ jobs:
           gh workflow run pages.yml --ref main --field data_only=true --field request_id="$request_id"
           run_id=''
           for attempt in $(seq 1 48); do
-            run_id=$(gh run list --workflow pages.yml --branch main --limit 20 --json databaseId,displayTitle --jq --arg request "$request_id" '.[] | select(.displayTitle | contains($request)) | .databaseId' | head -n 1)
+            run_id=$(gh run list --workflow pages.yml --branch main --limit 20 --json databaseId,displayTitle --jq ".[] | select(.displayTitle | contains(\"$request_id\")) | .databaseId" | head -n 1)
             if [ -n "$run_id" ]; then
               echo "Watching Pages publication $run_id"
               gh run watch "$run_id" --exit-status
