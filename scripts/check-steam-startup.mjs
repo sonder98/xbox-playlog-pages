@@ -40,7 +40,7 @@ export async function runSteamStartupChecks({browser,envelope,password}){
    assert.ok((await poster.locator('.mythic-poster-backdrop').getAttribute('style')).includes('library_600x900.jpg'));
    await page.getByRole('button',{name:'关闭Mythic纪念卡'}).click();
    await page.evaluate(()=>location.hash='#library');
-   await page.locator('.library-platform-pills').getByRole('button',{name:'Steam',exact:true}).click();
+   await page.locator('.library-mythic-wall-entry').waitFor();
    await page.locator('.library-mythic-wall-entry').click();
    const galleryCard=page.locator('.mythic-showcase-item[data-platform="steam"]');await galleryCard.waitFor();
    assert.match(await page.locator('.mythic-showcase-hero h1').innerText(),/Perfect Game/);
