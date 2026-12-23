@@ -160,8 +160,8 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
   return()=>{window.clearTimeout(timer);cancelWarmup();};
  },[hasNintendoGames]);
  const shelfGames=useMemo(()=>sortNintendoByPlaytime((nintendo?.games||[]).filter(g=>!hiddenIds.includes(g.id)||g.id===gameId&&tab==='achievements')),[nintendo,hiddenIds,tab,gameId]);
- const mythicPosters=useMemo(()=>mythicPosterWall([...(current?.games||[]),...(playstation?.games||[])].filter(g=>
-  (g.platform!=='steam'&&(isPlayStationGame(g)||officialGameVisible(g,current?.source||'')))&&!hiddenIds.includes(g.id))),[current,hiddenIds,playstation]);
+ const mythicPosters=useMemo(()=>mythicPosterWall([...(current?.games||[]),...(playstation?.games||[]),...steamGames].filter(g=>
+  (isPlayStationGame(g)||officialGameVisible(g,current?.source||''))&&!hiddenIds.includes(g.id))),[current,hiddenIds,playstation,steamGames]);
  useEffect(()=>{
   if(!current||!mythicPosters.length)return;
   // Start downloading collectible fonts and only the first two posters when

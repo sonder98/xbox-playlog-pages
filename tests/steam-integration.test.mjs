@@ -66,3 +66,16 @@ test('Steam achievement images prefer local cached assets and fall back only to 
  const missing=toSteamGame(row,new Map());assert.equal(missing.achievements[0].image,row.achievements.items[0].icon);
  row.achievements.items[0].icon='https://example.com/a.png';assert.equal(toSteamGame(row,new Map()).achievements[0].image,'');
 });
+
+
+test('Steam game exposes its official 600x900 library portrait as the commemorative poster background',async()=>{
+ const archive=fixture(),row=archive.games[0],portrait='https://cdn.cloudflare.steamstatic.com/steam/apps/42/library_600x900.jpg';
+ row.libraryPortrait=portrait;
+ archive.artwork.cache[createHash('sha256').update(portrait).digest('hex')]={type:'image/webp',data,size:image.length};
+ const library=await normalizeSteamLibrary(archive,'/xbox-playlog-pages/');
+ const game=toSteamGame(row,library.images,'all',{},'/xbox-playlog-pages/');
+ assert.equal(game.posterImage,portrait);
+ assert.equal(game.posterImagePurpose,'SteamLibraryPortrait');
+ assert.equal(game.cachedPosterImage,'data:image/webp;base64,'+data);
+});
+

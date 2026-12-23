@@ -1,11 +1,16 @@
 import type {Achievement,Game} from './data.ts';
+import {isSteamGame} from './data.ts';
 import {completion} from './completion.ts';
 import {gameCompletionTimestamp} from './game-completion-date.ts';
+import {isPlayStationGame} from './playstation.ts';
 /** Fixed official Mythic artwork is bundled with Pages, not hotlinked to XCT. */
 export const MYTHIC_BADGE_URL=(import.meta.env?.BASE_URL??'/xbox-playlog-pages/')+'mythic-unlocked.png';
 
+export type MythicPosterKind='mythic'|'platinum'|'perfect';
 export type MythicPoster={
  game:Game;
+ kind:MythicPosterKind;
+ /** Platform-specific completion timestamp: Mythic, Platinum, or Steam Perfect Game. */
  mythicAt:number|null;
  firstAt:number|null;
  firstAchievement:Achievement|null;
@@ -19,29 +24,31 @@ export type MythicPoster={
  dlcTotal:number|null;
 };
 
-/** The wall follows the same verified Mythic eligibility and completion date as the library. */
+/** Xbox uses Mythic, PlayStation uses Platinum, and Steam requires every listed achievement. */
 export function mythicPosterWall(games:Game[]):MythicPoster[]{
- return games.filter(game=>completion(game).mythic).map(game=>{
+ return games.filter(game=>{
   const state=completion(game);
-  const mythicAt=gameCompletionTimestamp(game,'mythic');
+  return isSteamGame(game)?state.full:state.mythic;
+ }).map(game=>{
+  const state=completion(game),steam=isSteamGame(game),playstation=isPlayStationGame(game);
+  const finishAt=gameCompletionTimestamp(game,steam?'full':'mythic');
   const unlocked=(game.achievements||[]).filter(a=>a.unlocked&&a.unlockedAt&&Number.isFinite(Date.parse(a.unlockedAt)));
   unlocked.sort((a,b)=>Date.parse(a.unlockedAt!)-Date.parse(b.unlockedAt!)||a.id.localeCompare(b.id));
   const firstAchievement=unlocked[0]||null;
   const firstAt=firstAchievement?Date.parse(firstAchievement.unlockedAt!):null;
   const baseIds=state.base?new Set(state.base.achievementIds):null;
-  const lastBaseAchievement=mythicAt===null?null:unlocked.filter(a=>
-   (!baseIds||baseIds.has(a.id))&&Date.parse(a.unlockedAt!)===mythicAt
+  const lastBaseAchievement=finishAt===null?null:unlocked.filter(a=>
+   (steam||!baseIds||baseIds.has(a.id))&&Date.parse(a.unlockedAt!)===finishAt
   ).at(-1)||null;
   const fullAt=state.full?gameCompletionTimestamp(game,'full'):null;
-  const apexAt=state.apexVisual?fullAt:null;
+  const apexAt=!steam&&state.apexVisual?fullAt:null;
   const dlcTotal=state.full&&state.base?(game.groups||[]).filter(g=>g.kind==='dlc'||g.kind==='update').reduce((sum,g)=>sum+g.total,0):0;
   const lastFullAchievement=apexAt===null?null:unlocked.filter(a=>Date.parse(a.unlockedAt!)===apexAt).at(-1)||null;
-  // Display elapsed Beijing calendar days, not an invented total session duration.
   const day=(timestamp:number)=>new Date(timestamp+8*3600_000).toISOString().slice(0,10);
-  const daysSinceFirst=(finishAt:number|null)=>firstAt===null||finishAt===null?null:
-   Math.round((Date.parse(day(finishAt)+'T00:00:00Z')-Date.parse(day(firstAt)+'T00:00:00Z'))/86400000);
-  return {game,mythicAt,firstAt,firstAchievement,lastBaseAchievement,apexAt,lastFullAchievement,
-   daysToMythic:daysSinceFirst(mythicAt),daysToFull:daysSinceFirst(fullAt),baseTotal:state.base?.total??game.total,dlcTotal:dlcTotal>0?dlcTotal:null};
+  const daysSinceFirst=(finish:number|null)=>firstAt===null||finish===null?null:
+   Math.round((Date.parse(day(finish)+'T00:00:00Z')-Date.parse(day(firstAt)+'T00:00:00Z'))/86400000);
+  return {game,kind:steam?'perfect':playstation?'platinum':'mythic',mythicAt:finishAt,firstAt,firstAchievement,lastBaseAchievement,apexAt,lastFullAchievement,
+   daysToMythic:daysSinceFirst(finishAt),daysToFull:daysSinceFirst(fullAt),baseTotal:state.base?.total??game.total,dlcTotal:dlcTotal>0?dlcTotal:null};
  }).sort((a,b)=>{
   if(a.mythicAt===null)return b.mythicAt===null?a.game.name.localeCompare(b.game.name):1;
   if(b.mythicAt===null)return -1;

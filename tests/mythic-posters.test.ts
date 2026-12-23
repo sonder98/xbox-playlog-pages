@@ -149,3 +149,24 @@ test('DLC count is shown only for verified full completion with additional achie
  assert.equal(items.get('full')?.dlcTotal,4);
  assert.equal(items.get('update')?.dlcTotal,1);
 });
+
+
+test('Steam Perfect Game posters require all base and DLC achievements and use the full-completion date',()=>{
+ const base=game('steam:41','Steam base only',['2026-08-01T10:00:00Z','2026-08-02T10:00:00Z'],[award('dlc',null,false)]);
+ base.platform='steam';
+ const partial=game('steam:42','Steam partial DLC',['2026-08-01T10:00:00Z','2026-08-02T10:00:00Z'],[award('dlc','2026-08-03T10:00:00Z'),award('dlc2',null,false)]);
+ partial.platform='steam';
+ assert.equal(mythicPosterWall([base,partial]).length,0);
+ const full=game('steam:43','Steam Perfect',['2026-08-01T10:00:00Z','2026-08-02T10:00:00Z'],[award('dlc','2026-08-03T10:00:00Z')]);
+ full.platform='steam';
+ const [poster]=mythicPosterWall([full]);
+ assert.equal(poster.kind,'perfect');
+ assert.equal(poster.mythicAt,Date.parse('2026-08-03T10:00:00Z'));
+ assert.equal(poster.firstAchievement?.id,'b0');
+ assert.equal(poster.lastBaseAchievement?.id,'dlc');
+ assert.equal(poster.baseTotal,2);
+ assert.equal(poster.dlcTotal,1);
+ assert.equal(poster.apexAt,null);
+ assert.equal(poster.daysToMythic,2);
+});
+
