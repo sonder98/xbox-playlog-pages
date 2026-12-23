@@ -566,14 +566,24 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   // Compare cold rendering and cross-reload reuse with the same fixture, edition and theme.
   async function clearRasters(){await page.evaluate(()=>new Promise((resolve,reject)=>{const req=indexedDB.deleteDatabase('playlog-cartridge-raster-v1');req.onsuccess=resolve;req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('cache blocked'));}));}
   async function reloadLibrary(){await page.reload();await page.locator('.app-page-heading,.entry-screen input[type="password"]').first().waitFor();if(await passwordField.isVisible()){await passwordField.fill(password);await page.getByRole('button',{name:'解锁我的游戏档案'}).click();}await page.locator('.game-card[data-game-id="nintendo:title:fixture"]').waitFor();}
+  async function closeDetailIfOpen(){
+   const detail=page.locator('.detail-page-backdrop');
+   if(await detail.count()){
+    const close=page.getByRole('button',{name:'关闭详情'});
+    if(await close.count())await close.click();
+    else await page.keyboard.press('Escape');
+    await detail.waitFor({state:'hidden'});
+   }
+  }
   async function measureFace(expected){
+   await closeDetailIfOpen();
    const start=performance.now();await page.locator('.game-card[data-game-id="nintendo:title:fixture"]').click();
    await page.waitForFunction(({expected})=>{const c=document.querySelector('.cs-face[data-index="0"] vault-face canvas');return c?.faceSpec?.code==='LN-AB123-JPN-0'&&c.dataset.rasterSource===expected;},{expected},{timeout:20000});
    const ms=Math.round(performance.now()-start);
    const face=page.locator('.cs-face[data-index="0"] vault-face canvas');
    if(expected==='render')await page.waitForFunction(()=>document.querySelector('.cs-face[data-index="0"] vault-face canvas')?.dataset.rasterPersisted==='true');
    const raster=await face.evaluate(c=>c.toDataURL('image/png'));
-   await page.keyboard.press('Escape');return {ms,raster};
+   await closeDetailIfOpen();return {ms,raster};
   }
   await reloadLibrary();await clearRasters();const cold=await measureFace('render');
   await reloadLibrary();const disk=await measureFace('disk');
