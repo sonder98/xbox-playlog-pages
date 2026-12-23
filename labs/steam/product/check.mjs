@@ -94,7 +94,7 @@ try{
   assert.equal(await page.getByRole('button',{name:/更换封面/}).count(),0);
   assert.match(await page.locator('.detail-playtime').innerText(),/3 小时/);
   const dates=await page.locator('.steam-detail [data-achievement-id="a0"] .achievement-unlock').innerText();
-  assert.match(dates,/2026\\/12\\/20/);assert.match(dates,/2026\\/12\\/21/);
+  assert.match(dates,/2026\/12\/20/);assert.match(dates,/2026\/12\/21/);
   await page.locator('.steam-detail .achievement-image img').first().evaluate(img=>img.decode());
   const achievementFrame=await page.locator('.steam-detail .achievement-image').first().boundingBox();
   assert.ok(Math.abs(achievementFrame.width/achievementFrame.height-1)<0.02);
