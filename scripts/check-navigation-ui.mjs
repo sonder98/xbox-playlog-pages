@@ -1011,7 +1011,9 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       assert.equal(await choice.getAttribute('aria-pressed'),'true');
       assert.deepEqual(await page.evaluate(()=>[document.documentElement.style.getPropertyValue('--mythic-title-family'),document.documentElement.style.getPropertyValue('--mythic-title-weight')]),['"'+family+'"',weight]);
     }
-    assert.equal(await page.locator('link[data-mythic-title-font]').count(),3);
+    await page.evaluate(()=>document.fonts.ready);
+    assert.equal(await page.evaluate(()=>document.fonts.status),'loaded');
+    assert.equal(await page.evaluate(()=>document.fonts.check('900 26px "Playfair Display"','WUCHANG Fallen Feathers Ghost of Yōtei 0123456789')),true);
     await fontDialog.getByRole('button',{name:'关闭详情'}).click();
     await fontDialog.waitFor({state:'detached'});
     for(const removed of ['微软 自动同步','备份与本机导入','统计口径']){
