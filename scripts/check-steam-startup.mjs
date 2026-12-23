@@ -36,6 +36,14 @@ export async function runSteamStartupChecks({browser,envelope,password}){
    await page.getByRole('button',{name:'打开 Steam startup fixture 的Perfect Game纪念卡'}).click();
    const poster=page.locator('.mythic-poster[data-platform="steam"]');await poster.waitFor();
    assert.equal(await poster.locator('.mythic-poster-caption span').first().innerText(),'PERFECT GAME');
+   const posterEmblem=poster.locator('.mythic-poster-emblem');
+   const posterArt=posterEmblem.locator('.steam-perfect-game-icon');
+   assert.equal(await posterArt.getAttribute('data-petal-count'),'18');
+   const posterBadgeStyle=await posterEmblem.evaluate(el=>{const box=el.getBoundingClientRect(),art=el.querySelector('svg').getBoundingClientRect(),style=getComputedStyle(el);return {width:box.width,height:box.height,artRatio:art.width/box.width,border:style.borderTopWidth,background:style.backgroundImage};});
+   assert.ok(Math.abs(posterBadgeStyle.width-posterBadgeStyle.height)<1,'Steam medal mount remains circular');
+   assert.equal(posterBadgeStyle.border,'1px','Steam medal uses a fine champagne rim');
+   assert.ok(posterBadgeStyle.background.includes('radial-gradient')&&posterBadgeStyle.background.includes('linear-gradient'),'Steam medal uses a royal-blue mount and champagne gradient rim');
+   assert.ok(posterBadgeStyle.artRatio>.9,'Steam ribbon artwork fills the circular mount');
    assert.equal(await poster.locator('.mythic-poster-backdrop').getAttribute('data-art-source'),'steam-library-portrait');
    assert.ok((await poster.locator('.mythic-poster-backdrop').getAttribute('style')).includes('library_600x900.jpg'));
    assert.equal(await poster.locator('.mythic-poster-player strong').innerText(),'Test Player');
@@ -45,6 +53,13 @@ export async function runSteamStartupChecks({browser,envelope,password}){
    await page.locator('.library-mythic-wall-entry').waitFor();
    await page.locator('.library-mythic-wall-entry').click();
    const galleryCard=page.locator('.mythic-showcase-item[data-platform="steam"]');await galleryCard.waitFor();
+   const galleryEmblem=galleryCard.locator('.mythic-showcase-emblem');
+   assert.equal(await galleryEmblem.locator('.steam-perfect-game-icon').getAttribute('data-petal-count'),'18');
+   const galleryBadgeStyle=await galleryEmblem.evaluate(el=>{const box=el.getBoundingClientRect(),art=el.querySelector('svg').getBoundingClientRect(),style=getComputedStyle(el);return {width:box.width,height:box.height,artRatio:art.width/box.width,border:style.borderTopWidth,background:style.backgroundImage};});
+   assert.ok(Math.abs(galleryBadgeStyle.width-galleryBadgeStyle.height)<1,'Steam gallery medal mount remains circular');
+   assert.equal(galleryBadgeStyle.border,'1px','Steam gallery medal uses a fine champagne rim');
+   assert.ok(galleryBadgeStyle.background.includes('radial-gradient')&&galleryBadgeStyle.background.includes('linear-gradient'),'Steam gallery medal uses a royal-blue mount and champagne gradient rim');
+   assert.ok(galleryBadgeStyle.artRatio>.9,'Steam gallery ribbon artwork fills the circular mount');
    assert.equal(await page.locator('.mythic-showcase-hero h1').innerText(),'纪念墙');
    assert.equal(await galleryCard.locator('.mythic-showcase-card-caption span').first().innerText(),'PERFECT GAME');
    assert.equal(await galleryCard.locator('.mythic-showcase-player span').innerText(),'Test Player');
