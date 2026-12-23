@@ -121,6 +121,21 @@ jobs:
         run: node scripts/publish-nintendo-assets.mjs
       - name: Stage independent PlayStation data and artwork
         run: node scripts/publish-playstation-assets.mjs
+      - name: Stage independent Steam archive and immutable artwork
+        run: |
+          set -euo pipefail
+          if ! git ls-remote --exit-code origin refs/heads/data/steam-web >/dev/null 2>&1; then
+            echo "Steam web archive has not been published yet"
+            exit 0
+          fi
+          git fetch --no-tags --depth=1 origin refs/heads/data/steam-web
+          mkdir -p dist
+          git archive FETCH_HEAD steam-vault.json assets/steam-media | tar -x -C dist
+          test -s dist/steam-vault.json
+          jq -e '.version == 2 and (.ciphertext | type == "string" and length > 100 and length < 20000000)' dist/steam-vault.json >/dev/null
+          expected=$(sha256sum dist/steam-vault.json | cut -d' ' -f1)
+          jq -n --arg sha "$expected" '{version:1,platform:"steam",sha256:$sha}' > dist/steam-status.json
+          test -n "$(find dist/assets/steam-media -type f -print -quit)"
       - uses: actions/configure-pages@v6
         with:
           enablement: true
@@ -230,3 +245,25 @@ jobs:
           done
           echo "::error::PlayStation checkpoint did not match deployed data"
           exit 1
+
+      - name: Verify independent Steam archive on both site entrances
+        run: |
+          if [ ! -f dist/steam-vault.json ]; then echo "Steam archive is not staged yet"; exit 0; fi
+          set -euo pipefail
+          expected=$(sha256sum dist/steam-vault.json | cut -d' ' -f1)
+          media=$(find dist/assets/steam-media -type f -print -quit)
+          media_path="${media#dist/}"
+          media_expected=$(sha256sum "$media" | cut -d' ' -f1)
+          for base in "https://sonder98.github.io/xbox-playlog-pages" "https://gametime-sonder98.pages.dev/xbox-playlog-pages"; do
+            ok=false
+            for attempt in $(seq 1 16); do
+              actual=$(curl -fsS --max-time 15 "$base/steam-vault.json?verify=$GITHUB_RUN_ID-$attempt" | sha256sum | cut -d' ' -f1) || actual=''
+              marker=$(curl -fsS --max-time 15 "$base/steam-status.json?verify=$GITHUB_RUN_ID-$attempt" | jq -r 'select(.version==1 and .platform=="steam") | .sha256') || marker=''
+              if [ "$actual" = "$expected" ] && [ "$marker" = "$expected" ]; then ok=true; break; fi
+              sleep 4
+            done
+            if [ "$ok" != true ]; then echo "::error::Steam encrypted archive or marker mismatch at $base"; exit 1; fi
+            media_actual=$(curl -fsS --max-time 15 "$base/$media_path?verify=$GITHUB_RUN_ID" | sha256sum | cut -d' ' -f1)
+            test "$media_actual" = "$media_expected"
+            echo "Steam encrypted archive and immutable media verified at $base"
+          done
