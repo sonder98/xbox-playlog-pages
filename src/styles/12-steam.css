@@ -1,0 +1,47 @@
+/* Steam uses the same fitted game-card and detail frames as the other platforms. */
+.game-cover.steam-cover.completion-frame{position:relative;overflow:visible;border-color:#73b5df;box-shadow:0 0 0 1px #8acdf52e,0 0 8px #5ca9dc47,0 0 15px #407db525}
+:root[data-theme=light] .game-cover.steam-cover.completion-frame{border-color:#548db7;box-shadow:0 0 0 1px #a8cfe477,0 0 7px #4c8fc54d}
+.game-cover.steam-cover.completion-frame>.cover-artwork{border-radius:inherit}
+.steam-completion-ornament{position:absolute;z-index:4;bottom:-7px;left:50%;width:84%;max-width:84px;height:28px;transform:translateX(-50%);pointer-events:none}
+.steam-completion-laurel{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 1px 2px #0006)}
+.steam-completion-ornament .steam-perfect-game-icon{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:27px;height:28px;filter:drop-shadow(0 1px 2px #122c42aa)}
+.detail-cover .steam-completion-ornament{width:130px;max-width:none;height:42px;bottom:-12px}
+.detail-cover .steam-completion-ornament .steam-perfect-game-icon{width:40px;height:42px}
+.game-detail.steam-detail .detail-summary .detail-mythic-trigger{border-color:#79a9cc;background:linear-gradient(120deg,#213a50,#142532);color:#c3e2f6;box-shadow:none}
+:root[data-theme=light] .game-detail.steam-detail .detail-summary .detail-mythic-trigger{border-color:#719dbb;background:linear-gradient(120deg,#f3faff,#dcebf6);color:#285679}
+.game-detail.steam-detail .detail-mythic-trigger .steam-perfect-game-icon{width:21px;height:23px;flex:none;filter:drop-shadow(0 1px 1px #0c2c4433)}
+.game-detail.steam-detail .detail-mythic-static{cursor:default}
+.game-detail .achievement-image.steam-achievement-image{aspect-ratio:1;width:104px;height:auto;overflow:hidden}
+.game-detail .achievement-image.steam-achievement-image img{width:100%;height:100%;object-fit:contain;aspect-ratio:1}
+.game-card[data-platform=steam] .progress>span,.recent-game-card[data-platform=steam] .recent-game-progress-track>span{background:#66a9d8}
+:root[data-theme=light] .game-card[data-platform=steam] .progress>span,:root[data-theme=light] .recent-game-card[data-platform=steam] .recent-game-progress-track>span{background:#367eae}
+.detail-platform-mark[data-platform=steam]{color:#6faedb}
+.steam-account-filter-row{display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:wrap}
+.steam-account-filter-row button{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:30px;padding:4px 9px;border:1px solid transparent;border-radius:9px;background:var(--surface-raised);color:var(--text-muted);font:inherit;font-size:11px;white-space:nowrap}
+.steam-account-filter-row button[aria-pressed=true]{color:var(--text-primary);background:var(--surface-hover);border-color:#6faedb}
+.steam-account-filter-row button svg{width:14px;height:14px;flex:none}
+.steam-cover-manager.dialog{width:min(900px,calc(100vw - 32px));max-width:900px}
+.steam-cover-manager .dialog-body{padding:20px 24px}
+.steam-management-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:18px}
+.steam-management-heading h2{margin:0 0 7px;font-size:18px}
+.steam-management-heading p{max-width:720px;margin:0;color:var(--text-muted);font-size:13px;line-height:1.6}
+.steam-management-search{display:flex;flex:0 0 240px;flex-direction:column;gap:6px;color:var(--text-muted);font-size:12px}
+.steam-management-search input{width:100%;min-width:0;height:38px;padding:0 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-raised);color:var(--text-primary);font:inherit;font-size:13px}
+.steam-management-count{margin:0 0 10px;color:var(--text-muted);font-size:12px;font-variant-numeric:tabular-nums}
+.steam-cover-management-list{display:flex;flex-direction:column;max-height:65vh;overflow:auto;overscroll-behavior:contain}
+.steam-cover-management-row{display:grid;grid-template-columns:minmax(190px,260px) minmax(0,1fr) auto;align-items:center;gap:18px;padding:14px 0;border-top:1px solid var(--border)}
+.steam-cover-management-game{display:flex;align-items:center;gap:12px;min-width:0}
+.steam-cover-current{display:block;flex:none;width:68px;height:68px;object-fit:contain;border-radius:10px;background:var(--surface-raised)}
+.steam-cover-empty{display:grid;place-items:center;color:var(--text-muted)}
+.steam-cover-management-game>div{min-width:0}
+.steam-cover-management-game h3{margin:0 0 5px;color:var(--text-primary);font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.steam-cover-management-game p{margin:0;color:var(--text-muted);font-size:11px;line-height:1.4}
+.steam-cover-management-options{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;min-width:0;max-width:490px}
+.steam-cover-management-option{display:flex;min-width:0;flex-direction:column;gap:4px;align-items:center;padding:3px;border:1px solid transparent;border-radius:9px;background:transparent;color:var(--text-muted);font:inherit;font-size:10px;cursor:pointer}
+.steam-cover-management-option img{display:block;width:100%;aspect-ratio:1;object-fit:contain;border-radius:6px;background:var(--surface-raised)}
+.steam-cover-management-option[aria-pressed=true]{border-color:#6faedb;color:var(--text-primary);background:var(--surface-hover)}
+.steam-cover-management-option span{white-space:nowrap}
+.steam-cover-reset{padding:7px 10px;border:1px solid var(--border);border-radius:99px;background:var(--surface-raised);color:var(--accent-text);font:inherit;font-size:11px;white-space:nowrap;cursor:pointer}
+.steam-cover-fallback-note{grid-column:2;color:var(--text-muted);font-size:12px;line-height:1.5}
+@media(max-width:900px){.steam-cover-management-row{grid-template-columns:minmax(0,1fr) auto;gap:12px}.steam-cover-management-game{grid-column:1/-1}.steam-cover-management-options{grid-column:1;max-width:none}.steam-cover-fallback-note{grid-column:1/-1}}
+@media(max-width:700px){.detail-cover .steam-completion-ornament{width:110px;height:36px;bottom:-9px}.detail-cover .steam-completion-ornament .steam-perfect-game-icon{width:34px;height:36px}.steam-cover-manager.dialog{width:calc(100vw - 20px)}.steam-cover-manager .dialog-body{padding:12px 14px}.steam-management-heading{flex-direction:column;gap:12px}.steam-management-search{flex:0 0 auto;width:100%}.steam-cover-management-row{grid-template-columns:minmax(0,1fr);gap:10px}.steam-cover-management-options{grid-column:1;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.steam-cover-reset{justify-self:start}.steam-cover-fallback-note{grid-column:1}}

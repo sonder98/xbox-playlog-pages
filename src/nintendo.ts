@@ -8,11 +8,11 @@ import type {NintendoDailyActivity} from './nintendo-monthly-heatmap.ts';
 export type NintendoGame=Game&{platform:'nintendo';firstPlayed:string|null;dailyActivity:NintendoDailyActivity[];sourceSystemCodes?:('HAC'|'BEE')[];titleIds?:string[];originalTitleName?:string;regionalArtwork?:Partial<Record<CartridgeRegion,NintendoArtwork>>;selectedArtwork?:NintendoArtwork};
 export type NintendoSyncEntry={at:string;games:number;minutes:number;mechanism:'manual'|'schedule'|'code-update'};
 export type NintendoLibrary={fetchedAt:string;games:NintendoGame[];coverageDates:string[];history:NintendoSyncEntry[]};
-export type PlatformFilter='all'|'xbox'|'nintendo'|'playstation';
+export type PlatformFilter='all'|'xbox'|'nintendo'|'playstation'|'steam';
 export const isNintendoId=(id:string)=>/^nintendo:(?:title|game):[A-Za-z0-9_-]{1,100}$/.test(id);
 export function isNintendoGame(g:Game):g is NintendoGame{return isNintendoId(g.id);}
 export function togglePlatform(current:PlatformFilter,next:Exclude<PlatformFilter,'all'>):PlatformFilter{return current===next?'all':next;}
-export function matchesPlatform(game:Game,platform:PlatformFilter){return platform==='all'||platform===(isNintendoGame(game)?'nintendo':isPlayStationGame(game)?'playstation':'xbox');}
+export function matchesPlatform(game:Game,platform:PlatformFilter){return platform==='all'||platform===(isNintendoGame(game)?'nintendo':isPlayStationGame(game)?'playstation':game.platform==='steam'?'steam':'xbox');}
 export function nintendoPercent(game:Game,max:number){return max>0?Math.min(100,Math.max(0,Math.round((game.minutes??0)/max*100))):0;}
 const validDate=(x:unknown):x is string=>typeof x==='string'&&Number.isFinite(Date.parse(x));
 const day=(x:unknown):x is string=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&validDate(x)&&new Date(x+'T00:00:00Z').toISOString().slice(0,10)===x&&x>='2026-01-01';
