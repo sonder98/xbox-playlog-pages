@@ -32,7 +32,7 @@ import {rankDustyGames} from './dusty-games';
 import {AchievementPreview,AchievementJourney,AchievementShowcases} from './components/achievement-heatmap';
 import {createLibraryMetrics,selectLibraryGames} from './library-view';
 import {loadScorePreview,syncDisplay,api,playtimeLedgerForBackup,pcMetascoresForDisplay} from './vault';
-import {readSteamCoverChoices,toSteamGame,type SteamLibrary,type SteamAccount,type SteamCoverChoices} from './steam.ts';
+import {readSteamCoverChoices,toSteamGame,type SteamLibrary,type SteamCoverChoices} from './steam.ts';
 import {GameLibrarySortControl,GameLibrarySearchControl} from './components/achievement-sort-control';
 import {normalizeGameLibrarySort,type GameLibraryFilter,type GameLibrarySort} from './game-library-sort';
 import {usePageNavigation} from './navigation';
@@ -66,7 +66,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  const [playstation,setPlayStation]=useState<PlayStationLibrary|null>(null);
  const [nintendo,setNintendo]=useState<NintendoLibrary|null>(null),[platform,setPlatform]=useState<PlatformFilter>('all');
  const [steam,setSteam]=useState<SteamLibrary|null>(null);
- const [steamAccount,setSteamAccount]=useState<SteamAccount>('all'),[steamCoverChoices,setSteamCoverChoices]=useState<SteamCoverChoices>(()=>readSteamCoverChoices());
+ const [steamCoverChoices,setSteamCoverChoices]=useState<SteamCoverChoices>(()=>readSteamCoverChoices());
  const [steamCoverManagerOpen,setSteamCoverManagerOpen]=useState(false);
  const [manualPhase,setManualPhase]=useState<'idle'|'queued'|'running'|'deploying'|'ready'|'error'>('idle');
  const [theme,setTheme]=useState<PlaylogTheme>(()=>readThemePreference());
@@ -99,7 +99,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  const {tab,navigate:setTab,back,openLibrary,openAchievementHistory,openDusty,gameId,dayId,showcase,gapShowcase,mythicShowcase,mythicPosterId,openGame,changeGame,openAchievementDay,openAchievementShowcase,openAchievementGapShowcase,openAchievementGame,openMythicShowcase,openMythicPoster,changeAchievementDay}=usePageNavigation();
  const {mobileNavVisible,keepVisibleAfterTap,mobileNavRef,navGeneration}=useMobileNavigationVisibility(tab,gameId,dayId,showcase,gapShowcase);
  const current=records[0],games=current?.games||[];
- useEffect(()=>{setSteam(null);setSteamAccount('all');setSteamCoverManagerOpen(false);},[current?.profile.xuid]);
+ useEffect(()=>{setSteam(null);setSteamCoverManagerOpen(false);},[current?.profile.xuid]);
  const [navDiagnostics,setNavDiagnostics]=useState(true);
  const [navDiagnosticsReady,setNavDiagnosticsReady]=useState(false);
  useEffect(()=>{try{setNavDiagnostics(localStorage.getItem(NAV_DIAGNOSTICS_KEY)!=='0');}catch{}setNavDiagnosticsReady(true);},[]);
@@ -113,9 +113,8 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  const cartridge=useCartridgePreferences(current?.profile.xuid,nintendo?.games);
  const steamGames=useMemo(()=>{
   if(!steam)return [];
-  const account=platform==='steam'?steamAccount:'all';
-  return steam.archive.games.filter(row=>account==='all'||row.accountRecords.some(record=>record.account===account)).map(row=>toSteamGame(row,steam.images,account,steamCoverChoices,import.meta.env.BASE_URL));
- },[steam,platform,steamAccount,steamCoverChoices]);
+  return steam.archive.games.map(row=>toSteamGame(row,steam.images,'all',steamCoverChoices,import.meta.env.BASE_URL));
+ },[steam,steamCoverChoices]);
  const allGames=useMemo(()=>[...games,...(nintendo?.games||[]).map(g=>withNintendoArtworkChoice(g,cartridge.preferences[g.id])),...(playstation?.games||[]),...steamGames],[current,nintendo,playstation,cartridge.preferences,steamGames]);
  const achievementGames=useMemo(()=>allGames.filter(game=>game.platform!=='steam'),[allGames]);const playtimeLedger=playtimeLedgerForBackup();const combinedLedger=useMemo(()=>combinedPlaytimeLedger(playtimeLedger,nintendo?.games||[]),[playtimeLedger,nintendo]);const nintendoMax=Math.max(0,...(nintendo?.games||[]).map(g=>g.minutes||0));const pcScores=pcMetascoresForDisplay();const dusty=useMemo(()=>rankDustyGames(games,pcScores,Date.now(),current?.source||''),[current,pcScores]);const dustyIds=new Set(dusty.map(item=>item.game.id));const selected=allGames.find(g=>g.id===gameId&&(tab==='achievements'||dustyIds.has(g.id)||((isNintendoGame(g)||isPlayStationGame(g)||officialGameVisible(g,current?.source||''))&&!hiddenIds.includes(g.id))));
  useEffect(()=>{api('/api/records').then(async d=>{
@@ -204,7 +203,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
   setFilter(next);
   setSort(current=>current==='metacritic'?current:normalizeGameLibrarySort(next,current,platform));
  }
- function changePlatform(next:PlatformFilter){setPlatform(next);if(next==='nintendo')setFilter('all');if(next!=='steam')setSteamAccount('all');setSort(value=>value==='metacritic'?value:normalizeGameLibrarySort(next==='nintendo'?'all':filter,value,next));}
+ function changePlatform(next:PlatformFilter){setPlatform(next);if(next==='nintendo')setFilter('all');setSort(value=>value==='metacritic'?value:normalizeGameLibrarySort(next==='nintendo'?'all':filter,value,next));}
  function chooseSteamCover(appid:number,gridId:number|null){setSteamCoverChoices(current=>{const next={...current};if(gridId===null)delete next[String(appid)];else next[String(appid)]=gridId;try{localStorage.setItem('steam-cover-overrides-v1',JSON.stringify(next));}catch{}return next;});}
  function sync(){setModal('sync');}
  const nav=[['overview','概览',LayoutDashboard],['library','游戏库',Library],['achievements','成就',CalendarDays],['manage','管理',Settings]] as const;
@@ -234,7 +233,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
 </>}
  {tab==='dusty'&&<DustyDetails items={dusty} onGame={openGame}/>}
  {tab==='achievements'&&<AchievementJourney games={achievementGames} records={records} playtimeLedger={combinedLedger} dayId={dayId} showcase={showcase} gapShowcase={gapShowcase} onBack={dayId?back:()=>setTab('overview')} onOpenDay={openAchievementDay} onChangeDay={changeAchievementDay} onOpenGame={openAchievementGame}/>} 
- {tab==='library'&&<section className="panel games-panel library-games-panel" data-title-foil={mythicTitleFoil(mythicRotationDay)}><div className="toolbar"><div className="filters"><PlatformFilters filter={filter} platform={platform} onFilter={changeLibraryFilter} onPlatform={changePlatform} onOpenMythic={openMythicShowcase} mythicDisabled={!mythicPosters.length} hasPlayStation={!!playstation?.games.length} hasSteam={!!steam?.archive.games.length||steamState==='error'} steamAccounts={steam?.archive.accounts.map(account=>account.account)||[]} steamAccount={steamAccount} onSteamAccount={setSteamAccount}/><div className="library-toolbar-actions"><GameLibrarySortControl sort={sort} filter={filter} platform={platform} onChange={setSort}/><GameLibrarySearchControl query={query} onChange={setQuery}/><span className="library-game-count" role="status" aria-live="polite">游戏数：{visible.length}</span></div></div></div>{steamState==='error'&&!steam&&<div className="steam-read-status" role="status"><span>Steam 档案暂未读取成功，其他平台不受影响。</span><button type="button" className="text-button" onClick={()=>void retrySteam()}>重试</button></div>}{platform==='steam'&&!steam&&steamState==='loading'&&<p className="steam-read-status" role="status">正在读取 Steam 档案…</p>}{scoreAudit&&scoreLoadFailed&&<p>评分档案加载失败，请重新打开页面。</p>}{scoreAudit&&scores&&<details open className="score-audit-panel"><summary>Xbox 评分核验：{xboxAudit.length-missingXboxScores.length}/{xboxAudit.length} · 未匹配 {missingXboxScores.length} 款</summary><p>仅显示本机已解锁档案中的未匹配游戏，不代表 Metacritic 没有评分。</p><textarea aria-label="Xbox 未匹配评分游戏名单" readOnly rows={Math.min(18,Math.max(3,missingXboxScores.length))} value={missingXboxScores.map(g=>g.name).sort((a,b)=>a.localeCompare(b)).join('\n')} style={{display:'block',width:'100%',resize:'vertical',marginBlock:'12px',font:'inherit',color:'inherit',background:'transparent'}}/></details>}{renderGames(visible)}</section>}
+ {tab==='library'&&<section className="panel games-panel library-games-panel" data-title-foil={mythicTitleFoil(mythicRotationDay)}><div className="toolbar"><div className="filters"><PlatformFilters filter={filter} platform={platform} onFilter={changeLibraryFilter} onPlatform={changePlatform} onOpenMythic={openMythicShowcase} mythicDisabled={!mythicPosters.length} hasPlayStation={!!playstation?.games.length} hasSteam={!!steam?.archive.games.length||steamState==='error'}/><div className="library-toolbar-actions"><GameLibrarySortControl sort={sort} filter={filter} platform={platform} onChange={setSort}/><GameLibrarySearchControl query={query} onChange={setQuery}/><span className="library-game-count" role="status" aria-live="polite">游戏数：{visible.length}</span></div></div></div>{steamState==='error'&&!steam&&<div className="steam-read-status" role="status"><span>Steam 档案暂未读取成功，其他平台不受影响。</span><button type="button" className="text-button" onClick={()=>void retrySteam()}>重试</button></div>}{platform==='steam'&&!steam&&steamState==='loading'&&<p className="steam-read-status" role="status">正在读取 Steam 档案…</p>}{scoreAudit&&scoreLoadFailed&&<p>评分档案加载失败，请重新打开页面。</p>}{scoreAudit&&scores&&<details open className="score-audit-panel"><summary>Xbox 评分核验：{xboxAudit.length-missingXboxScores.length}/{xboxAudit.length} · 未匹配 {missingXboxScores.length} 款</summary><p>仅显示本机已解锁档案中的未匹配游戏，不代表 Metacritic 没有评分。</p><textarea aria-label="Xbox 未匹配评分游戏名单" readOnly rows={Math.min(18,Math.max(3,missingXboxScores.length))} value={missingXboxScores.map(g=>g.name).sort((a,b)=>a.localeCompare(b)).join('\n')} style={{display:'block',width:'100%',resize:'vertical',marginBlock:'12px',font:'inherit',color:'inherit',background:'transparent'}}/></details>}{renderGames(visible)}</section>}
  {tab==='manage'&&<DeferredPanel><div className="manage-page" data-page="manage">
   <section className="manage-section" aria-label="Xbox 同步设置">
    <XboxManage record={current} loading={loading} phase={manualPhase} onSync={sync} onArtwork={()=>setModal('artwork')} healthFeed={healthFeed} healthNow={healthNow} onCheckHealth={()=>void checkAllCloud()}/>

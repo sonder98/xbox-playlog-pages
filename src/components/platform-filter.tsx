@@ -1,7 +1,6 @@
 import {LayoutGrid,CircleDashed,Medal,Crown} from 'lucide-react';
 import {XboxLogoMark} from './xbox-brand-mark';
 import {NintendoMark,PlayStationMark,SteamMark} from './platform-mark';
-import {UserRound} from 'lucide-react';
 export {NintendoMark};
 import type {GameLibraryFilter} from '../game-library-sort';
 import {togglePlatform,type PlatformFilter} from '../nintendo';
@@ -16,8 +15,8 @@ function PlatinumCollectionMark(){return <svg data-collection-mark="platinum" vi
  <path d="M5.8 5C2.5 10.5 5 14.5 8.4 18c1.1 1.2 1.4 2.2 1.1 3H7.2v1.4h9.6V21h-2.3c-.3-.8 0-1.8 1.1-3C19 14.5 21.5 10.5 18.2 5"/>
  </svg>;}
 const options=[['all','全部',LayoutGrid],['playing','未完成',CircleDashed],['mythic','Mythic',Medal],['full','Apex',Crown]] as const;
-export function PlatformFilters({filter,platform,onFilter,onPlatform,onOpenMythic,mythicDisabled,hasPlayStation=false,hasSteam=false,steamAccounts=[],steamAccount='all',onSteamAccount}:{filter:GameLibraryFilter;platform:PlatformFilter;onFilter:(v:GameLibraryFilter)=>void;onPlatform:(v:PlatformFilter)=>void;onOpenMythic:()=>void;mythicDisabled:boolean;hasPlayStation?:boolean;hasSteam?:boolean;steamAccounts?:number[];steamAccount?:'all'|number;onSteamAccount?:(v:'all'|number)=>void}){
- return <div className={'library-filter-row'+(hasSteam?' has-steam-platform':'')+(platform==='steam'&&steamAccounts.length?' has-steam-account-filter':'')}>
+export function PlatformFilters({filter,platform,onFilter,onPlatform,onOpenMythic,mythicDisabled,hasPlayStation=false,hasSteam=false}:{filter:GameLibraryFilter;platform:PlatformFilter;onFilter:(v:GameLibraryFilter)=>void;onPlatform:(v:PlatformFilter)=>void;onOpenMythic:()=>void;mythicDisabled:boolean;hasPlayStation?:boolean;hasSteam?:boolean}){
+ return <div className={'library-filter-row'+(hasSteam?' has-steam-platform':'')}>
   <div className="library-platform-pills" role="group" aria-label="平台筛选">
    <button type="button" data-platform="xbox" aria-label="Xbox" title="Xbox" aria-pressed={platform==='all'||platform==='xbox'} onClick={()=>onPlatform(togglePlatform(platform,'xbox'))}><XboxLogoMark/></button>
    <button type="button" data-platform="nintendo" aria-label="Nintendo Switch" title="Nintendo Switch" aria-pressed={platform==='all'||platform==='nintendo'} onClick={()=>onPlatform(togglePlatform(platform,'nintendo'))}><NintendoMark/></button>
@@ -28,7 +27,6 @@ export function PlatformFilters({filter,platform,onFilter,onPlatform,onOpenMythi
    disabled={mythicDisabled} aria-label={hasPlayStation?'打开纪念墙':'打开Mythic纪念墙'} title={hasPlayStation?'打开纪念墙':'打开Mythic纪念墙'}>
    <MythicCollectionMark/>{hasPlayStation&&<PlatinumCollectionMark/>}
   </button>}
-  {platform==='steam'&&steamAccounts.length>0&&<div className="steam-account-filter-row" role="group" aria-label="Steam 账号筛选"><button type="button" aria-pressed={steamAccount==='all'} onClick={()=>onSteamAccount?.('all')}><SteamMark/><span>合并</span></button>{steamAccounts.map((account,index)=><button type="button" key={account} aria-pressed={steamAccount===account} onClick={()=>onSteamAccount?.(account)} title={index===0?'主账号':'副账号'}><UserRound size={14}/><span>{account}</span></button>)}</div>}
   <div className="filter-pills library-icon-pills" role="group" aria-label="筛选游戏">{platform!=='nintendo'&&options.map(([id,label,Icon])=><button type="button" key={id} aria-label={platform==='playstation'&&id==='mythic'?'Platinum':platform==='playstation'&&id==='full'?'全成就':platform==='steam'&&id==='mythic'?'本体全成就':platform==='steam'&&id==='full'?'Perfect Game':label} title={platform==='playstation'&&id==='mythic'?'Platinum':platform==='playstation'&&id==='full'?'全成就':platform==='steam'&&id==='mythic'?'本体全成就':platform==='steam'&&id==='full'?'Perfect Game':label} aria-pressed={filter===id} className={filter===id?'active':''} onClick={()=>onFilter(id)}><Icon size={17} aria-hidden="true"/></button>)}</div>
  </div>;
 }

@@ -155,11 +155,11 @@
 .detail-cover .ps-completion-ornament .ps-trophy{width:42px;height:42px}
 :root .game-card[data-platform=playstation] .progress>span,:root .game-detail.playstation-detail .progress>span,.recent-game-card[data-platform=playstation] .recent-game-progress-track>span{background:var(--platform-playstation)}
 :root .library-games-panel .game-card[data-platform=playstation] .progress.complete>span{background:var(--platform-playstation)}
-.game-detail.playstation-detail .achievement{grid-template-columns:84px minmax(0,1fr)}
-.game-detail.playstation-detail .achievement-image{aspect-ratio:1/1}
-.game-detail.playstation-detail .achievement-description-row{flex-wrap:wrap}
-.game-detail.playstation-detail .achievement-description{flex-basis:100%}
-.game-detail.playstation-detail .achievement-rarity{margin-left:0}
+.game-detail:is(.playstation-detail,.steam-detail) .achievement{grid-template-columns:84px minmax(0,1fr)}
+.game-detail:is(.playstation-detail,.steam-detail) .achievement-image{aspect-ratio:1/1}
+.game-detail:is(.playstation-detail,.steam-detail) .achievement-description-row{flex-wrap:wrap}
+.game-detail:is(.playstation-detail,.steam-detail) .achievement-description{flex-basis:100%}
+.game-detail:is(.playstation-detail,.steam-detail) .achievement-rarity{margin-left:0}
 .ps-trophy{display:inline-block;flex:none;width:18px;height:18px;object-fit:contain;background:transparent;border:0;box-shadow:none;vertical-align:middle}
 .game-detail.playstation-detail .detail-summary .detail-mythic-trigger,:root[data-theme=light] .game-detail.playstation-detail .detail-mythic-trigger{background:transparent;border:0;box-shadow:none;padding:0}
 .game-detail.playstation-detail .detail-mythic-trigger .ps-trophy{width:31px;height:31px}
@@ -187,7 +187,7 @@
 :root[data-theme="light"] .mythic-showcase-item[data-platform=playstation] .mythic-showcase-card-caption{
  color:#e3f1ff;text-shadow:0 1px 2px #101e2e,0 0 4px #101e2e,0 0 7px #101e2e;
 }
-@media(max-width:700px){.game-detail.playstation-detail .achievement{grid-template-columns:72px minmax(0,1fr)}.detail-cover .ps-completion-ornament{width:110px;height:36px;bottom:-9px}.detail-cover .ps-completion-ornament .ps-trophy{width:36px;height:36px}.library-filter-row:has([data-platform=playstation]){gap:5px}.library-filter-row:has([data-platform=playstation]) .library-mythic-wall-entry{padding-inline:6px}.library-filter-row:has([data-platform=playstation]) .library-icon-pills button,.library-filter-row:has([data-platform=playstation]) .library-platform-pills button{width:30px;height:30px;min-height:30px;flex-basis:30px}}
+@media(max-width:700px){.game-detail:is(.playstation-detail,.steam-detail) .achievement{grid-template-columns:72px minmax(0,1fr)}.detail-cover .ps-completion-ornament{width:110px;height:36px;bottom:-9px}.detail-cover .ps-completion-ornament .ps-trophy{width:36px;height:36px}.library-filter-row:has([data-platform=playstation]){gap:5px}.library-filter-row:has([data-platform=playstation]) .library-mythic-wall-entry{padding-inline:6px}.library-filter-row:has([data-platform=playstation]) .library-icon-pills button,.library-filter-row:has([data-platform=playstation]) .library-platform-pills button{width:30px;height:30px;min-height:30px;flex-basis:30px}}
 
 /* Collection is one action, not another status filter. Neutral outline marks
    deliberately avoid the gold decoration of the poster itself. */

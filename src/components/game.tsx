@@ -152,7 +152,7 @@ export function Modal({title,onClose,children,className='',toolbarContent,bodyRe
   },[fullPage]);
   return <div className={'modal-backdrop'+(fullPage?' detail-page-backdrop':'')} onClick={e=>{if(!fullPage&&e.target===e.currentTarget)onClose();}}><section ref={panel} className={'dialog '+className+(fullPage?' detail-page-full':'')} role="dialog" aria-modal="true" aria-label={title}>{(!fullPage||toolbarContent||detailPageLab)&&<div className="dialog-toolbar">{toolbarContent}{detailPageLab&&<button type="button" className="detail-page-lab-toggle" onClick={()=>setExpanded(value=>!value)} aria-label={fullPage?'切换卡片模式':'切换全屏模式'}>{fullPage?'卡片模式':'全屏模式'}</button>}{!fullPage&&<button className="icon-button close" aria-label="关闭详情" onClick={onClose}><X size={20}/></button>}</div>}<div className="dialog-body" ref={bodyRef}>{children}</div></section></div>;
 }
-function AchievementItem({achievement:a,ps=false,steam=false}:{achievement:Achievement;ps?:boolean;steam?:boolean}){
+function AchievementItem({achievement:a,ps=false,steam=false,priority=false}:{achievement:Achievement;ps?:boolean;steam?:boolean;priority?:boolean}){
   const rare=a.rarity!==null&&a.rarity<10;
   const tier=achievementRarityTier(a.rarity);
   const frameClass='achievement-image ah-rarity-'+tier+(tier!=='common'?' ah-rarity-gold':'')+(steam?' steam-achievement-image':'');
@@ -161,7 +161,7 @@ function AchievementItem({achievement:a,ps=false,steam=false}:{achievement:Achie
   const images=[a.cachedImage,a.image].filter((url,index,all):url is string=>!!url&&all.indexOf(url)===index);
   const image=images[attempt];
   return <article className={'achievement '+(!a.unlocked?'locked':'')} data-achievement-id={a.id} data-frame-tier={tier}>
-    <span className={frameClass}><Trophy size={24}/>{image&&<img src={image} alt="" width="160" height="90" loading="lazy" decoding="async" onError={()=>setAttempt(n=>n+1)}/>}</span>
+    <span className={frameClass}><Trophy size={24}/>{image&&<img src={image} alt="" width={ps||steam?144:160} height={ps||steam?144:90} loading={steam&&priority?'eager':'lazy'} fetchPriority={steam&&priority?'high':undefined} decoding="async" onError={()=>setAttempt(n=>n+1)}/>}</span>
     <div className="achievement-copy">
       <div className="achievement-title-row"><h4>{a.name}</h4>{(a.points??0)>0&&<span className="achievement-points" aria-label={`${a.points} 玩家积分`}><GamerscoreIcon size={14}/><span>{a.points}</span></span>}</div>
       <div className="achievement-description-row">
@@ -278,7 +278,7 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil,detailPageLab=fa
         <Progress earned={earned} total={total} complete={earned===total&&total>0} label="当前成就分类完成度"/>
         <div className={achievementView==='wall'?'achievement-wall-panel':'achievement-list'} id="achievement-panel" data-view={achievementView} data-unlock-filter={unlockFilter} role={categorized?'tabpanel':undefined} aria-labelledby={categorized?'achievement-tab-'+selectedCategory:undefined}>
           {achievementView==='wall'?<AchievementWall key={selectedCategory} game={game} achievements={categoryAchievements} category={selectedCategory}/>:<>
-            {achievements.map(a=><AchievementItem key={a.id} achievement={a} ps={ps} steam={steam}/>)}
+            {achievements.map((a,index)=><AchievementItem key={a.id} achievement={a} ps={ps} steam={steam} priority={index<6}/>)}
             {!achievements.length&&<p className="achievement-filter-empty">当前筛选条件下没有成就。</p>}
           </>}
         </div>

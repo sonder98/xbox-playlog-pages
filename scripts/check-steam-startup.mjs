@@ -28,6 +28,11 @@ export async function runSteamStartupChecks({browser,envelope,password}){
    await page.locator('.game-card[data-game-id="steam:42"]').waitFor();
    await page.locator('.library-platform-pills').getByRole('button',{name:'Steam',exact:true}).click();
    assert.equal(await page.locator('.game-card').count(),1);
+   assert.equal(await page.locator('.steam-account-filter-row').count(),0);
+   await page.locator('.game-card[data-game-id="steam:42"]').click();
+   const art=page.locator('.steam-detail .achievement-image').first();await art.waitFor();
+   const box=await art.boundingBox();assert.ok(Math.abs(box.width-(width<=700?72:84))<1&&Math.abs(box.width-box.height)<1);
+   await page.evaluate(()=>location.hash='#library');
    await page.evaluate(()=>location.hash='#overview');
    await page.locator('.platform-overview-row[data-platform=steam] [data-metric=games]').waitFor();
    assert.equal(await page.locator('.platform-overview-row[data-platform=steam] [data-metric=games]').innerText(),'1');

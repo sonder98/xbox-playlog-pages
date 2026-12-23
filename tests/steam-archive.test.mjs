@@ -94,3 +94,15 @@ test('nested SSR query-state JSON decodes without destroying quotes inside descr
  assert.equal(r.status,'explicit-membership');assert.equal(r.groups[0].kind,'base');assert.equal(r.groups[1].kind,'dlc');
  assert.equal(parseCommunityGroups(html,['A']).status,'unverified');
 });
+
+test('Steam artwork cache follows allowed CDN redirects, prioritizes displayed achievement icons, and retains previous cached artwork',async()=>{
+ const active='https://cdn.cloudflare.steamstatic.com/locked.jpg',other='https://cdn.cloudflare.steamstatic.com/unlocked.jpg',destination='https://shared.akamai.steamstatic.com/icon.jpg',old='https://cdn.cloudflare.steamstatic.com/old.jpg';
+ const report={games:[{minutes:1,header:old,achievements:{items:[{unlocked:false,icon:other,lockedIcon:active}]}}]};
+ const calls=[];const fetcher=async u=>{calls.push(u);if(u===active)return new Response(null,{status:302,headers:{location:destination}});return new Response(new Uint8Array([1,2,3]),{headers:{'content-type':'image/jpeg'}});};
+ const result=await cacheSteamArtwork(report,{},fetcher,9);
+ assert.equal(calls[0],active);assert.ok(calls.includes(destination));assert.equal(result.coverage.activeCached,1);assert.equal(result.coverage.cached,3);
+ const next=await cacheSteamArtwork(report,result.cache,()=>{throw Error('must not fetch cached images');},9);
+ assert.equal(next.coverage.cached,3);assert.equal(next.coverage.requests,0);
+ const bad=await cacheSteamArtwork({games:[{header:active}]},{},async()=>new Response(null,{status:302,headers:{location:'https://example.com/not-allowed.png'}}),100);
+ assert.equal(bad.coverage.cached,0);
+});
