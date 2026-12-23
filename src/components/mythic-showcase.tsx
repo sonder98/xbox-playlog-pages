@@ -144,7 +144,7 @@ export function MythicShowcase({posters,profile,onClose,onOpen}:{
    for(const timer of timers)window.clearTimeout(timer);
   };
  },[posters,profile,rotationDay]);
- return <section ref={screenRef} className="mythic-showcase-screen" aria-label="成就纪念墙展示柜" data-showcase="grid">
+ return <section ref={screenRef} className="mythic-showcase-screen" aria-label="Mythic纪念墙展示柜" data-showcase="grid">
   <div className="mythic-showcase-inner">
    <div className="mythic-showcase-toolbar">
     <button type="button" className="mythic-showcase-back" onClick={onClose}>

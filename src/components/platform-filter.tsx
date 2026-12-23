@@ -25,7 +25,7 @@ export function PlatformFilters({filter,platform,onFilter,onPlatform,onOpenMythi
    {hasSteam&&<button type="button" data-platform="steam" aria-label="Steam" title="Steam" aria-pressed={platform==='all'||platform==='steam'} onClick={()=>onPlatform(togglePlatform(platform,'steam'))}><SteamMark/></button>}
   </div>
   {platform!=='nintendo'&&<button type="button" className="mythic-wall-entry library-mythic-wall-entry" onClick={onOpenMythic}
-   disabled={mythicDisabled} aria-label={hasPlayStation||hasSteam?'打开纪念墙':'打开Mythic纪念墙'} title={hasPlayStation||hasSteam?'打开纪念墙':'打开Mythic纪念墙'}>
+   disabled={mythicDisabled} aria-label={hasPlayStation?'打开纪念墙':'打开Mythic纪念墙'} title={hasPlayStation?'打开纪念墙':'打开Mythic纪念墙'}>
    <MythicCollectionMark/>{hasPlayStation&&<PlatinumCollectionMark/>}{hasSteam&&<SteamPerfectGameArt/>}
   </button>}
   <div className="filter-pills library-icon-pills" role="group" aria-label="筛选游戏">{platform!=='nintendo'&&options.map(([id,label,Icon])=><button type="button" key={id} aria-label={platform==='playstation'&&id==='mythic'?'Platinum':platform==='playstation'&&id==='full'?'全成就':platform==='steam'&&id==='mythic'?'本体全成就':platform==='steam'&&id==='full'?'Perfect Game':label} title={platform==='playstation'&&id==='mythic'?'Platinum':platform==='playstation'&&id==='full'?'全成就':platform==='steam'&&id==='mythic'?'本体全成就':platform==='steam'&&id==='full'?'Perfect Game':label} aria-pressed={filter===id} className={filter===id?'active':''} onClick={()=>onFilter(id)}><Icon size={17} aria-hidden="true"/></button>)}</div>

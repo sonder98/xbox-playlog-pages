@@ -253,7 +253,7 @@ export function MythicPosterWall({posters,profile,initialGameId,allowNavigation=
   data-gold-paused={previewKind==='gold'&&previewPaused?'true':undefined}
   data-title-foil={previewToolbar&&previewKind!=='moment'?undefined:mythicTitleFoil(rotationDay)}
   style={previewStyle}
-  aria-label={single?'成就纪念卡':'成就纪念墙'} data-display-mode={single?'single':'wall'}
+  aria-label={single?'Mythic纪念卡':'Mythic纪念墙'} data-display-mode={single?'single':'wall'}
   data-entry={allowNavigation?'showcase':single?'detail':'legacy'} data-transition="idle">
   <header className="mythic-wall-header">
    <div><strong>{previewToolbar?(previewLabel||'Mythic 字体对比'):single?(posters[initial]?.kind==='perfect'?'Steam Perfect Game 纪念卡':'成就纪念卡'):allowNavigation?'成就纪念卡':'成就纪念墙'}</strong></div>
