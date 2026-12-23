@@ -31,8 +31,8 @@ export function validateSteamArchive(value:unknown):SteamArchive{
  if(accountIds.some(id=>!safeCount(id)||id===0)||new Set(accountIds).size!==accountIds.length||archive.accounts.some(a=>a.status!=='ok'))throw Error('Steam 账号档案不完整。');
  for(const game of archive.games){
   if(!game||!safeCount(game.appid)||game.appid===0||typeof game.name!=='string'||!game.name.trim()||!Array.isArray(game.accountRecords)||!Array.isArray(game.accounts)||game.accountRecords.length>5)throw Error('Steam 游戏记录无效。');
-  if(game.minutes!==null&&!safeMinutes(game.minutes)||game.lastPlayed!==null&&!validDate(game.lastPlayed))throw Error('Steam 游戏时长或日期无效。');
-  if(game.accountRecords.some(a=>!safeCount(a.account)||a.account===0||a.minutes!==null&&!safeMinutes(a.minutes)||a.lastPlayed!==null&&!validDate(a.lastPlayed)))throw Error('Steam 账号游戏记录无效。');
+  if(game.minutes!==null&&!safeCount(game.minutes)||game.lastPlayed!==null&&!validDate(game.lastPlayed))throw Error('Steam 游戏时长或日期无效。');
+  if(game.accountRecords.some(a=>!safeCount(a.account)||a.account===0||a.minutes!==null&&!safeCount(a.minutes)||a.lastPlayed!==null&&!validDate(a.lastPlayed)))throw Error('Steam 账号游戏记录无效。');
  }
  return archive;
 }

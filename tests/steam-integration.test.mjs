@@ -40,3 +40,21 @@ test('web export moves every private image blob into immutable content-addressed
   assert.equal(steamCoverCandidates(decoded.games[0]).length,1);
  }finally{await rm(root,{recursive:true,force:true});}
 });
+
+test('Steam owned but never played games accept zero minutes for every account and aggregate',async()=>{
+ const archive=fixture(),game=archive.games[0];
+ game.minutes=0;game.lastPlayed=null;
+ for(const record of game.accountRecords){record.minutes=0;record.lastPlayed=null;}
+ const library=await normalizeSteamLibrary(archive,'/xbox-playlog-pages/');
+ assert.equal(toSteamGame(game,library.images,'all').minutes,0);
+ assert.equal(toSteamGame(game,library.images,1).minutes,0);
+ game.minutes=null;game.accountRecords[0].minutes=null;
+ assert.equal(toSteamGame(game,(await normalizeSteamLibrary(archive,'/')).images,'all').minutes,null);
+ for(const invalid of [-1,0.5,'0',undefined]){
+  game.minutes=invalid;
+  await assert.rejects(()=>normalizeSteamLibrary(archive,'/'),/时长或日期无效/);
+ }
+ game.minutes=0;
+ game.accountRecords[0].minutes=-1;
+ await assert.rejects(()=>normalizeSteamLibrary(archive,'/'),/账号游戏记录无效/);
+});
