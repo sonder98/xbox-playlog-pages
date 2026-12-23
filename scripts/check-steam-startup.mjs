@@ -3,10 +3,16 @@ import {encryptVault} from '../src/crypto.ts';
 async function checkBadge(container){
  const art=container.locator('.steam-perfect-game-icon');
  assert.equal(await art.count(),1);
- const props=await art.evaluate(async img=>{await img.decode();const response=await fetch(img.currentSrc);const svg=await response.text();return {svg,type:response.headers.get('content-type'),width:img.naturalWidth,height:img.naturalHeight}});
- assert.ok(props.type?.includes('svg')||props.svg.startsWith('<svg'));
- assert.ok(props.svg.includes('id="star"')&&props.svg.includes('viewBox="10 8 364 438"'),'The same native vector badge is used in every scene');
- assert.ok(!props.svg.includes('laurel')&&!props.svg.includes('image '),'No backing disc image or laurel is embedded in the badge');
+ const props=await art.evaluate(async img=>{
+  await img.decode();
+  const response=await fetch(img.currentSrc),svg=await response.text();
+  const doc=new DOMParser().parseFromString(svg,'image/svg+xml'),root=doc.documentElement;
+  return {type:response.headers.get('content-type'),viewBox:root.getAttribute('viewBox'),star:!!doc.getElementById('star'),images:doc.querySelectorAll('image').length,laurel:!!doc.querySelector('[id*=laurel]'),ratio:img.naturalWidth/img.naturalHeight};
+ });
+ assert.ok(props.type?.includes('svg'));
+ assert.ok(props.star&&props.viewBox==='10 8 364 438','The same native vector badge is used in every scene');
+ assert.equal(props.images,0);assert.equal(props.laurel,false);
+ assert.ok(Math.abs(props.ratio-364/438)<.02);
 }
 async function checkBareFrame(container){
  const style=await container.evaluate(el=>{const s=getComputedStyle(el);return {border:s.borderTopWidth,background:s.backgroundImage,color:s.backgroundColor,shadow:s.boxShadow}});
