@@ -86,5 +86,5 @@
  display:block;
  width:100%;
  height:100%;
- filter:drop-shadow(0 1px 1.2px rgba(5,20,53,.34));
+ filter:drop-shadow(0 .7px .9px rgba(5,20,53,.24));
 }

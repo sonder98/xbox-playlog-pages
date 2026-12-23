@@ -44,7 +44,7 @@ Steam 以 AppID 合并两个账号的游戏记录；游戏库与详情统一展�
 - 完整加密档案：`data/steam-lab-web/steam-archive.json`，供独立实验室和后续素材更新使用；不要将其复制到正式 Pages。
 - 正式站点：`data/steam-web/steam-vault.json` 是同一档案经图片外置后的轻量加密版本；静态图片按内容 SHA-256 命名，位于 `assets/steam-media/`。`.github/workflows/pages.yml` 将其复制到正式站点并生成 `steam-status.json`，分别核对 GitHub Pages 与 Cloudflare 两个入口。
 - 前端：`src/steam.ts` 校验档案、合并账号、映射成就和图片；`src/vault.ts` 通过独立辅助档案缓存按需加载。Steam 图片路径复用现有 `assets/` 缓存策略。Steam 封面手动选择保存在当前浏览器的 `localStorage`（`steam-cover-overrides-v1`），目前不跨设备同步；隐藏游戏名单仍走加密偏好服务，可跨站同步。
-- 成就完整度未知时显示 `—`，不伪造 `0/0`；未验证本体／DLC 归属时不展示分组。Steam Perfect Game 徽章只在完整成就均解锁时出现，使用独立的蓝色花边、金色圆心与双燕尾丝带徽章，不复用 Xbox Mythic／Apex 标识。
+- 成就完整度未知时显示 `—`，不伪造 `0/0`；未验证本体／DLC 归属时不展示分组。Steam Perfect Game 徽章只在完整成就均解锁时出现，采用 12 瓣一体式连续蓝色波浪花边、暖金圆心与清晰的双燕尾蓝色缎带，置于深皇家蓝圆盘和香槟金细环内；使用克制的 2.5D 游戏 UI 质感，不复用 Xbox Mythic／Apex 标识。
 
 ## 统计与源码
 
