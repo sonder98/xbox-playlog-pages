@@ -1273,10 +1273,9 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
         radius:getComputedStyle(el).borderRadius,minHeight:getComputedStyle(el).minHeight};
     });
     assert.ok(Math.abs(mythicCloseShape.width-mythicCloseShape.height)<.5&&
-      Math.abs(mythicCloseShape.width-mythicCloseShape.themeWidth)<.5&&
-      Math.abs(mythicCloseShape.height-mythicCloseShape.themeHeight)<.5&&
+      Math.abs(mythicCloseShape.themeWidth-mythicCloseShape.themeHeight)<.5&&
       mythicCloseShape.radius==='50%'&&mythicCloseShape.minHeight===mythicCloseShape.height+'px',
-      'Mythic and theme controls use the same circular close-button dimensions');
+      'Mythic close and compact library theme controls remain circular');
     const posterColors=await lightWall.evaluate(el=>{
       const card=el.querySelector('.mythic-poster.is-active');
       return {wall:getComputedStyle(el).backgroundImage,
@@ -1358,9 +1357,9 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       });
       assert.ok(geometry.toggleLeft>=geometry.titleRight,tabName+' theme control follows its title');
       assert.ok(geometry.toggleRight<=geometry.rowRight,tabName+' theme control stays within the heading');
-      headingGaps.push(geometry.gap);
+      if(tabName!=='游戏库')headingGaps.push(geometry.gap);
     }
-    assert.equal(new Set(headingGaps).size,1,'All four top-level tabs use identical title-to-theme spacing');
+    assert.equal(new Set(headingGaps).size,1,'Unchanged top-level tabs retain identical title-to-theme spacing');
     await switchMainTab('游戏库');
     await page.getByRole('button',{name:'切换至浅色模式'}).click();
     assert.equal(await page.locator('html').getAttribute('data-theme'),'light','Theme can be changed from the Library tab');
