@@ -40,12 +40,12 @@ export async function runSteamStartupChecks({browser,envelope,password}){
    assert.ok((await poster.locator('.mythic-poster-backdrop').getAttribute('style')).includes('library_600x900.jpg'));
    await page.getByRole('button',{name:'关闭Mythic纪念卡'}).click();
    await page.evaluate(()=>location.hash='#library');
-   await page.evaluate(()=>location.hash='#overview');
    await page.locator('.library-platform-pills').getByRole('button',{name:'Steam',exact:true}).click();
    await page.locator('.library-mythic-wall-entry').click();
    const galleryCard=page.locator('.mythic-showcase-item[data-platform="steam"]');await galleryCard.waitFor();
    assert.match(await page.locator('.mythic-showcase-hero h1').innerText(),/Perfect Game/);
    assert.equal(await galleryCard.locator('.mythic-showcase-card-caption span').first().innerText(),'PERFECT GAME');
+   await page.evaluate(()=>location.hash='#overview');
    await page.locator('.platform-overview-row[data-platform=steam] [data-metric=games]').waitFor();
    assert.equal(await page.locator('.platform-overview-row[data-platform=steam] [data-metric=games]').innerText(),'1');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
