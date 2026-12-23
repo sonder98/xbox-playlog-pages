@@ -23,7 +23,7 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: node scripts/generate-journey-art.mjs
-      - run: echo STEAM_COVER_MANAGEMENT_VERSION_12
+      - run: echo STEAM_COVER_MANAGEMENT_VERSION_13
       - run: node --test tests/steam-cover-management-lab.test.mjs tests/steamgriddb-square-lab.test.mjs
       - run: npx tsc --noEmit
       - run: npx vite build --config labs/steam/product/vite.config.ts
@@ -77,7 +77,7 @@ jobs:
           cp -a "$RUNNER_TEMP/steam-ui/assets/." assets/
           git add -- index.html assets/ steam-archive.json
           if ! git diff --cached --quiet; then
-            git commit -m "Publish SteamGridDB TOP3 cover lab"
+            git commit -m "Publish SteamGridDB TOP5 cover management lab"
             git push origin HEAD:refs/heads/data/steam-lab-web
           fi
           echo "STEAM_COVER_MANAGEMENT_UI_PUBLISHED $(git rev-parse HEAD)"
