@@ -45,3 +45,12 @@
 .steam-cover-fallback-note{grid-column:2;color:var(--text-muted);font-size:12px;line-height:1.5}
 @media(max-width:900px){.steam-cover-management-row{grid-template-columns:minmax(0,1fr) auto;gap:12px}.steam-cover-management-game{grid-column:1/-1}.steam-cover-management-options{grid-column:1;max-width:none}.steam-cover-fallback-note{grid-column:1/-1}}
 @media(max-width:700px){.detail-cover .steam-completion-ornament{width:110px;height:36px;bottom:-9px}.detail-cover .steam-completion-ornament .steam-perfect-game-icon{width:34px;height:36px}.steam-cover-manager.dialog{width:calc(100vw - 20px)}.steam-cover-manager .dialog-body{padding:12px 14px}.steam-management-heading{flex-direction:column;gap:12px}.steam-management-search{flex:0 0 auto;width:100%}.steam-cover-management-row{grid-template-columns:minmax(0,1fr);gap:10px}.steam-cover-management-options{grid-column:1;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.steam-cover-reset{justify-self:start}.steam-cover-fallback-note{grid-column:1}}
+
+.library-platform-pills button[data-platform=steam][aria-pressed=true]{background:#244a65;color:#fff}
+.library-filter-row.has-steam-account-filter{flex-wrap:wrap;row-gap:8px}
+.library-filter-row.has-steam-account-filter .library-platform-pills{order:1}
+.library-filter-row.has-steam-account-filter .filter-pills{order:2}
+.library-filter-row.has-steam-account-filter .steam-account-filter-row{order:3;flex:1 0 100%;padding-inline:2px}
+.platform-overview-honors .steam-perfect-game-icon{width:18px;height:19px;vertical-align:middle}
+.achievement-wall-frame[data-platform=steam]{border-color:#6faedb;box-shadow:inset 0 0 0 1px #6faedb44}
+@media(min-width:900px){.library-filter-row.has-steam-account-filter{flex-wrap:nowrap}.library-filter-row.has-steam-account-filter .steam-account-filter-row{order:2;flex:0 0 auto}.library-filter-row.has-steam-account-filter .filter-pills{order:3}}

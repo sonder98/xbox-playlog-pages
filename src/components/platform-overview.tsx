@@ -4,6 +4,7 @@ import {platformOverview} from '../platform-overview';
 import {XboxLogoMark} from './xbox-brand-mark';
 import {NintendoMark} from './platform-filter';
 import {PlayStationMark,SteamMark} from './platform-mark';
+import {SteamPerfectGameArt} from './steam-perfect-game';
 import {MythicBadgeArt} from './mythic-badge';
 import {PlayStationTrophy} from './playstation-art';
 
@@ -31,7 +32,7 @@ export function PlatformOverview({games,ready}:{games:Game[];ready:boolean}){
       <strong className="platform-overview-hours"><span data-metric="hours">{r.known?hours(r.minutes):'—'}</span><small>h</small></strong>
       {r.platform!=='nintendo'&&<div className="platform-overview-honors">
        <span className="platform-overview-earned" title={r.platform==='xbox'?'成就':'奖杯'} aria-label={(r.platform==='xbox'?'成就 ':'奖杯 ')+(available?count(r.earned):'—')}><Trophy size={15} aria-hidden="true"/><span data-metric="earned">{available?count(r.earned):'—'}</span></span>
-       <span className="platform-overview-honor" title={r.platform==='xbox'?'Mythic':r.platform==='steam'?'Perfect Game':'Platinum'} aria-label={(r.platform==='xbox'?'Mythic ':r.platform==='steam'?'Perfect Game ':'Platinum ')+(available?count(r.honors):'—')}>{r.platform==='xbox'?<MythicBadgeArt compact/>:r.platform==='steam'?<SteamMark/>:<PlayStationTrophy type="platinum"/>}<span data-metric="honors">{available?count(r.honors):'—'}</span></span>
+       <span className="platform-overview-honor" title={r.platform==='xbox'?'Mythic':r.platform==='steam'?'Perfect Game':'Platinum'} aria-label={(r.platform==='xbox'?'Mythic ':r.platform==='steam'?'Perfect Game ':'Platinum ')+(available?count(r.honors):'—')}>{r.platform==='xbox'?<MythicBadgeArt compact/>:r.platform==='steam'?<SteamPerfectGameArt/>:<PlayStationTrophy type="platinum"/>}<span data-metric="honors">{available?count(r.honors):'—'}</span></span>
       </div>}
      </div>
     </div>;

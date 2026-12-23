@@ -17,14 +17,14 @@ function PlatinumCollectionMark(){return <svg data-collection-mark="platinum" vi
  </svg>;}
 const options=[['all','全部',LayoutGrid],['playing','未完成',CircleDashed],['mythic','Mythic',Medal],['full','Apex',Crown]] as const;
 export function PlatformFilters({filter,platform,onFilter,onPlatform,onOpenMythic,mythicDisabled,hasPlayStation=false,hasSteam=false,steamAccounts=[],steamAccount='all',onSteamAccount}:{filter:GameLibraryFilter;platform:PlatformFilter;onFilter:(v:GameLibraryFilter)=>void;onPlatform:(v:PlatformFilter)=>void;onOpenMythic:()=>void;mythicDisabled:boolean;hasPlayStation?:boolean;hasSteam?:boolean;steamAccounts?:number[];steamAccount?:'all'|number;onSteamAccount?:(v:'all'|number)=>void}){
- return <div className="library-filter-row">
+ return <div className={'library-filter-row'+(platform==='steam'&&steamAccounts.length?' has-steam-account-filter':'')}>
   <div className="library-platform-pills" role="group" aria-label="平台筛选">
    <button type="button" data-platform="xbox" aria-label="Xbox" title="Xbox" aria-pressed={platform==='all'||platform==='xbox'} onClick={()=>onPlatform(togglePlatform(platform,'xbox'))}><XboxLogoMark/></button>
    <button type="button" data-platform="nintendo" aria-label="Nintendo Switch" title="Nintendo Switch" aria-pressed={platform==='all'||platform==='nintendo'} onClick={()=>onPlatform(togglePlatform(platform,'nintendo'))}><NintendoMark/></button>
    {hasPlayStation&&<button type="button" data-platform="playstation" aria-label="PlayStation" title="PlayStation" aria-pressed={platform==='all'||platform==='playstation'} onClick={()=>onPlatform(togglePlatform(platform,'playstation'))}><PlayStationMark/></button>}
    {hasSteam&&<button type="button" data-platform="steam" aria-label="Steam" title="Steam" aria-pressed={platform==='all'||platform==='steam'} onClick={()=>onPlatform(togglePlatform(platform,'steam'))}><SteamMark/></button>}
   </div>
-  {platform!=='nintendo'&&<button type="button" className="mythic-wall-entry library-mythic-wall-entry" onClick={onOpenMythic}
+  {platform!=='nintendo'&&platform!=='steam'&&<button type="button" className="mythic-wall-entry library-mythic-wall-entry" onClick={onOpenMythic}
    disabled={mythicDisabled} aria-label={hasPlayStation?'打开纪念墙':'打开Mythic纪念墙'} title={hasPlayStation?'打开纪念墙':'打开Mythic纪念墙'}>
    <MythicCollectionMark/>{hasPlayStation&&<PlatinumCollectionMark/>}
   </button>}
