@@ -5,6 +5,7 @@
 .steam-account-pills button[aria-pressed=true]{color:var(--text-primary);background:var(--surface-hover);box-shadow:inset 0 0 0 1px var(--accent)}
 .steam-account-pills button[data-platform=steam][aria-pressed=true]{background:#1b4965;color:white;box-shadow:none}
 
+.steam-lab-shell .library-games-panel .game-card[data-platform=steam] .game-cover{width:100%;height:auto;aspect-ratio:1;align-self:center}
 .steam-lab-shell .game-detail .detail-cover{width:100%;aspect-ratio:16/9;overflow:hidden}
 .steam-lab-shell .game-detail .detail-cover.has-landscape .cover-artwork{width:100%;height:100%;object-fit:contain;object-position:center}
 .steam-lab-shell .game-detail .detail-cover .detail-backdrop{display:none}
