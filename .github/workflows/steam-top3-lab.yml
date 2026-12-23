@@ -2,7 +2,7 @@ name: Steam cover management lab
 on:
   push:
     branches: [lab/steam-api-validation]
-    paths: ['.github/workflows/steam-top3-lab.yml']
+    paths: ['.github/workflows/steam-top3-lab.yml', 'labs/steam/product/**', 'src/components/steam-perfect-game*']
   workflow_dispatch:
 permissions:
   contents: read
@@ -23,7 +23,6 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: node scripts/generate-journey-art.mjs
-      - run: echo STEAM_COVER_MANAGEMENT_VERSION_13
       - run: node --test tests/steam-cover-management-lab.test.mjs tests/steamgriddb-square-lab.test.mjs
       - run: npx tsc --noEmit
       - run: npx vite build --config labs/steam/product/vite.config.ts
@@ -49,39 +48,30 @@ jobs:
         with:
           name: steam-shared-ui-build
           path: ${{ runner.temp }}/steam-ui
-      - uses: actions/setup-node@v5
-        with:
-          node-version: '22'
-          cache: npm
-      - run: npm ci --ignore-scripts
-      - name: Collect TOP5 covers and official fallback artwork
-        env:
-          APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD || secrets.APP_PASSWORD }}
-          STEAMGRIDDB_API_KEY: ${{ secrets.STEAMGRIDDB_API_KEY }}
+      - name: Preserve existing encrypted TOP5 archive
         run: |
           set -eu
           git fetch --no-tags origin refs/heads/data/steam-lab-web
           git worktree add --detach "$RUNNER_TEMP/steam-web-branch" FETCH_HEAD
-          cp "$RUNNER_TEMP/steam-web-branch/steam-archive.json" "$RUNNER_TEMP/steam-native.json"
-          node --experimental-strip-types tools/steam-cover-management-lab.mjs "$RUNNER_TEMP/steam-native.json"
+          cd "$RUNNER_TEMP/steam-web-branch"
+          sha256sum steam-archive.json > "$RUNNER_TEMP/steam-archive.sha"
       - name: Publish isolated shared UI and native artwork
         run: |
           set -eu
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           cd "$RUNNER_TEMP/steam-web-branch"
-          test -s "$RUNNER_TEMP/steam-native.json"
-          cp "$RUNNER_TEMP/steam-native.json" steam-archive.json
+          sha256sum -c "$RUNNER_TEMP/steam-archive.sha"
           cp "$RUNNER_TEMP/steam-ui/index.html" .
           mkdir -p assets
           cp -a "$RUNNER_TEMP/steam-ui/assets/." assets/
-          git add -- index.html assets/ steam-archive.json
+          git add -- index.html assets/
           if ! git diff --cached --quiet; then
-            git commit -m "Publish SteamGridDB TOP5 cover management lab"
+            git commit -m "Publish Steam badge and cover-management entry"
             git push origin HEAD:refs/heads/data/steam-lab-web
           fi
           echo "STEAM_COVER_MANAGEMENT_UI_PUBLISHED $(git rev-parse HEAD)"
-      - name: Verify live HTML, scripts, CSS and updated ciphertext
+      - name: Verify live HTML, scripts, CSS and unchanged ciphertext
         run: |
           set -eu
           url="https://gametime-steam-lab.sonder98-playlog-3d9eb5.workers.dev"

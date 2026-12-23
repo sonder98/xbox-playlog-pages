@@ -1,7 +1,7 @@
 import {useEffect,useMemo,useState} from 'react';
 import {createRoot} from 'react-dom/client';
-import {Gamepad2,LibraryBig,Moon,Settings2,Sun,UserRound} from 'lucide-react';
-import {GameCard,GameDetail} from '../../../src/components/game';
+import {ChevronRight,Gamepad2,Images,LibraryBig,Moon,Settings2,Sun,UserRound} from 'lucide-react';
+import {GameCard,GameDetail,Modal} from '../../../src/components/game';
 import {GameLibrarySearchControl,GameLibrarySortControl} from '../../../src/components/achievement-sort-control';
 import {SteamMark} from '../../../src/components/platform-mark';
 import {XboxLogoMark} from '../../../src/components/xbox-brand-mark';
@@ -97,6 +97,8 @@ function App(){
  const [coverChoices,setCoverChoices]=useState<CoverChoices>(readCoverChoices);
  const [page,setPage]=useState<'library'|'management'>('library');
  const [managementQuery,setManagementQuery]=useState('');
+ const [coverManagerOpen,setCoverManagerOpen]=useState(false);
+ const openCoverManager=()=>{setManagementQuery('');setCoverManagerOpen(true);};
  function chooseCover(appid:number,gridId:number|null){const next={...coverChoices};if(gridId===null)delete next[String(appid)];else next[String(appid)]=gridId;setCoverChoices(next);try{localStorage.setItem(COVER_KEY,JSON.stringify(next));}catch{setError('封面选择无法保存到本机。');}}
  const [sort,setSort]=useState<Sort>('recent'),[query,setQuery]=useState(''),[account,setAccount]=useState<Account>('all');
  const [detailId,setDetailId]=useState<string|null>(null);
@@ -138,11 +140,17 @@ function App(){
   {page==='library'?<section className="panel games-panel library-games-panel">
    <div className="toolbar"><div className="filters"><AccountPills account={account} accounts={archive.accounts} onChange={setAccount}/><div className="library-toolbar-actions"><GameLibrarySortControl sort={sort} filter="all" onChange={setSort}/><GameLibrarySearchControl query={query} onChange={setQuery}/><span className="library-game-count" role="status" aria-live="polite">游戏数：{visible.length}</span></div></div></div>
    {visible.length?<div className="game-cards">{visible.map(({game,score},index)=><GameCard key={game.id} game={game} priority={index<2} span={achievementTimeSpan(game,null)} previewScore={sort==='metacritic'?score:undefined} onOpen={id=>{history.pushState({steamDetail:true},'',location.pathname+'#game='+encodeURIComponent(id));setDetailId(id);}}/>)}</div>:<div className="empty"><div className="empty-icon"><Gamepad2 size={32}/></div><h3>没有匹配的游戏</h3><p>试试其他名称或筛选条件。</p></div>}
-  </section>:<section className="panel steam-management-panel">
-   <div className="steam-management-heading"><div><h2>游戏封面管理</h2><p>每款游戏保留 SteamGridDB 排序前 5 张方形封面。点击即可替换游戏库与详情页使用的封面；没有候选时自动按 Steam 官方素材兜底。</p></div><label className="steam-management-search"><span>搜索游戏</span><input type="search" value={managementQuery} onChange={e=>setManagementQuery(e.target.value)} placeholder="输入游戏名称"/></label></div>
+  </section>:<section className="manage-section display-management-section" aria-label="Steam 展示设置">
+   <button type="button" className="panel display-management-entry" aria-label="Steam 封面管理" onClick={openCoverManager}>
+    <span className="display-management-icon"><Images size={22} aria-hidden="true"/></span><span className="display-management-copy"><strong>Steam 封面管理</strong><small>{archive.games.length} 款游戏 · {archive.games.filter(g=>coverCandidates(g).length>0).length} 款可更换</small></span><ChevronRight size={18} aria-hidden="true"/>
+   </button>
+  </section>}<footer><span><span className="dot green"/>GameTime · Steam Lab</span><span>最后记录 {new Date(archive.checkedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})}</span></footer></div></main>
+  {page==='management'&&coverManagerOpen&&<Modal title="Steam 封面管理" className="steam-cover-manager" onClose={()=>setCoverManagerOpen(false)}>
+   <div className="steam-management-heading"><div><h2>游戏封面管理</h2><p>每款游戏最多保留 5 张候选，点击即可更换游戏库封面。</p></div><label className="steam-management-search"><span>搜索游戏</span><input type="search" value={managementQuery} onChange={e=>setManagementQuery(e.target.value)} placeholder="输入游戏名称"/></label></div>
    <div className="steam-management-count" role="status">显示 {managedGames.length} / {archive.games.length} 款游戏</div>
    <div className="steam-cover-management-list">{managedGames.map(row=><CoverManagementRow key={row.appid} row={row} choices={coverChoices} onChoose={id=>chooseCover(row.appid,id)}/>)}</div>
-  </section>}<footer><span><span className="dot green"/>GameTime · Steam Lab</span><span>最后记录 {new Date(archive.checkedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})}</span></footer></div></main>
+  
+  </Modal>}
   {selected&&detail&&<GameDetail key={detailId} game={detail} previewScore={selected.score} onClose={closeDetail}/ >}
  </div>;
 }

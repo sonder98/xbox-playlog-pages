@@ -66,20 +66,32 @@ try{
   assert.deepEqual(await page.locator('[data-game-id="steam:2"] .cover-artwork').evaluate(img=>[img.naturalWidth,img.naturalHeight]),[600,600]);
   await page.locator('[data-game-id="steam:3"] .cover-artwork').evaluate(img=>img.decode());
   assert.deepEqual(await page.locator('[data-game-id="steam:3"] .cover-artwork').evaluate(img=>[img.naturalWidth,img.naturalHeight]),[184,184]);
-  assert.equal(await page.locator('[data-game-id="steam:3"] .steam-perfect-game-mark').count(),1);
+  assert.equal(await page.locator('[data-game-id="steam:3"] .steam-completion-ornament').count(),1);
 
   await page.getByRole('button',{name:'管理中心'}).click();
+  assert.equal(await page.locator('.steam-cover-management-option').count(),0);
+  await page.getByRole('button',{name:'Steam 封面管理'}).click();
+  await page.getByRole('dialog',{name:'Steam 封面管理'}).waitFor();
   await page.locator('[data-managed-game-id="1"]').waitFor();
   assert.equal(await page.locator('[data-managed-game-id="1"] .steam-cover-management-option').count(),5);
   await page.getByRole('button',{name:'TOP 2',exact:true}).click();
   assert.equal(await page.getByRole('button',{name:'TOP 2',exact:true}).getAttribute('aria-pressed'),'true');
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('steam-cover-overrides-v1'))['1']),2);
+  await page.getByRole('button',{name:'关闭详情'}).click();
+  assert.equal(await page.locator('.steam-cover-management-option').count(),0);
   await page.getByRole('button',{name:'游戏库'}).click();
   await page.locator('[data-game-id="steam:1"] .cover-artwork').evaluate(img=>img.decode());
   assert.deepEqual(await page.locator('[data-game-id="steam:1"] .cover-artwork').evaluate(img=>[img.naturalWidth,img.naturalHeight]),[1024,1024]);
   await page.locator('[data-game-id="steam:3"]').click();
-  await page.locator('.detail-mythic-static .steam-perfect-game-icon').evaluate(img=>img.decode());
-  assert.deepEqual(await page.locator('.detail-mythic-static .steam-perfect-game-icon').evaluate(img=>[img.naturalWidth,img.naturalHeight]),[440,446]);
+  const detailBadge=page.locator('.detail-mythic-static .steam-perfect-game-icon');
+  await detailBadge.waitFor();
+  assert.equal(await detailBadge.evaluate(svg=>svg.tagName.toLowerCase()),'svg');
+  assert.equal(await page.locator('.detail-cover .steam-completion-ornament').count(),1);
+  const badgeBox=await page.locator('.detail-cover .steam-completion-ornament').boundingBox(),coverBox=await page.locator('.detail-cover').boundingBox();
+  assert.ok(badgeBox.y<coverBox.y+coverBox.height&&badgeBox.y+badgeBox.height>coverBox.y+coverBox.height);
+  assert.equal(await page.locator('.detail-cover').evaluate(el=>getComputedStyle(el).overflow),'visible');
+  assert.equal(await page.locator('.detail-cover').evaluate(el=>getComputedStyle(el).borderTopColor),'rgb(115, 181, 223)');
+  assert.equal(await page.locator('.detail-mythic-static').evaluate(el=>getComputedStyle(el).borderTopColor),'rgb(121, 169, 204)');
   await page.getByRole('button',{name:'返回游戏库'}).click();
   await page.locator('.game-detail').waitFor({state:'detached'});
 
@@ -129,6 +141,11 @@ try{
   await page.getByRole('button',{name:'切换至浅色模式'}).click();
   assert.equal(await page.locator('html').getAttribute('data-theme'),'light');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+  await page.locator('[data-game-id="steam:3"]').click();
+  await page.locator('.detail-mythic-static .steam-perfect-game-icon').waitFor();
+  assert.equal(await page.locator('.detail-cover').evaluate(el=>getComputedStyle(el).borderTopColor),'rgb(84, 141, 183)');
+  assert.equal(await page.locator('.detail-mythic-static').evaluate(el=>getComputedStyle(el).borderTopColor),'rgb(113, 157, 187)');
+  await page.getByRole('button',{name:'返回游戏库'}).click();
   assert.ok(requests.filter(r=>r.url.endsWith('/steam-archive.json')).every(r=>r.method==='GET'&&!r.body));
   assert.ok(requests.every(r=>!r.body&&!r.url.includes(password)));
   assert.deepEqual(errors,[]);

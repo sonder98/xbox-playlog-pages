@@ -16,11 +16,10 @@
 .steam-detail .achievement-wall-inspect{grid-template-columns:82px minmax(0,1fr) 36px}
 .steam-detail .achievement-wall-inspect-art,.steam-detail .achievement-wall-inspect.is-steam .achievement-wall-inspect-art{aspect-ratio:1}
 
-.steam-perfect-game-mark{position:absolute;z-index:3;left:50%;bottom:4px;transform:translateX(-50%);display:block;object-fit:contain;border-radius:5px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.55));pointer-events:none}
-.game-cover .steam-perfect-game-mark{width:34px;height:34px}
-.detail-cover .steam-perfect-game-mark{width:44px;height:44px;bottom:8px}
-.detail-mythic-trigger .steam-perfect-game-icon{width:23px;height:23px;object-fit:contain;flex:none}
-.detail-mythic-static{cursor:default}
+.steam-lab-shell .game-detail .detail-cover.steam-cover.completion-frame{overflow:visible}
+.steam-cover-manager.dialog{width:min(900px,calc(100vw - 32px));max-width:900px}
+.steam-cover-manager .dialog-body{padding:20px 24px}
+@media(max-width:700px){.steam-cover-manager.dialog{width:calc(100vw - 20px)}.steam-cover-manager .dialog-body{padding:12px 14px}}
 
 .steam-management-panel{padding:24px}
 .steam-management-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:18px}
