@@ -1,0 +1,17 @@
+name: Steam public set structure diagnostic
+on:
+  push:
+    branches: [lab/steam-api-validation]
+    paths: ['tools/steam-public-groups-diagnostic.mjs', '.github/workflows/steam-public-groups-diagnostic.yml']
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: node tools/steam-public-groups-diagnostic.mjs

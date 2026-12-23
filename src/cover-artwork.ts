@@ -3,6 +3,7 @@ import {isNintendoGame} from './nintendo.ts';
 import {detailArtworkOverride} from './detail-artwork-override.ts';
 // The same candidate order drives the actual cover and speculative fetch.
 export function coverArtwork(game:Game,wide:boolean,base:string){
+ if(game.id.startsWith('steam:')){const candidates=(wide?[game.imageWide]:[game.image]).filter((url):url is string=>!!url);return {landscapes:wide?candidates:[],candidates};}
  const nintendo=isNintendoGame(game),selected=nintendo?game.selectedArtwork:undefined;
  const override=wide&&!nintendo?detailArtworkOverride(game):null;
  const landscapes=wide&&!nintendo?(override?[base+override]:[game.cachedDetailImage,game.detailImage,game.imageWide]).filter((url):url is string=>!!url):[];

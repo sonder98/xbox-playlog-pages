@@ -1,0 +1,92 @@
+name: Steam cover management lab
+on:
+  push:
+    branches: [lab/steam-api-validation]
+    paths: ['.github/workflows/steam-top3-lab.yml', 'labs/steam/product/**', 'src/components/steam-perfect-game*']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: steam-isolated-archive-lab
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      STEAM_LAB_BUILD_DIR: dist-steam-lab
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node scripts/generate-journey-art.mjs
+      - run: node --test tests/steam-cover-management-lab.test.mjs tests/steamgriddb-square-lab.test.mjs
+      - run: npx tsc --noEmit
+      - run: npx vite build --config labs/steam/product/vite.config.ts
+      - run: npm install --no-save --ignore-scripts playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --experimental-strip-types labs/steam/product/check.mjs
+      - uses: actions/upload-artifact@v5
+        with:
+          name: steam-shared-ui-build
+          path: dist-steam-lab/
+          retention-days: 7
+          if-no-files-found: error
+  publish:
+    needs: verify
+    if: github.repository == 'sonder98/xbox-playlog-pages' && github.ref == 'refs/heads/lab/steam-api-validation'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: steam-shared-ui-build
+          path: ${{ runner.temp }}/steam-ui
+      - name: Preserve existing encrypted TOP5 archive
+        run: |
+          set -eu
+          git fetch --no-tags origin refs/heads/data/steam-lab-web
+          git worktree add --detach "$RUNNER_TEMP/steam-web-branch" FETCH_HEAD
+          cd "$RUNNER_TEMP/steam-web-branch"
+          sha256sum steam-archive.json > "$RUNNER_TEMP/steam-archive.sha"
+      - name: Publish isolated shared UI and native artwork
+        run: |
+          set -eu
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cd "$RUNNER_TEMP/steam-web-branch"
+          sha256sum -c "$RUNNER_TEMP/steam-archive.sha"
+          cp "$RUNNER_TEMP/steam-ui/index.html" .
+          mkdir -p assets
+          cp -a "$RUNNER_TEMP/steam-ui/assets/." assets/
+          git add -- index.html assets/
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish Steam badge and cover-management entry"
+            git push origin HEAD:refs/heads/data/steam-lab-web
+          fi
+          echo "STEAM_COVER_MANAGEMENT_UI_PUBLISHED $(git rev-parse HEAD)"
+      - name: Verify live HTML, scripts, CSS and unchanged ciphertext
+        run: |
+          set -eu
+          url="https://gametime-steam-lab.sonder98-playlog-3d9eb5.workers.dev"
+          cd "$RUNNER_TEMP/steam-web-branch"
+          for attempt in $(seq 1 20); do
+            if curl -fsS --max-time 30 "$url/" -o "$RUNNER_TEMP/live-index.html" && cmp -s index.html "$RUNNER_TEMP/live-index.html"; then
+              break
+            fi
+            sleep 5
+          done
+          cmp index.html "$RUNNER_TEMP/live-index.html"
+          for file in $(grep -oE '/assets/[^" ]+\.(js|css)' index.html); do
+            curl -fsS --max-time 45 "$url$file" -o "$RUNNER_TEMP/live-asset"
+            cmp ".$file" "$RUNNER_TEMP/live-asset"
+          done
+          curl -fsS --max-time 90 "$url/steam-archive.json" -o "$RUNNER_TEMP/live-archive.json"
+          cmp steam-archive.json "$RUNNER_TEMP/live-archive.json"
+          echo "STEAM_COVER_MANAGEMENT_UI_ONLINE_VERIFIED"

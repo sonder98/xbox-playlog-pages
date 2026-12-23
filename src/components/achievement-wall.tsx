@@ -36,7 +36,7 @@ function inspectTime(value:string|null):string{
  return new Date(value).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
 }
 
-function AchievementWallInspect({achievement,ps,onClose}:{achievement:Achievement;ps:boolean;onClose:()=>void}){
+function AchievementWallInspect({achievement,ps,steam,onClose}:{achievement:Achievement;ps:boolean;steam:boolean;onClose:()=>void}){
  const [attempt,setAttempt]=useState(0);
  const panelRef=useRef<HTMLElement>(null);
  const closeRef=useRef(onClose);
@@ -54,7 +54,8 @@ function AchievementWallInspect({achievement,ps,onClose}:{achievement:Achievemen
   .filter((url,index,all):url is string=>!!url&&all.indexOf(url)===index);
  const image=images[attempt];
  const rare=achievement.rarity!==null&&achievement.rarity<10;
- return <aside ref={panelRef} className={'achievement-wall-inspect'+(ps?' is-playstation':'')} aria-label="成就详情" aria-live="polite">
+ const unlockedDates=achievement.unlockedDates?.length?achievement.unlockedDates:achievement.unlockedAt?[achievement.unlockedAt]:[];
+ return <aside ref={panelRef} className={'achievement-wall-inspect'+(ps?' is-playstation':'')+(steam?' is-steam':'')} aria-label="成就详情" aria-live="polite">
   <span className="achievement-wall-inspect-art">
    {image?<img src={image} alt="" decoding="async" onError={()=>setAttempt(value=>value+1)}/>:<Trophy size={28} aria-hidden="true"/>}
   </span>
@@ -73,7 +74,7 @@ function AchievementWallInspect({achievement,ps,onClose}:{achievement:Achievemen
    <div className="achievement-wall-inspect-status-row">
     <span className={'achievement-wall-inspect-status'+(achievement.unlocked?' is-unlocked':'')}>
      {achievement.unlocked?<Check size={14} aria-hidden="true"/>:<Lock size={14} aria-hidden="true"/>}
-     {achievement.unlocked?'已解锁 · '+inspectTime(achievement.unlockedAt):'未解锁'}
+     {achievement.unlocked?'已解锁 · '+(unlockedDates.length?unlockedDates.map(inspectTime).join(' / '):'时间暂缺'):'未解锁'}
     </span>
     {!achievement.unlocked&&achievement.progressPercent!==undefined&&<span className="achievement-wall-inspect-progress">{achievement.progressPercent}%</span>}
    </div>
@@ -83,7 +84,7 @@ function AchievementWallInspect({achievement,ps,onClose}:{achievement:Achievemen
 }
 
 export function AchievementWall({game,achievements,category}:{game:Game;achievements:Achievement[];category:Category}){
- const ps=isPlayStationGame(game);
+ const ps=isPlayStationGame(game),steam=game.id.startsWith('steam:');
  const ratio=1;
  const layout=useMemo(()=>constrainedWallLayout(achievements,game.id+':'+category,game.achievements||achievements),[achievements,ratio,game.id,game.achievements,category]);
  const honor=useMemo(()=>achievementWallHonor(game),[game]);
@@ -99,10 +100,10 @@ export function AchievementWall({game,achievements,category}:{game:Game;achievem
    ?'白金已达成'+(honor.spanDays!==null?' · 跨越 '+honor.spanDays+' 天':'')
    :ps
     ?'全奖杯已达成'+(honor.spanDays!==null?' · 跨越 '+honor.spanDays+' 天':'')
-    :'Mythic · 全成就达成';
+    :steam?'全成就达成':'Mythic · 全成就达成';
  const signatureDate=honor.date||(incomplete?(highlighted?'已点亮':'未点亮'):'已达成');
  return <div className="achievement-wall-view" data-category={category}>
-  <div className="achievement-wall-frame" data-platform={ps?'playstation':'xbox'} data-state={honor.state}>
+  <div className="achievement-wall-frame" data-platform={steam?'steam':ps?'playstation':'xbox'} data-state={honor.state}>
    <div className="achievement-wall-signature" aria-label="成就达成状态">
     <span className="achievement-wall-signature-copy">
      <span className="achievement-wall-signature-dot" aria-hidden="true"/>
@@ -110,11 +111,11 @@ export function AchievementWall({game,achievements,category}:{game:Game;achievem
     </span>
     <time className="achievement-wall-signature-date">{signatureDate}</time>
    </div>
-   <div className="achievement-wall is-continuous" role="group" aria-label="成就墙" data-platform={ps?'playstation':'xbox'} data-art-ratio={ratio} data-cols={layout.cols} data-rows={layout.rows}
+   <div className="achievement-wall is-continuous" role="group" aria-label="成就墙" data-platform={steam?'steam':ps?'playstation':'xbox'} data-art-ratio={ratio} data-cols={layout.cols} data-rows={layout.rows}
     style={{aspectRatio:(layout.cols*ratio)+' / '+layout.rows}}>
     {layout.tiles.map(tile=><WallTile key={tile.achievement.id} tile={tile} layout={layout} selected={selected?.id===tile.achievement.id} onSelect={()=>setSelected(tile.achievement)}/>)}
    </div>
   </div>
-  {selected&&<AchievementWallInspect achievement={selected} ps={ps} onClose={()=>setSelected(null)}/>}
+  {selected&&<AchievementWallInspect achievement={selected} ps={ps} steam={steam} onClose={()=>setSelected(null)}/>}
  </div>;
 }

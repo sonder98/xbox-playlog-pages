@@ -1,0 +1,54 @@
+name: Steam API lab
+on:
+  pull_request:
+    paths:
+      - 'tools/steam-lab.mjs'
+      - 'tests/steam-lab.test.mjs'
+      - '.github/workflows/steam-lab.yml'
+  push:
+    branches: [lab/steam-api-validation]
+    paths: ['.github/workflows/steam-lab.yml']
+  workflow_dispatch:
+    inputs:
+      account_probe:
+        description: Read both personal accounts via repository secrets; upload encrypted report only
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  public-probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: node --test tests/steam-lab.test.mjs
+      - run: node tools/steam-lab.mjs --public
+  account-probe:
+    if: github.repository == 'sonder98/xbox-playlog-pages' && ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.account_probe) || (github.event_name == 'push' && github.ref == 'refs/heads/lab/steam-api-validation'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: node --test tests/steam-lab.test.mjs
+      - name: Run isolated read-only account check
+        env:
+          STEAM_WEB_API_KEY: ${{ secrets.STEAM_WEB_API_KEY }}
+          STEAM_ID64: ${{ secrets.STEAM_ID64 }}
+          STEAM_WEB_API_KEY_2: ${{ secrets.STEAM_WEB_API_KEY_2 }}
+          STEAM_ID64_2: ${{ secrets.STEAM_ID64_2 }}
+          APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD || secrets.APP_PASSWORD }}
+        run: node --experimental-strip-types tools/steam-lab.mjs --account "$RUNNER_TEMP/steam-lab-report.json"
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: steam-lab-encrypted-report
+          path: ${{ runner.temp }}/steam-lab-report.json
+          retention-days: 1
+          if-no-files-found: warn

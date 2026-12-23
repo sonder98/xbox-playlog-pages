@@ -12,7 +12,11 @@ export function NintendoMark({className}:{className?:string}={}){return <svg cla
 
 export function PlayStationMark({className}:{className?:string}){return <svg className={className} viewBox="0 0 150 117" fill="currentColor" aria-hidden="true"><path d="M56 1L61 1Q105 9 113 25Q121 41 113 60Q106 70 91 65V25Q90 18 84 18Q79 19 79 26V105L57 108Z M50 67L20 77Q1 83 1 89Q-1 98 18 102Q34 107 48 102L50 90L33 96Q20 98 20 91Q24 86 49 80Z M85 77Q109 69 129 76Q148 80 148 87Q148 95 119 102L86 112V99L124 87Q134 83 123 80Q117 78 85 91Z"/></svg>;}
 
+export function SteamMark({className}:{className?:string}={}){
+ return <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M11.98 0C5.68 0 .51 4.86.02 11.04l6.44 2.66a3.4 3.4 0 0 1 1.92-.58l2.86-4.15v-.06a4.52 4.52 0 1 1 4.52 4.52h-.1l-4.09 2.92a3.4 3.4 0 0 1-6.6 1.08L.36 15.53A12 12 0 1 0 11.98 0ZM7.67 18.42l-1.48-.61a2.55 2.55 0 0 0 4.58-.43 2.54 2.54 0 0 0-1.44-3.3l1.53.63a1.99 1.99 0 1 1-1.53 3.68l-1.66-.68Zm8.1-6.49a3.02 3.02 0 1 0 0-6.04 3.02 3.02 0 0 0 0 6.04Zm0-1a2.02 2.02 0 1 1 0-4.04 2.02 2.02 0 0 1 0 4.04Z"/></svg>;
+}
 export function PlatformTitleMark({game}:{game:Game}){
+ if(game.id.startsWith('steam:'))return <span className="detail-platform-mark" data-platform="steam" role="img" aria-label="Steam"><SteamMark/></span>;
  const nintendo=isNintendoGame(game),ps=isPlayStationGame(game);
  const platform=nintendo?'nintendo':ps?'playstation':'xbox';
  const label=nintendo?'Nintendo Switch':ps?'PlayStation':'Xbox';

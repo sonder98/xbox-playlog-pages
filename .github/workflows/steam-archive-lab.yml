@@ -1,0 +1,116 @@
+name: Steam full archive lab
+on:
+  push:
+    branches: [lab/steam-api-validation]
+    paths: ['.github/workflows/steam-archive-lab.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: steam-isolated-archive-lab
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - run: node --test tests/steam-lab.test.mjs tests/steam-archive.test.mjs
+      - run: node tools/steam-archive.mjs --groups
+      - run: npm ci --ignore-scripts
+      - run: npm install --no-save --ignore-scripts playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node --experimental-strip-types labs/steam/check.mjs
+  collect:
+    needs: verify
+    if: github.repository == 'sonder98/xbox-playlog-pages' && github.ref == 'refs/heads/lab/steam-api-validation'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - uses: actions/cache/restore@v5
+        with:
+          path: ${{ runner.temp }}/steam-archive.json
+          key: steam-isolated-archive-v1-${{ github.run_id }}
+          restore-keys: steam-isolated-archive-v1-
+      - name: Collect read-only full Steam archive
+        env:
+          STEAM_WEB_API_KEY: ${{ secrets.STEAM_WEB_API_KEY }}
+          STEAM_ID64: ${{ secrets.STEAM_ID64 }}
+          STEAM_WEB_API_KEY_2: ${{ secrets.STEAM_WEB_API_KEY_2 }}
+          STEAM_ID64_2: ${{ secrets.STEAM_ID64_2 }}
+          APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD || secrets.APP_PASSWORD }}
+        run: node --experimental-strip-types tools/steam-archive.mjs --collect "$RUNNER_TEMP/steam-archive.json"
+      - uses: actions/cache/save@v5
+        with:
+          path: ${{ runner.temp }}/steam-archive.json
+          key: steam-isolated-archive-v1-${{ github.run_id }}
+      - name: Package local-only lab
+        run: |
+          mkdir -p "$RUNNER_TEMP/steam-preview"
+          cp labs/steam/index.html "$RUNNER_TEMP/steam-preview/index.html"
+          cp "$RUNNER_TEMP/steam-archive.json" "$RUNNER_TEMP/steam-preview/steam-archive.json"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: steam-full-archive-lab
+          path: ${{ runner.temp }}/steam-preview/
+          retention-days: 7
+          if-no-files-found: error
+  publish:
+    needs: collect
+    if: github.repository == 'sonder98/xbox-playlog-pages' && github.ref == 'refs/heads/lab/steam-api-validation'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          name: steam-full-archive-lab
+          path: ${{ runner.temp }}/steam-web
+      - name: Validate encrypted envelope before publication
+        run: |
+          set -eu
+          jq -e 'keys == ["algorithm","ciphertext","compression","iterations","iv","kdf","salt","version"] and .version == 2 and .algorithm == "AES-GCM" and .kdf == "PBKDF2-SHA256" and .iterations == 600000 and .compression == "gzip" and (.ciphertext | type == "string" and length > 0 and length < 120000000)' "$RUNNER_TEMP/steam-web/steam-archive.json" >/dev/null
+          test -s "$RUNNER_TEMP/steam-web/index.html"
+          cmp labs/steam/index.html "$RUNNER_TEMP/steam-web/index.html"
+      - name: Publish only the standalone lab and ciphertext to isolated branch
+        run: |
+          set -eu
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code origin refs/heads/data/steam-lab-web >/dev/null 2>&1; then
+            git fetch --no-tags origin refs/heads/data/steam-lab-web
+            git worktree add --detach "$RUNNER_TEMP/steam-web-branch" FETCH_HEAD
+          else
+            git worktree add --orphan -b data/steam-lab-web "$RUNNER_TEMP/steam-web-branch"
+          fi
+          cd "$RUNNER_TEMP/steam-web-branch"
+          cp "$RUNNER_TEMP/steam-web/index.html" .
+          cp "$RUNNER_TEMP/steam-web/steam-archive.json" .
+          git add -- index.html steam-archive.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish encrypted Steam lab snapshot"
+            git push origin HEAD:refs/heads/data/steam-lab-web
+          fi
+          printf 'STEAM_LAB_PUBLISHED %s\n' "$(git rev-parse HEAD)"
+      - name: Verify live lab and exact ciphertext via HTTPS
+        run: |
+          set -eu
+          url="https://gametime-steam-lab.sonder98-playlog-3d9eb5.workers.dev"
+          for attempt in $(seq 1 15); do
+            if curl --fail --silent --show-error --max-time 30 "$url/" -o "$RUNNER_TEMP/live-index.html" && cmp -s "$RUNNER_TEMP/live-index.html" "$RUNNER_TEMP/steam-web/index.html" && curl --fail --silent --show-error --max-time 90 "$url/steam-archive.json" -o "$RUNNER_TEMP/live-archive.json" && cmp -s "$RUNNER_TEMP/live-archive.json" "$RUNNER_TEMP/steam-web/steam-archive.json"; then
+              echo "STEAM_LAB_ONLINE_VERIFIED"
+              sha256sum "$RUNNER_TEMP/live-archive.json"
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
