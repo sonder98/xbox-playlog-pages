@@ -25,7 +25,7 @@ type Account='all'|number;
 type CoverChoices=Record<string,number>;
 const COVER_KEY='steam-cover-overrides-v1';
 function readCoverChoices():CoverChoices{try{return JSON.parse(localStorage.getItem(COVER_KEY)||'{}')||{};}catch{return {};}}
-function coverCandidates(row:ArchiveGame){return (row.nativeArtwork?.sgdb?.candidates??[]).filter(c=>Number.isSafeInteger(c.gridId)&&c.width===c.height&&c.width>=512&&imageTypes.has(c.type)&&typeof c.data==='string'&&c.data.length<=1_400_000).slice(0,5);}
+function coverCandidates(row:ArchiveGame){return (row.nativeArtwork?.sgdb?.candidates??[]).filter(c=>Number.isSafeInteger(c.gridId)&&c.width===c.height&&c.width>=384&&imageTypes.has(c.type)&&typeof c.data==='string'&&c.data.length<=1_400_000).slice(0,5);}
 const artSrc=(v:NativeArt)=>'data:'+v.type+';base64,'+v.data;
 function officialCover(row:ArchiveGame){const n=row.nativeArtwork;const square=n?.officialSquare??n?.square;if(square&&square.width===square.height&&square.width>=128&&imageTypes.has(square.type))return square;const portrait=n?.portraitCrop;if(portrait&&portrait.width===portrait.height&&portrait.width>=128&&imageTypes.has(portrait.type))return portrait;return undefined;}
 function selectedCover(row:ArchiveGame,choices:CoverChoices){const candidates=coverCandidates(row);return candidates.find(c=>c.gridId===choices[String(row.appid)])??candidates[0]??officialCover(row);}
