@@ -77,8 +77,8 @@ try{
   await page.locator('[data-game-id="steam:1"] .cover-artwork').evaluate(img=>img.decode());
   assert.deepEqual(await page.locator('[data-game-id="steam:1"] .cover-artwork').evaluate(img=>[img.naturalWidth,img.naturalHeight]),[1024,1024]);
   await page.locator('[data-game-id="steam:3"]').click();
-  await page.locator('.detail-mythic-trigger .steam-perfect-game-icon').evaluate(img=>img.decode());
-  assert.deepEqual(await page.locator('.detail-mythic-trigger .steam-perfect-game-icon').evaluate(img=>[img.naturalWidth,img.naturalHeight]),[440,446]);
+  await page.locator('.detail-mythic-static .steam-perfect-game-icon').evaluate(img=>img.decode());
+  assert.deepEqual(await page.locator('.detail-mythic-static .steam-perfect-game-icon').evaluate(img=>[img.naturalWidth,img.naturalHeight]),[440,446]);
   await page.getByRole('button',{name:'返回游戏库'}).click();
   await page.locator('.game-detail').waitFor({state:'detached'});
 
