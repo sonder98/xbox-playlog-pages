@@ -4,7 +4,7 @@ import {NAV_DIAGNOSTICS_KEY} from './nav-diagnostics';
 import {sortNintendoByPlaytime} from './nintendo-game-detail';
 'use client';
 import {lazy,memo,useEffect,useMemo,useState} from 'react';
-import {Gamepad2,LayoutDashboard,Library,Settings,CalendarDays,Search,Clock3,Trophy,X,ArrowRight,ChevronRight,SlidersHorizontal,EyeOff,Sun,Moon,Type,Check} from 'lucide-react';
+import {Gamepad2,LayoutDashboard,Library,Settings,CalendarDays,Search,Clock3,Trophy,X,ArrowRight,ChevronRight,SlidersHorizontal,EyeOff,Sun,Moon,Type,Check,Images} from 'lucide-react';
 import {officialGameVisible,type Game,type RecordData} from './data';
 import {GameCard,GameCover,GameDetail,Modal} from './components/game';
 import {preloadDetailArtwork} from './cover-artwork';
@@ -31,7 +31,8 @@ import {DustyPreview,DustyDetails} from './components/dusty-games';
 import {rankDustyGames} from './dusty-games';
 import {AchievementPreview,AchievementJourney,AchievementShowcases} from './components/achievement-heatmap';
 import {createLibraryMetrics,selectLibraryGames} from './library-view';
-import {loadScorePreview,syncDisplay,api,playtimeLedgerForBackup,pcMetascoresForDisplay} from './vault';
+import {loadScorePreview,syncDisplay,api,playtimeLedgerForBackup,pcMetascoresForDisplay,refreshSteamLibrary} from './vault';
+import {readSteamCoverChoices,toSteamGame,type SteamLibrary,type SteamAccount,type SteamCoverChoices} from './steam.ts';
 import {GameLibrarySortControl,GameLibrarySearchControl} from './components/achievement-sort-control';
 import {normalizeGameLibrarySort,type GameLibraryFilter,type GameLibrarySort} from './game-library-sort';
 import {usePageNavigation} from './navigation';
@@ -45,6 +46,7 @@ const dt=(s:string|null)=>s?new Date(s).toLocaleString('zh-CN',{timeZone:'Asia/S
 const loadManagement=()=>import('./components/management-panels');
 const NintendoManage=lazy(()=>loadManagement().then(m=>({default:m.NintendoManage})));
 const PlayStationManage=lazy(()=>loadManagement().then(m=>({default:m.PlayStationManage})));
+const SteamCoverManager=lazy(()=>import('./components/steam-cover-manager').then(m=>({default:m.SteamCoverManager})));
 const XboxManage=lazy(()=>loadManagement().then(m=>({default:m.XboxManage})));
 const SyncHistory=lazy(()=>loadManagement().then(m=>({default:m.SyncHistory})));
 const ManualSyncDialog=lazy(()=>loadManagement().then(m=>({default:m.ManualSyncDialog})));
@@ -63,6 +65,9 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  const [records,setRecords]=useState<RecordData[]>([]),[modal,setModal]=useState<'sync'|'artwork'|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[loading,setLoading]=useState(true),[query,setQuery]=useState(''),[sort,setSort]=useState<GameLibrarySort|'metacritic'>(scoreShortcut?'metacritic':'recent'),[filter,setFilter]=useState<GameLibraryFilter>('all');
  const [playstation,setPlayStation]=useState<PlayStationLibrary|null>(null);
  const [nintendo,setNintendo]=useState<NintendoLibrary|null>(null),[platform,setPlatform]=useState<PlatformFilter>('all');
+ const [steam,setSteam]=useState<SteamLibrary|null>(null),[steamLoading,setSteamLoading]=useState(false),[steamLoadFailed,setSteamLoadFailed]=useState(false);
+ const [steamAccount,setSteamAccount]=useState<SteamAccount>('all'),[steamCoverChoices,setSteamCoverChoices]=useState<SteamCoverChoices>(()=>readSteamCoverChoices());
+ const [steamCoverManagerOpen,setSteamCoverManagerOpen]=useState(false);
  const [manualPhase,setManualPhase]=useState<'idle'|'queued'|'running'|'deploying'|'ready'|'error'>('idle');
  const [theme,setTheme]=useState<PlaylogTheme>(()=>readThemePreference());
  const [mythicFont,setMythicFont]=useState(readMythicFont);
@@ -94,6 +99,14 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  const {tab,navigate:setTab,back,openLibrary,openAchievementHistory,openDusty,gameId,dayId,showcase,gapShowcase,mythicShowcase,mythicPosterId,openGame,changeGame,openAchievementDay,openAchievementShowcase,openAchievementGapShowcase,openAchievementGame,openMythicShowcase,openMythicPoster,changeAchievementDay}=usePageNavigation();
  const {mobileNavVisible,keepVisibleAfterTap,mobileNavRef,navGeneration}=useMobileNavigationVisibility(tab,gameId,dayId,showcase,gapShowcase);
  const current=records[0],games=current?.games||[];
+ useEffect(()=>{setSteam(null);setSteamLoadFailed(false);setSteamAccount('all');setSteamCoverManagerOpen(false);},[current?.profile.xuid]);
+ useEffect(()=>{
+  if(!current||(tab!=='library'&&tab!=='manage'))return;
+  let active=true;
+  setSteamLoading(true);
+  refreshSteamLibrary(value=>{if(active&&value)setSteam(value);}).then(value=>{if(active){setSteam(value);setSteamLoadFailed(!value);}}).catch(()=>{if(active)setSteamLoadFailed(true);}).finally(()=>{if(active)setSteamLoading(false);});
+  return()=>{active=false;};
+ },[current?.profile.xuid,tab]);
  const [navDiagnostics,setNavDiagnostics]=useState(true);
  const [navDiagnosticsReady,setNavDiagnosticsReady]=useState(false);
  useEffect(()=>{try{setNavDiagnostics(localStorage.getItem(NAV_DIAGNOSTICS_KEY)!=='0');}catch{}setNavDiagnosticsReady(true);},[]);
@@ -105,7 +118,13 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  },[Boolean(current),navDiagnosticsReady,navDiagnostics]);
  function toggleNavDiagnostics(){const next=!navDiagnostics;setNavDiagnostics(next);try{localStorage.setItem(NAV_DIAGNOSTICS_KEY,next?'1':'0');}catch{}if(!next)void import('./nav-diagnostics-runtime').then(m=>m.clearNavDiagnostics()).catch(()=>{});}
  const cartridge=useCartridgePreferences(current?.profile.xuid,nintendo?.games);
- const allGames=useMemo(()=>[...games,...(nintendo?.games||[]).map(g=>withNintendoArtworkChoice(g,cartridge.preferences[g.id])),...(playstation?.games||[])],[current,nintendo,playstation,cartridge.preferences]);const playtimeLedger=playtimeLedgerForBackup();const combinedLedger=useMemo(()=>combinedPlaytimeLedger(playtimeLedger,nintendo?.games||[]),[playtimeLedger,nintendo]);const nintendoMax=Math.max(0,...(nintendo?.games||[]).map(g=>g.minutes||0));const pcScores=pcMetascoresForDisplay();const dusty=useMemo(()=>rankDustyGames(games,pcScores,Date.now(),current?.source||''),[current,pcScores]);const dustyIds=new Set(dusty.map(item=>item.game.id));const selected=allGames.find(g=>g.id===gameId&&(tab==='achievements'||dustyIds.has(g.id)||((isNintendoGame(g)||isPlayStationGame(g)||officialGameVisible(g,current?.source||''))&&!hiddenIds.includes(g.id))));
+ const steamGames=useMemo(()=>{
+  if(!steam)return [];
+  const account=platform==='steam'?steamAccount:'all';
+  return steam.archive.games.filter(row=>account==='all'||row.accountRecords.some(record=>record.account===account)).map(row=>toSteamGame(row,steam.images,account,steamCoverChoices,import.meta.env.BASE_URL));
+ },[steam,platform,steamAccount,steamCoverChoices]);
+ const allGames=useMemo(()=>[...games,...(nintendo?.games||[]).map(g=>withNintendoArtworkChoice(g,cartridge.preferences[g.id])),...(playstation?.games||[]),...steamGames],[current,nintendo,playstation,cartridge.preferences,steamGames]);
+ const achievementGames=useMemo(()=>allGames.filter(game=>game.platform!=='steam'),[allGames]);const playtimeLedger=playtimeLedgerForBackup();const combinedLedger=useMemo(()=>combinedPlaytimeLedger(playtimeLedger,nintendo?.games||[]),[playtimeLedger,nintendo]);const nintendoMax=Math.max(0,...(nintendo?.games||[]).map(g=>g.minutes||0));const pcScores=pcMetascoresForDisplay();const dusty=useMemo(()=>rankDustyGames(games,pcScores,Date.now(),current?.source||''),[current,pcScores]);const dustyIds=new Set(dusty.map(item=>item.game.id));const selected=allGames.find(g=>g.id===gameId&&(tab==='achievements'||dustyIds.has(g.id)||((isNintendoGame(g)||isPlayStationGame(g)||officialGameVisible(g,current?.source||''))&&!hiddenIds.includes(g.id))));
  useEffect(()=>{api('/api/records').then(async d=>{
   try{const preferences=await api('/api/display-preferences');setHiddenIds(preferences.hiddenGameIds);}
   catch(e){setError((e as Error).message);}
@@ -161,7 +180,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
   const selectedPoster=mythicPosters.find(p=>p.game.id===selected?.id);
   if(selectedPoster)warmMythicPoster(selectedPoster,current.profile,true);
  },[mythicPosters,current?.profile,selected?.id]);
- const managementPlatformGames=useMemo(()=>manageDisplay?officialAvailableGames.filter(g=>matchesPlatform(g,displayPlatform)):[],[manageDisplay,officialAvailableGames,displayPlatform]);
+ const managementPlatformGames=useMemo(()=>manageDisplay?officialAvailableGames.filter(g=>g.platform!=='steam'&&matchesPlatform(g,displayPlatform)):[],[manageDisplay,officialAvailableGames,displayPlatform]);
  const managementGames=useMemo(()=>managementPlatformGames.filter(g=>g.name.toLowerCase().includes(displayQuery.trim().toLowerCase())&&(!onlyHidden||draftHidden.includes(g.id))),[managementPlatformGames,displayQuery,onlyHidden,draftHidden]);
  function openDisplayManager(){setDisplayError('');setDisplayBase(hiddenIds);setDraftHidden([...hiddenIds]);setDisplayQuery('');setDisplayPlatform('all');setOnlyHidden(false);setManageDisplay(true);}
  async function saveDisplay(){setSavingDisplay(true);setDisplayError('');try{const saved=await api('/api/display-preferences',{hiddenGameIds:draftHidden,previous:displayBase});setHiddenIds(saved.hiddenGameIds);setManageDisplay(false);setNotice('游戏库显示设置已保存。');}catch(e){setDisplayError('显示设置保存失败：'+(e as Error).message);}finally{setSavingDisplay(false);}}
@@ -174,20 +193,26 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
   loadScorePreview().then(data=>{if(live)setScores(data);}).catch(()=>{if(live)setScoreLoadFailed(true);});
   return ()=>{live=false;};
  },[!!current,needsScores,snapshotScores,scoreLoadFailed]);
- const scores=useMemo(()=>snapshotScores?addMissingPublicReviews(snapshotScores,officialAvailableGames.filter(g=>!isNintendoGame(g)&&!isPlayStationGame(g))):undefined,[snapshotScores,officialAvailableGames]);
+ const scores=useMemo(()=>{
+  if(!snapshotScores&&!steam)return undefined;
+  const merged=snapshotScores?new Map(addMissingPublicReviews(snapshotScores,officialAvailableGames.filter(g=>!isNintendoGame(g)&&!isPlayStationGame(g)&&g.platform!=='steam'))):new Map<string,number>();
+  for(const row of steam?.archive.games||[])if(typeof row.score==='number'&&Number.isFinite(row.score))merged.set('steam:'+row.appid,row.score);
+  return merged;
+ },[snapshotScores,officialAvailableGames,steam]);
  const visible=useMemo(()=>{
   const list=selectLibraryGames(displayGames,{platform,query,filter,sort:sort==='metacritic'?'recent':sort},libraryMetrics);
   return sort==='metacritic'?[...list].sort((a,b)=>(scores?.get(b.id)??-1)-(scores?.get(a.id)??-1)):list;
  },[displayGames,platform,query,filter,sort,libraryMetrics,scores]);
  const cardScore=(id:string)=>sort==='metacritic'?scores?.get(id)??null:undefined;
  const scoreAudit=new URLSearchParams(window.location.search).get('score-audit')==='1';
- const xboxAudit=scoreAudit&&scores?officialAvailableGames.filter(g=>!isNintendoGame(g)&&!isPlayStationGame(g)):[];
+ const xboxAudit=scoreAudit&&scores?officialAvailableGames.filter(g=>!isNintendoGame(g)&&!isPlayStationGame(g)&&g.platform!=='steam'):[];
  const missingXboxScores=xboxAudit.filter(g=>!scores?.has(g.id));
  function changeLibraryFilter(next:GameLibraryFilter){
   setFilter(next);
   setSort(current=>current==='metacritic'?current:normalizeGameLibrarySort(next,current,platform));
  }
- function changePlatform(next:PlatformFilter){setPlatform(next);if(next==='nintendo')setFilter('all');setSort(value=>value==='metacritic'?value:normalizeGameLibrarySort(next==='nintendo'?'all':filter,value,next));}
+ function changePlatform(next:PlatformFilter){setPlatform(next);if(next==='nintendo')setFilter('all');if(next!=='steam')setSteamAccount('all');setSort(value=>value==='metacritic'?value:normalizeGameLibrarySort(next==='nintendo'?'all':filter,value,next));}
+ function chooseSteamCover(appid:number,gridId:number|null){setSteamCoverChoices(current=>{const next={...current};if(gridId===null)delete next[String(appid)];else next[String(appid)]=gridId;try{localStorage.setItem('steam-cover-overrides-v1',JSON.stringify(next));}catch{}return next;});}
  function sync(){setModal('sync');}
  const nav=[['overview','概览',LayoutDashboard],['library','游戏库',Library],['achievements','成就',CalendarDays],['manage','管理',Settings]] as const;
  const recent=useMemo(()=>displayGames.filter(g=>g.lastPlayed).sort((a,b)=>Date.parse(b.lastPlayed!)-Date.parse(a.lastPlayed!)||a.name.localeCompare(b.name)).slice(0,10),[displayGames]);
@@ -207,7 +232,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  {error&&<div className="alert error" role="alert">{error}{error.includes('登录')&&<a href={import.meta.env.BASE_URL} target="_top">前往登录</a>}<button aria-label="关闭错误" onClick={()=>setError('')}><X size={16}/></button></div>}{notice&&<div className="alert success" role="status">{notice}<button aria-label="关闭提示" onClick={()=>setNotice('')}><X size={16}/></button></div>}
  {tab==='overview'&&<>
  <section className="panel games-panel" data-overview-section="recent"><OverviewHeading title="最近游玩" badge={recent.length} label="全部游戏" onOpen={openLibrary}/><RecentGamesRail games={recent} onGame={openGame} nintendoMax={nintendoMax}/></section>
- <AchievementPreview games={allGames} records={records} playtimeLedger={combinedLedger} onOpen={openAchievementHistory} onOpenDay={openAchievementDay} onOpenGame={openAchievementGame}/>
+ <AchievementPreview games={achievementGames} records={records} playtimeLedger={combinedLedger} onOpen={openAchievementHistory} onOpenDay={openAchievementDay} onOpenGame={openAchievementGame}/>
  <AchievementShowcases games={games} onOpenRare={openAchievementShowcase} onOpenGap={openAchievementGapShowcase}/>
  <DustyPreview items={dusty} onOpen={openDusty} onGame={openGame}/>
  {!current&&!loading&&<section className="welcome"><div className="welcome-copy"><span className="pill"><span className="dot green"/>为你自己而建</span><h2>下一场冒险之前，<br/>先收藏走过的世界。</h2><p>读取 微软 Xbox 记录，汇集游戏、累计时长和成就。<br/>从今天开始，拥有一份持续生长的游戏档案。</p><button className="primary" onClick={()=>setModal('sync')}>开始连接 <ArrowRight size={17}/></button><small>数据来自微软 Xbox 官方接口</small></div><div className="hero-art" aria-hidden="true"><div className="orbit one"/><div className="orbit two"/><div className="orbit three"/><div className="controller"><Gamepad2 size={130} strokeWidth={1.1}/></div><div className="art-tag t1"><Trophy size={19}/>成就收藏</div><div className="art-tag t2"><Clock3 size={18}/>游戏时光</div><div className="spark s1"/><div className="spark s2"/></div></section>}
@@ -215,8 +240,8 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
 
 </>}
  {tab==='dusty'&&<DustyDetails items={dusty} onGame={openGame}/>}
- {tab==='achievements'&&<AchievementJourney games={allGames} records={records} playtimeLedger={combinedLedger} dayId={dayId} showcase={showcase} gapShowcase={gapShowcase} onBack={dayId?back:()=>setTab('overview')} onOpenDay={openAchievementDay} onChangeDay={changeAchievementDay} onOpenGame={openAchievementGame}/>} 
- {tab==='library'&&<section className="panel games-panel library-games-panel" data-title-foil={mythicTitleFoil(mythicRotationDay)}><div className="toolbar"><div className="filters"><PlatformFilters filter={filter} platform={platform} onFilter={changeLibraryFilter} onPlatform={changePlatform} onOpenMythic={openMythicShowcase} mythicDisabled={!mythicPosters.length} hasPlayStation={!!playstation?.games.length}/><div className="library-toolbar-actions"><GameLibrarySortControl sort={sort} filter={filter} platform={platform} onChange={setSort}/><GameLibrarySearchControl query={query} onChange={setQuery}/><span className="library-game-count" role="status" aria-live="polite">游戏数：{visible.length}</span></div></div></div>{scoreAudit&&scoreLoadFailed&&<p>评分档案加载失败，请重新打开页面。</p>}{scoreAudit&&scores&&<details open className="score-audit-panel"><summary>Xbox 评分核验：{xboxAudit.length-missingXboxScores.length}/{xboxAudit.length} · 未匹配 {missingXboxScores.length} 款</summary><p>仅显示本机已解锁档案中的未匹配游戏，不代表 Metacritic 没有评分。</p><textarea aria-label="Xbox 未匹配评分游戏名单" readOnly rows={Math.min(18,Math.max(3,missingXboxScores.length))} value={missingXboxScores.map(g=>g.name).sort((a,b)=>a.localeCompare(b)).join('\n')} style={{display:'block',width:'100%',resize:'vertical',marginBlock:'12px',font:'inherit',color:'inherit',background:'transparent'}}/></details>}{renderGames(visible)}</section>}
+ {tab==='achievements'&&<AchievementJourney games={achievementGames} records={records} playtimeLedger={combinedLedger} dayId={dayId} showcase={showcase} gapShowcase={gapShowcase} onBack={dayId?back:()=>setTab('overview')} onOpenDay={openAchievementDay} onChangeDay={changeAchievementDay} onOpenGame={openAchievementGame}/>} 
+ {tab==='library'&&<section className="panel games-panel library-games-panel" data-title-foil={mythicTitleFoil(mythicRotationDay)}><div className="toolbar"><div className="filters"><PlatformFilters filter={filter} platform={platform} onFilter={changeLibraryFilter} onPlatform={changePlatform} onOpenMythic={openMythicShowcase} mythicDisabled={!mythicPosters.length} hasPlayStation={!!playstation?.games.length} hasSteam={!!steam?.archive.games.length} steamAccounts={steam?.archive.accounts.map(account=>account.account)||[]} steamAccount={steamAccount} onSteamAccount={setSteamAccount}/><div className="library-toolbar-actions"><GameLibrarySortControl sort={sort} filter={filter} platform={platform} onChange={setSort}/><GameLibrarySearchControl query={query} onChange={setQuery}/><span className="library-game-count" role="status" aria-live="polite">游戏数：{visible.length}</span></div></div></div>{scoreAudit&&scoreLoadFailed&&<p>评分档案加载失败，请重新打开页面。</p>}{scoreAudit&&scores&&<details open className="score-audit-panel"><summary>Xbox 评分核验：{xboxAudit.length-missingXboxScores.length}/{xboxAudit.length} · 未匹配 {missingXboxScores.length} 款</summary><p>仅显示本机已解锁档案中的未匹配游戏，不代表 Metacritic 没有评分。</p><textarea aria-label="Xbox 未匹配评分游戏名单" readOnly rows={Math.min(18,Math.max(3,missingXboxScores.length))} value={missingXboxScores.map(g=>g.name).sort((a,b)=>a.localeCompare(b)).join('\n')} style={{display:'block',width:'100%',resize:'vertical',marginBlock:'12px',font:'inherit',color:'inherit',background:'transparent'}}/></details>}{renderGames(visible)}</section>}
  {tab==='manage'&&<DeferredPanel><div className="manage-page" data-page="manage">
   <section className="manage-section" aria-label="Xbox 同步设置">
    <XboxManage record={current} loading={loading} phase={manualPhase} onSync={sync} onArtwork={()=>setModal('artwork')} healthFeed={healthFeed} healthNow={healthNow} onCheckHealth={()=>void checkAllCloud()}/>
@@ -233,6 +258,9 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
    </button>
    <button type="button" className="panel display-management-entry" aria-label="纪念卡字体" onClick={openFontSettings}>
     <span className="display-management-icon"><Type size={22} aria-hidden="true"/></span><span className="display-management-copy"><strong>纪念卡字体</strong><small>{MYTHIC_FONTS[mythicFont].label}</small></span><ChevronRight size={18} aria-hidden="true"/>
+   </button>
+   <button type="button" className="panel display-management-entry" aria-label="Steam 封面管理" disabled={!steam} onClick={()=>setSteamCoverManagerOpen(true)}>
+    <span className="display-management-icon"><Images size={22} aria-hidden="true"/></span><span className="display-management-copy"><strong>Steam 封面管理</strong><small>{steam?`${steam.archive.games.length} 款游戏 · ${steam.archive.games.filter(game=>game.nativeArtwork?.sgdb?.candidates?.length).length} 款可更换`:steamLoading?'正在读取 Steam 档案…':steamLoadFailed?'Steam 档案暂不可用':'等待 Steam 档案'}</small></span><ChevronRight size={18} aria-hidden="true"/>
    </button>
   </section>
   <section className="manage-section" id="sync-history" aria-labelledby="manage-history-title">
@@ -274,6 +302,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
    {displayError&&<p className="inline-error" role="alert">{displayError}</p>}
    <div className="display-manager-footer"><button className="secondary" disabled={savingDisplay} onClick={()=>setManageDisplay(false)}>取消</button><button className="primary" disabled={savingDisplay} onClick={saveDisplay}>{savingDisplay?'保存中…':'保存展示设置'}</button></div>
  </Modal>}
+ {steamCoverManagerOpen&&tab==='manage'&&steam&&<DeferredPanel><SteamCoverManager library={steam} choices={steamCoverChoices} onChoose={chooseSteamCover} onClose={()=>setSteamCoverManagerOpen(false)}/></DeferredPanel>}
  {manageCartridges&&tab==='manage'&&<CartridgeManager games={nintendo?.games||[]} hiddenIds={hiddenIds} preferences={cartridge.preferences} onSave={cartridge.save} onClose={()=>setManageCartridges(false)} loading={cartridge.loading} syncError={cartridge.error}/>}
   {mythicShowcase&&tab==='library'&&current&&<MythicShowcase posters={mythicPosters} profile={current.profile}
    onClose={back} onOpen={openMythicPoster}/>}
