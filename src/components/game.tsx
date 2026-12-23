@@ -2,6 +2,7 @@ import {ScorePreview} from './score-preview';
 import {focusModal} from '../modal-focus';
 import {isPlayStationGame} from '../playstation';
 import {PlayStationTrophy,PlayStationLaurel} from './playstation-art';
+import {SteamPerfectGameArt,SteamCompletionOrnament} from './steam-perfect-game';
 import {AchievementRarityIcon} from './achievement-rarity-icon';
 import {useEffect,useLayoutEffect,useMemo,useRef,useState,useId,type ReactNode,type RefObject} from 'react';
 import {Gamepad2,Trophy,X,Lock,Check,Clock3,LayoutGrid} from 'lucide-react';
@@ -51,11 +52,11 @@ export function GameCover({game,wide=false,priority=false}:{game:Game;wide?:bool
   const {landscapes,candidates}=coverArtwork(game,wide,import.meta.env.BASE_URL);
   const [attempt,setAttempt]=useState(0);
   useEffect(()=>setAttempt(0),[game.id,wide,candidates.join('|')]);
-  const source=candidates[attempt],landscape=wide&&landscapes.includes(source),state=completion(game),completed=state.mythic,ps=isPlayStationGame(game);
-  return <span className={'game-cover'+(wide?' detail-cover':'')+(landscape?' has-landscape':'')+(completed?' completion-frame':'')+(state.apexVisual?' full-completion':'')+(ps?' playstation-cover':'')}>
+  const source=candidates[attempt],landscape=wide&&landscapes.includes(source),state=completion(game),ps=isPlayStationGame(game),steam=game.platform==='steam'||game.id.startsWith('steam:'),completed=steam?state.full:state.mythic;
+  return <span className={'game-cover'+(wide?' detail-cover':'')+(landscape?' has-landscape':'')+(completed?' completion-frame':'')+(state.apexVisual&&!steam?' full-completion':'')+(ps?' playstation-cover':'')+(steam?' steam-cover':'')}>
     {wide&&source&&!landscape&&<img className="detail-backdrop" src={source} alt="" aria-hidden="true" decoding="async"/>}
     {source?<img className="cover-artwork" src={source} alt="" loading={wide||priority?'eager':'lazy'} fetchPriority={wide||priority?'high':'auto'} decoding="async" width={landscape?1600:1080} height={landscape?900:1080} onError={()=>setAttempt(a=>a+1)}/>:<span className="cover-fallback" role="img" aria-label="游戏封面暂不可用"><Gamepad2 size={28}/></span>}
-    {completed&&(ps?<PlayStationLaurel apex={state.apexVisual}/>:<CompletionOrnament apex={state.apexVisual}/>)}
+    {completed&&(ps?<PlayStationLaurel apex={state.apexVisual}/>:steam?<SteamCompletionOrnament/>:<CompletionOrnament apex={state.apexVisual}/>)}
   </span>;
 }
 // One observer for the entire library: only on-screen eligible cards run the
@@ -94,7 +95,8 @@ export function GameCard({game,onOpen,priority=false,span,previewScore}:{preview
   const cardRef=useRef<HTMLButtonElement>(null);
   useEffect(()=>{if(state.mythic&&cardRef.current)return observeLibraryProgress(cardRef.current);},[state.mythic]);
   const extra=state.base?{earned:game.earned-state.base.earned,total:game.total-state.base.total}:null;
-  return <button ref={cardRef} className="game-card" data-game-id={game.id} data-platform={isPlayStationGame(game)?'playstation':undefined} data-mythic={state.mythic?"true":undefined} data-apex={state.apexVisual?"true":undefined} onPointerEnter={()=>preloadDetailArtwork(game,import.meta.env.BASE_URL)} onFocus={()=>preloadDetailArtwork(game,import.meta.env.BASE_URL)} onPointerDown={()=>preloadDetailArtwork(game,import.meta.env.BASE_URL)} onClick={()=>onOpen(game.id)} aria-label={`查看 ${game.name} 的游戏详情${state.mythic?'，本体全成就':''}`}>
+  const steam=game.platform==='steam'||game.id.startsWith('steam:');
+  return <button ref={cardRef} className="game-card" data-game-id={game.id} data-platform={steam?'steam':isPlayStationGame(game)?'playstation':undefined} data-mythic={state.mythic&&!steam?"true":undefined} data-apex={state.apexVisual&&!steam?"true":undefined} onPointerEnter={()=>preloadDetailArtwork(game,import.meta.env.BASE_URL)} onFocus={()=>preloadDetailArtwork(game,import.meta.env.BASE_URL)} onPointerDown={()=>preloadDetailArtwork(game,import.meta.env.BASE_URL)} onClick={()=>onOpen(game.id)} aria-label={`查看 ${game.name} 的游戏详情${state.mythic?'，本体全成就':''}`}>
     <span className="game-art"><GameCover game={game} priority={priority}/></span>
     <span className="game-copy"><span className="game-title">{game.name}</span><span className="game-last"><span className="game-last-played">最近游玩 {date(game.lastPlayed)}</span>{previewScore!==undefined?<ScorePreview score={previewScore}/>:<span className="game-time-span" title={span?(span.basis==='first-play'?'首次记录游玩：'+span.firstPlayedDate+'；按上海自然日计算':'首次解锁成就：'+new Date(span.firstUnlockedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})+'；按成就解锁时间间隔计算')+'；最后解锁成就：'+new Date(span.lastUnlockedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'}):'没有可用的已解锁成就时间'}>时间跨度：{formatAchievementTimeSpan(span)}</span>}</span></span>
     <span className="game-progress"><span className="game-achievement"><span className="achievement-metric" aria-label={`${state.base?'本体':'已同步'}成就 ${state.earned}/${state.total}`} title={state.base?'本体成就':'成就总数 · 本体分组待确认'}><Trophy size={14}/><span>{state.earned}/{state.total}</span></span>{extra&&extra.total>0&&<span className="achievement-metric" aria-label={`追加内容成就 ${extra.earned}/${extra.total}`} title="DLC 与更新成就"><span className="dlc-mark">DLC</span><span>{extra.earned}/{extra.total}</span></span>}<span className="achievement-metric game-playtime" aria-label={'游玩时长 '+hours(game.minutes)}><Clock3 size={13}/>{hours(game.minutes)}</span></span><Progress earned={state.earned} total={state.total} complete={state.mythic} label={game.name+' 成就完成度'}/></span>
@@ -150,10 +152,10 @@ export function Modal({title,onClose,children,className='',toolbarContent,bodyRe
   },[fullPage]);
   return <div className={'modal-backdrop'+(fullPage?' detail-page-backdrop':'')} onClick={e=>{if(!fullPage&&e.target===e.currentTarget)onClose();}}><section ref={panel} className={'dialog '+className+(fullPage?' detail-page-full':'')} role="dialog" aria-modal="true" aria-label={title}>{(!fullPage||toolbarContent||detailPageLab)&&<div className="dialog-toolbar">{toolbarContent}{detailPageLab&&<button type="button" className="detail-page-lab-toggle" onClick={()=>setExpanded(value=>!value)} aria-label={fullPage?'切换卡片模式':'切换全屏模式'}>{fullPage?'卡片模式':'全屏模式'}</button>}{!fullPage&&<button className="icon-button close" aria-label="关闭详情" onClick={onClose}><X size={20}/></button>}</div>}<div className="dialog-body" ref={bodyRef}>{children}</div></section></div>;
 }
-function AchievementItem({achievement:a,ps=false}:{achievement:Achievement;ps?:boolean}){
+function AchievementItem({achievement:a,ps=false,steam=false}:{achievement:Achievement;ps?:boolean;steam?:boolean}){
   const rare=a.rarity!==null&&a.rarity<10;
   const tier=achievementRarityTier(a.rarity);
-  const frameClass='achievement-image ah-rarity-'+tier+(tier!=='common'?' ah-rarity-gold':'');
+  const frameClass='achievement-image ah-rarity-'+tier+(tier!=='common'?' ah-rarity-gold':'')+(steam?' steam-achievement-image':'');
   const [attempt,setAttempt]=useState(0);
   useEffect(()=>setAttempt(0),[a.id,a.image,a.cachedImage]);
   const images=[a.cachedImage,a.image].filter((url,index,all):url is string=>!!url&&all.indexOf(url)===index);
@@ -169,7 +171,7 @@ function AchievementItem({achievement:a,ps=false}:{achievement:Achievement;ps?:b
       <div className="achievement-status-row">
         <small className={'achievement-unlock'+(a.unlocked?' unlocked':'')}>
           {a.unlocked?<Check size={14} aria-hidden="true"/>:<Lock size={14} aria-hidden="true"/>}
-          {a.unlocked?<span>{a.unlockedAt?<><span>已解锁 · </span><time dateTime={a.unlockedAt}>{new Date(a.unlockedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})}</time></>:'已解锁 · 时间暂缺'}</span>:<span>未解锁</span>}
+          {a.unlocked?<span><span>已解锁 · </span>{(a.unlockedDates?.length?a.unlockedDates:a.unlockedAt?[a.unlockedAt]:[]).map((value,index)=><span key={value}>{index>0?' · ':''}<time dateTime={value}>{new Date(value).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})}</time></span>)}</span>:<span>未解锁</span>}
         </small>
         {!a.unlocked&&a.progressPercent!==undefined&&<span className="achievement-progress-value">{a.progressPercent}%</span>}
       </div>
@@ -216,10 +218,11 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil,detailPageLab=fa
   const achievements=useMemo(()=>sortAchievements(filterAchievements(categoryAchievements,unlockFilter),order),[categoryAchievements,unlockFilter,order]);
   const earned=selectedCategory==='all'?game.earned:selectedGroups.reduce((sum,g)=>sum+g.earned,0);
   const total=selectedCategory==='all'?game.total:selectedGroups.reduce((sum,g)=>sum+g.total,0);
-  const ps=isPlayStationGame(game);
+  const ps=isPlayStationGame(game),steam=game.platform==='steam'||game.id.startsWith('steam:');
+  const hasFullBadge=steam?completion(game).full:completion(game).mythic;
  const categories=[{id:'all',name:ps?'全部奖杯':'全部成就'},{id:'base',name:ps?'本体奖杯':'本体成就'},{id:'dlc',name:ps?'DLC奖杯':'DLC成就'}] as const;
   const numberFormat=(value:number)=>value.toLocaleString('zh-CN');
-  return <Modal title={game.name+' · 游戏详情'} onClose={onClose} className={'game-detail'+(ps?' playstation-detail':'')}
+  return <Modal title={game.name+' · 游戏详情'} onClose={onClose} className={'game-detail'+(ps?' playstation-detail':'')+(steam?' steam-detail':'')}
     detailPageLab={detailPageLab}
     bodyRef={scrollRef}
     toolbarContent={GAME_JOURNEY_ENABLED?<div className="journey-view-switch" role="group" aria-label="详情页面切换">
@@ -228,19 +231,20 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil,detailPageLab=fa
     </div>:undefined}>
     <section className="game-detail-content" id={viewId+'-detail'} hidden={view!=='detail'}>
     <GameCover game={game} wide/>
-    <div className="detail-heading" data-title-foil={completion(game).mythic?titleFoil:undefined} data-apex={completion(game).apexVisual?"true":undefined}><h2>{game.name+'\u00a0'}<PlatformTitleMark game={game}/></h2></div>
+    <div className="detail-heading" data-title-foil={completion(game).mythic&&!steam?titleFoil:undefined} data-apex={completion(game).apexVisual&&!steam?"true":undefined}><h2>{game.name+'\u00a0'}<PlatformTitleMark game={game}/></h2></div>
     <div className="detail-summary">
       <div className="detail-metrics" aria-label="游戏统计">
         <span className="detail-stat detail-playtime"><Clock3 size={16} aria-hidden="true"/><span>{hours(game.minutes)}</span></span>
-        <span className="detail-stat detail-achievements" aria-label={`已解锁 ${game.earned} / ${game.total} 成就`}><Trophy size={16} aria-hidden="true"/><span>{game.earned}/{game.total}</span></span>
-        {!ps&&<span className="detail-stat detail-gamerscore" aria-label={`已获得 ${numberFormat(game.score)} / ${numberFormat(game.maxScore)} 玩家积分`}><GamerscoreIcon size={16}/><span>{numberFormat(game.score)}/{numberFormat(game.maxScore)}</span></span>}
+        <span className="detail-stat detail-achievements" aria-label={`已解锁 ${game.earned} / ${game.total} 成就`}><Trophy size={16} aria-hidden="true"/><span>{steam&&game.steamAchievementStatus==='unknown'?'—':game.earned+'/'+game.total}</span></span>
+        {!ps&&!steam&&<span className="detail-stat detail-gamerscore" aria-label={`已获得 ${numberFormat(game.score)} / ${numberFormat(game.maxScore)} 玩家积分`}><GamerscoreIcon size={16}/><span>{numberFormat(game.score)}/{numberFormat(game.maxScore)}</span></span>}
       </div>
       <ScorePreview detail score={previewScore}/>
-      {completion(game).mythic&&onOpenMythic&&
+      {hasFullBadge&&onOpenMythic&&!steam&&
        <button type="button" className="detail-mythic-trigger" onClick={onOpenMythic}
         aria-label={`打开 ${game.name} 的${ps?'Platinum':'Mythic'}纪念卡`}>
         {ps?<PlayStationTrophy type="platinum"/>:<MythicBadgeArt compact/>}<span className="detail-mythic-label">{ps?'Platinum':'Mythic'}</span>
        </button>}
+      {hasFullBadge&&steam&&<span className="detail-mythic-trigger detail-mythic-static" role="img" aria-label="Perfect Game"><SteamPerfectGameArt/><span className="detail-mythic-label">Perfect Game</span></span>}
     </div>
     {!!game.achievements?.length&&<>
       {categorized&&<div className="achievement-tabs" role="tablist" aria-label="成就分类">
@@ -274,7 +278,7 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil,detailPageLab=fa
         <Progress earned={earned} total={total} complete={earned===total&&total>0} label="当前成就分类完成度"/>
         <div className={achievementView==='wall'?'achievement-wall-panel':'achievement-list'} id="achievement-panel" data-view={achievementView} data-unlock-filter={unlockFilter} role={categorized?'tabpanel':undefined} aria-labelledby={categorized?'achievement-tab-'+selectedCategory:undefined}>
           {achievementView==='wall'?<AchievementWall key={selectedCategory} game={game} achievements={categoryAchievements} category={selectedCategory}/>:<>
-            {achievements.map(a=><AchievementItem key={a.id} achievement={a} ps={ps}/>)}
+            {achievements.map(a=><AchievementItem key={a.id} achievement={a} ps={ps} steam={steam}/>)}
             {!achievements.length&&<p className="achievement-filter-empty">当前筛选条件下没有成就。</p>}
           </>}
         </div>

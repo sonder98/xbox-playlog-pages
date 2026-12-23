@@ -607,11 +607,14 @@ function achievementSpanDays(achievements:readonly Achievement[]):number|null{
 export function achievementWallHonor(game:Game):AchievementWallHonor{
  const achievements=game.achievements||[];
  const unlocked=achievements.filter(a=>a.unlocked);
- const isPlayStation=game.id.startsWith('playstation:');
+ const isPlayStation=game.id.startsWith('playstation:'),isSteam=game.id.startsWith('steam:');
  const state=completion(game);
  const baseIds=state.base?.achievementIds;
  const baseUnlocked=baseIds?unlocked.filter(a=>baseIds.includes(a.id)):unlocked;
 
+ if(isSteam&&state.full){
+  return {state:'complete',label:'Perfect Game',date:completionDate(unlocked),spanDays:achievementSpanDays(unlocked)};
+ }
  if(isPlayStation){
   if(state.full&&state.apexVisual){
    return {state:'complete',label:'全奖杯已达成',date:completionDate(unlocked),spanDays:achievementSpanDays(unlocked)};

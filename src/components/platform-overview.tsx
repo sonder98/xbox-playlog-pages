@@ -3,11 +3,11 @@ import type {Game} from '../data';
 import {platformOverview} from '../platform-overview';
 import {XboxLogoMark} from './xbox-brand-mark';
 import {NintendoMark} from './platform-filter';
-import {PlayStationMark} from './platform-mark';
+import {PlayStationMark,SteamMark} from './platform-mark';
 import {MythicBadgeArt} from './mythic-badge';
 import {PlayStationTrophy} from './playstation-art';
 
-const platforms={xbox:{name:'Xbox',Mark:XboxLogoMark},nintendo:{name:'Nintendo Switch',Mark:NintendoMark},playstation:{name:'PlayStation',Mark:PlayStationMark}};
+const platforms={xbox:{name:'Xbox',Mark:XboxLogoMark},nintendo:{name:'Nintendo Switch',Mark:NintendoMark},playstation:{name:'PlayStation',Mark:PlayStationMark},steam:{name:'Steam',Mark:SteamMark}};
 const count=(n:number)=>n.toLocaleString('zh-CN');
 const hours=(minutes:number)=> (minutes/60).toLocaleString('zh-CN',{maximumFractionDigits:1});
 export function PlatformOverview({games,ready}:{games:Game[];ready:boolean}){
@@ -31,7 +31,7 @@ export function PlatformOverview({games,ready}:{games:Game[];ready:boolean}){
       <strong className="platform-overview-hours"><span data-metric="hours">{r.known?hours(r.minutes):'—'}</span><small>h</small></strong>
       {r.platform!=='nintendo'&&<div className="platform-overview-honors">
        <span className="platform-overview-earned" title={r.platform==='xbox'?'成就':'奖杯'} aria-label={(r.platform==='xbox'?'成就 ':'奖杯 ')+(available?count(r.earned):'—')}><Trophy size={15} aria-hidden="true"/><span data-metric="earned">{available?count(r.earned):'—'}</span></span>
-       <span className="platform-overview-honor" title={r.platform==='xbox'?'Mythic':'Platinum'} aria-label={(r.platform==='xbox'?'Mythic ':'Platinum ')+(available?count(r.honors):'—')}>{r.platform==='xbox'?<MythicBadgeArt compact/>:<PlayStationTrophy type="platinum"/>}<span data-metric="honors">{available?count(r.honors):'—'}</span></span>
+       <span className="platform-overview-honor" title={r.platform==='xbox'?'Mythic':r.platform==='steam'?'Perfect Game':'Platinum'} aria-label={(r.platform==='xbox'?'Mythic ':r.platform==='steam'?'Perfect Game ':'Platinum ')+(available?count(r.honors):'—')}>{r.platform==='xbox'?<MythicBadgeArt compact/>:r.platform==='steam'?<SteamMark/>:<PlayStationTrophy type="platinum"/>}<span data-metric="honors">{available?count(r.honors):'—'}</span></span>
       </div>}
      </div>
     </div>;

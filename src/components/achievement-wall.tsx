@@ -83,7 +83,7 @@ function AchievementWallInspect({achievement,ps,onClose}:{achievement:Achievemen
 }
 
 export function AchievementWall({game,achievements,category}:{game:Game;achievements:Achievement[];category:Category}){
- const ps=isPlayStationGame(game);
+ const ps=isPlayStationGame(game),steam=game.platform==='steam'||game.id.startsWith('steam:');
  const ratio=1;
  const layout=useMemo(()=>constrainedWallLayout(achievements,game.id+':'+category,game.achievements||achievements),[achievements,ratio,game.id,game.achievements,category]);
  const honor=useMemo(()=>achievementWallHonor(game),[game]);
@@ -97,9 +97,11 @@ export function AchievementWall({game,achievements,category}:{game:Game;achievem
   ?highlighted?'最稀有 '+(rarityLabel||'—')+' · '+highlighted.name:(ps?'暂无已点亮奖杯':'暂无已点亮成就')
   :platinum
    ?'白金已达成'+(honor.spanDays!==null?' · 跨越 '+honor.spanDays+' 天':'')
-   :ps
-    ?'全奖杯已达成'+(honor.spanDays!==null?' · 跨越 '+honor.spanDays+' 天':'')
-    :'Mythic · 全成就达成';
+   :steam
+    ?(honor.state==='complete'?honor.label:'Steam 成就收集')+(honor.spanDays!==null?' · 跨越 '+honor.spanDays+' 天':'')
+    :ps
+     ?'全奖杯已达成'+(honor.spanDays!==null?' · 跨越 '+honor.spanDays+' 天':'')
+     :'Mythic · 全成就达成';
  const signatureDate=honor.date||(incomplete?(highlighted?'已点亮':'未点亮'):'已达成');
  return <div className="achievement-wall-view" data-category={category}>
   <div className="achievement-wall-frame" data-platform={ps?'playstation':'xbox'} data-state={honor.state}>
