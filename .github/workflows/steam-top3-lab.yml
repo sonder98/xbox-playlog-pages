@@ -23,7 +23,7 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: node scripts/generate-journey-art.mjs
-      - run: echo STEAM_COVER_MANAGEMENT_VERSION_7
+      - run: echo STEAM_COVER_MANAGEMENT_VERSION_8
       - run: node --test tests/steam-cover-management-lab.test.mjs tests/steamgriddb-square-lab.test.mjs
       - run: npx tsc --noEmit
       - run: npx vite build --config labs/steam/product/vite.config.ts
