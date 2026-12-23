@@ -19,6 +19,7 @@
 .game-cover .steam-perfect-game-mark{width:34px;height:34px}
 .detail-cover .steam-perfect-game-mark{width:44px;height:44px;bottom:8px}
 .detail-mythic-trigger .steam-perfect-game-icon{width:23px;height:23px;object-fit:contain;flex:none}
+.detail-mythic-static{cursor:default}
 
 .steam-management-panel{padding:24px}
 .steam-management-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:18px}
