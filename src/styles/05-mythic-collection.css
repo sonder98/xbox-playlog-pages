@@ -634,20 +634,15 @@
 
 
 
-.mythic-poster[data-platform=steam] .mythic-poster-emblem{border-color:#79bce9;box-shadow:0 0 0 3px #17364b,0 0 28px #6faedb77;}
-.mythic-poster-emblem .steam-perfect-game-icon{width:78%;height:78%;filter:drop-shadow(0 2px 3px #071b2b88);}
 .mythic-poster[data-platform=steam] .mythic-poster-player{border-color:#6faedb88;background:linear-gradient(110deg,#172b3be8,#0e1c29ee);}
 .mythic-poster[data-platform=steam] .mythic-poster-brand{border-color:#6faedb;color:#b9dcf4;}
 .mythic-poster .steam-player-mark{border-color:#6faedb;background:#19384e;color:#b9dcf4;}
 .mythic-poster .steam-player-mark svg{width:22px;height:22px;}
 .mythic-steam-mark{display:block;width:1.36em;height:1.36em;flex:0 0 auto;color:#8bc6ef;}
 .mythic-showcase-item[data-platform=steam] .mythic-showcase-poster{border-color:#6faedb;box-shadow:inset 0 0 0 1px #17364b,0 6px 20px #020704b3,0 0 16px #6faedb35;}
-.mythic-showcase-item[data-platform=steam] .mythic-showcase-emblem{border-color:#79bce9;box-shadow:0 0 0 1cqw #17364b,0 0 5cqw #6faedb88;}
-.mythic-showcase-emblem .steam-perfect-game-icon{width:82%;height:82%;filter:drop-shadow(0 1px 2px #071b2b88);}
 .mythic-showcase-item[data-platform=steam] .mythic-showcase-player{border-color:#6faedb88;background:linear-gradient(110deg,#172b3be8,#0e1c29ee);}
 .mythic-showcase-item[data-platform=steam] .mythic-showcase-signature{color:#b9dcf4;}
 .mythic-showcase-item[data-platform=steam] .mythic-showcase-seat-light{background:linear-gradient(90deg,transparent,#6faedb99,transparent);}
-.mythic-showcase-item[data-platform=steam] .mythic-showcase-emblem .steam-perfect-game-icon{display:block;}
 
 
 .mythic-showcase-steam-player-mark{display:grid;place-items:center;width:26px;height:26px;flex:none;color:#8bc6ef;}
