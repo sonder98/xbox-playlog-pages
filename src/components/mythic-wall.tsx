@@ -1,12 +1,14 @@
 import {useEffect,useMemo,useRef,useState,useId,type CSSProperties,type ReactNode} from 'react';
 import {ChevronLeft,ChevronRight,CircleUserRound,Sparkles,X} from 'lucide-react';
 import type {Profile,Achievement} from '../data';
+import {isSteamGame} from '../data';
 import {completion} from '../completion';
 import type {MythicPoster} from '../mythic-posters';
 import {posterLocalDate} from '../mythic-posters';
 import {isPlayStationGame} from '../playstation';
 import {PlayStationTrophy} from './playstation-art';
-import {PlayStationMark} from './platform-mark';
+import {PlayStationMark,SteamMark} from './platform-mark';
+import {SteamPerfectGameArt} from './steam-perfect-game';
 import {MythicBadgeArt} from './mythic-badge';
 import {XboxBrandMark} from './xbox-brand-mark';
 import {mythicAvatar,mythicImageAlreadyDecoded,mythicTitleFoil,useMythicRotationDay,warmMythicFonts,warmMythicImage,warmMythicPoster} from '../mythic-assets';
@@ -87,7 +89,7 @@ export function MythicPosterCard({entry,profile,index,total,active,opening,fontR
 }){
  const {game,firstAt,mythicAt,firstAchievement,lastBaseAchievement,daysToMythic,baseTotal}=entry;
  const first=posterLocalDate(firstAt),finish=posterLocalDate(mythicAt),apexDate=posterLocalDate(entry.apexAt);
- const state=completion(game),apex=state.apexVisual,ps=isPlayStationGame(game);
+ const state=completion(game),steam=isSteamGame(game),apex=state.apexVisual&&!steam,ps=isPlayStationGame(game);
  const completionDays=state.full?entry.daysToFull:daysToMythic;
  // Rotate AU Store Screenshots daily, preserving their original catalog order.
  // Older snapshots and titles without screenshots may fall back to wide Store art.
@@ -96,15 +98,15 @@ export function MythicPosterCard({entry,profile,index,total,active,opening,fontR
  const [background,backdropReady]=useMythicFallback(mythicBackdropCandidates(game,rotationDay));
  const [previewBackground,previewReady]=useMythicFallback(mythicBackdropCandidates(game,rotationDay,true));
  const [cover,coverReady]=useMythicFallback(mythicCoverCandidates(game));
- const avatar=mythicAvatar(profile);
+ const avatar=steam?undefined:mythicAvatar(profile);
   const [avatarReady,onAvatarLoaded]=useDecodedArt(avatar);
- return <article className={'mythic-poster'+(active?' is-active':'')+(opening?' is-opening':'')+(!fontReady?' is-type-loading':'')} data-poster-game={game.id} data-platform={ps?'playstation':undefined} data-apex={apex?'true':undefined}
-  aria-label={game.name+(ps?' Platinum':' Mythic')+' 纪念卡'}>
+ return <article className={'mythic-poster'+(active?' is-active':'')+(opening?' is-opening':'')+(!fontReady?' is-type-loading':'')} data-poster-game={game.id} data-platform={steam?'steam':ps?'playstation':undefined} data-apex={apex?'true':undefined}
+  aria-label={game.name+(steam?' Perfect Game':ps?' Platinum':' Mythic')+' 纪念卡'}>
   {previewBackground&&previewBackground!==background&&
    <div className={'mythic-poster-backdrop-preview'+(previewReady?' is-loaded':'')+(backdropReady?' is-replaced':'')}
     data-art-tier="preview" style={{backgroundImage:`url("${previewBackground.replaceAll('"','%22')}")`}}/>}
   <div className={'mythic-poster-backdrop'+(background?' has-promotional-art':'')+(backdropReady?' is-loaded':'')}
-   data-art-source={screenshot&&game.posterImage?'store-screenshot':game.posterImage?'store-poster':background?'store-hero':'no-promotional-art'}
+   data-art-source={steam?'steam-library-portrait':screenshot&&game.posterImage?'store-screenshot':game.posterImage?'store-poster':background?'store-hero':'no-promotional-art'}
    data-art-tier="full"
    style={background?{backgroundImage:`url("${background.replaceAll('"','%22')}")`}:undefined}/>
   <div className="mythic-poster-backdrop-shade"/>
@@ -113,28 +115,28 @@ export function MythicPosterCard({entry,profile,index,total,active,opening,fontR
   <div className="mythic-poster-stars" aria-hidden="true">
    {Array.from({length:15},(_,i)=><span key={i} style={{'--i':i,left:`${12+(i*37)%74}%`,top:`${7+(i*31)%78}%`} as CSSProperties}>✦</span>)}
   </div>
-  <header className="mythic-poster-caption"><span>{ps?'PLATINUM':'MYTHIC'}</span><span>NO. {String(total-index).padStart(3,'0')}</span></header>
+  <header className="mythic-poster-caption"><span>{steam?'PERFECT GAME':ps?'PLATINUM':'MYTHIC'}</span><span>NO. {String(total-index).padStart(3,'0')}</span></header>
   <div className="mythic-poster-portrait">
    <Sparkles className="mythic-poster-image-placeholder" size={54} color={GOLD}/>
    {cover&&<img src={cover} alt="" width={256} height={256} loading={active?'eager':'lazy'}
     fetchPriority={active?'high':'auto'} decoding="async" className={coverReady?'is-loaded':''}
     />}
   </div>
-  {ps?<span className="mythic-poster-emblem ps-poster-emblem"><PlayStationTrophy type="platinum"/></span>:<MythicEmblem apex={apex}/>}
+  {steam?<span className="mythic-poster-emblem steam-poster-emblem"><SteamPerfectGameArt/></span>:ps?<span className="mythic-poster-emblem ps-poster-emblem"><PlayStationTrophy type="platinum"/></span>:<MythicEmblem apex={apex}/>}
   <div className="mythic-poster-congratulations">
    <span className="mythic-poster-gold-line">✧</span>
-   <strong>恭喜 <span>{ps?'PLATINUM':'MYTHIC'}</span></strong>
+   <strong>恭喜 <span>{steam?'PERFECT GAME':ps?'PLATINUM':'MYTHIC'}</span></strong>
    <span className="mythic-poster-gold-line">✧</span>
   </div>
   <h2 className="mythic-poster-title" title={game.name}>{game.name}</h2>
   <div className="mythic-poster-player">
-   {avatar?<span className="mythic-poster-avatar-frame">
+   {steam?<span className="mythic-poster-avatar-frame steam-player-mark"><SteamMark/></span>:avatar?<span className="mythic-poster-avatar-frame">
     <CircleUserRound size={24} color={GOLD} aria-hidden="true"/>
     <img src={avatar} alt="" className={'mythic-poster-avatar'+(avatarReady?' is-loaded':'')}
      width={36} height={36} loading="eager" fetchPriority="high" decoding="async"
      onLoad={onAvatarLoaded}/>
    </span>:<CircleUserRound size={33} color={GOLD} aria-hidden="true"/>}
-   <strong>{profile.gamertag||'Xbox 玩家'}</strong>
+   <strong>{steam?'Steam 玩家':profile.gamertag||'Xbox 玩家'}</strong>
   </div>
   <div className="mythic-poster-achievement-pair" data-moments={apex?3:2}>
    <div className="mythic-poster-achievement">
@@ -148,7 +150,7 @@ export function MythicPosterCard({entry,profile,index,total,active,opening,fontR
    <span className="mythic-poster-bridge" aria-hidden="true">✦</span>
    <div className="mythic-poster-achievement">
     <MomentArt achievement={lastBaseAchievement} active={active}/>
-    <small>{ps?'白金达成':'Mythic 达成'}</small>
+    <small>{steam?'Perfect Game 达成':ps?'白金达成':'Mythic 达成'}</small>
     {momentLayout==='original'?<><b>{finish.date}</b><span>{finish.time}</span></>:<>
      <strong className="mythic-poster-achievement-name" title={lastBaseAchievement?.name||'名称暂缺'}>{lastBaseAchievement?.name||'名称暂缺'}</strong>
      <span className="mythic-poster-achievement-datetime"><span className="mythic-poster-achievement-date">{finish.date}</span><span className="mythic-poster-achievement-separator">·</span><span className="mythic-poster-achievement-time">{finish.time}</span></span>
@@ -169,15 +171,15 @@ export function MythicPosterCard({entry,profile,index,total,active,opening,fontR
   <div className="mythic-poster-stats" data-stats={entry.dlcTotal===null?3:4}>
    <div><strong>{game.minutes===null?'—':(game.minutes/60).toLocaleString('zh-CN',{maximumFractionDigits:1})}</strong><small>小时</small><span>累计游玩</span></div>
    <div><strong>{completionDays===null?'—':completionDays}</strong><small>天</small><span>累计跨越</span></div>
-   <div><strong>{baseTotal}</strong><small>个</small><span>{ps?'本体奖杯数':'本体成就数'}</span></div>
-   {entry.dlcTotal!==null&&<div><strong>{entry.dlcTotal}</strong><small>个</small><span>{ps?'DLC奖杯数':'DLC成就数'}</span></div>}
+   <div><strong>{baseTotal}</strong><small>个</small><span>{steam?(game.groupStatus==='verified'?'本体成就数':'总成就数'):ps?'本体奖杯数':'本体成就数'}</span></div>
+   {entry.dlcTotal!==null&&<div><strong>{entry.dlcTotal}</strong><small>个</small><span>{steam?'DLC/更新成就数':ps?'DLC奖杯数':'DLC成就数'}</span></div>}
   </div>
   <div className="mythic-poster-footer" role="note">
-   <span className="mythic-poster-brand">{ps?<PlayStationMark className="mythic-ps-mark"/>:<XboxBrandMark/>}<span>GameTime</span></span>
+   <span className="mythic-poster-brand">{steam?<SteamMark className="mythic-steam-mark"/>:ps?<PlayStationMark className="mythic-ps-mark"/>:<XboxBrandMark/>}<span>GameTime</span></span>
   </div>
-  <div className="mythic-poster-gamepad" aria-hidden="true">
+  {!steam&&<div className="mythic-poster-gamepad" aria-hidden="true">
    {(ps?['△','○','×','□']:['A','B','X','Y']).map(s=><span key={s}>{s}</span>)}
-  </div>
+  </div>}
   {!fontReady&&<div className="mythic-poster-type-placeholder" aria-hidden="true"><i/><i/></div>}
   <div className="mythic-poster-shimmer" aria-hidden="true"/>
   {opening&&<div className="mythic-poster-opening-glint" aria-hidden="true"/>}
@@ -254,7 +256,7 @@ export function MythicPosterWall({posters,profile,initialGameId,allowNavigation=
   aria-label={single?'Mythic纪念卡':'Mythic纪念墙'} data-display-mode={single?'single':'wall'}
   data-entry={allowNavigation?'showcase':single?'detail':'legacy'} data-transition="idle">
   <header className="mythic-wall-header">
-   <div><strong>{previewToolbar?(previewLabel||'Mythic 字体对比'):single?'Mythic纪念卡':allowNavigation?'Mythic纪念卡':'Mythic纪念墙'}</strong></div>
+   <div><strong>{previewToolbar?(previewLabel||'Mythic 字体对比'):single?(posters[initial]?.kind==='perfect'?'Steam Perfect Game 纪念卡':'Mythic纪念卡'):allowNavigation?'Mythic纪念卡':'Mythic纪念墙'}</strong></div>
    {!single&&<span className="mythic-wall-counter" aria-live="polite">{index+1} / {posters.length}</span>}
    <button type="button" className="mythic-wall-close" onClick={onClose} aria-label={previewToolbar?(previewKind==='gold'?'关闭鎏金预览':previewKind==='moment'?'关闭成就布局预览':'关闭字体预览'):allowNavigation?'返回展示柜':single?'关闭Mythic纪念卡':'关闭Mythic纪念墙'}><X size={20}/></button>
   </header>

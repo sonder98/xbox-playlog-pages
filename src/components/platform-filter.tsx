@@ -1,6 +1,7 @@
 import {LayoutGrid,CircleDashed,Medal,Crown} from 'lucide-react';
 import {XboxLogoMark} from './xbox-brand-mark';
 import {NintendoMark,PlayStationMark,SteamMark} from './platform-mark';
+import {SteamPerfectGameArt} from './steam-perfect-game';
 export {NintendoMark};
 import type {GameLibraryFilter} from '../game-library-sort';
 import {togglePlatform,type PlatformFilter} from '../nintendo';
@@ -23,9 +24,9 @@ export function PlatformFilters({filter,platform,onFilter,onPlatform,onOpenMythi
    {hasPlayStation&&<button type="button" data-platform="playstation" aria-label="PlayStation" title="PlayStation" aria-pressed={platform==='all'||platform==='playstation'} onClick={()=>onPlatform(togglePlatform(platform,'playstation'))}><PlayStationMark/></button>}
    {hasSteam&&<button type="button" data-platform="steam" aria-label="Steam" title="Steam" aria-pressed={platform==='all'||platform==='steam'} onClick={()=>onPlatform(togglePlatform(platform,'steam'))}><SteamMark/></button>}
   </div>
-  {platform!=='nintendo'&&platform!=='steam'&&<button type="button" className="mythic-wall-entry library-mythic-wall-entry" onClick={onOpenMythic}
+  {platform!=='nintendo'&&<button type="button" className="mythic-wall-entry library-mythic-wall-entry" onClick={onOpenMythic}
    disabled={mythicDisabled} aria-label={hasPlayStation?'打开纪念墙':'打开Mythic纪念墙'} title={hasPlayStation?'打开纪念墙':'打开Mythic纪念墙'}>
-   <MythicCollectionMark/>{hasPlayStation&&<PlatinumCollectionMark/>}
+   <MythicCollectionMark/>{hasPlayStation&&<PlatinumCollectionMark/>}{hasSteam&&<SteamPerfectGameArt/>}
   </button>}
   <div className="filter-pills library-icon-pills" role="group" aria-label="筛选游戏">{platform!=='nintendo'&&options.map(([id,label,Icon])=><button type="button" key={id} aria-label={platform==='playstation'&&id==='mythic'?'Platinum':platform==='playstation'&&id==='full'?'全成就':platform==='steam'&&id==='mythic'?'本体全成就':platform==='steam'&&id==='full'?'Perfect Game':label} title={platform==='playstation'&&id==='mythic'?'Platinum':platform==='playstation'&&id==='full'?'全成就':platform==='steam'&&id==='mythic'?'本体全成就':platform==='steam'&&id==='full'?'Perfect Game':label} aria-pressed={filter===id} className={filter===id?'active':''} onClick={()=>onFilter(id)}><Icon size={17} aria-hidden="true"/></button>)}</div>
  </div>;

@@ -50,3 +50,5 @@
 .platform-overview-row[data-platform=steam] .platform-overview-mark{color:#6faedb}
 @media(max-width:700px){.games-panel .library-filter-row.has-steam-platform{gap:4px}.has-steam-platform .library-platform-pills,.games-panel .has-steam-platform .library-icon-pills{gap:3px}.has-steam-platform .library-platform-pills button,.has-steam-platform .library-icon-pills button{width:29px;height:29px;min-height:29px;flex-basis:29px;border-radius:9px}.has-steam-platform .library-mythic-wall-entry{min-height:29px;padding:3px 5px;gap:3px}.has-steam-platform .library-platform-pills button svg{width:18px;height:18px}}
 @media(max-width:365px){.games-panel .library-filter-row.has-steam-platform{flex-wrap:wrap;row-gap:8px}.has-steam-platform .library-mythic-wall-entry{width:auto;min-width:34px}}
+
+.library-mythic-wall-entry .steam-perfect-game-icon{display:block;width:18px;height:19px;flex:none;}

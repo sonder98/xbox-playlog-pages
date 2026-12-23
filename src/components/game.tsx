@@ -239,12 +239,12 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil,detailPageLab=fa
         {!ps&&!steam&&<span className="detail-stat detail-gamerscore" aria-label={`已获得 ${numberFormat(game.score)} / ${numberFormat(game.maxScore)} 玩家积分`}><GamerscoreIcon size={16}/><span>{numberFormat(game.score)}/{numberFormat(game.maxScore)}</span></span>}
       </div>
       <ScorePreview detail score={previewScore}/>
-      {hasFullBadge&&onOpenMythic&&!steam&&
+      {hasFullBadge&&onOpenMythic&&
        <button type="button" className="detail-mythic-trigger" onClick={onOpenMythic}
-        aria-label={`打开 ${game.name} 的${ps?'Platinum':'Mythic'}纪念卡`}>
-        {ps?<PlayStationTrophy type="platinum"/>:<MythicBadgeArt compact/>}<span className="detail-mythic-label">{ps?'Platinum':'Mythic'}</span>
+        aria-label={`打开 ${game.name} 的${steam?'Perfect Game':ps?'Platinum':'Mythic'}纪念卡`}>
+        {steam?<SteamPerfectGameArt/>:ps?<PlayStationTrophy type="platinum"/>:<MythicBadgeArt compact/>}
+        <span className="detail-mythic-label">{steam?'Perfect Game':ps?'Platinum':'Mythic'}</span>
        </button>}
-      {hasFullBadge&&steam&&<span className="detail-mythic-trigger detail-mythic-static" role="img" aria-label="Perfect Game"><SteamPerfectGameArt/><span className="detail-mythic-label">Perfect Game</span></span>}
     </div>
     {!!game.achievements?.length&&<>
       {categorized&&<div className="achievement-tabs" role="tablist" aria-label="成就分类">
