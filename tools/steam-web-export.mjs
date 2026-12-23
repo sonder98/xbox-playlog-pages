@@ -15,7 +15,7 @@ async function externalize(item,mediaDir,stats){
  await writeFile(join(mediaDir,filename),bytes);
  stats.files.add(filename);stats.bytes+=bytes.length;
  const {data,...rest}=item;
- return {...rest,size:bytes.length,path:'steam-media/'+filename};
+ return {...rest,size:bytes.length,path:'assets/steam-media/'+filename};
 }
 export async function exportSteamWebArchive(input,outputDir,password){
  if(!input||!outputDir||typeof password!=='string'||password.length<8)throw Error('Missing Steam export configuration');
@@ -23,7 +23,7 @@ export async function exportSteamWebArchive(input,outputDir,password){
  const envelope=JSON.parse(await readFile(input,'utf8'));
  const archive=await decryptVault(envelope,password);
  if(archive?.schemaVersion!==1||archive.platform!=='Steam'||archive.complete!==true||!Array.isArray(archive.games))throw Error('Invalid Steam archive; web export stopped');
- const mediaDir=join(outputDir,'steam-media');
+ const mediaDir=join(outputDir,'assets','steam-media');
  await rm(mediaDir,{recursive:true,force:true});await mkdir(mediaDir,{recursive:true});
  const stats={files:new Set(),bytes:0};
  for(const game of archive.games){

@@ -1,10 +1,10 @@
 import {useMemo,useState} from 'react';
-import {ChevronRight,Gamepad2,Images} from 'lucide-react';
+import {Gamepad2} from 'lucide-react';
 import {Modal} from './game';
 import type {SteamArchiveGame,SteamCoverChoices,SteamLibrary} from '../steam';
 import {steamArtSource,steamCoverCandidates,steamCoverSourceLabel,steamSelectedCover} from '../steam';
 
-function CoverManagementRow({row,library,choices,onChoose}:{row:SteamArchiveGame;library:SteamLibrary;choices:SteamCoverChoices;onChoose:(id:number|null)=>void}){
+function CoverManagementRow({row,choices,onChoose}:{row:SteamArchiveGame;choices:SteamCoverChoices;onChoose:(id:number|null)=>void}){
  const candidates=steamCoverCandidates(row),selected=steamSelectedCover(row,choices);
  const selectedId=candidates.find(candidate=>candidate.gridId===choices[String(row.appid)])?.gridId??candidates[0]?.gridId;
  return <article className="steam-cover-management-row" data-managed-game-id={row.appid}>
@@ -25,6 +25,6 @@ export function SteamCoverManager({library,choices,onChoose,onClose}:{library:St
  return <Modal title="Steam 封面管理" className="steam-cover-manager" onClose={onClose}>
   <div className="steam-management-heading"><div><h2>游戏封面管理</h2><p>每款游戏最多保留 5 张候选，点击即可更换游戏库与详情页封面。</p></div><label className="steam-management-search"><span>搜索游戏</span><input type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder="输入游戏名称"/></label></div>
   <div className="steam-management-count" role="status">显示 {games.length} / {library.archive.games.length} 款游戏 · {available} 款可更换</div>
-  <div className="steam-cover-management-list">{games.map(row=><CoverManagementRow key={row.appid} row={row} library={library} choices={choices} onChoose={id=>onChoose(row.appid,id)}/>)}</div>
+  <div className="steam-cover-management-list">{games.map(row=><CoverManagementRow key={row.appid} row={row} choices={choices} onChoose={id=>onChoose(row.appid,id)}/>)}</div>
  </Modal>;
 }

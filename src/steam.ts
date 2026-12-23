@@ -6,7 +6,7 @@ export type SteamArchiveAchievement={id:string;name:string|null;description:stri
 export type SteamArchiveGroup={id:string;kind:'base'|'dlc'|'other';name:string;achievementIds:string[];archived?:boolean;total:number;earned:number|null};
 export type SteamArchiveProgress={total:number|null;unlocked:number|null;items:SteamArchiveAchievement[];groups?:SteamArchiveGroup[];groupStatus?:string;stale?:boolean};
 export type SteamAccountRecord={account:number;minutes:number|null;lastPlayed:string|null;achievements:SteamArchiveProgress|null};
-export type SteamArchiveGame={nativeArtwork?:{square:SteamNativeArt|null;officialSquare?:SteamNativeArt|null;hero:SteamNativeArt|null;portraitCrop?:SteamNativeArt|null;sgdb?:{selectedId:number|null;candidates:SteamNativeArt[]}};appid:number;name:string;minutes:number|null;lastPlayed:string|null;score:number|null;header:string|null;capsule:string|null;libraryPortrait:string|null;accounts:number[];completionAccount:number;achievements:SteamArchiveProgress|null;accountRecords:SteamAccountRecord[]};
+export type SteamArchiveGame={nativeArtwork?:{square?:SteamNativeArt|null;officialSquare?:SteamNativeArt|null;hero?:SteamNativeArt|null;portraitCrop?:SteamNativeArt|null;sgdb?:{selectedId:number|null;candidates:SteamNativeArt[]}};appid:number;name:string;minutes:number|null;lastPlayed:string|null;score:number|null;header:string|null;capsule:string|null;libraryPortrait:string|null;accounts:number[];completionAccount:number;achievements:SteamArchiveProgress|null;accountRecords:SteamAccountRecord[]};
 export type SteamArchive={schemaVersion:1;platform:'Steam';checkedAt:string;complete:boolean;accounts:{account:number;status:string}[];games:SteamArchiveGame[];artwork?:{cache:Record<string,{type:string;data?:string;path?:string;size?:number}>}};
 export type SteamLibrary={fetchedAt:string;archive:SteamArchive;images:Map<string,string>};
 export type SteamGame=Game&{platform:'steam';appid:number;steamScore:number|null;accountRecords:SteamAccountRecord[];accountIds:number[]};
@@ -17,7 +17,7 @@ const validDate=(value:unknown):value is string=>typeof value==='string'&&Number
 const safeCount=(value:unknown):value is number=>typeof value==='number'&&Number.isSafeInteger(value)&&value>=0;
 const safeTime=(value:unknown):string|null=>validDate(value)?new Date(value).toISOString():null;
 const safeMinutes=(value:unknown):number|null=>safeCount(value)?value:null;
-const validPath=(value:unknown):value is string=>typeof value==='string'&&/^steam-media\/[a-f0-9]{64}\.(?:webp|png|jpe?g|gif)$/.test(value);
+const validPath=(value:unknown):value is string=>typeof value==='string'&&/^assets\/steam-media\/[a-f0-9]{64}\.(?:webp|png|jpe?g|gif)$/.test(value);
 const artAvailable=(value:SteamNativeArt)=>!!value&&imageTypes.has(value.type)&&(validPath(value.path)||typeof value.data==='string'&&value.data.length<=1_400_000);
 export function steamArtSource(value:SteamNativeArt|undefined,base:string):string{
  if(!value||!imageTypes.has(value.type))return '';

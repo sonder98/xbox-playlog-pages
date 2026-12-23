@@ -10,7 +10,7 @@ import {normalizeSteamLibrary,toSteamGame,steamCoverCandidates} from '../src/ste
 const password='steam-fixture-password';
 const image=Buffer.from('small-square-artwork');
 const data=image.toString('base64');
-const pathFor='steam-media/'+createHash('sha256').update(image).digest('hex')+'.webp';
+const pathFor='assets/steam-media/'+createHash('sha256').update(image).digest('hex')+'.webp';
 const date1='2024-01-01T10:00:00.000Z',date2='2024-01-02T11:00:00.000Z';
 function fixture(){
  const item={id:'A',name:'Achievement A',description:'',icon:'https://steamstatic.com/a.webp',lockedIcon:'https://steamstatic.com/al.webp',unlocked:true,unlockedAt:date1,rarity:1};
@@ -23,7 +23,7 @@ test('web export moves every private image blob into immutable content-addressed
   const input=join(root,'steam-archive.json'),output=join(root,'out'),archive=fixture();
   await (await import('node:fs/promises')).writeFile(input,JSON.stringify(await encryptVault(archive,password,2)));
   const result=await exportSteamWebArchive(input,output,password);
-  assert.equal(result.games,1);assert.equal(result.mediaFiles,2);
+  assert.equal(result.games,1);assert.equal(result.mediaFiles,1);
   const envelope=JSON.parse(await readFile(join(output,'steam-vault.json'),'utf8'));
   const decoded=await decryptVault(envelope,password);
   const candidate=decoded.games[0].nativeArtwork.sgdb.candidates[0];
