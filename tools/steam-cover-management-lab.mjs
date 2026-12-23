@@ -52,7 +52,7 @@ export async function collectTop5(report,key,fetcher=fetch){
     const packed=await packCandidate(prior);
     if(packed){candidates.push(packed);seen.add(packed.gridId);}
    }
-   for(const row of rankGrids(response.rows).slice(0,30)){
+   for(const row of rankGrids(response.rows)){
     if(candidates.length===5)break;
     if(seen.has(row.id))continue;
     const image=await loadGrid(row,fetcher);
