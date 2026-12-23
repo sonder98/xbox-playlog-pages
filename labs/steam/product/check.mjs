@@ -54,6 +54,7 @@ try{
   await page.locator('input[type=password]').fill(password);
   await page.getByRole('button',{name:'解锁我的游戏档案'}).click();
   await page.locator('.library-games-panel .game-card').first().waitFor();
+  assert.equal(await page.locator('.steam-mobile-nav').isVisible(),width===390);
   assert.equal(await page.locator('.game-card').count(),3);
   assert.equal(await page.locator('.game-card[data-platform=steam]').count(),3);
   assert.equal(await page.locator('.game-card .game-art').count(),3);
