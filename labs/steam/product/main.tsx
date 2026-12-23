@@ -17,12 +17,17 @@ type ArchiveAchievement={id:string;name:string|null;description:string|null;icon
 type ArchiveGroup={id:string;kind:'base'|'dlc'|'other';name:string;achievementIds:string[];archived?:boolean;total:number;earned:number|null};
 type ArchiveProgress={total:number|null;unlocked:number|null;items:ArchiveAchievement[];groups?:ArchiveGroup[];groupStatus?:string;stale?:boolean};
 type AccountRecord={account:number;minutes:number|null;lastPlayed:string|null;achievements:ArchiveProgress|null};
-type NativeArt={type:string;data:string;width:number;height:number;source:string};
-type ArchiveGame={nativeArtwork?:{square:NativeArt|null;hero:NativeArt|null;portraitCrop?:NativeArt|null};appid:number;name:string;minutes:number|null;lastPlayed:string|null;score:number|null;header:string|null;capsule:string|null;libraryPortrait:string|null;accounts:number[];completionAccount:number;achievements:ArchiveProgress|null;accountRecords:AccountRecord[]};
+type NativeArt={type:string;data:string;width:number;height:number;source:string;gridId?:number};
+type ArchiveGame={nativeArtwork?:{square:NativeArt|null;hero:NativeArt|null;sgdb?:{selectedId:number|null;candidates:NativeArt[]}};appid:number;name:string;minutes:number|null;lastPlayed:string|null;score:number|null;header:string|null;capsule:string|null;libraryPortrait:string|null;accounts:number[];completionAccount:number;achievements:ArchiveProgress|null;accountRecords:AccountRecord[]};
 type Archive={schemaVersion:1;platform:'Steam';checkedAt:string;complete:boolean;accounts:{account:number;status:string}[];games:ArchiveGame[];artwork?:{cache:Record<string,{type:string;data:string}>}};
 type Sort=GameLibrarySort|'metacritic';
 type Account='all'|number;
-type CoverMode='crop'|'previous';
+type CoverChoices=Record<string,number>;
+const COVER_KEY='steam-cover-overrides-v1';
+function readCoverChoices():CoverChoices{try{return JSON.parse(localStorage.getItem(COVER_KEY)||'{}')||{};}catch{return {};}}
+function coverCandidates(row:ArchiveGame){return (row.nativeArtwork?.sgdb?.candidates??[]).filter(c=>Number.isSafeInteger(c.gridId)&&c.width===c.height&&c.width>=512&&imageTypes.has(c.type)&&typeof c.data==='string'&&c.data.length<=1_400_000).slice(0,3);}
+const artSrc=(v:NativeArt)=>'data:'+v.type+';base64,'+v.data;
+function selectedCover(row:ArchiveGame,choices:CoverChoices){const candidates=coverCandidates(row);return candidates.find(c=>c.gridId===choices[String(row.appid)])??candidates[0];}
 type Model={record:ArchiveGame;game:Game;score:number|null};
 const safeCount=(v:unknown):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0;
 const safeTime=(v:unknown):string|null=>typeof v==='string'&&Number.isFinite(Date.parse(v))?v:null;
@@ -45,18 +50,18 @@ async function imagesFor(report:Archive){
  }));
  return results;
 }
-export function toGame(row:ArchiveGame,images:Map<string,string>,account:Account='all',coverMode:CoverMode='previous'):Game{
+export function toGame(row:ArchiveGame,images:Map<string,string>,account:Account='all',choices:CoverChoices={}):Game{
  const r=account==='all'?null:row.accountRecords.find(a=>a.account===account);
  const a=r?r.achievements:row.achievements;
  const known=!!a&&!a.stale&&safeCount(a.total)&&safeCount(a.unlocked)&&a.unlocked<=a.total&&Array.isArray(a.items)&&a.items.length===a.total&&a.items.every(x=>typeof x.unlocked==='boolean')&&a.items.filter(x=>x.unlocked).length===a.unlocked;
  const img=(v:string|null|undefined)=>v?images.get(v)??'':'';
- const native=(kind:'square'|'hero'|'portraitCrop')=>{const v=row.nativeArtwork?.[kind];return v&&imageTypes.has(v.type)&&typeof v.data==='string'&&v.data.length<=1_400_000&&(kind!=='hero'?v.width===v.height&&v.width>=128:v.width>=460&&v.height>=200&&v.width/v.height>=1.65&&v.width/v.height<=2.2)?'data:'+v.type+';base64,'+v.data:'';};
+ const native=(kind:'square'|'hero')=>{const v=row.nativeArtwork?.[kind];return v&&imageTypes.has(v.type)&&typeof v.data==='string'&&v.data.length<=1_400_000&&(kind!=='hero'?v.width===v.height&&v.width>=128:v.width>=460&&v.height>=200&&v.width/v.height>=1.65&&v.width/v.height<=2.2)?'data:'+v.type+';base64,'+v.data:'';};
  const items:Achievement[]=known?a!.items.map(x=>({id:x.id,name:x.name||x.id,description:x.description??undefined,image:img(x.unlocked?x.icon:x.lockedIcon)||img(x.icon),unlocked:x.unlocked===true,unlockedAt:x.unlocked?safeTime(x.unlockedAt):null,rarity:typeof x.rarity==='number'&&Number.isFinite(x.rarity)&&x.rarity>=0&&x.rarity<=100?x.rarity:null})):[];
  // A single default group is not evidence that DLC has been correctly separated.
  const rawGroups=known&&a!.groupStatus==='explicit-membership'&&a!.groups?.some(g=>g.kind==='base')&&a!.groups?.some(g=>g.kind!=='base')?a!.groups.filter(g=>!g.archived).map(g=>({id:g.id,name:g.name,kind:g.kind==='other'?'update':g.kind,achievementIds:g.achievementIds})):undefined;
  const total=known?a!.total!:0,earned=known?a!.unlocked!:0;
  const groups=validateGroups(rawGroups,items,total,earned);
- return {id:'steam:'+row.appid,name:row.name,image:(coverMode==='crop'?native('portraitCrop'):'')||native('square'),imageWide:native('hero'),devices:['Steam'],lastPlayed:safeTime(r?r.lastPlayed:row.lastPlayed),minutes:safeMinutes(r?r.minutes:row.minutes),earned,total,score:0,maxScore:0,achievements:items,groups,groupStatus:groups?'verified':'unavailable',steamAchievementStatus:known?'known':'unknown'};
+ return {id:'steam:'+row.appid,name:row.name,image:selectedCover(row,choices)?artSrc(selectedCover(row,choices)!):native('square'),imageWide:native('hero'),devices:['Steam'],lastPlayed:safeTime(r?r.lastPlayed:row.lastPlayed),minutes:safeMinutes(r?r.minutes:row.minutes),earned,total,score:0,maxScore:0,achievements:items,groups,groupStatus:groups?'verified':'unavailable',steamAchievementStatus:known?'known':'unknown'};
 }
 function validateArchive(v:unknown):Archive{
  const r=v as Archive;
@@ -69,11 +74,21 @@ function AccountPills({account,accounts,onChange}:{account:Account;accounts:Arch
   {accounts.map(a=><button key={a.account} type="button" title={a.account===1?'主账号':'副账号 '+(a.account>2?a.account:'')} aria-label={a.account===1?'主账号':'副账号 '+a.account} aria-pressed={account===a.account} onClick={()=>onChange(a.account)}><UserRound size={15}/><span>{a.account}</span></button>)}
  </div></div>;
 }
+function CoverPicker({row,choices,onChoose}:{row:ArchiveGame;choices:CoverChoices;onChoose:(id:number|null)=>void}){
+ const candidates=coverCandidates(row),selected=selectedCover(row,choices);
+ const [open,setOpen]=useState(false);
+ if(!candidates.length)return null;
+ return <section className="steam-cover-picker">
+  <div className="steam-cover-picker-heading"><button type="button" className="steam-cover-toggle" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>更换封面 <span>{candidates.length} 张候选</span></button>{open&&selected?.gridId!==candidates[0]?.gridId&&<button type="button" className="steam-cover-reset" onClick={()=>onChoose(null)}>恢复推荐封面</button>}</div>
+  {open&&<div className="steam-cover-options" role="group" aria-label="封面候选">{candidates.map((c,i)=><button type="button" key={c.gridId} className="steam-cover-option" aria-label={'封面 '+(i+1)} aria-pressed={selected?.gridId===c.gridId} onClick={()=>onChoose(c.gridId!)}><img src={artSrc(c)} alt="" decoding="async"/><span>{i===0?'推荐':'候选 '+(i+1)}{selected?.gridId===c.gridId?' · 已选':''}</span></button>)}</div>}
+ </section>;
+}
 function App(){
  const [theme,setTheme]=useState<'dark'|'light'>('dark');
  const [password,setPassword]=useState(''),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const [archive,setArchive]=useState<Archive|null>(null),[images,setImages]=useState(new Map<string,string>());
- const [coverMode,setCoverMode]=useState<CoverMode>('crop');
+ const [coverChoices,setCoverChoices]=useState<CoverChoices>(readCoverChoices);
+ function chooseCover(appid:number,gridId:number|null){const next={...coverChoices};if(gridId===null)delete next[String(appid)];else next[String(appid)]=gridId;setCoverChoices(next);try{localStorage.setItem(COVER_KEY,JSON.stringify(next));}catch{setError('封面选择无法保存到本机。');}}
  const [sort,setSort]=useState<Sort>('recent'),[query,setQuery]=useState(''),[account,setAccount]=useState<Account>('all');
  const [detailId,setDetailId]=useState<string|null>(null),[detailAccount,setDetailAccount]=useState<Account>('all');
  useEffect(()=>{document.documentElement.dataset.theme=theme;},[theme]);
@@ -91,13 +106,13 @@ function App(){
  const visible=useMemo(()=>{
   if(!archive)return [];
   const q=query.trim().toLowerCase();
-  const models:Model[]=archive.games.filter(g=>(account==='all'||g.accountRecords.some(a=>a.account===account))&&g.name.toLowerCase().includes(q)).map(record=>({record,game:toGame(record,images,account,coverMode),score:record.score}));
+  const models:Model[]=archive.games.filter(g=>(account==='all'||g.accountRecords.some(a=>a.account===account))&&g.name.toLowerCase().includes(q)).map(record=>({record,game:toGame(record,images,account,coverChoices),score:record.score}));
   const date=(g:Game)=>g.lastPlayed?Date.parse(g.lastPlayed):0;
   const spans=sort==='span-desc'?new Map(models.map(m=>[m.game.id,achievementTimeSpan(m.game,null)?.days??-1])):null;
   return models.sort((a,b)=>(sort==='time'?(b.game.minutes??-1)-(a.game.minutes??-1):sort==='metacritic'?(b.score??-1)-(a.score??-1):sort==='span-desc'?(spans!.get(b.game.id)??-1)-(spans!.get(a.game.id)??-1):0)||date(b.game)-date(a.game)||a.game.name.localeCompare(b.game.name));
- },[archive,images,account,query,sort,coverMode]);
+ },[archive,images,account,query,sort,coverChoices]);
  const selected=archive?.games.find(g=>'steam:'+g.appid===detailId);
- const detail=selected?toGame(selected,images,detailAccount):null;
+ const detail=selected?toGame(selected,images,detailAccount,coverChoices):null;
  if(!archive)return <div className="overlay entry-screen"><section className="dialog">
   <span className="eyebrow">GameTime · Steam Lab</span><h2>欢迎回到 GameTime</h2>
   <form onSubmit={e=>{e.preventDefault();void unlock();}}><p>Steam 游戏记录已加密。输入应用密码，在本机解密查看。</p>
@@ -110,11 +125,10 @@ function App(){
   <aside className="sidebar"><a className="brand" href="/"><span className="brand-icon"><XboxLogoMark className="brand-xbox-mark"/></span><span>GameTime</span></a><nav><button className="active" aria-current="page"><LibraryBig size={19}/>游戏库<span className="nav-dot"/></button></nav><small className="steam-lab-caption">Steam Lab</small></aside>
   <main><div className="content"><div className="title-row app-page-heading"><div className="page-heading-actions"><h1>全部游戏</h1><button className="theme-toggle" type="button" aria-label={theme==='dark'?'切换至浅色模式':'切换至深色模式'} onClick={()=>setTheme(t=>t==='dark'?'light':'dark')}>{theme==='dark'?<Sun size={19}/>:<Moon size={19}/>}</button></div><div className="account page-account"><span className="gamertag">Steam Lab</span><span className="avatar"><SteamMark/></span></div></div>
   <section className="panel games-panel library-games-panel">
-   <div className="steam-cover-experiment"><div role="group" aria-label="封面实验方案"><button type="button" aria-pressed={coverMode==='crop'} onClick={()=>setCoverMode('crop')}>官方竖图裁剪</button><button type="button" aria-pressed={coverMode==='previous'} onClick={()=>setCoverMode('previous')}>上一版封面</button></div><small>{coverMode==='crop'?`官方素材 ${archive.games.filter(g=>g.nativeArtwork?.portraitCrop).length}/${archive.games.length} · 缺失沿用上一版`:'SteamGridDB + 官方方图兜底'}</small></div>
    <div className="toolbar"><div className="filters"><AccountPills account={account} accounts={archive.accounts} onChange={setAccount}/><div className="library-toolbar-actions"><GameLibrarySortControl sort={sort} filter="all" onChange={setSort}/><GameLibrarySearchControl query={query} onChange={setQuery}/><span className="library-game-count" role="status" aria-live="polite">游戏数：{visible.length}</span></div></div></div>
    {visible.length?<div className="game-cards">{visible.map(({game,score},index)=><GameCard key={game.id} game={game} priority={index<2} span={achievementTimeSpan(game,null)} previewScore={sort==='metacritic'?score:undefined} onOpen={id=>{history.pushState({steamDetail:true},'',location.pathname+'#game='+encodeURIComponent(id));setDetailId(id);setDetailAccount(account);}}/>)}</div>:<div className="empty"><div className="empty-icon"><Gamepad2 size={32}/></div><h3>没有匹配的游戏</h3><p>试试其他名称或筛选条件。</p></div>}
   </section><footer><span><span className="dot green"/>GameTime · Steam Lab</span><span>最后记录 {new Date(archive.checkedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false})}</span></footer></div></main>
-  {selected&&detail&&<GameDetail key={detailId+':'+detailAccount} game={detail} previewScore={selected.score} onClose={closeDetail} detailExtra={selected.accountRecords.length>1?<div className="steam-detail-accounts"><Users size={15} aria-hidden="true"/><div role="group" aria-label="游戏账号记录"><button type="button" aria-pressed={detailAccount==='all'} onClick={()=>setDetailAccount('all')}>合并</button>{selected.accountRecords.map(a=><button type="button" key={a.account} aria-pressed={detailAccount===a.account} onClick={()=>setDetailAccount(a.account)}>{a.account===1?'主账号':'副账号'} · {hours(a.minutes)}</button>)}</div></div>:undefined}/>}
+  {selected&&detail&&<GameDetail key={detailId+':'+detailAccount} game={detail} previewScore={selected.score} onClose={closeDetail} detailExtra={<>{selected.accountRecords.length>1?<div className="steam-detail-accounts"><Users size={15} aria-hidden="true"/><div role="group" aria-label="游戏账号记录"><button type="button" aria-pressed={detailAccount==='all'} onClick={()=>setDetailAccount('all')}>合并</button>{selected.accountRecords.map(a=><button type="button" key={a.account} aria-pressed={detailAccount===a.account} onClick={()=>setDetailAccount(a.account)}>{a.account===1?'主账号':'副账号'} · {hours(a.minutes)}</button>)}</div></div>:null}<CoverPicker row={selected} choices={coverChoices} onChoose={id=>chooseCover(selected.appid,id)}/>{error&&<p className="inline-error" role="alert">{error}</p>}</>}/>}
  </div>;
 }
 createRoot(document.getElementById('root')!).render(<App/>);
