@@ -3,14 +3,15 @@ import {useCallback,useEffect,useRef,useState,type Dispatch,type SetStateAction}
 import type {RecordData} from './data';
 import type {NintendoLibrary} from './nintendo';
 import type {PlayStationLibrary} from './playstation';
+import type {SteamLibrary} from './steam';
 import type {PageTab} from './navigation';
-import {refreshCloudRecords,needsFullCloudCheckOnOpen,refreshNintendoLibrary,refreshPlayStationLibrary} from './vault';
+import {refreshCloudRecords,needsFullCloudCheckOnOpen,refreshNintendoLibrary,refreshPlayStationLibrary,refreshSteamLibrary} from './vault';
 import {usePlatformHealth} from './use-platform-health';
 import {hasPendingNintendoAuthorization} from './nintendo-auth-session';
 type Setter<T>=Dispatch<SetStateAction<T>>;
 /** Refresh orchestration only. Encrypted archives and publication policy live elsewhere. */
-export function useArchiveRefresh({refreshFromCache,tab,accountId,setRecords,setNintendo,setPlayStation,setError}:{
- refreshFromCache:boolean;tab:PageTab;accountId:string|undefined;setRecords:Setter<RecordData[]>;setNintendo:Setter<NintendoLibrary|null>;setPlayStation:Setter<PlayStationLibrary|null>;setError:Setter<string>;
+export function useArchiveRefresh({refreshFromCache,tab,accountId,setRecords,setNintendo,setPlayStation,setSteam,setError}:{
+ refreshFromCache:boolean;tab:PageTab;accountId:string|undefined;setRecords:Setter<RecordData[]>;setNintendo:Setter<NintendoLibrary|null>;setPlayStation:Setter<PlayStationLibrary|null>;setSteam:Setter<SteamLibrary|null>;setError:Setter<string>;
 }){
  // The Manage tab and resumed PWA should show the latest *published* snapshot,
  // not only the records that were decrypted when this page opened.
@@ -24,7 +25,19 @@ export function useArchiveRefresh({refreshFromCache,tab,accountId,setRecords,set
  const lastAutoRefreshAt=useRef(refreshFromCache?0:Date.now());
  const activeRef=useRef(true);
  useEffect(()=>{activeRef.current=true;return()=>{activeRef.current=false;};},[]);
- const nintendoSeenAt=useRef(''),playstationSeenAt=useRef('');
+ const nintendoSeenAt=useRef(''),playstationSeenAt=useRef(''),steamSeenAt=useRef('');
+ const [steamState,setSteamState]=useState<'idle'|'loading'|'ready'|'missing'|'error'>('idle');
+ useEffect(()=>{steamSeenAt.current='';setSteamState('idle');},[accountId]);
+ const refreshSteam=useCallback(async(force:ArchiveCheck=false)=>{
+  if(!accountId)return false;
+  if(!steamSeenAt.current)setSteamState('loading');
+  try{
+   const next=await refreshSteamLibrary(cached=>{if(activeRef.current){steamSeenAt.current=cached.fetchedAt;setSteam(cached);setSteamState('ready');}},force||'pull');
+   if(!activeRef.current)return false;
+   if(!next){setSteamState(steamSeenAt.current?'ready':'missing');return false;}
+   const changed=next.fetchedAt!==steamSeenAt.current;steamSeenAt.current=next.fetchedAt;setSteam(next);setSteamState('ready');return changed;
+  }catch(error){if(activeRef.current)setSteamState(steamSeenAt.current?'ready':'error');throw error;}
+ },[accountId,setSteam]);
  const refreshPS=useCallback(async(force:ArchiveCheck=false)=>{const next=await refreshPlayStationLibrary(cached=>{if(activeRef.current)setPlayStation(cached);},force);if(!next||!activeRef.current)return false;const changed=next.fetchedAt!==playstationSeenAt.current;playstationSeenAt.current=next.fetchedAt;setPlayStation(next);return changed;},[]);
  const refreshNintendo=useCallback(async(force:ArchiveCheck=false)=>{const next=await refreshNintendoLibrary(cached=>{if(activeRef.current)setNintendo(cached);},force);if(!next||!activeRef.current)return false;const changed=next.fetchedAt!==nintendoSeenAt.current;nintendoSeenAt.current=next.fetchedAt;setNintendo(next);return changed;},[]);
  // Nintendo's manual-sync completion polling must bypass a lagging public marker.
@@ -50,25 +63,25 @@ export function useArchiveRefresh({refreshFromCache,tab,accountId,setRecords,set
   const check=startup?false:'pull';
   const results=await Promise.allSettled([
    refreshLatest(0,needsFullCloudCheckOnOpen()&&(startup?refreshFromCache:Date.now()-lastForcedCloudCheckAt.current>=5*60_000)),
-   refreshNintendo(check),refreshPS(check)
+   refreshNintendo(check),refreshPS(check),refreshSteam(check)
   ]);
   if(!startup&&results.some(result=>result.status==='rejected'))throw Error('部分云端档案暂时无法读取。');
   if(results[0].status==='rejected'&&!results.some(result=>result.status==='fulfilled'&&result.value))throw results[0].reason;
   return results.some(result=>result.status==='fulfilled'&&result.value);
- },[refreshFromCache,refreshLatest,refreshNintendo,refreshPS]);
+ },[refreshFromCache,refreshLatest,refreshNintendo,refreshPS,refreshSteam]);
  const checkAllCloud=useCallback(()=>{
   if(platformCheckPromise.current)return platformCheckPromise.current;
   setPlatformChecking(true);
-  const task=Promise.allSettled([refreshLatest(0,true),refreshNintendo(true),refreshPS(true),refreshHealth(true)]).then(results=>{
+  const task=Promise.allSettled([refreshLatest(0,true),refreshNintendo(true),refreshPS(true),refreshSteam(true),refreshHealth(true)]).then(results=>{
    if(activeRef.current&&results.some(result=>result.status==='rejected'))setError('部分云端档案暂时无法读取，请稍后重试。');
   }).finally(()=>{platformCheckPromise.current=null;if(activeRef.current)setPlatformChecking(false);});
   platformCheckPromise.current=task;return task;
- },[refreshLatest,refreshNintendo,refreshPS,refreshHealth]);
+ },[refreshLatest,refreshNintendo,refreshPS,refreshSteam,refreshHealth]);
  useEffect(()=>{
   if(tab!=='manage'||hasPendingNintendoAuthorization())return;
   void refreshLatest(0,Date.now()-lastForcedCloudCheckAt.current>=5*60_000).catch(()=>{});
  },[tab,refreshLatest]);
- // One automatic clock and one resume handler for all three independent archives.
+ // One automatic clock and resume handler for all platform archives.
  // Manual actions bypass this throttle; the individual in-flight requests still coalesce.
  useEffect(()=>{
   if(!accountId)return;
@@ -76,17 +89,17 @@ export function useArchiveRefresh({refreshFromCache,tab,accountId,setRecords,set
   const run=(resume=false)=>{
    if(document.visibilityState!=='visible'||hasPendingNintendoAuthorization()||Date.now()-last<15000)return;
    last=Date.now();
-   void Promise.allSettled([refreshLatest(15000,resume&&Date.now()-lastForcedCloudCheckAt.current>=5*60_000),refreshNintendo(),refreshPS()]);
+   void Promise.allSettled([refreshLatest(15000,resume&&Date.now()-lastForcedCloudCheckAt.current>=5*60_000),refreshNintendo(),refreshPS(),refreshSteam()]);
   };
   run();
   const interval=window.setInterval(()=>run(),60000),onResume=()=>run(true);
   document.addEventListener('visibilitychange',onResume);
-  window.addEventListener('focus',onResume);window.addEventListener('pageshow',onResume);
+  window.addEventListener('focus',onResume);window.addEventListener('pageshow',onResume);window.addEventListener('online',onResume);
   return()=>{
    window.clearInterval(interval);document.removeEventListener('visibilitychange',onResume);
-   window.removeEventListener('focus',onResume);window.removeEventListener('pageshow',onResume);
+   window.removeEventListener('focus',onResume);window.removeEventListener('pageshow',onResume);window.removeEventListener('online',onResume);
   };
- },[accountId,refreshLatest,refreshNintendo,refreshPS]);
+ },[accountId,refreshLatest,refreshNintendo,refreshPS,refreshSteam]);
 
- return {cloudChecking,platformChecking,healthFeed,healthNow,checkRefreshRecords,checkAllCloud,refreshNintendoAfterManual};
+ return {cloudChecking,platformChecking,healthFeed,healthNow,checkRefreshRecords,checkAllCloud,refreshNintendoAfterManual,steamState,retrySteam:()=>refreshSteam(true).catch(()=>false)};
 }

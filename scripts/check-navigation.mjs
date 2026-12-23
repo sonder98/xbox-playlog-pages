@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {runSteamStartupChecks} from './check-steam-startup.mjs';
 import {runAuxiliaryChecks} from './check-navigation-aux.mjs';
 import {runLibrarySortPerformance} from './check-library-sort-performance.mjs';
 import {runNavigationChecks} from './check-navigation-ui.mjs';
@@ -66,6 +67,7 @@ try{
   const fixtures={browser,games,envelope,password,FIXTURE_TIME,suite};
   const navigationFixtures={...fixtures,incompleteWallGame,incompleteEnvelope};
   if(suite==='all'||suite==='aux'){
+    await runSteamStartupChecks(fixtures);
     await runAuxiliaryChecks(fixtures);
     await runNintendoPreviewChecks({browser});
     await runNintendoProductionChecks(fixtures);

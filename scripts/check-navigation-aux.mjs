@@ -45,6 +45,7 @@ export async function runAuxiliaryChecks({browser,games,envelope,password,FIXTUR
     await page.clock.setFixedTime(new Date(FIXTURE_TIME));
     await page.route('**/status.json*',route=>route.fulfill({json:{initialized:true,latestAt:'2026-10-30T00:00:00Z'}}));
     await page.route('**/vault.json*',route=>route.fulfill({json:envelope}));
+    await page.route('**/steam-vault.json*',r=>r.fulfill({status:404,body:''}));
     await page.route('https://covers.example.test/**',route=>route.fulfill({
       contentType:'image/svg+xml',
       body:'<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"></svg>'

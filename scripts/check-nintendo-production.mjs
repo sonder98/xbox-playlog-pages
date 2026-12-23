@@ -78,6 +78,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await page.clock.install({time:new Date('2026-12-08T12:00:00Z')});
   await page.route('**/status.json*',r=>r.fulfill({json:{initialized:true,latestAt:'2026-10-30T00:00:00Z'}}));
   await page.route('**/vault.json*',r=>r.fulfill({json:xboxEnvelope}));
+    await page.route('**/steam-vault.json*',r=>r.fulfill({status:404,body:''}));
   await page.route('**/actions/runs?branch=main&per_page=50',r=>r.fulfill({json:{workflow_runs:[]}}));
   await page.route('https://playlog-worker.example.test/**',r=>r.fulfill({json:{connected:true},headers:{'Access-Control-Allow-Origin':'*'}}));
   await page.route('https://playlog-cartridges.example.test/**',async route=>{const req=route.request();const response=await cartridgeWorker.fetch(new Request(req.url(),{method:req.method(),headers:{Origin:'http://127.0.0.1:4173'},...(req.method()==='POST'?{body:req.postData()}:{} )}),workerEnv);await route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:await response.text()});});
