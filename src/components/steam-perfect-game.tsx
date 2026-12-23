@@ -1,18 +1,34 @@
 import {useId} from 'react';
+import badgeUrl from '../assets/steam-perfect-badge.svg?url';
 
-const STEAM_PERFECT_GAME_BADGE_URL=(import.meta.env?.BASE_URL??'/xbox-playlog-pages/')+'steam-perfect-game-medal-hollow.webp';
+export function SteamPerfectBadge(){
+ return <img className="steam-perfect-game-icon" src={badgeUrl} alt="" aria-hidden="true" width={364} height={438} decoding="async" draggable={false}/>;
+}
+export const SteamPerfectGameArt=SteamPerfectBadge;
 
-export function SteamPerfectGameArt(){
- return <img className="steam-perfect-game-icon" src={STEAM_PERFECT_GAME_BADGE_URL} alt="" aria-hidden="true"
-  width={448} height={448} loading="eager" decoding="async" draggable={false}/>;
+export function SteamPerfectLaurel({variant='cover'}:{variant?:'card'|'cover'}){
+ const blue=useId(),gold=useId(),leaf=useId();
+ const card=variant==='card';
+ return <svg className="steam-completion-laurel" data-laurel-variant={variant} viewBox="0 0 240 76" aria-hidden="true" focusable="false">
+  <defs>
+   <linearGradient id={blue} x1="0" y1="0" x2=".7" y2="1"><stop stopColor="#f1fbff"/><stop offset=".42" stopColor="#c5e8fc"/><stop offset=".77" stopColor="#78b8e4"/><stop offset="1" stopColor="#487cae"/></linearGradient>
+   <linearGradient id={gold} x1="0" y1="0" x2=".8" y2="1"><stop stopColor="#fff4c7"/><stop offset=".5" stopColor="#ddc994"/><stop offset="1" stopColor="#9f8b57"/></linearGradient>
+   <g id={leaf}>
+    <path d="M101 66Q45 69 12 19" fill="none" stroke={card?'#cdbb84':'#b5dbf2'} strokeWidth="1.6"/>
+    <g fill={'url(#'+blue+')'} stroke="#e6f5ff" strokeWidth=".65">
+     <path d="M23 34Q5 29 3 15Q20 15 29 35Z M31 41Q21 16 29 4Q45 20 31 41Z M43 49Q20 52 12 38Q32 34 43 49Z M52 55Q39 31 47 20Q64 32 52 55Z"/>
+    </g>
+    <g fill={'url(#'+(card?gold:blue)+')'} stroke={card?'#f6e8b8':'#d3efff'} strokeWidth=".65">
+     <path d="M64 61Q40 67 31 52Q53 46 64 61Z M71 63Q59 42 70 32Q85 45 71 63Z M94 65Q68 76 58 64Q77 54 94 65Z"/>
+    </g>
+   </g>
+  </defs>
+  <use href={'#'+leaf}/><use href={'#'+leaf} transform="translate(240 0) scale(-1 1)"/>
+ </svg>;
 }
 
-export function SteamCompletionOrnament(){
- const silver=useId(),leaf=useId();
- return <span className="steam-completion-ornament" aria-hidden="true">
-  <svg className="steam-completion-laurel" viewBox="0 0 150 42" focusable="false">
-   <defs><linearGradient id={silver} x2=".15" y2="1"><stop stopColor="#e5f5ff"/><stop offset=".48" stopColor="#9ac9eb"/><stop offset=".6" stopColor="#477fae"/><stop offset="1" stopColor="#b2d9f5"/></linearGradient><g id={leaf}><path d="M63 34Q28 34 13 10" fill="none" stroke="#9dc8e9" strokeWidth="1.4"/><path d="M21 20Q8 20 5 11Q17 10 21 20ZM29 26Q15 29 11 22Q23 17 29 26ZM41 31Q28 36 22 29Q33 23 41 31ZM53 34Q39 40 34 33Q44 28 53 34ZM21 19Q12 9 17 3Q27 11 21 19ZM31 26Q22 15 28 11Q36 19 31 26ZM42 31Q35 21 41 16Q49 25 42 31Z" fill={'url(#'+silver+')'}/></g></defs>
-   <use href={'#'+leaf}/><use href={'#'+leaf} transform="translate(150 0) scale(-1 1)"/>
-  </svg><SteamPerfectGameArt/>
+export function SteamCompletionOrnament({showLaurel=true,variant='cover'}:{showLaurel?:boolean;variant?:'card'|'cover'}){
+ return <span className={'steam-completion-ornament'+(variant==='card'?' steam-card-ornament':'')+(showLaurel?' has-laurel':'')} aria-hidden="true">
+  {showLaurel&&<SteamPerfectLaurel variant={variant}/>}<SteamPerfectBadge/>
  </span>;
 }

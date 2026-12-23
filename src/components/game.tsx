@@ -56,7 +56,7 @@ export function GameCover({game,wide=false,priority=false}:{game:Game;wide?:bool
   return <span className={'game-cover'+(wide?' detail-cover':'')+(landscape?' has-landscape':'')+(completed?' completion-frame':'')+(state.apexVisual&&!steam?' full-completion':'')+(ps?' playstation-cover':'')+(steam?' steam-cover':'')}>
     {wide&&source&&!landscape&&<img className="detail-backdrop" src={source} alt="" aria-hidden="true" decoding="async"/>}
     {source?<img className="cover-artwork" src={source} alt="" loading={wide||priority?'eager':'lazy'} fetchPriority={wide||priority?'high':'auto'} decoding="async" width={landscape?1600:1080} height={landscape?900:1080} onError={()=>setAttempt(a=>a+1)}/>:<span className="cover-fallback" role="img" aria-label="游戏封面暂不可用"><Gamepad2 size={28}/></span>}
-    {completed&&(ps?<PlayStationLaurel apex={state.apexVisual}/>:steam?<SteamCompletionOrnament/>:<CompletionOrnament apex={state.apexVisual}/>)}
+    {completed&&(ps?<PlayStationLaurel apex={state.apexVisual}/>:steam?<SteamCompletionOrnament showLaurel={!wide}/>:<CompletionOrnament apex={state.apexVisual}/>)}
   </span>;
 }
 // One observer for the entire library: only on-screen eligible cards run the
@@ -243,7 +243,7 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil,detailPageLab=fa
        <button type="button" className="detail-mythic-trigger" onClick={onOpenMythic}
         aria-label={`打开 ${game.name} 的${steam?'Perfect Game':ps?'Platinum':'Mythic'}纪念卡`}>
         {steam?<SteamPerfectGameArt/>:ps?<PlayStationTrophy type="platinum"/>:<MythicBadgeArt compact/>}
-        <span className="detail-mythic-label">{steam?'Perfect Game':ps?'Platinum':'Mythic'}</span>
+        {!steam&&<span className="detail-mythic-label">{ps?'Platinum':'Mythic'}</span>}
        </button>}
     </div>
     {!!game.achievements?.length&&<>

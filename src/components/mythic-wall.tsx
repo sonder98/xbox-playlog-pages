@@ -8,7 +8,7 @@ import {posterLocalDate} from '../mythic-posters';
 import {isPlayStationGame} from '../playstation';
 import {PlayStationTrophy} from './playstation-art';
 import {PlayStationMark,SteamMark} from './platform-mark';
-import {SteamPerfectGameArt} from './steam-perfect-game';
+import {SteamCompletionOrnament} from './steam-perfect-game';
 import {MythicBadgeArt} from './mythic-badge';
 import {XboxBrandMark} from './xbox-brand-mark';
 import {mythicAvatar,mythicImageAlreadyDecoded,mythicTitleFoil,useMythicRotationDay,warmMythicFonts,warmMythicImage,warmMythicPoster} from '../mythic-assets';
@@ -122,7 +122,7 @@ export function MythicPosterCard({entry,profile,index,total,active,opening,fontR
     fetchPriority={active?'high':'auto'} decoding="async" className={coverReady?'is-loaded':''}
     />}
   </div>
-  {steam?<span className="mythic-poster-emblem steam-poster-emblem"><SteamPerfectGameArt/></span>:ps?<span className="mythic-poster-emblem ps-poster-emblem"><PlayStationTrophy type="platinum"/></span>:<MythicEmblem apex={apex}/>}
+  {steam?<span className="mythic-poster-emblem steam-poster-emblem"><SteamCompletionOrnament variant="card"/></span>:ps?<span className="mythic-poster-emblem ps-poster-emblem"><PlayStationTrophy type="platinum"/></span>:<MythicEmblem apex={apex}/>}
   <div className="mythic-poster-congratulations">
    <span className="mythic-poster-gold-line">✧</span>
    <strong>恭喜 <span>{steam?'PERFECT GAME':ps?'PLATINUM':'MYTHIC'}</span></strong>

@@ -1,5 +1,23 @@
 import assert from 'node:assert/strict';
 import {encryptVault} from '../src/crypto.ts';
+async function checkBadge(container){
+ const art=container.locator('.steam-perfect-game-icon');
+ assert.equal(await art.count(),1);
+ const props=await art.evaluate(async img=>{
+  await img.decode();
+  const response=await fetch(img.currentSrc),svg=await response.text();
+  const doc=new DOMParser().parseFromString(svg,'image/svg+xml'),root=doc.documentElement;
+  return {type:response.headers.get('content-type'),viewBox:root.getAttribute('viewBox'),star:!!doc.getElementById('star'),images:doc.querySelectorAll('image').length,laurel:!!doc.querySelector('[id*=laurel]'),ratio:img.naturalWidth/img.naturalHeight};
+ });
+ assert.ok(props.type?.includes('svg'));
+ assert.ok(props.star&&props.viewBox==='10 8 364 438','The same native vector badge is used in every scene');
+ assert.equal(props.images,0);assert.equal(props.laurel,false);
+ assert.ok(Math.abs(props.ratio-364/438)<.02);
+}
+async function checkBareFrame(container){
+ const style=await container.evaluate(el=>{const s=getComputedStyle(el);return {border:s.borderTopWidth,background:s.backgroundImage,color:s.backgroundColor,shadow:s.boxShadow}});
+ assert.equal(style.border,'0px');assert.equal(style.background,'none');assert.equal(style.color,'rgba(0, 0, 0, 0)');assert.equal(style.shadow,'none');
+}
 export async function runSteamStartupChecks({browser,envelope,password}){
  const now=new Date().toISOString();
  const item={id:'a',name:'Fixture award',description:'',icon:null,lockedIcon:null,unlocked:true,unlockedAt:now,rarity:4};
@@ -30,35 +48,27 @@ export async function runSteamStartupChecks({browser,envelope,password}){
    await page.locator('.library-platform-pills').getByRole('button',{name:'Steam',exact:true}).click();
    assert.equal(await page.locator('.game-card').count(),1);
    assert.equal(await page.locator('.steam-account-filter-row').count(),0);
+   const square=page.locator('.game-card[data-game-id="steam:42"] .steam-cover');
+   await checkBadge(square);
+   assert.equal(await square.locator('[data-laurel-variant=cover]').count(),1);
    await page.locator('.game-card[data-game-id="steam:42"]').click();
+   const wide=page.locator('.steam-detail .steam-cover.detail-cover');
+   await checkBadge(wide);
+   assert.equal(await wide.locator('.steam-completion-laurel').count(),0);
+   const trigger=page.locator('.steam-detail .detail-summary .detail-mythic-trigger');
+   await checkBadge(trigger);await checkBareFrame(trigger);
+   assert.equal(await trigger.locator('.detail-mythic-label').count(),0);
+   assert.equal(await trigger.locator('.steam-completion-laurel').count(),0);
+   const small=await trigger.locator('img').boundingBox();assert.ok(small.width>=18&&small.height<=22);
+
    const art=page.locator('.steam-detail .achievement-image').first();await art.waitFor();
    const box=await art.boundingBox();assert.ok(Math.abs(box.width-(width<=700?72:84))<1&&Math.abs(box.width-box.height)<1);
    await page.getByRole('button',{name:'打开 Steam startup fixture 的Perfect Game纪念卡'}).click();
    const poster=page.locator('.mythic-poster[data-platform="steam"]');await poster.waitFor();
    assert.equal(await poster.locator('.mythic-poster-caption span').first().innerText(),'PERFECT GAME');
    const posterEmblem=poster.locator('.mythic-poster-emblem');
-   const posterArt=posterEmblem.locator('.steam-perfect-game-icon');
-   const posterAsset=await posterArt.evaluate(async img=>{
-    await img.decode();
-    const canvas=document.createElement('canvas');canvas.width=canvas.height=112;
-    const context=canvas.getContext('2d');if(!context)throw Error('Badge canvas unavailable');
-    context.drawImage(img,0,0,112,112);
-    return {src:new URL(img.currentSrc).pathname,width:img.naturalWidth,height:img.naturalHeight,
-     cornerAlpha:context.getImageData(0,0,1,1).data[3],centerAlpha:context.getImageData(56,50,1,1).data[3],hollowAlpha:context.getImageData(56,93,1,1).data[3],rimAlpha:Math.max(...Array.from({length:5},(_,i)=>context.getImageData(56,4+i,1,1).data[3])),leftTailAlpha:context.getImageData(42,81,1,1).data[3],rightTailAlpha:context.getImageData(70,81,1,1).data[3]};
-   });
-   assert.ok(posterAsset.src.endsWith('/steam-perfect-game-medal-hollow.webp'),'Poster uses the supplied reference artwork');
-   assert.equal(posterAsset.width,448);assert.equal(posterAsset.height,448);
-   assert.equal(posterAsset.cornerAlpha,0,'Reference artwork keeps a transparent background');
-   assert.ok(posterAsset.centerAlpha>240,'Reference artwork retains its opaque gold center');
-   assert.equal(posterAsset.hollowAlpha,0,'The former blue disc is transparent');
-   assert.ok(posterAsset.rimAlpha>180&&posterAsset.leftTailAlpha>240&&posterAsset.rightTailAlpha>240,`Source rim and tails: ${JSON.stringify(posterAsset)}`);
-   const posterBadgeStyle=await posterEmblem.evaluate(el=>{const box=el.getBoundingClientRect(),img=el.querySelector('img'),art=img.getBoundingClientRect(),style=getComputedStyle(el);return {width:box.width,height:box.height,artRatio:art.width/box.width,border:style.borderTopWidth,background:style.backgroundImage,shadow:style.boxShadow,before:getComputedStyle(el,'::before').display};});
-   assert.ok(Math.abs(posterBadgeStyle.width-posterBadgeStyle.height)<1,'Steam medal image remains circular');
-   assert.equal(posterBadgeStyle.border,'0px','No duplicate CSS medal rim is added');
-   assert.equal(posterBadgeStyle.background,'none','No synthetic blue mount is added behind the reference image');
-   assert.equal(posterBadgeStyle.shadow,'none','Reference image keeps its original shading without extra CSS effects');
-   assert.equal(posterBadgeStyle.before,'none','No extra decorative ring is layered over the source image');
-   assert.ok(posterBadgeStyle.artRatio>.98,'The complete reference medal fills its frame without cropping');
+   await checkBadge(posterEmblem);await checkBareFrame(posterEmblem);
+   assert.equal(await posterEmblem.locator('[data-laurel-variant=card]').count(),1);
    assert.equal(await poster.locator('.mythic-poster-backdrop').getAttribute('data-art-source'),'steam-library-portrait');
    assert.ok((await poster.locator('.mythic-poster-backdrop').getAttribute('style')).includes('library_600x900.jpg'));
    assert.equal(await poster.locator('.mythic-poster-player strong').innerText(),'Test Player');
@@ -69,27 +79,8 @@ export async function runSteamStartupChecks({browser,envelope,password}){
    await page.locator('.library-mythic-wall-entry').click();
    const galleryCard=page.locator('.mythic-showcase-item[data-platform="steam"]');await galleryCard.waitFor();
    const galleryEmblem=galleryCard.locator('.mythic-showcase-emblem');
-   const galleryArt=galleryEmblem.locator('.steam-perfect-game-icon');
-   const galleryAsset=await galleryArt.evaluate(async img=>{
-    await img.decode();
-    const canvas=document.createElement('canvas');canvas.width=canvas.height=112;
-    const context=canvas.getContext('2d');if(!context)throw Error('Badge canvas unavailable');
-    context.drawImage(img,0,0,112,112);
-    return {src:new URL(img.currentSrc).pathname,width:img.naturalWidth,height:img.naturalHeight,
-     cornerAlpha:context.getImageData(0,0,1,1).data[3],centerAlpha:context.getImageData(56,50,1,1).data[3],hollowAlpha:context.getImageData(56,93,1,1).data[3],rimAlpha:Math.max(...Array.from({length:5},(_,i)=>context.getImageData(56,4+i,1,1).data[3])),leftTailAlpha:context.getImageData(42,81,1,1).data[3],rightTailAlpha:context.getImageData(70,81,1,1).data[3]};
-   });
-   assert.ok(galleryAsset.src.endsWith('/steam-perfect-game-medal-hollow.webp'),'Gallery uses the supplied reference artwork');
-   assert.equal(galleryAsset.width,448);assert.equal(galleryAsset.height,448);
-   assert.equal(galleryAsset.cornerAlpha,0);assert.ok(galleryAsset.centerAlpha>240);
-   assert.equal(galleryAsset.hollowAlpha,0);
-   assert.ok(galleryAsset.rimAlpha>180&&galleryAsset.leftTailAlpha>240&&galleryAsset.rightTailAlpha>240,`Source rim and tails: ${JSON.stringify(galleryAsset)}`);
-   const galleryBadgeStyle=await galleryEmblem.evaluate(el=>{const box=el.getBoundingClientRect(),img=el.querySelector('img'),art=img.getBoundingClientRect(),style=getComputedStyle(el);return {width:box.width,height:box.height,artRatio:art.width/box.width,border:style.borderTopWidth,background:style.backgroundImage,shadow:style.boxShadow,before:getComputedStyle(el,'::before').display};});
-   assert.ok(Math.abs(galleryBadgeStyle.width-galleryBadgeStyle.height)<1,'Steam gallery medal image remains circular');
-   assert.equal(galleryBadgeStyle.border,'0px');
-   assert.equal(galleryBadgeStyle.background,'none');
-   assert.equal(galleryBadgeStyle.shadow,'none');
-   assert.equal(galleryBadgeStyle.before,'none');
-   assert.ok(galleryBadgeStyle.artRatio>.98,'Gallery displays the complete reference medal without cropping');
+   await checkBadge(galleryEmblem);await checkBareFrame(galleryEmblem);
+   assert.equal(await galleryEmblem.locator('[data-laurel-variant=card]').count(),1);
    assert.equal(await page.locator('.mythic-showcase-hero h1').innerText(),'纪念墙');
    assert.equal(await galleryCard.locator('.mythic-showcase-card-caption span').first().innerText(),'PERFECT GAME');
    assert.equal(await galleryCard.locator('.mythic-showcase-player span').innerText(),'Test Player');

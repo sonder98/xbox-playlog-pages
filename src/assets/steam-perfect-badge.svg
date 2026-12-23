@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="10 8 364 438" fill="none">
+ <defs>
+  <linearGradient id="rim" x1=".15" y1="0" x2=".85" y2="1"><stop stop-color="#3978b8"/><stop offset=".5" stop-color="#215591"/><stop offset="1" stop-color="#153c71"/></linearGradient>
+  <linearGradient id="bevel" x1="0" y1="0" x2=".85" y2="1"><stop stop-color="#8ccaff"/><stop offset=".35" stop-color="#5199ed"/><stop offset=".72" stop-color="#2865b8"/><stop offset="1" stop-color="#194d96"/></linearGradient>
+  <linearGradient id="blue" x1=".13" y1="0" x2=".8" y2="1"><stop stop-color="#58a6ff"/><stop offset=".48" stop-color="#347fdf"/><stop offset="1" stop-color="#2563bd"/></linearGradient>
+  <linearGradient id="tails" x1=".1" y1="0" x2=".6" y2="1"><stop stop-color="#3373db"/><stop offset=".7" stop-color="#347fdf"/><stop offset="1" stop-color="#163b82"/></linearGradient>
+  <linearGradient id="goldRim" x1=".15" y1="0" x2=".8" y2="1"><stop stop-color="#fff4b8"/><stop offset=".3" stop-color="#ffe17c"/><stop offset=".77" stop-color="#f5be38"/><stop offset="1" stop-color="#cc8512"/></linearGradient>
+  <linearGradient id="goldInset" x1=".15" y1="0" x2=".8" y2="1"><stop stop-color="#ba7511"/><stop offset=".35" stop-color="#edaa24"/><stop offset="1" stop-color="#ffe794"/></linearGradient>
+  <radialGradient id="gold" cx="30%" cy="22%" r="85%"><stop stop-color="#fff4b8"/><stop offset=".4" stop-color="#ffda69"/><stop offset=".8" stop-color="#f5be38"/><stop offset="1" stop-color="#e8a022"/></radialGradient>
+  <path id="star" d="M187 21 Q192 15 197 21 L229 54 272 39 Q279 35 282 44 L291 92 336 101 Q344 103 340 111 L322 151 359 182 Q365 187 359 192 L322 222 340 267 Q343 274 335 276 L289 285 280 329 Q278 337 270 334 L229 319 197 354 Q192 360 187 354 L155 319 112 334 Q105 337 103 329 L95 285 48 276 Q40 274 43 267 L62 222 24 192 Q18 187 24 182 L62 151 43 111 Q40 103 48 101 L95 92 104 44 Q106 36 113 39 L155 54 Z"/>
+ </defs>
+ <g stroke-linejoin="round">
+  <path d="M99 259 43 391 Q40 399 49 397 L104 384 130 434 Q135 443 139 433 L183 299Z M285 259 341 391 Q344 399 335 397 L280 384 254 434 Q249 443 245 433 L201 299Z" fill="url(#rim)" stroke="#173e6d" stroke-width="3"/>
+  <path d="M104 269 53 389 109 375 135 426 175 303Z M280 269 331 389 275 375 249 426 209 303Z" fill="url(#tails)" stroke="#74b7fa" stroke-width="3" stroke-opacity=".75"/>
+  <use href="#star" fill="url(#rim)" stroke="#174777" stroke-width="3.2"/>
+  <use href="#star" transform="translate(192 187) scale(.947) translate(-192 -187)" fill="url(#bevel)"/>
+  <use href="#star" transform="translate(192 187) scale(.908) translate(-192 -187)" fill="url(#blue)" stroke="#9bd0ff" stroke-opacity=".65" stroke-width="2.7"/>
+ </g>
+ <circle cx="192" cy="192" r="113" fill="#102d5c" opacity=".23"/>
+ <circle cx="192" cy="187" r="112" fill="url(#goldRim)" stroke="#ffeb9e" stroke-width="2"/>
+ <circle cx="192" cy="187" r="91" fill="url(#goldInset)"/>
+ <circle cx="192" cy="187" r="85" fill="url(#gold)"/>
+ <path d="M123 138 A85 85 0 0 1 207 103" stroke="#fff8d0" stroke-width="2" stroke-linecap="round" opacity=".43"/>
+ <path d="M260 235 A85 85 0 0 1 190 272" stroke="#ffe38b" stroke-width="2" stroke-linecap="round" opacity=".58"/>
+</svg>
