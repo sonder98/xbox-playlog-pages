@@ -18,6 +18,7 @@ export async function runLibrarySortPerformance({browser,mobile,password}){
  try{
   await page.clock.setFixedTime(new Date(latestAt));
   await page.route('**/vault.json*',r=>r.fulfill({json:envelope}));
+    await page.route('**/steam-vault.json*',r=>r.fulfill({status:404,body:''}));
   await page.route('**/status.json*',r=>r.fulfill({json:{initialized:true,latestAt}}));
   for(const p of ['nintendo','playstation'])await page.route('**/'+p+'-vault.json*',r=>r.fulfill({status:404,body:''}));
   await page.route('https://covers.example.test/**',r=>r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="480" height="480"><rect width="100%" height="100%" fill="#789"/></svg>'}));

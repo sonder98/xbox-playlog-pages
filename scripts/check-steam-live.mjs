@@ -1,0 +1,41 @@
+import {readFile} from 'node:fs/promises';
+import {decryptVault} from '../src/crypto.ts';
+import {normalizeSteamLibrary,toSteamGame} from '../src/steam.ts';
+const password=process.env.APP_PASSWORD;
+const path=process.argv[2]||'dist/steam-vault.json';
+const mode=process.argv[3]||'validate';
+async function main(){
+ const archive=await decryptVault(JSON.parse(await readFile(path,'utf8')),password);
+ const lib=await normalizeSteamLibrary(archive,'/xbox-playlog-pages/');
+ const games=lib.archive.games.map(row=>toSteamGame(row,lib.images,'all',{},'/xbox-playlog-pages/'));
+ if(!games.length||games.some(game=>!game.id.startsWith('steam:')))throw Error('No Steam games mapped');
+ console.log('STEAM_REAL_ARCHIVE_VALIDATED games='+games.length);
+ if(mode!=='live')return;
+ const {chromium}=await import('playwright');
+ const browser=await chromium.launch({headless:true});
+ try{
+  for(const base of ['https://sonder98.github.io/xbox-playlog-pages/','https://gametime-sonder98.pages.dev/xbox-playlog-pages/']){
+   const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
+   try{
+    const page=await context.newPage();
+    const version=JSON.parse(await readFile('dist/version.json','utf8')).version;
+    const response=await context.request.get(base+'version.json?steam-smoke='+Date.now());
+    if(!response.ok()||(await response.json()).version!==version)throw Error('Frontend version mismatch');
+    await page.goto(base+'?steam-smoke='+Date.now(),{waitUntil:'domcontentloaded',timeout:60000});
+    await page.getByLabel('应用访问密码').fill(password,{timeout:60000});
+    await page.getByRole('checkbox',{name:'在此设备记住我（30天）'}).uncheck();
+    await page.getByRole('button',{name:'解锁我的游戏档案'}).click();
+    await page.locator('.platform-overview-row[data-platform=steam]').waitFor({timeout:90000});
+    const count=await page.locator('.platform-overview-row[data-platform=steam] [data-metric=games]').innerText();
+    if(Number(count.replace(/,/g,''))!==games.length)throw Error('Overview Steam count mismatch');
+    await page.evaluate(()=>location.hash='#library');
+    await page.locator('.library-platform-pills').getByRole('button',{name:'Steam',exact:true}).click({timeout:30000});
+    await page.locator('.game-card[data-platform=steam]').first().waitFor({timeout:30000});
+    const rendered=await page.locator('.game-card[data-platform=steam]').count();
+    if(rendered<1||rendered>games.length)throw Error('Steam game library count invalid');
+    console.log('STEAM_LIVE_BROWSER_OK '+new URL(base).hostname+' games='+rendered);
+   }finally{await context.close();}
+  }
+ }finally{await browser.close();}
+}
+main().catch(error=>{console.error('STEAM_REAL_VALIDATION_FAILED '+(error?.name==='TimeoutError'?'browser timed out':['No Steam games mapped','Frontend version mismatch','Overview Steam count mismatch','Steam game library count invalid','Steam 档案格式无效。','Steam 账号档案不完整。','Steam 游戏记录无效。','Steam 游戏时长或日期无效。','Steam 账号游戏记录无效。','密码不正确，或加密记录已损坏。'].includes(error?.message)?error.message:'validation failed'));process.exitCode=1;});

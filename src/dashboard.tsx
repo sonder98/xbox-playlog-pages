@@ -31,7 +31,7 @@ import {DustyPreview,DustyDetails} from './components/dusty-games';
 import {rankDustyGames} from './dusty-games';
 import {AchievementPreview,AchievementJourney,AchievementShowcases} from './components/achievement-heatmap';
 import {createLibraryMetrics,selectLibraryGames} from './library-view';
-import {loadScorePreview,syncDisplay,api,playtimeLedgerForBackup,pcMetascoresForDisplay,refreshSteamLibrary} from './vault';
+import {loadScorePreview,syncDisplay,api,playtimeLedgerForBackup,pcMetascoresForDisplay} from './vault';
 import {readSteamCoverChoices,toSteamGame,type SteamLibrary,type SteamAccount,type SteamCoverChoices} from './steam.ts';
 import {GameLibrarySortControl,GameLibrarySearchControl} from './components/achievement-sort-control';
 import {normalizeGameLibrarySort,type GameLibraryFilter,type GameLibrarySort} from './game-library-sort';
@@ -65,7 +65,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  const [records,setRecords]=useState<RecordData[]>([]),[modal,setModal]=useState<'sync'|'artwork'|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[loading,setLoading]=useState(true),[query,setQuery]=useState(''),[sort,setSort]=useState<GameLibrarySort|'metacritic'>(scoreShortcut?'metacritic':'recent'),[filter,setFilter]=useState<GameLibraryFilter>('all');
  const [playstation,setPlayStation]=useState<PlayStationLibrary|null>(null);
  const [nintendo,setNintendo]=useState<NintendoLibrary|null>(null),[platform,setPlatform]=useState<PlatformFilter>('all');
- const [steam,setSteam]=useState<SteamLibrary|null>(null),[steamLoading,setSteamLoading]=useState(false),[steamLoadFailed,setSteamLoadFailed]=useState(false);
+ const [steam,setSteam]=useState<SteamLibrary|null>(null);
  const [steamAccount,setSteamAccount]=useState<SteamAccount>('all'),[steamCoverChoices,setSteamCoverChoices]=useState<SteamCoverChoices>(()=>readSteamCoverChoices());
  const [steamCoverManagerOpen,setSteamCoverManagerOpen]=useState(false);
  const [manualPhase,setManualPhase]=useState<'idle'|'queued'|'running'|'deploying'|'ready'|'error'>('idle');
@@ -99,14 +99,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  const {tab,navigate:setTab,back,openLibrary,openAchievementHistory,openDusty,gameId,dayId,showcase,gapShowcase,mythicShowcase,mythicPosterId,openGame,changeGame,openAchievementDay,openAchievementShowcase,openAchievementGapShowcase,openAchievementGame,openMythicShowcase,openMythicPoster,changeAchievementDay}=usePageNavigation();
  const {mobileNavVisible,keepVisibleAfterTap,mobileNavRef,navGeneration}=useMobileNavigationVisibility(tab,gameId,dayId,showcase,gapShowcase);
  const current=records[0],games=current?.games||[];
- useEffect(()=>{setSteam(null);setSteamLoadFailed(false);setSteamAccount('all');setSteamCoverManagerOpen(false);},[current?.profile.xuid]);
- useEffect(()=>{
-  if(!current||(tab!=='library'&&tab!=='manage'))return;
-  let active=true;
-  setSteamLoading(true);
-  refreshSteamLibrary(value=>{if(active&&value)setSteam(value);}).then(value=>{if(active){setSteam(value);setSteamLoadFailed(!value);}}).catch(()=>{if(active)setSteamLoadFailed(true);}).finally(()=>{if(active)setSteamLoading(false);});
-  return()=>{active=false;};
- },[current?.profile.xuid,tab]);
+ useEffect(()=>{setSteam(null);setSteamAccount('all');setSteamCoverManagerOpen(false);},[current?.profile.xuid]);
  const [navDiagnostics,setNavDiagnostics]=useState(true);
  const [navDiagnosticsReady,setNavDiagnosticsReady]=useState(false);
  useEffect(()=>{try{setNavDiagnostics(localStorage.getItem(NAV_DIAGNOSTICS_KEY)!=='0');}catch{}setNavDiagnosticsReady(true);},[]);
@@ -153,7 +146,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
   const timer=setInterval(refresh,90000);
   return()=>{active=false;clearInterval(timer);document.removeEventListener('visibilitychange',refresh);window.removeEventListener('online',refresh);};
  },[displayScope]);
- const {cloudChecking,platformChecking,healthFeed,healthNow,checkRefreshRecords,checkAllCloud,refreshNintendoAfterManual}=useArchiveRefresh({refreshFromCache,tab,accountId:current?.profile.xuid,setRecords,setNintendo,setPlayStation,setError});
+ const {cloudChecking,platformChecking,healthFeed,healthNow,checkRefreshRecords,checkAllCloud,refreshNintendoAfterManual,steamState,retrySteam}=useArchiveRefresh({refreshFromCache,tab,accountId:current?.profile.xuid,setRecords,setNintendo,setPlayStation,setSteam,setError});
  const hiddenSet=useMemo(()=>new Set(hiddenIds),[hiddenIds]);
  const officialAvailableGames=useMemo(()=>allGames.filter(g=>isNintendoGame(g)||isPlayStationGame(g)||officialGameVisible(g,current?.source||'')),[allGames,current?.source]);
  const officialAvailableIds=useMemo(()=>new Set(officialAvailableGames.map(g=>g.id)),[officialAvailableGames]);
@@ -241,7 +234,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
 </>}
  {tab==='dusty'&&<DustyDetails items={dusty} onGame={openGame}/>}
  {tab==='achievements'&&<AchievementJourney games={achievementGames} records={records} playtimeLedger={combinedLedger} dayId={dayId} showcase={showcase} gapShowcase={gapShowcase} onBack={dayId?back:()=>setTab('overview')} onOpenDay={openAchievementDay} onChangeDay={changeAchievementDay} onOpenGame={openAchievementGame}/>} 
- {tab==='library'&&<section className="panel games-panel library-games-panel" data-title-foil={mythicTitleFoil(mythicRotationDay)}><div className="toolbar"><div className="filters"><PlatformFilters filter={filter} platform={platform} onFilter={changeLibraryFilter} onPlatform={changePlatform} onOpenMythic={openMythicShowcase} mythicDisabled={!mythicPosters.length} hasPlayStation={!!playstation?.games.length} hasSteam={!!steam?.archive.games.length} steamAccounts={steam?.archive.accounts.map(account=>account.account)||[]} steamAccount={steamAccount} onSteamAccount={setSteamAccount}/><div className="library-toolbar-actions"><GameLibrarySortControl sort={sort} filter={filter} platform={platform} onChange={setSort}/><GameLibrarySearchControl query={query} onChange={setQuery}/><span className="library-game-count" role="status" aria-live="polite">游戏数：{visible.length}</span></div></div></div>{scoreAudit&&scoreLoadFailed&&<p>评分档案加载失败，请重新打开页面。</p>}{scoreAudit&&scores&&<details open className="score-audit-panel"><summary>Xbox 评分核验：{xboxAudit.length-missingXboxScores.length}/{xboxAudit.length} · 未匹配 {missingXboxScores.length} 款</summary><p>仅显示本机已解锁档案中的未匹配游戏，不代表 Metacritic 没有评分。</p><textarea aria-label="Xbox 未匹配评分游戏名单" readOnly rows={Math.min(18,Math.max(3,missingXboxScores.length))} value={missingXboxScores.map(g=>g.name).sort((a,b)=>a.localeCompare(b)).join('\n')} style={{display:'block',width:'100%',resize:'vertical',marginBlock:'12px',font:'inherit',color:'inherit',background:'transparent'}}/></details>}{renderGames(visible)}</section>}
+ {tab==='library'&&<section className="panel games-panel library-games-panel" data-title-foil={mythicTitleFoil(mythicRotationDay)}><div className="toolbar"><div className="filters"><PlatformFilters filter={filter} platform={platform} onFilter={changeLibraryFilter} onPlatform={changePlatform} onOpenMythic={openMythicShowcase} mythicDisabled={!mythicPosters.length} hasPlayStation={!!playstation?.games.length} hasSteam={!!steam?.archive.games.length||steamState==='error'} steamAccounts={steam?.archive.accounts.map(account=>account.account)||[]} steamAccount={steamAccount} onSteamAccount={setSteamAccount}/><div className="library-toolbar-actions"><GameLibrarySortControl sort={sort} filter={filter} platform={platform} onChange={setSort}/><GameLibrarySearchControl query={query} onChange={setQuery}/><span className="library-game-count" role="status" aria-live="polite">游戏数：{visible.length}</span></div></div></div>{steamState==='error'&&!steam&&<div className="steam-read-status" role="status"><span>Steam 档案暂未读取成功，其他平台不受影响。</span><button type="button" className="text-button" onClick={()=>void retrySteam()}>重试</button></div>}{platform==='steam'&&!steam&&steamState==='loading'&&<p className="steam-read-status" role="status">正在读取 Steam 档案…</p>}{scoreAudit&&scoreLoadFailed&&<p>评分档案加载失败，请重新打开页面。</p>}{scoreAudit&&scores&&<details open className="score-audit-panel"><summary>Xbox 评分核验：{xboxAudit.length-missingXboxScores.length}/{xboxAudit.length} · 未匹配 {missingXboxScores.length} 款</summary><p>仅显示本机已解锁档案中的未匹配游戏，不代表 Metacritic 没有评分。</p><textarea aria-label="Xbox 未匹配评分游戏名单" readOnly rows={Math.min(18,Math.max(3,missingXboxScores.length))} value={missingXboxScores.map(g=>g.name).sort((a,b)=>a.localeCompare(b)).join('\n')} style={{display:'block',width:'100%',resize:'vertical',marginBlock:'12px',font:'inherit',color:'inherit',background:'transparent'}}/></details>}{renderGames(visible)}</section>}
  {tab==='manage'&&<DeferredPanel><div className="manage-page" data-page="manage">
   <section className="manage-section" aria-label="Xbox 同步设置">
    <XboxManage record={current} loading={loading} phase={manualPhase} onSync={sync} onArtwork={()=>setModal('artwork')} healthFeed={healthFeed} healthNow={healthNow} onCheckHealth={()=>void checkAllCloud()}/>
@@ -259,8 +252,8 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
    <button type="button" className="panel display-management-entry" aria-label="纪念卡字体" onClick={openFontSettings}>
     <span className="display-management-icon"><Type size={22} aria-hidden="true"/></span><span className="display-management-copy"><strong>纪念卡字体</strong><small>{MYTHIC_FONTS[mythicFont].label}</small></span><ChevronRight size={18} aria-hidden="true"/>
    </button>
-   <button type="button" className="panel display-management-entry" aria-label="Steam 封面管理" disabled={!steam} onClick={()=>setSteamCoverManagerOpen(true)}>
-    <span className="display-management-icon"><Images size={22} aria-hidden="true"/></span><span className="display-management-copy"><strong>Steam 封面管理</strong><small>{steam?`${steam.archive.games.length} 款游戏 · ${steam.archive.games.filter(game=>game.nativeArtwork?.sgdb?.candidates?.length).length} 款可更换`:steamLoading?'正在读取 Steam 档案…':steamLoadFailed?'Steam 档案暂不可用':'等待 Steam 档案'}</small></span><ChevronRight size={18} aria-hidden="true"/>
+   <button type="button" className="panel display-management-entry" aria-label="Steam 封面管理" disabled={steamState==='loading'} onClick={()=>steam?setSteamCoverManagerOpen(true):void retrySteam()}>
+    <span className="display-management-icon"><Images size={22} aria-hidden="true"/></span><span className="display-management-copy"><strong>Steam 封面管理</strong><small>{steam?`${steam.archive.games.length} 款游戏 · ${steam.archive.games.filter(game=>game.nativeArtwork?.sgdb?.candidates?.length).length} 款可更换`:steamState==='loading'?'正在读取 Steam 档案…':steamState==='error'||steamState==='missing'?'读取未成功 · 点击重试':'等待 Steam 档案'}</small></span><ChevronRight size={18} aria-hidden="true"/>
    </button>
   </section>
   <section className="manage-section" id="sync-history" aria-labelledby="manage-history-title">

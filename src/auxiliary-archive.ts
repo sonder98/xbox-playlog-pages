@@ -80,7 +80,7 @@ export function createAuxiliaryArchive<T extends Library>(deps:Dependencies<T>){
      }catch{/* Old deployment, unavailable marker, or offline: direct fallback. */}
     }
     if(!current())return null;
-    const response=await deps.request(deps.base+deps.platform+'-vault.json?check='+now(),{cache:'no-store',signal:AbortSignal.timeout(10000)});
+    const response=await deps.request(deps.base+deps.platform+'-vault.json?check='+now(),{cache:'no-store',signal:AbortSignal.timeout(deps.platform==='steam'?30000:10000)});
     if(response.status===404&&!library)return null;
     if(!response.ok)throw Error('平台云端档案暂不可用。');
     const raw=await response.text(),before=digest;

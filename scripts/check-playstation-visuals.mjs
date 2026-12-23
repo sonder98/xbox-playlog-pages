@@ -16,6 +16,7 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
    await page.clock.setFixedTime(new Date(fixtureNow));
    await page.route('**/status.json*',r=>r.fulfill({json:{initialized:true,latestAt:'2026-10-30T00:00:00Z'}}));
    await page.route('**/vault.json*',r=>r.fulfill({json:envelope}));
+    await page.route('**/steam-vault.json*',r=>r.fulfill({status:404,body:''}));
    let nintendoReads=0,psReads=0,markerReads=0;
    const digest=raw=>createHash('sha256').update(raw).digest('hex');
    const nRaw=JSON.stringify(nintendo),pRaw=JSON.stringify(ps);

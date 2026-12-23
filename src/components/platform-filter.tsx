@@ -17,7 +17,7 @@ function PlatinumCollectionMark(){return <svg data-collection-mark="platinum" vi
  </svg>;}
 const options=[['all','全部',LayoutGrid],['playing','未完成',CircleDashed],['mythic','Mythic',Medal],['full','Apex',Crown]] as const;
 export function PlatformFilters({filter,platform,onFilter,onPlatform,onOpenMythic,mythicDisabled,hasPlayStation=false,hasSteam=false,steamAccounts=[],steamAccount='all',onSteamAccount}:{filter:GameLibraryFilter;platform:PlatformFilter;onFilter:(v:GameLibraryFilter)=>void;onPlatform:(v:PlatformFilter)=>void;onOpenMythic:()=>void;mythicDisabled:boolean;hasPlayStation?:boolean;hasSteam?:boolean;steamAccounts?:number[];steamAccount?:'all'|number;onSteamAccount?:(v:'all'|number)=>void}){
- return <div className={'library-filter-row'+(platform==='steam'&&steamAccounts.length?' has-steam-account-filter':'')}>
+ return <div className={'library-filter-row'+(hasSteam?' has-steam-platform':'')+(platform==='steam'&&steamAccounts.length?' has-steam-account-filter':'')}>
   <div className="library-platform-pills" role="group" aria-label="平台筛选">
    <button type="button" data-platform="xbox" aria-label="Xbox" title="Xbox" aria-pressed={platform==='all'||platform==='xbox'} onClick={()=>onPlatform(togglePlatform(platform,'xbox'))}><XboxLogoMark/></button>
    <button type="button" data-platform="nintendo" aria-label="Nintendo Switch" title="Nintendo Switch" aria-pressed={platform==='all'||platform==='nintendo'} onClick={()=>onPlatform(togglePlatform(platform,'nintendo'))}><NintendoMark/></button>

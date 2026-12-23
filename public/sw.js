@@ -1,17 +1,18 @@
 // Cache only public app-shell assets. Xbox records are encrypted but must always be fetched fresh.
 // Refresh old cache-first manifests/icons without evicting the potentially
 // large public screenshot cache; encrypted Xbox snapshots remain uncached.
-const VERSION = 'playlog-pwa-v19';
+const VERSION = 'playlog-pwa-v20';
 const SHELL = VERSION + '-shell';
 // Preserve the old 120-entry cache as a read-only migration source.
 const IMAGES = 'playlog-pwa-v1-art';
 const ART_PREFIX='playlog-pwa-art-v2-';
-const ART_LIMITS={preview:1024,hd:640,award:512,nintendo:512,playstation:384};
+const ART_LIMITS={preview:1024,hd:640,award:512,nintendo:512,playstation:384,steam:768};
 const artCaches=new Set([IMAGES,...Object.keys(ART_LIMITS).map(k=>ART_PREFIX+k)]);
 // Only immutable, same-origin published artwork. Keep achievements isolated
 // from covers, and retain original response bytes without recompression.
 function artworkBucket(url){
  const relative=url.pathname.slice(APP.pathname.length);
+ if(/^assets\/steam-media\/[a-f0-9]{64}\.(?:webp|png|jpe?g|gif)$/.test(relative))return 'steam';
  if(/^nintendo-media\/[a-f0-9]{32}\.webp$/.test(relative))return 'nintendo';
  if(/^playstation-media\/[a-f0-9]{32}\.webp$/.test(relative))return 'playstation';
  const match=/^media\/[a-f0-9]{32}-(\d+)\.webp$/.exec(relative);
@@ -58,7 +59,7 @@ function storeArtwork(bucket,request,response){
 }
 const APP = new URL(self.registration.scope);
 const withinApp = url => url.origin === APP.origin && url.pathname.startsWith(APP.pathname);
-const isRecord = url => /\/(?:vault|status|nintendo-vault|playstation-vault|nintendo-status|playstation-status)\.json$/.test(url.pathname);
+const isRecord = url => /\/(?:vault|status|nintendo-vault|playstation-vault|steam-vault|nintendo-status|playstation-status|steam-status)\.json$/.test(url.pathname);
 self.addEventListener('install', event => {
  event.waitUntil(self.skipWaiting());
 });

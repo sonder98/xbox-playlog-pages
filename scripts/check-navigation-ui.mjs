@@ -27,6 +27,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     });
     await page.route('**/status.json*',route=>route.fulfill({json:{initialized:true,...(simulatedStatusAt?{latestAt:simulatedStatusAt}:{})}}));
     await page.route('**/vault.json*',route=>route.fulfill({json:activeEnvelope}));
+    await page.route('**/steam-vault.json*',r=>r.fulfill({status:404,body:''}));
     // Xbox-only fixture: the independent archives are not published yet.
     // Vite's SPA fallback otherwise returns HTML with HTTP 200 for these URLs.
     await page.route('**/nintendo-vault.json*',route=>route.fulfill({status:404,body:''}));
