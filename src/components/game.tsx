@@ -52,7 +52,7 @@ export function GameCover({game,wide=false,priority=false}:{game:Game;wide?:bool
   const {landscapes,candidates}=coverArtwork(game,wide,import.meta.env.BASE_URL);
   const [attempt,setAttempt]=useState(0);
   useEffect(()=>setAttempt(0),[game.id,wide,candidates.join('|')]);
-  const source=candidates[attempt],landscape=wide&&landscapes.includes(source),state=completion(game),completed=state.mythic,ps=isPlayStationGame(game),steam=game.id.startsWith('steam:');
+  const source=candidates[attempt],landscape=wide&&landscapes.includes(source),state=completion(game),ps=isPlayStationGame(game),steam=game.id.startsWith('steam:'),completed=steam?state.full:state.mythic;
   return <span className={'game-cover'+(wide?' detail-cover':'')+(landscape?' has-landscape':'')+(completed?' completion-frame':'')+(state.apexVisual?' full-completion':'')+(ps?' playstation-cover':'')}>
     {wide&&source&&!landscape&&<img className="detail-backdrop" src={source} alt="" aria-hidden="true" decoding="async"/>}
     {source?<img className="cover-artwork" src={source} alt="" loading={wide||priority?'eager':'lazy'} fetchPriority={wide||priority?'high':'auto'} decoding="async" width={landscape?1600:1080} height={landscape?900:1080} onError={()=>setAttempt(a=>a+1)}/>:<span className="cover-fallback" role="img" aria-label="游戏封面暂不可用"><Gamepad2 size={28}/></span>}
@@ -222,6 +222,7 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil,detailPageLab=fa
  const categories=[{id:'all',name:ps?'全部奖杯':'全部成就'},{id:'base',name:ps?'本体奖杯':'本体成就'},{id:'dlc',name:ps?'DLC奖杯':'DLC成就'}] as const;
   const numberFormat=(value:number)=>value.toLocaleString('zh-CN');
   const steam=game.id.startsWith('steam:');
+  const hasFullBadge=steam?completion(game).full:completion(game).mythic;
   return <Modal title={game.name+' · 游戏详情'} onClose={onClose} className={'game-detail'+(ps?' playstation-detail':'')+(steam?' steam-detail':'')}
     detailPageLab={detailPageLab}
     bodyRef={scrollRef}
@@ -239,7 +240,7 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil,detailPageLab=fa
         {!ps&&!game.id.startsWith('steam:')&&<span className="detail-stat detail-gamerscore" aria-label={`已获得 ${numberFormat(game.score)} / ${numberFormat(game.maxScore)} 玩家积分`}><GamerscoreIcon size={16}/><span>{numberFormat(game.score)}/{numberFormat(game.maxScore)}</span></span>}
       </div>
       <ScorePreview detail score={previewScore}/>
-      {completion(game).mythic&&onOpenMythic&&
+      {hasFullBadge&&onOpenMythic&&
        <button type="button" className="detail-mythic-trigger" onClick={onOpenMythic}
         aria-label={`打开 ${game.name} 的${ps?'Platinum':steam?'Perfect Game':'Mythic'}纪念卡`}>
         {ps?<PlayStationTrophy type="platinum"/>:steam?<img className="steam-perfect-game-icon" src={steamPerfectGameIcon} alt=""/>:<MythicBadgeArt compact/>}<span className="detail-mythic-label">{ps?'Platinum':steam?'Perfect Game':'Mythic'}</span>
