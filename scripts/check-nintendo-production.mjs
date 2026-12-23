@@ -350,9 +350,11 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.ok(archiveContentHeight<trackedContentHeight,'Archive content is shorter because it omits the daily calendar');
   await page.keyboard.press('Escape');
   await row.getByRole('button',{name:'Nintendo Switch',exact:true}).click();
-  await row.getByRole('button',{name:'Mythic',exact:true}).click();
+  await page.getByRole('button',{name:'筛选游戏',exact:true}).click();
+  await page.getByRole('menuitemradio',{name:'本体达成',exact:true}).click();
   assert.equal(await page.locator('.game-card[data-platform="nintendo"]').count(),0);
-  await row.getByRole('button',{name:'全部',exact:true}).click();
+  await page.getByRole('button',{name:'筛选游戏',exact:true}).click();
+  await page.getByRole('menuitemradio',{name:'全部',exact:true}).click();
   assert.equal(await page.locator('.game-card[data-platform="nintendo"]').count(),2);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>document.documentElement.clientWidth),false);
 
