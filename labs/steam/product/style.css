@@ -14,8 +14,9 @@
 .steam-detail .achievement-wall-inspect{grid-template-columns:82px minmax(0,1fr) 36px}
 .steam-detail .achievement-wall-inspect-art,.steam-detail .achievement-wall-inspect.is-steam .achievement-wall-inspect-art{aspect-ratio:1}
 
-.steam-perfect-game-mark{position:absolute;z-index:3;left:50%;bottom:-5px;transform:translateX(-50%);display:block;width:38px;height:38px;object-fit:contain;border-radius:5px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.55));pointer-events:none}
-.detail-cover .steam-perfect-game-mark{width:46px;height:46px;bottom:-6px}
+.steam-perfect-game-mark{position:absolute;z-index:3;left:50%;bottom:4px;transform:translateX(-50%);display:block;object-fit:contain;border-radius:5px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.55));pointer-events:none}
+.game-cover .steam-perfect-game-mark{width:34px;height:34px}
+.detail-cover .steam-perfect-game-mark{width:44px;height:44px;bottom:8px}
 .detail-mythic-trigger .steam-perfect-game-icon{width:23px;height:23px;object-fit:contain;flex:none}
 
 .steam-management-panel{padding:24px}
