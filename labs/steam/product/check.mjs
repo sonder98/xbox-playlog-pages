@@ -19,7 +19,8 @@ const square=await inspectNative(await make(184,184),'square'),hero=await inspec
 assert.equal(await inspectNative(await make(600,900),'square'),null);
 assert.equal(await inspectNative(await make(600,900),'hero'),null);
 assert.equal(await inspectNative(await make(32,32),'square'),null);
-game.nativeArtwork={square,hero};full.nativeArtwork={square,hero};
+const portraitCrop=await inspectNative(await make(600,600),'square');
+game.nativeArtwork={square,hero,portraitCrop};full.nativeArtwork={square,hero};
 const archive={schemaVersion:1,platform:'Steam',complete:true,checkedAt:'2026-12-22T00:00:00Z',accounts:[{account:1,status:'ok'},{account:2,status:'ok'}],games:[game,unknown,full],artwork:{cache:{}}};
 const envelope=JSON.stringify(await encryptVault(archive,password,2));
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.woff':'font/woff','.woff2':'font/woff2','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml'};
@@ -54,7 +55,13 @@ try{
   const covers=await page.locator('.game-card .game-cover').evaluateAll(nodes=>nodes.map(n=>({w:n.clientWidth,h:n.clientHeight})));
   assert.ok(covers.every(x=>Math.abs(x.w-x.h)<=1&&Math.abs(x.w-covers[0].w)<=1));
   await page.locator('[data-game-id="steam:1"] .cover-artwork').evaluate(img=>img.decode());
+  assert.deepEqual(await page.locator('[data-game-id="steam:1"] .cover-artwork').evaluate(img=>[img.naturalWidth,img.naturalHeight]),[600,600]);
+  await page.getByRole('button',{name:'上一版封面',exact:true}).click();
+  await page.locator('[data-game-id="steam:1"] .cover-artwork').evaluate(img=>img.decode());
   assert.deepEqual(await page.locator('[data-game-id="steam:1"] .cover-artwork').evaluate(img=>[img.naturalWidth,img.naturalHeight]),[184,184]);
+  await page.getByRole('button',{name:'官方竖图裁剪',exact:true}).click();
+  await page.locator('[data-game-id="steam:1"] .cover-artwork').evaluate(img=>img.decode());
+  assert.deepEqual(await page.locator('[data-game-id="steam:1"] .cover-artwork').evaluate(img=>[img.naturalWidth,img.naturalHeight]),[600,600]);
   await page.getByRole('button',{name:'游戏排序',exact:true}).click();
   await page.getByRole('menuitemradio',{name:'Metacritic 评分'}).click();
   assert.equal(await page.locator('.game-card .dust-score').count(),2);
