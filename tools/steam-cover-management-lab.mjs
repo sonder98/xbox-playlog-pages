@@ -4,11 +4,11 @@ import {createHash} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {candidateUrls,inspectNative,selectNative,storeAssets} from './steam-native-artwork.mjs';
 import {queryGrids,rankGrids,loadGrid} from './steamgriddb-square-lab.mjs';
-const MAX_CANDIDATE=160*1024;
+const MAX_CANDIDATE=90*1024;
 export async function packCandidate(image){
  const bytes=Buffer.from(image.data,'base64');
- for(const size of [...new Set([image.width,Math.min(image.width,512)])]){
-  for(const quality of [88,80,72,64,56]){
+ for(const size of [...new Set([Math.min(image.width,512),448,384])]){
+  for(const quality of [82,74,66,58,50,42]){
    const pipeline=sharp(bytes,{limitInputPixels:2_000_000});
    if(size!==image.width)pipeline.resize(size,size,{fit:'inside',withoutEnlargement:true});
    const data=await pipeline.webp({quality}).toBuffer();
@@ -22,8 +22,8 @@ export async function cropOfficialPortrait(image){
   const bytes=Buffer.from(image.data,'base64'),meta=await sharp(bytes,{limitInputPixels:12_000_000,failOn:'error'}).metadata();
   if(!meta.width||!meta.height||meta.height<=meta.width||meta.width<300||meta.height/meta.width<1.25||meta.height/meta.width>2)return null;
   const size=meta.width,top=Math.floor((meta.height-size)/2);
-  for(const outputSize of [...new Set([size,Math.min(size,512)])]){
-   for(const quality of [88,80,72,64,56]){
+  for(const outputSize of [...new Set([Math.min(size,512),448,384])]){
+   for(const quality of [82,74,66,58,50,42]){
     let pipeline=sharp(bytes).extract({left:0,top,width:size,height:size});
     if(outputSize!==size)pipeline=pipeline.resize(outputSize,outputSize,{fit:'fill'});
     const data=await pipeline.webp({quality}).toBuffer();
@@ -89,7 +89,7 @@ async function main(){
  console.log('STEAM_TOP5_ATTEMPT '+JSON.stringify(stats));
  if(stats.apiError||!stats.candidates||before!==unchanged(report))throw Error('TOP5_INVARIANT');
  const envelope=JSON.stringify(await encryptVault(report,password,2));
- if(Buffer.byteLength(envelope)>90*1024*1024)throw Error('TOP5_SIZE');
+ if(Buffer.byteLength(envelope)>94*1024*1024)throw Error('TOP5_SIZE');
  const temp=path+'.tmp';await writeFile(temp,envelope,{mode:0o600});await rename(temp,path);
  console.log('STEAM_TOP5_COVERAGE '+JSON.stringify(stats));
  console.log('STEAM_TOP5_OTHER_DATA_UNCHANGED');
