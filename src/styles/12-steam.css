@@ -54,37 +54,32 @@
 .library-mythic-wall-entry .steam-perfect-game-icon{display:block;width:18px;height:19px;flex:none;}
 
 
-/* Steam Perfect Game medal: champagne rim, deep royal-blue mount and restrained 2.5D enamel art. */
+/* Steam Perfect Game uses the exact badge artwork supplied by the user. Its gold rim and blue mount are already part of the image. */
+.steam-completion-ornament .steam-perfect-game-icon{width:28px;height:28px;object-fit:contain;filter:none}
+.detail-cover .steam-completion-ornament .steam-perfect-game-icon{width:42px;height:42px}
+.game-detail.steam-detail .detail-mythic-trigger .steam-perfect-game-icon{width:23px;height:23px;object-fit:contain;filter:none}
+.platform-overview-honors .steam-perfect-game-icon{width:19px;height:19px;vertical-align:middle;object-fit:contain}
+.library-mythic-wall-entry .steam-perfect-game-icon{display:block;width:19px;height:19px;flex:none;object-fit:contain}
+
 .mythic-poster[data-platform=steam] .mythic-poster-emblem,
 .mythic-showcase-item[data-platform=steam] .mythic-showcase-emblem{
- box-sizing:border-box;
- border:1px solid transparent;
- background:
-  radial-gradient(circle at 36% 27%,#2056b8 0%,#153d88 54%,#0c204d 100%) padding-box,
-  linear-gradient(145deg,#f2dfa6 0%,#c9a456 55%,#8f6d2c 100%) border-box;
- box-shadow:
-  inset 0 0 0 1px rgba(255,255,255,.14),
-  0 2px 7px rgba(4,13,39,.35),
-  0 0 12px rgba(32,86,184,.28);
- isolation:isolate;
+ border:0;
+ background:transparent;
+ box-shadow:none;
+ overflow:visible;
+ isolation:auto;
 }
 .mythic-poster[data-platform=steam] .mythic-poster-emblem::before,
-.mythic-showcase-item[data-platform=steam] .mythic-showcase-emblem::before{
- content:"";
- position:absolute;
- inset:2px;
- z-index:2;
- border:1px solid rgba(255,248,225,.48);
- border-radius:inherit;
- box-shadow:inset 0 1px 1px rgba(255,255,255,.2);
- pointer-events:none;
-}
+.mythic-showcase-item[data-platform=steam] .mythic-showcase-emblem::before{display:none;content:none}
 .mythic-poster[data-platform=steam] .mythic-poster-emblem .steam-perfect-game-icon,
 .mythic-showcase-item[data-platform=steam] .mythic-showcase-emblem .steam-perfect-game-icon{
  position:relative;
+ inset:auto;
  z-index:1;
  display:block;
  width:100%;
  height:100%;
- filter:drop-shadow(0 .7px .9px rgba(5,20,53,.24));
+ object-fit:contain;
+ border-radius:0;
+ filter:none;
 }
