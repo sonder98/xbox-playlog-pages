@@ -1,0 +1,130 @@
+name: Steam library sync
+run-name: Steam library sync (${{ github.event_name }} · ${{ github.run_id }})
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+    inputs:
+      refresh_artwork:
+        description: Refresh official fallbacks and SteamGridDB TOP5 candidates
+        type: boolean
+        required: false
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/steam-sync.yml'
+      - 'tools/steam-*.mjs'
+      - 'tools/steam-web-export.mjs'
+      - 'tests/steam-*.test.mjs'
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: steam-library-sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+      - name: Restore encrypted Steam archive
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin refs/heads/data/steam-lab-web
+          git worktree add --detach "$RUNNER_TEMP/steam-lab-branch" FETCH_HEAD
+          cp "$RUNNER_TEMP/steam-lab-branch/steam-archive.json" "$RUNNER_TEMP/steam-archive.json"
+          test -s "$RUNNER_TEMP/steam-archive.json"
+      - name: Collect both Steam accounts and preserve existing cover candidates
+        env:
+          APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD || secrets.APP_PASSWORD }}
+          STEAM_WEB_API_KEY: ${{ secrets.STEAM_WEB_API_KEY }}
+          STEAM_ID64: ${{ secrets.STEAM_ID64 }}
+          STEAM_WEB_API_KEY_2: ${{ secrets.STEAM_WEB_API_KEY_2 }}
+          STEAM_ID64_2: ${{ secrets.STEAM_ID64_2 }}
+        run: node --experimental-strip-types tools/steam-archive.mjs --collect "$RUNNER_TEMP/steam-archive.json"
+      - name: Validate encrypted Steam archive
+        run: |
+          set -euo pipefail
+          jq -e '.version == 2 and (.ciphertext | type == "string" and length > 1000 and length < 120000000)' "$RUNNER_TEMP/steam-archive.json" >/dev/null
+      - name: Determine whether this run refreshes artwork
+        id: artwork
+        env:
+          REQUESTED: ${{ inputs.refresh_artwork || 'false' }}
+        run: |
+          if [ "$REQUESTED" = "true" ] || { [ "$GITHUB_EVENT_NAME" = "schedule" ] && [ "$(date -u +%d-%H)" = "01-00" ]; }; then
+            echo "refresh=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "refresh=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install artwork processing dependencies
+        if: steps.artwork.outputs.refresh == 'true'
+        run: npm ci
+      - name: Refresh official artwork and TOP5 fallback candidates
+        if: steps.artwork.outputs.refresh == 'true'
+        env:
+          APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD || secrets.APP_PASSWORD }}
+          STEAMGRIDDB_API_KEY: ${{ secrets.STEAMGRIDDB_API_KEY }}
+        run: |
+          node --experimental-strip-types tools/steam-native-artwork.mjs "$RUNNER_TEMP/steam-archive.json"
+          node --experimental-strip-types tools/steam-cover-management-lab.mjs "$RUNNER_TEMP/steam-archive.json"
+      - name: Publish private encrypted Steam archive for the lab
+        run: |
+          set -euo pipefail
+          git -C "$RUNNER_TEMP/steam-lab-branch" config user.name github-actions[bot]
+          git -C "$RUNNER_TEMP/steam-lab-branch" config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          cp "$RUNNER_TEMP/steam-archive.json" "$RUNNER_TEMP/steam-lab-branch/steam-archive.json"
+          git -C "$RUNNER_TEMP/steam-lab-branch" add -- steam-archive.json
+          if ! git -C "$RUNNER_TEMP/steam-lab-branch" diff --cached --quiet; then
+            git -C "$RUNNER_TEMP/steam-lab-branch" commit -m "Update encrypted Steam archive"
+            git -C "$RUNNER_TEMP/steam-lab-branch" push origin HEAD:refs/heads/data/steam-lab-web
+          fi
+      - name: Export compact encrypted site archive and immutable artwork
+        env:
+          APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD || secrets.APP_PASSWORD }}
+        run: node --experimental-strip-types tools/steam-web-export.mjs "$RUNNER_TEMP/steam-archive.json" "$RUNNER_TEMP/steam-web"
+      - name: Publish public encrypted site archive and media
+        run: |
+          set -euo pipefail
+          if git ls-remote --exit-code origin refs/heads/data/steam-web >/dev/null 2>&1; then
+            git fetch --no-tags --depth=1 origin refs/heads/data/steam-web
+            git worktree add --detach "$RUNNER_TEMP/steam-web-branch" FETCH_HEAD
+          else
+            git worktree add --orphan -b data/steam-web "$RUNNER_TEMP/steam-web-branch"
+          fi
+          git -C "$RUNNER_TEMP/steam-web-branch" config user.name github-actions[bot]
+          git -C "$RUNNER_TEMP/steam-web-branch" config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          rm -rf "$RUNNER_TEMP/steam-web-branch/assets/steam-media"
+          mkdir -p "$RUNNER_TEMP/steam-web-branch/assets"
+          cp -a "$RUNNER_TEMP/steam-web/assets/steam-media" "$RUNNER_TEMP/steam-web-branch/assets/steam-media"
+          cp "$RUNNER_TEMP/steam-web/steam-vault.json" "$RUNNER_TEMP/steam-web-branch/steam-vault.json"
+          git -C "$RUNNER_TEMP/steam-web-branch" add -A -- steam-vault.json assets/steam-media
+          if ! git -C "$RUNNER_TEMP/steam-web-branch" diff --cached --quiet; then
+            git -C "$RUNNER_TEMP/steam-web-branch" commit -m "Publish encrypted Steam site snapshot"
+            git -C "$RUNNER_TEMP/steam-web-branch" push origin HEAD:refs/heads/data/steam-web
+          fi
+      - name: Publish Steam snapshot to GameTime
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          request_id="steam-${GITHUB_RUN_ID}"
+          gh workflow run pages.yml --ref main --field data_only=true --field request_id="$request_id"
+          run_id=''
+          for attempt in $(seq 1 48); do
+            run_id=$(gh run list --workflow pages.yml --branch main --limit 20 --json databaseId,displayTitle --jq ".[] | select(.displayTitle | contains(\"$request_id\")) | .databaseId" | head -n 1)
+            if [ -n "$run_id" ]; then
+              echo "Watching Pages publication $run_id"
+              gh run watch "$run_id" --exit-status
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Steam-triggered Pages publication did not start"
+          exit 1

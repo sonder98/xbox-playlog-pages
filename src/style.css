@@ -25,6 +25,7 @@
 @import './styles/09-nintendo-detail.css';
 @import './styles/10-platform-management.css';
 @import './styles/11-platform-health-and-finishing.css';
+@import './styles/12-steam.css';
 
 .game-detail .detail-summary:has(.lab-score):has(.detail-mythic-trigger){grid-template-columns:minmax(0,1fr) auto auto}
 .game-detail .detail-summary .lab-score,.nintendo-detail-meta .lab-score{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;flex:none;justify-self:end;font-variant-numeric:tabular-nums}

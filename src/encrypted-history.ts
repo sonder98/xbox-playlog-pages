@@ -47,7 +47,7 @@ export async function readEncryptedHistory():Promise<Envelope|null>{
 export async function saveEncryptedHistory(envelope:unknown,current?:()=>boolean):Promise<void>{
  if(isVaultEnvelope(envelope))await writeEntry(latestKey,envelope,current);
 }
-export type AuxiliaryPlatform='nintendo'|'playstation';
+export type AuxiliaryPlatform='nintendo'|'playstation'|'steam';
 const platformKey=(platform:AuxiliaryPlatform,scope:string)=>'aux:'+platform+':'+scope;
 export async function readEncryptedPlatform(platform:AuxiliaryPlatform,scope:string):Promise<string|null>{
  const raw=await readEntry(platformKey(platform,scope));return typeof raw==='string'?raw:null;

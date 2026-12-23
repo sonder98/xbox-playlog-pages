@@ -75,7 +75,7 @@ export function AchievementUnlockFilterControl({filter,onChange}:{
 
 /** The library uses the same custom menu, selection treatment and keyboard behavior as detail sorting. */
 export function GameLibrarySortControl({sort,filter,onChange,platform='all'}:{
- sort:GameLibrarySort|'metacritic';filter:GameLibraryFilter;platform?:'all'|'xbox'|'nintendo'|'playstation';onChange:(next:GameLibrarySort|'metacritic')=>void;
+ sort:GameLibrarySort|'metacritic';filter:GameLibraryFilter;platform?:'all'|'xbox'|'nintendo'|'playstation'|'steam';onChange:(next:GameLibrarySort|'metacritic')=>void;
 }){
  const choices:Option<GameLibrarySort|'metacritic'>[]=[...gameLibrarySortChoices(filter,platform)];
  choices.splice(2,0,['metacritic','Metacritic 评分']);
