@@ -2,15 +2,6 @@
 .game-cover.steam-cover.completion-frame{position:relative;overflow:visible;border-color:#73b5df;box-shadow:0 0 0 1px #8acdf52e,0 0 8px #5ca9dc47,0 0 15px #407db525}
 :root[data-theme=light] .game-cover.steam-cover.completion-frame{border-color:#548db7;box-shadow:0 0 0 1px #a8cfe477,0 0 7px #4c8fc54d}
 .game-cover.steam-cover.completion-frame>.cover-artwork{border-radius:inherit}
-.steam-completion-ornament{position:absolute;z-index:4;bottom:-7px;left:50%;width:84%;max-width:84px;height:28px;transform:translateX(-50%);pointer-events:none}
-.steam-completion-laurel{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 1px 2px #0006)}
-.steam-completion-ornament .steam-perfect-game-icon{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:27px;height:28px;filter:drop-shadow(0 1px 2px #122c42aa)}
-.detail-cover .steam-completion-ornament{width:130px;max-width:none;height:42px;bottom:-12px}
-.detail-cover .steam-completion-ornament .steam-perfect-game-icon{width:40px;height:42px}
-.game-detail.steam-detail .detail-summary .detail-mythic-trigger{border-color:#79a9cc;background:linear-gradient(120deg,#213a50,#142532);color:#c3e2f6;box-shadow:none}
-:root[data-theme=light] .game-detail.steam-detail .detail-summary .detail-mythic-trigger{border-color:#719dbb;background:linear-gradient(120deg,#f3faff,#dcebf6);color:#285679}
-.game-detail.steam-detail .detail-mythic-trigger .steam-perfect-game-icon{width:21px;height:23px;flex:none;filter:drop-shadow(0 1px 1px #0c2c4433)}
-.game-detail.steam-detail .detail-mythic-static{cursor:default}
 .game-card[data-platform=steam] .progress>span,.recent-game-card[data-platform=steam] .recent-game-progress-track>span{background:#66a9d8}
 :root[data-theme=light] .game-card[data-platform=steam] .progress>span,:root[data-theme=light] .recent-game-card[data-platform=steam] .recent-game-progress-track>span{background:#367eae}
 .detail-platform-mark[data-platform=steam]{color:#6faedb}
@@ -38,10 +29,10 @@
 .steam-cover-reset{padding:7px 10px;border:1px solid var(--border);border-radius:99px;background:var(--surface-raised);color:var(--accent-text);font:inherit;font-size:11px;white-space:nowrap;cursor:pointer}
 .steam-cover-fallback-note{grid-column:2;color:var(--text-muted);font-size:12px;line-height:1.5}
 @media(max-width:900px){.steam-cover-management-row{grid-template-columns:minmax(0,1fr) auto;gap:12px}.steam-cover-management-game{grid-column:1/-1}.steam-cover-management-options{grid-column:1;max-width:none}.steam-cover-fallback-note{grid-column:1/-1}}
-@media(max-width:700px){.detail-cover .steam-completion-ornament{width:110px;height:36px;bottom:-9px}.detail-cover .steam-completion-ornament .steam-perfect-game-icon{width:34px;height:36px}.steam-cover-manager.dialog{width:calc(100vw - 20px)}.steam-cover-manager .dialog-body{padding:12px 14px}.steam-management-heading{flex-direction:column;gap:12px}.steam-management-search{flex:0 0 auto;width:100%}.steam-cover-management-row{grid-template-columns:minmax(0,1fr);gap:10px}.steam-cover-management-options{grid-column:1;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.steam-cover-reset{justify-self:start}.steam-cover-fallback-note{grid-column:1}}
+@media(max-width:700px){.steam-cover-manager.dialog{width:calc(100vw - 20px)}.steam-cover-manager .dialog-body{padding:12px 14px}.steam-management-heading{flex-direction:column;gap:12px}.steam-management-search{flex:0 0 auto;width:100%}.steam-cover-management-row{grid-template-columns:minmax(0,1fr);gap:10px}.steam-cover-management-options{grid-column:1;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.steam-cover-reset{justify-self:start}.steam-cover-fallback-note{grid-column:1}}
 
 .library-platform-pills button[data-platform=steam][aria-pressed=true]{background:#244a65;color:#fff}
-.platform-overview-honors .steam-perfect-game-icon{width:18px;height:19px;vertical-align:middle}
+
 .achievement-wall-frame[data-platform=steam]{border-color:#6faedb;box-shadow:inset 0 0 0 1px #6faedb44}
 
 .steam-read-status{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 12px;color:var(--text-muted);font-size:12px;line-height:1.5}
@@ -51,37 +42,47 @@
 @media(max-width:700px){.games-panel .library-filter-row.has-steam-platform{gap:4px}.has-steam-platform .library-platform-pills,.games-panel .has-steam-platform .library-icon-pills{gap:3px}.has-steam-platform .library-platform-pills button,.has-steam-platform .library-icon-pills button{width:29px;height:29px;min-height:29px;flex-basis:29px;border-radius:9px}.has-steam-platform .library-mythic-wall-entry{min-height:29px;padding:3px 5px;gap:3px}.has-steam-platform .library-platform-pills button svg{width:18px;height:18px}}
 @media(max-width:365px){.games-panel .library-filter-row.has-steam-platform{flex-wrap:wrap;row-gap:8px}.has-steam-platform .library-mythic-wall-entry{width:auto;min-width:34px}}
 
-.library-mythic-wall-entry .steam-perfect-game-icon{display:block;width:18px;height:19px;flex:none;}
 
 
-/* Steam medal preserves the supplied artwork and gold rim, with a transparent interior. */
-.steam-completion-ornament .steam-perfect-game-icon{width:28px;height:28px;object-fit:contain;filter:none}
-.detail-cover .steam-completion-ornament .steam-perfect-game-icon{width:42px;height:42px}
-.game-detail.steam-detail .detail-mythic-trigger .steam-perfect-game-icon{width:23px;height:23px;object-fit:contain;filter:none}
-.platform-overview-honors .steam-perfect-game-icon{width:19px;height:19px;vertical-align:middle;object-fit:contain}
-.library-mythic-wall-entry .steam-perfect-game-icon{display:block;width:19px;height:19px;flex:none;object-fit:contain}
 
+
+.steam-perfect-game-icon{display:block;object-fit:contain;flex:none;filter:drop-shadow(0 1px 2px #0a193c66)}
+.steam-completion-ornament{position:absolute;z-index:4;bottom:-7px;left:50%;width:76%;max-width:84px;height:29px;transform:translateX(-50%);pointer-events:none}
+.steam-completion-laurel{position:absolute;left:0;bottom:2px;width:100%;height:auto;filter:drop-shadow(0 1px 1px #0a193c44)}
+.steam-completion-ornament .steam-perfect-game-icon{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:25px;height:30px}
+.detail-cover .steam-completion-ornament{width:42px;max-width:none;height:50px;bottom:-24px}
+.detail-cover .steam-completion-ornament .steam-perfect-game-icon{width:42px;height:50px}
+.game-detail.steam-detail .detail-summary .detail-mythic-trigger,
+:root[data-theme=light] .game-detail.steam-detail .detail-summary .detail-mythic-trigger{
+ border:0;background:transparent;box-shadow:none;padding:0;min-height:32px;width:32px;height:32px;display:grid;place-items:center;gap:0
+}
+.game-detail.steam-detail .detail-summary .detail-mythic-trigger .steam-perfect-game-icon{width:19px;height:22px}
+.game-detail.steam-detail .detail-summary .detail-mythic-trigger:focus-visible{outline:2px solid #6faedb;outline-offset:2px}
+.platform-overview-honors .steam-perfect-game-icon,.library-mythic-wall-entry .steam-perfect-game-icon{width:16px;height:19px;vertical-align:middle}
 .mythic-poster[data-platform=steam] .mythic-poster-emblem,
 .mythic-showcase-item[data-platform=steam] .mythic-showcase-emblem{
- border:0;
- background:transparent;
- box-shadow:none;
- overflow:visible;
- isolation:auto;
+ border:0;background:transparent;box-shadow:none;overflow:visible;border-radius:0;
 }
 .mythic-poster[data-platform=steam] .mythic-poster-emblem::before,
-.mythic-showcase-item[data-platform=steam] .mythic-showcase-emblem::before{display:none;content:none}
-.mythic-poster[data-platform=steam] .mythic-poster-emblem .steam-perfect-game-icon,
-.mythic-showcase-item[data-platform=steam] .mythic-showcase-emblem .steam-perfect-game-icon{
- position:relative;
- inset:auto;
- z-index:1;
- display:block;
- width:100%;
- height:100%;
- object-fit:contain;
- border-radius:0;
- filter:none;
+.mythic-poster[data-platform=steam] .mythic-poster-emblem::after,
+.mythic-showcase-item[data-platform=steam] .mythic-showcase-emblem::before,
+.mythic-showcase-item[data-platform=steam] .mythic-showcase-emblem::after{display:none;content:none}
+.mythic-poster[data-platform=steam] .mythic-poster-portrait,
+.mythic-showcase-item[data-platform=steam] .mythic-showcase-portrait{-webkit-mask-image:none;mask-image:none}
+.mythic-poster[data-platform=steam] .steam-card-ornament,
+.mythic-showcase-item[data-platform=steam] .steam-card-ornament{
+ position:absolute;inset:0;width:100%;max-width:none;height:100%;transform:none;
 }
-
-@media(max-width:700px){.detail-cover .steam-completion-ornament .steam-perfect-game-icon{width:36px;height:36px}}
+.mythic-poster[data-platform=steam] .steam-card-ornament .steam-completion-laurel,
+.mythic-showcase-item[data-platform=steam] .steam-card-ornament .steam-completion-laurel{
+ width:172%;max-width:none;height:auto;left:50%;bottom:auto;top:-22%;transform:translateX(-50%);z-index:0
+}
+.mythic-poster[data-platform=steam] .steam-card-ornament .steam-perfect-game-icon,
+.mythic-showcase-item[data-platform=steam] .steam-card-ornament .steam-perfect-game-icon{
+ position:absolute;inset:0;width:100%;height:120%;transform:none;z-index:1;border-radius:0;object-fit:contain;
+ filter:drop-shadow(0 2px 3px #0a193c66)
+}
+@media(max-width:700px){
+ .detail-cover .steam-completion-ornament{width:36px;height:43px;bottom:-20px}
+ .detail-cover .steam-completion-ornament .steam-perfect-game-icon{width:36px;height:43px}
+}

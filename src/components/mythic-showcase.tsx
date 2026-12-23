@@ -7,7 +7,7 @@ import {MYTHIC_BADGE_URL,posterLocalDate} from '../mythic-posters';
 import {isPlayStationGame} from '../playstation';
 import {PlayStationTrophy} from './playstation-art';
 import {PlayStationMark,SteamMark} from './platform-mark';
-import {SteamPerfectGameArt} from './steam-perfect-game';
+import {SteamCompletionOrnament} from './steam-perfect-game';
 import {XboxBrandMark} from './xbox-brand-mark';
 import {mythicAvatar,mythicBackdropPreview,mythicCover,mythicBackdropCandidates,mythicCoverCandidates,prepareMythicPoster,useMythicRotationDay,warmMythicFonts} from '../mythic-assets';
 
@@ -36,7 +36,7 @@ function CollectionPreview({entry,profile,index,total,rotationDay,onOpen,onPrefe
       <Diamond size={24} strokeWidth={1} aria-hidden="true"/>}
     </div>
     <span className="mythic-showcase-emblem">
-     {steam?<SteamPerfectGameArt/>:ps?<PlayStationTrophy type="platinum"/>:<img src={MYTHIC_BADGE_URL} alt="" loading="lazy" decoding="async" width={360} height={360}/>}
+     {steam?<SteamCompletionOrnament variant="card"/>:ps?<PlayStationTrophy type="platinum"/>:<img src={MYTHIC_BADGE_URL} alt="" loading="lazy" decoding="async" width={360} height={360}/>}
     </span>
     <div className="mythic-showcase-greeting"><span>✧</span> 恭喜 {steam?'PERFECT GAME':ps?'PLATINUM':'MYTHIC'} <span>✧</span></div>
     <strong className="mythic-showcase-game-name" title={game.name}><span>{game.name}</span></strong>
