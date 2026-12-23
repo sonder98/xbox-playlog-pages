@@ -46,7 +46,9 @@ async function imagesFor(archive:SteamArchive,base:string){
  const results=new Map<string,string>(),encoder=new TextEncoder();
  await Promise.all([...urls].map(async url=>{
   const key=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',encoder.encode(url))),byte=>byte.toString(16).padStart(2,'0')).join('');
-  const item=cache[key];
+  let normalizedKey=key;
+  try{const normalized=new URL(url).href;if(normalized!==url)normalizedKey=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',encoder.encode(normalized))),byte=>byte.toString(16).padStart(2,'0')).join('');}catch{}
+  const item=cache[key]??cache[normalizedKey];
   if(item&&imageTypes.has(item.type)){
    if(validPath(item.path))results.set(url,base+item.path);
    else if(typeof item.data==='string'&&item.data.length<=1_400_000)results.set(url,'data:'+item.type+';base64,'+item.data);
@@ -86,13 +88,14 @@ export function toSteamGame(row:SteamArchiveGame,images:Map<string,string>,accou
  const progress=selectedAccount?selectedAccount.achievements:row.achievements;
  const known=!!progress&&!progress.stale&&safeCount(progress.total)&&safeCount(progress.unlocked)&&progress.unlocked<=progress.total&&Array.isArray(progress.items)&&progress.items.length===progress.total&&progress.items.every(item=>typeof item.unlocked==='boolean')&&progress.items.filter(item=>item.unlocked).length===progress.unlocked;
  const img=(url:string|null|undefined)=>url?images.get(url)??'':'';
+ const officialImage=(url:string|null)=>{try{const u=new URL(url||'');return u.protocol==='https:'&&/(^|\.)(steamstatic\.com|akamaihd\.net|steampowered\.com|steamusercontent\.com)$/.test(u.hostname)?u.href:'';}catch{return '';}};
  const native=(kind:'hero'|'portraitCrop')=>{
   const value=row.nativeArtwork?.[kind];
   return value&&imageTypes.has(value.type)&&artAvailable(value)&&(kind==='portraitCrop'?value.width===value.height&&value.width>=128:value.width>=460&&value.height>=200&&value.width/value.height>=1.65&&value.width/value.height<=2.2)?steamArtSource(value,base):'';
  };
  const items:Achievement[]=known?progress!.items.map(item=>{
   const dates=item.unlocked?[item.unlockedAt,...row.accountRecords.flatMap(record=>(record.achievements?.items??[]).filter(other=>other.id===item.id&&other.unlocked===true).map(other=>other.unlockedAt))].map(safeTime).filter((value):value is string=>!!value).filter((value,index,all)=>all.indexOf(value)===index).sort((a,b)=>Date.parse(a)-Date.parse(b)):[];
-  return {id:item.id,name:item.name||item.id,description:item.description??undefined,image:img(item.unlocked?item.icon:item.lockedIcon)||img(item.icon),unlocked:item.unlocked===true,unlockedAt:item.unlocked?safeTime(item.unlockedAt):null,...(dates.length>1?{unlockedDates:dates}:{}),rarity:typeof item.rarity==='number'&&Number.isFinite(item.rarity)&&item.rarity>=0&&item.rarity<=100?item.rarity:null};
+  return {id:item.id,name:item.name||item.id,description:item.description??undefined,cachedImage:img(item.unlocked?item.icon:item.lockedIcon)||img(item.icon)||undefined,image:img(item.unlocked?item.icon:item.lockedIcon)||img(item.icon)||officialImage(item.unlocked?item.icon:item.lockedIcon)||officialImage(item.icon),unlocked:item.unlocked===true,unlockedAt:item.unlocked?safeTime(item.unlockedAt):null,...(dates.length>1?{unlockedDates:dates}:{}),rarity:typeof item.rarity==='number'&&Number.isFinite(item.rarity)&&item.rarity>=0&&item.rarity<=100?item.rarity:null};
  }):[];
  const rawGroups=known&&progress!.groupStatus==='explicit-membership'&&progress!.groups?.some(group=>group.kind==='base')&&progress!.groups?.some(group=>group.kind!=='base')?progress!.groups.filter(group=>!group.archived).map(group=>({id:group.id,name:group.name,kind:group.kind==='other'?'update' as const:group.kind,achievementIds:group.achievementIds})):undefined;
  const total=known?progress!.total!:0,earned=known?progress!.unlocked!:0;

@@ -1,10 +1,18 @@
 import {createHash} from 'node:crypto';
-const MAX_ITEM=1024*1024,MAX_TOTAL=40*1024*1024;
-const allowed=v=>{try{const u=new URL(v);return u.protocol==='https:'&&/(^|\.)(steamstatic\.com|akamaihd\.net|steampowered\.com|steamusercontent\.com)$/.test(u.hostname)?u.href:null;}catch{return null;}};
+const MAX_ITEM=1024*1024,MAX_TOTAL=48*1024*1024;
+const allowed=v=>{try{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password&&/(^|\.)(steamstatic\.com|akamaihd\.net|steampowered\.com|steamusercontent\.com)$/.test(u.hostname)?u.href:null;}catch{return null;}};
 const keyFor=url=>createHash('sha256').update(url).digest('hex');
 async function getImage(url,fetcher){
  try{
-  const r=await fetcher(url,{redirect:'error',signal:AbortSignal.timeout(12000)});
+  let current=url,r;
+  for(let hop=0;hop<=3;hop++){
+   r=await fetcher(current,{redirect:'manual',signal:AbortSignal.timeout(10000)});
+   if(![301,302,303,307,308].includes(r.status))break;
+   const location=r.headers.get('location');
+   if(!location)return null;
+   current=allowed(new URL(location,current).href);if(!current)return null;
+   if(hop===3)return null;
+  }
   const type=r.headers.get('content-type')?.split(';')[0];
   if(!r.ok||!['image/jpeg','image/png','image/webp','image/gif'].includes(type)||Number(r.headers.get('content-length'))>MAX_ITEM||!r.body)return null;
   const reader=r.body.getReader(),chunks=[];let size=0;
@@ -14,22 +22,30 @@ async function getImage(url,fetcher){
  }catch{return null;}
 }
 export async function cacheSteamArtwork(report,previous={},fetcher=fetch,budget=MAX_TOTAL){
- const urls=new Set(),add=v=>{const u=allowed(v);if(u)urls.add(u);};
+ const active=new Set(),urls=new Set(),awards=new Set(),add=(set,v)=>{const u=allowed(v);if(u)set.add(u);};
  const titles=[...report.games].sort((a,b)=>(b.minutes??0)-(a.minutes??0));
- for(const g of titles){add(g.header);add(g.capsule);add(g.libraryPortrait);}
- for(const g of titles)for(const a of g.achievements?.items??[])if(a.unlocked)add(a.icon);
- for(const g of titles)for(const a of g.achievements?.items??[]){add(a.icon);add(a.lockedIcon);}
- const cache={};let bytes=0,cursor=0;const queue=[...urls];const deadline=Date.now()+180000;let requests=0;
- await Promise.all(Array.from({length:4},async()=>{
-  while(cursor<queue.length&&bytes<budget&&Date.now()<deadline){
-   const url=queue[cursor++],key=keyFor(url);
-   const old=previous[key];
-   const reusable=old&&Number.isSafeInteger(old.size)&&old.size>0&&old.size<=MAX_ITEM&&typeof old.data==='string'&&old.data.length<=Math.ceil(MAX_ITEM/3)*4&&['image/jpeg','image/png','image/webp','image/gif'].includes(old.type);
-   if(!reusable&&requests>=1000)continue;
-   if(!reusable)requests++;
-   const item=reusable?old:await getImage(url,fetcher);
+ for(const g of titles)for(const a of g.achievements?.items??[]){
+  add(active,a.unlocked?a.icon:a.lockedIcon||a.icon);
+ }
+ for(const g of titles)for(const progress of [g.achievements,...(g.accountRecords??[]).map(record=>record.achievements)])for(const a of progress?.items??[]){add(awards,a.icon);add(awards,a.lockedIcon);}
+ for(const url of active)urls.add(url);
+ for(const url of awards)urls.add(url);
+ for(const g of titles){add(urls,g.header);add(urls,g.capsule);add(urls,g.libraryPortrait);}
+ const cache={};let bytes=0,requests=0,cursor=0;
+ const missing=[];
+ // Reuse every existing valid byte before starting the time-limited network work.
+ for(const url of urls){
+  const key=keyFor(url),old=previous[key];
+  const reusable=old&&Number.isSafeInteger(old.size)&&old.size>0&&old.size<=MAX_ITEM&&typeof old.data==='string'&&old.data.length<=Math.ceil(MAX_ITEM/3)*4&&['image/jpeg','image/png','image/webp','image/gif'].includes(old.type);
+  if(reusable&&bytes+old.size<=budget){cache[key]=old;bytes+=old.size;}else if(!reusable)missing.push(url);
+ }
+ const deadline=Date.now()+240000;
+ await Promise.all(Array.from({length:10},async()=>{
+  while(cursor<missing.length&&bytes<budget&&Date.now()<deadline&&requests<2000){
+   const url=missing[cursor++],key=keyFor(url);requests++;
+   const item=await getImage(url,fetcher);
    if(item&&bytes+item.size<=budget){cache[key]=item;bytes+=item.size;}
   }
  }));
- return {cache,coverage:{requested:urls.size,cached:Object.keys(cache).length,bytes,requests}};
+ return {cache,coverage:{requested:urls.size,cached:Object.keys(cache).length,bytes,requests,active:active.size,activeCached:[...active].filter(url=>cache[keyFor(url)]).length}};
 }

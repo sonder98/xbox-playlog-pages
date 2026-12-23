@@ -58,3 +58,11 @@ test('Steam owned but never played games accept zero minutes for every account a
  game.accountRecords[0].minutes=-1;
  await assert.rejects(()=>normalizeSteamLibrary(archive,'/'),/账号游戏记录无效/);
 });
+
+test('Steam achievement images prefer local cached assets and fall back only to official HTTPS artwork',async()=>{
+ const archive=fixture();const row=archive.games[0];const lib=await normalizeSteamLibrary(archive,'/');
+ const game=toSteamGame(row,lib.images);
+ assert.ok(game.achievements[0].image.startsWith('data:image/'));
+ const missing=toSteamGame(row,new Map());assert.equal(missing.achievements[0].image,row.achievements.items[0].icon);
+ row.achievements.items[0].icon='https://example.com/a.png';assert.equal(toSteamGame(row,new Map()).achievements[0].image,'');
+});

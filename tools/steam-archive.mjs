@@ -198,6 +198,7 @@ async function main(){
  await mkdir(dirname(output),{recursive:true});
  const artwork=await cacheSteamArtwork(report,previous?.artwork?.cache);
  report.artwork=artwork;
+ console.log('STEAM_ARTWORK_COVERAGE '+JSON.stringify(artwork.coverage));
  const temp=output+'.tmp';
  await writeFile(temp,JSON.stringify(await encryptVault(report,password,2)),{mode:0o600});
  await rename(temp,output);
