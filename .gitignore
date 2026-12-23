@@ -15,3 +15,5 @@ public/media/
 
 # Private Microsoft credentials and candidate snapshots are never committed.
 .private/
+
+public/steam-perfect-game-medal-hollow.webp

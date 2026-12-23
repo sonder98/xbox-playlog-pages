@@ -44,12 +44,14 @@ export async function runSteamStartupChecks({browser,envelope,password}){
     const context=canvas.getContext('2d');if(!context)throw Error('Badge canvas unavailable');
     context.drawImage(img,0,0,112,112);
     return {src:new URL(img.currentSrc).pathname,width:img.naturalWidth,height:img.naturalHeight,
-     cornerAlpha:context.getImageData(0,0,1,1).data[3],centerAlpha:context.getImageData(56,56,1,1).data[3]};
+     cornerAlpha:context.getImageData(0,0,1,1).data[3],centerAlpha:context.getImageData(56,50,1,1).data[3],hollowAlpha:context.getImageData(56,93,1,1).data[3],rimAlpha:context.getImageData(56,6,1,1).data[3],leftTailAlpha:context.getImageData(42,81,1,1).data[3],rightTailAlpha:context.getImageData(70,81,1,1).data[3]};
    });
-   assert.ok(posterAsset.src.endsWith('/steam-perfect-game-medal.webp'),'Poster uses the supplied reference artwork');
-   assert.equal(posterAsset.width,112);assert.equal(posterAsset.height,112);
+   assert.ok(posterAsset.src.endsWith('/steam-perfect-game-medal-hollow.webp'),'Poster uses the supplied reference artwork');
+   assert.equal(posterAsset.width,448);assert.equal(posterAsset.height,448);
    assert.equal(posterAsset.cornerAlpha,0,'Reference artwork keeps a transparent background');
    assert.ok(posterAsset.centerAlpha>240,'Reference artwork retains its opaque gold center');
+   assert.equal(posterAsset.hollowAlpha,0,'The former blue disc is transparent');
+   assert.ok(posterAsset.rimAlpha>240&&posterAsset.leftTailAlpha>240&&posterAsset.rightTailAlpha>240,'Gold ring and both original ribbon tails remain opaque');
    const posterBadgeStyle=await posterEmblem.evaluate(el=>{const box=el.getBoundingClientRect(),img=el.querySelector('img'),art=img.getBoundingClientRect(),style=getComputedStyle(el);return {width:box.width,height:box.height,artRatio:art.width/box.width,border:style.borderTopWidth,background:style.backgroundImage,shadow:style.boxShadow,before:getComputedStyle(el,'::before').display};});
    assert.ok(Math.abs(posterBadgeStyle.width-posterBadgeStyle.height)<1,'Steam medal image remains circular');
    assert.equal(posterBadgeStyle.border,'0px','No duplicate CSS medal rim is added');
@@ -74,11 +76,13 @@ export async function runSteamStartupChecks({browser,envelope,password}){
     const context=canvas.getContext('2d');if(!context)throw Error('Badge canvas unavailable');
     context.drawImage(img,0,0,112,112);
     return {src:new URL(img.currentSrc).pathname,width:img.naturalWidth,height:img.naturalHeight,
-     cornerAlpha:context.getImageData(0,0,1,1).data[3],centerAlpha:context.getImageData(56,56,1,1).data[3]};
+     cornerAlpha:context.getImageData(0,0,1,1).data[3],centerAlpha:context.getImageData(56,50,1,1).data[3],hollowAlpha:context.getImageData(56,93,1,1).data[3],rimAlpha:context.getImageData(56,6,1,1).data[3],leftTailAlpha:context.getImageData(42,81,1,1).data[3],rightTailAlpha:context.getImageData(70,81,1,1).data[3]};
    });
-   assert.ok(galleryAsset.src.endsWith('/steam-perfect-game-medal.webp'),'Gallery uses the supplied reference artwork');
-   assert.equal(galleryAsset.width,112);assert.equal(galleryAsset.height,112);
+   assert.ok(galleryAsset.src.endsWith('/steam-perfect-game-medal-hollow.webp'),'Gallery uses the supplied reference artwork');
+   assert.equal(galleryAsset.width,448);assert.equal(galleryAsset.height,448);
    assert.equal(galleryAsset.cornerAlpha,0);assert.ok(galleryAsset.centerAlpha>240);
+   assert.equal(galleryAsset.hollowAlpha,0);
+   assert.ok(galleryAsset.rimAlpha>240&&galleryAsset.leftTailAlpha>240&&galleryAsset.rightTailAlpha>240);
    const galleryBadgeStyle=await galleryEmblem.evaluate(el=>{const box=el.getBoundingClientRect(),img=el.querySelector('img'),art=img.getBoundingClientRect(),style=getComputedStyle(el);return {width:box.width,height:box.height,artRatio:art.width/box.width,border:style.borderTopWidth,background:style.backgroundImage,shadow:style.boxShadow,before:getComputedStyle(el,'::before').display};});
    assert.ok(Math.abs(galleryBadgeStyle.width-galleryBadgeStyle.height)<1,'Steam gallery medal image remains circular');
    assert.equal(galleryBadgeStyle.border,'0px');
