@@ -68,3 +68,20 @@ test('when SGDB and official square are missing, official vertical crop is the f
  assert.equal(report.games[0].nativeArtwork.portraitCrop.height,512);
  assert.equal(report.games[0].nativeArtwork.portraitCrop.tier,'official-portrait-crop');
 });
+
+test('continues beyond the first 30 ranked rows when earlier cover downloads fail',async()=>{
+ const rows=Array.from({length:31},(_,i)=>grid(i+1,31-i));
+ const report={games:[{appid:4,name:'D',nativeArtwork:{square:null}}]};
+ const fetcher=async url=>{
+  const u=String(url);
+  if(u.includes('api.steampowered.com'))return Response.json({response:{store_items:[]}});
+  if(u.includes('/grids/steam/413150'))return Response.json({success:true,data:[]});
+  if(u.includes('/grids/steam/4?'))return Response.json({success:true,data:rows});
+  if(u.endsWith('/grid/31.png'))return new Response(square,{headers:{'content-type':'image/png'}});
+  if(u.includes('/grid/'))return new Response('',{status:404});
+  return new Response('',{status:404});
+ };
+ const stats=await collectTop5(report,'fixture',fetcher);
+ assert.equal(stats.one,1);
+ assert.equal(report.games[0].nativeArtwork.sgdb.candidates[0].gridId,31);
+});
