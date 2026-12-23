@@ -1,6 +1,6 @@
 # GameTime 开发与维护交接
 
-更新：2026-12-21。以最新 main、实际源码、GitHub Actions 及正式站校验为准。本文件替代早期 Xbox 单平台交接；历史细节可从 Git 历史与各专题文档查阅。
+更新：2026-12-23。以最新 main、实际源码、GitHub Actions 及正式站校验为准。本文件替代早期 Xbox 单平台交接；历史细节可从 Git 历史与各专题文档查阅。
 
 ## 项目
 
@@ -24,6 +24,7 @@
 | Xbox | Microsoft 官方只读接口；加密私有 Actions 授权缓存 | Release playlog-live 的 A/B 加密快照、独立 Actions checkpoint 和 Pages 备份 | Cloudflare 每小时 :17，以及北京时间 23:42、00:02 |
 | Nintendo | 非公开 Play Activity API；Worker 加密 KV 与 OIDC | data/nintendo-live | 每小时 Xbox 独立桥接、手动；相关代码推送 |
 | PlayStation | 非公开 PSN API；Worker 加密 KV、OIDC、账号摘要保护 | data/playstation-live | 每小时 Xbox 独立桥接及手动；不新增 native cron，不派发日界采样或 Xbox 手动/恢复任务 |
+| Steam | Steam Web API 两账号；独立 API Key 与 SteamID64 | 完整加密 `data/steam-lab-web`；站点轻量加密档案及 `assets/steam-media` 在 `data/steam-web` | `.github/workflows/steam-sync.yml` 每小时 :17 与手动；采集后独立发布 Pages data-only 并等待验收 |
 
 三条链路独立授权、采集、存储；Pages 统一发布，浏览器解锁后合并。同步失败不得覆盖上一份有效档案。Xbox 同步与 Pages 共用 playlog-live-publish 并发组（queue: max）；Nintendo 和 PSN 各有独立并发组，不阻塞 Xbox 采集。Cloudflare 代码提交不等于 Worker 上线；本次 PSN 小时桥接不要求修改线上 Worker。
 
@@ -34,6 +35,16 @@
 - scripts/live-assets.mjs：恢复最新有效 Release/A-B 槽位和独立检查点；不使用 Git 初始化密文作为正式回退。
 - scripts/recover-sync.mjs / sync-health.yml：Xbox 快照和日界健康监测、有界补采/补发；另由 scripts/independent-platform-health.mjs 逐个校验 Nintendo/PSN 数据分支的 Git blob 与线上密文，不解密。三个平台单独告警。
 - 采集成功但线上旧：先查对应独立档案或 Release 是否更新，再查 Pages 构建、上传、部署、实际密文回读。Nintendo 触发的 Pages 曾出现 Xbox 回读校验失败；已确认没有并行 Pages 执行，尚未证明 CDN 缓存为唯一原因。
+
+### Steam 平台
+
+Steam 以 AppID 合并两个账号的游戏记录；游戏库提供合并／单账号筛选，详情页只显示合并时长，不展示账号时长拆分。成就定义、个人解锁状态必须完整且一致才标记为已知；本体与 DLC 仅在 Steam 社区成就组提供明确归属时分组，不能推断。若两个账号都解锁同一成就，详情同一解锁行并列显示日期。
+
+- 采集：`.github/workflows/steam-sync.yml`，每小时北京时间 :17，两个账号独立凭据；支持手动运行。普通同步保留现有 SteamGridDB TOP5 和官方素材。每月 UTC 1 日 00:17 刷新官方方图／横幅与 TOP5；手动 `workflow_dispatch` 可勾选 `refresh_artwork`。
+- 完整加密档案：`data/steam-lab-web/steam-archive.json`，供独立实验室和后续素材更新使用；不要将其复制到正式 Pages。
+- 正式站点：`data/steam-web/steam-vault.json` 是同一档案经图片外置后的轻量加密版本；静态图片按内容 SHA-256 命名，位于 `assets/steam-media/`。`.github/workflows/pages.yml` 将其复制到正式站点并生成 `steam-status.json`，分别核对 GitHub Pages 与 Cloudflare 两个入口。
+- 前端：`src/steam.ts` 校验档案、合并账号、映射成就和图片；`src/vault.ts` 通过独立辅助档案缓存按需加载。Steam 图片路径复用现有 `assets/` 缓存策略。Steam 封面手动选择保存在当前浏览器的 `localStorage`（`steam-cover-overrides-v1`），目前不跨设备同步；隐藏游戏名单仍走加密偏好服务，可跨站同步。
+- 成就完整度未知时显示 `—`，不伪造 `0/0`；未验证本体／DLC 归属时不展示分组。Steam Perfect Game 徽章只在完整成就均解锁时出现，使用独立蓝金奖章与月桂装饰，不复用 Xbox Mythic／Apex 标识。
 
 ## 统计与源码
 

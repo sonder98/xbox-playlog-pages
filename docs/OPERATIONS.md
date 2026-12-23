@@ -10,6 +10,7 @@ Cloudflare Pages 项目 `gametime-sonder98` 通过[代理脚本](../cloudflare-s
 |---|---|
 | 前端功能、样式、修复 | 在 main 上由 [Deploy Playlog](../.github/workflows/pages.yml) 构建并发布到 GitHub Pages。无需在 Cloudflare 重复构建。 |
 | 例行三平台同步 | 数据发布复用已有前端包，检查最新快照，应用版本可以保持不变。 |
+| Steam 采集与站点档案 | `.github/workflows/steam-sync.yml` 每小时 :17 采集双账号，保留完整加密实验档案，另生成轻量加密站点档案及内容寻址图片；随后触发 Pages data-only 并等待发布完成。每月 UTC 1 日 00:17 自动刷新官方素材与 TOP5，也可手动勾选 `refresh_artwork`。 |
 | 代理路径、缓存或转发规则 | 单独部署 `gametime-sonder98` 的 Pages 高级模式 `_worker.js`，核对生产域名。 |
 | 调度、授权、偏好或诊断 Worker | 分别发布改动的 Worker，保留密钥与 KV 绑定。新增接口时检查两站来源白名单和预检请求。 |
 | 仅改说明文档 | 当前工作流不触发网站部署。 |
@@ -19,7 +20,8 @@ Cloudflare Pages 项目 `gametime-sonder98` 通过[代理脚本](../cloudflare-s
 1. 持续监控本次变更涉及的 Actions 和 Cloudflare 部署直至成功。前端构建核对对应发布提交，后续仅改文档或 Worker 的提交可能不会改变前端版本。
 2. 分别访问两站的 `/xbox-playlog-pages/`。完整发布时核对 `version.json` 与发布提交 SHA 前 12 位，实际请求首页引用的 JS、CSS 和相关资源，确认返回正确内容。仅首页返回 200 无法证明应用可用。
 3. 核对 Xbox、Nintendo、PlayStation 的状态文件和密文摘要。若恰逢同步切换，等同一轮发布稳定后重试。只记录摘要和时间。
-4. 在两个入口验证本次改动。若版本或资源不一致，先检查源站，再检查代理与缓存。当前代理给成功的 `assets/` 响应设置一天缓存，其他站内文件要求重新验证。保留带内容哈希的资源名。
+4. Steam 同步会额外核验 `steam-vault.json`、`steam-status.json` 与至少一张 `assets/steam-media/` 图片，并分别访问 GitHub Pages 与 Cloudflare 镜像。
+5. 在两个入口验证本次改动。若版本或资源不一致，先检查源站，再检查代理与缓存。当前代理给成功的 `assets/` 响应设置一天缓存，其他站内文件要求重新验证。保留带内容哈希的资源名。
 
 **隐藏游戏迁移**：在原来保存名单的浏览器或主屏幕 App 中打开原站新版并解锁一次，再刷新镜像。隐藏名单通过独立的加密偏好服务同步。镜像只向偏好 Worker 转发三个同源 POST 路径：隐藏名单 `/api/cartridges/display`、卡带读取 `/api/cartridges/read` 和卡带保存 `/api/cartridges/write`。原站直连同一 Worker。排查卡带时确认所有分批读取均成功，并核对版本、地区和编号。排查时先保留原设备数据，检查接口和授权，避免清除唯一的本机副本。
 
@@ -31,6 +33,7 @@ Cloudflare Pages 项目 `gametime-sonder98` 通过[代理脚本](../cloudflare-s
 |---|---|---|
 |单平台授权失效|管理页明确授权提示、对应采集任务|仅重新授权该平台，不清空历史|
 |采集失败、无明确授权拒绝|对应工作流及固定诊断标记|自动有界补采；超过24小时检查 Issue，修复外部原因后手动同步|
+|Steam 档案未更新|`steam-sync.yml`、`data/steam-lab-web`、`data/steam-web` 与 Pages data-only 发布|先区分 Steam API 采集、加密导出、数据分支推送及 Pages 验收；不回滚完整档案，不把实验室原始档案直接部署到网站|
 |采集成功而网站旧|Release/独立数据分支、Pages 密文验证|优先补发 Pages，不再次采集|
 |GitHub 或网络短暂中断|Actions、监控告警|保留档案；恢复后让正常定时机制继续|
 |本机缓存丢失|正式站档案可用|重新解锁，从云端读取；不要求清理其他设备|
@@ -43,6 +46,8 @@ Cloudflare Pages 项目 `gametime-sonder98` 通过[代理脚本](../cloudflare-s
 
 ## 发布与性能门槛
 PR 全部 CI（单测、三套构建与浏览器回归）通过才合并。检查同一 commit 的 Pages 发布及三平台密文/版本标记验证，涉及采集变更还需查看真实采集。核心路径保持 eager；图片质量和选择、卡带材质、Mythic 轮换不可为减小体积而牺牲。记录 LIBRARY_SORT_BENCH、ARTWORK_CACHE_BENCH、CARTRIDGE_RASTER_BENCH、CARTRIDGE_MODEL_READY、PLATFORM_CACHE_BENCH。浏览器夹具不是实际设备成绩。外部平台授权或接口变化仍可能需要人工介入，不承诺永久免维护。
+
+Steam 手动封面选择仅保存在当前浏览器的 `steam-cover-overrides-v1`，不会随加密 Steam 档案同步，也不会自动跨 GitHub Pages／Cloudflare 两个 origin；若需跨设备一致，应另行设计独立加密偏好存储。
 
 ## 当前保留事项
 Xbox 个别源图和 Nintendo 三张横图尚未补齐，保留自动补采及同游戏回退；第三方卡带专属素材不批量镜像，待来源许可和规模核实。超大浏览器回归脚本包含共享状态的连续端到端场景，暂不拆散或删减以免降低覆盖。现有 3D 资源清理不改材质；真实设备长时间 GPU/内存表现尚需实测。历史实验、审计工具和兼容回退有明确保留理由，不因代码行数而删除。
