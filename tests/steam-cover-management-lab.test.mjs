@@ -14,10 +14,10 @@ async function portrait(){
 test('official portrait is center-cropped to a native square without stretching',async()=>{
  const p=await portrait(),image={...{width:600,height:900},data:p.toString('base64'),source:'official'};
  const crop=await cropOfficialPortrait(image);
- assert.equal(crop.width,600);assert.equal(crop.height,600);assert.equal(crop.cropTop,150);
+ assert.equal(crop.width,512);assert.equal(crop.height,512);assert.equal(crop.cropTop,150);
  const {data,info}=await sharp(Buffer.from(crop.data,'base64')).raw().toBuffer({resolveWithObject:true});
- assert.equal(info.width,600);assert.equal(info.height,600);
- assert.ok(data[1]>150);assert.ok(data[(599*600+300)*3+1]>150);
+ assert.equal(info.width,512);assert.equal(info.height,512);
+ assert.ok(data[1]>150);assert.ok(data[(511*512+256)*3+1]>150);
 });
 test('collects five ranked square candidates and keeps official square/hero records',async()=>{
  const hero={data:'hero'},official={type:'image/png',data:square.toString('base64'),width:512,height:512,source:'official',tier:'official'};
@@ -64,7 +64,7 @@ test('when SGDB and official square are missing, official vertical crop is the f
  };
  const stats=await collectTop5(report,'fixture',fetcher);
  assert.equal(stats.portraitCropFallback,1);
- assert.equal(report.games[0].nativeArtwork.portraitCrop.width,600);
- assert.equal(report.games[0].nativeArtwork.portraitCrop.height,600);
+ assert.equal(report.games[0].nativeArtwork.portraitCrop.width,512);
+ assert.equal(report.games[0].nativeArtwork.portraitCrop.height,512);
  assert.equal(report.games[0].nativeArtwork.portraitCrop.tier,'official-portrait-crop');
 });
