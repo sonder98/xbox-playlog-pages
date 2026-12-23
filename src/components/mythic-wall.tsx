@@ -98,7 +98,7 @@ export function MythicPosterCard({entry,profile,index,total,active,opening,fontR
  const [background,backdropReady]=useMythicFallback(mythicBackdropCandidates(game,rotationDay));
  const [previewBackground,previewReady]=useMythicFallback(mythicBackdropCandidates(game,rotationDay,true));
  const [cover,coverReady]=useMythicFallback(mythicCoverCandidates(game));
- const avatar=steam?undefined:mythicAvatar(profile);
+ const avatar=mythicAvatar(profile);
   const [avatarReady,onAvatarLoaded]=useDecodedArt(avatar);
  return <article className={'mythic-poster'+(active?' is-active':'')+(opening?' is-opening':'')+(!fontReady?' is-type-loading':'')} data-poster-game={game.id} data-platform={steam?'steam':ps?'playstation':undefined} data-apex={apex?'true':undefined}
   aria-label={game.name+(steam?' Perfect Game':ps?' Platinum':' Mythic')+' 纪念卡'}>
@@ -130,13 +130,13 @@ export function MythicPosterCard({entry,profile,index,total,active,opening,fontR
   </div>
   <h2 className="mythic-poster-title" title={game.name}>{game.name}</h2>
   <div className="mythic-poster-player">
-   {steam?<span className="mythic-poster-avatar-frame steam-player-mark"><SteamMark/></span>:avatar?<span className="mythic-poster-avatar-frame">
+   {avatar?<span className="mythic-poster-avatar-frame">
     <CircleUserRound size={24} color={GOLD} aria-hidden="true"/>
     <img src={avatar} alt="" className={'mythic-poster-avatar'+(avatarReady?' is-loaded':'')}
      width={36} height={36} loading="eager" fetchPriority="high" decoding="async"
      onLoad={onAvatarLoaded}/>
    </span>:<CircleUserRound size={33} color={GOLD} aria-hidden="true"/>}
-   <strong>{steam?'Steam 玩家':profile.gamertag||'Xbox 玩家'}</strong>
+   <strong>{profile.gamertag||'Xbox 玩家'}</strong>
   </div>
   <div className="mythic-poster-achievement-pair" data-moments={apex?3:2}>
    <div className="mythic-poster-achievement">
