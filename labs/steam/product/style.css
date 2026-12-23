@@ -14,3 +14,9 @@
 @media(max-width:700px){.steam-lab-shell .library-filter-row{width:auto;flex:0 0 auto}.steam-detail-accounts{gap:6px}.steam-detail-accounts button{padding:5px 8px;font-size:11px}}
 
 .steam-lab-shell .game-detail .detail-cover.has-landscape .cover-artwork{object-fit:contain}
+
+.steam-cover-experiment{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.steam-cover-experiment>div{display:inline-flex;gap:4px;padding:3px;background:var(--surface-raised);border-radius:100px}
+.steam-cover-experiment button{font:inherit;font-size:12px;border:0;border-radius:100px;background:transparent;color:var(--text-secondary);padding:7px 12px;cursor:pointer}
+.steam-cover-experiment button[aria-pressed=true]{background:var(--surface);color:var(--accent-text);box-shadow:0 0 0 1px var(--border)}
+.steam-cover-experiment small{color:var(--text-muted);font-size:11px}
