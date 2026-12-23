@@ -47,7 +47,7 @@ export function mythicPosterWall(games:Game[]):MythicPoster[]{
   const day=(timestamp:number)=>new Date(timestamp+8*3600_000).toISOString().slice(0,10);
   const daysSinceFirst=(finish:number|null)=>firstAt===null||finish===null?null:
    Math.round((Date.parse(day(finish)+'T00:00:00Z')-Date.parse(day(firstAt)+'T00:00:00Z'))/86400000);
-  return {game,kind:steam?'perfect':playstation?'platinum':'mythic',mythicAt:finishAt,firstAt,firstAchievement,lastBaseAchievement,apexAt,lastFullAchievement,
+  return {game,kind:(steam?'perfect':playstation?'platinum':'mythic') as MythicPosterKind,mythicAt:finishAt,firstAt,firstAchievement,lastBaseAchievement,apexAt,lastFullAchievement,
    daysToMythic:daysSinceFirst(finishAt),daysToFull:daysSinceFirst(fullAt),baseTotal:state.base?.total??game.total,dlcTotal:dlcTotal>0?dlcTotal:null};
  }).sort((a,b)=>{
   if(a.mythicAt===null)return b.mythicAt===null?a.game.name.localeCompare(b.game.name):1;
