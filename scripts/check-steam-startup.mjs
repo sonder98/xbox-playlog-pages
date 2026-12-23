@@ -38,6 +38,8 @@ export async function runSteamStartupChecks({browser,envelope,password}){
    assert.equal(await poster.locator('.mythic-poster-caption span').first().innerText(),'PERFECT GAME');
    assert.equal(await poster.locator('.mythic-poster-backdrop').getAttribute('data-art-source'),'steam-library-portrait');
    assert.ok((await poster.locator('.mythic-poster-backdrop').getAttribute('style')).includes('library_600x900.jpg'));
+   assert.equal(await poster.locator('.mythic-poster-player strong').innerText(),'Test Player');
+   assert.ok((await poster.locator('.mythic-poster-avatar').getAttribute('src')).endsWith('avatar-cached.svg'));
    await page.getByRole('button',{name:'关闭Mythic纪念卡'}).click();
    await page.evaluate(()=>location.hash='#library');
    await page.locator('.library-mythic-wall-entry').waitFor();
@@ -45,6 +47,8 @@ export async function runSteamStartupChecks({browser,envelope,password}){
    const galleryCard=page.locator('.mythic-showcase-item[data-platform="steam"]');await galleryCard.waitFor();
    assert.match(await page.locator('.mythic-showcase-hero h1').innerText(),/Perfect Game/);
    assert.equal(await galleryCard.locator('.mythic-showcase-card-caption span').first().innerText(),'PERFECT GAME');
+   assert.equal(await galleryCard.locator('.mythic-showcase-player span').innerText(),'Test Player');
+   assert.ok((await galleryCard.locator('.mythic-showcase-player img').getAttribute('src')).endsWith('avatar-cached.svg'));
    await page.evaluate(()=>location.hash='#overview');
    await page.locator('.platform-overview-row[data-platform=steam] [data-metric=games]').waitFor();
    assert.equal(await page.locator('.platform-overview-row[data-platform=steam] [data-metric=games]').innerText(),'1');

@@ -18,7 +18,7 @@ function CollectionPreview({entry,profile,index,total,rotationDay,onOpen,onPrefe
 }){
  const {game,firstAt,mythicAt,firstAchievement,lastBaseAchievement,daysToMythic,baseTotal}=entry;
  const ps=isPlayStationGame(game),steam=isSteamGame(game);
- const background=mythicBackdropPreview(game,rotationDay),cover=mythicCover(game),avatar=steam?undefined:mythicAvatar(profile);
+ const background=mythicBackdropPreview(game,rotationDay),cover=mythicCover(game),avatar=mythicAvatar(profile);
  const first=posterLocalDate(firstAt),finish=posterLocalDate(mythicAt);
  const firstArt=firstAchievement?.cachedImage||firstAchievement?.image;
  const lastArt=lastBaseAchievement?.cachedImage||lastBaseAchievement?.image;
@@ -41,9 +41,9 @@ function CollectionPreview({entry,profile,index,total,rotationDay,onOpen,onPrefe
     <div className="mythic-showcase-greeting"><span>✧</span> 恭喜 {steam?'PERFECT GAME':ps?'PLATINUM':'MYTHIC'} <span>✧</span></div>
     <strong className="mythic-showcase-game-name" title={game.name}><span>{game.name}</span></strong>
     <div className="mythic-showcase-player">
-     {steam?<span className="mythic-showcase-steam-player-mark"><SteamMark/></span>:avatar?<img src={avatar} alt="" width={26} height={26} loading="lazy" decoding="async"/>:
+     {avatar?<img src={avatar} alt="" width={26} height={26} loading="lazy" decoding="async"/>:
       <CircleUserRound aria-hidden="true" size={14}/>}
-     <span>{steam?'Steam 玩家':profile.gamertag||'Xbox 玩家'}</span>
+     <span>{profile.gamertag||'Xbox 玩家'}</span>
     </div>
     <div className="mythic-showcase-achievements">
      <div className="mythic-showcase-moment">
