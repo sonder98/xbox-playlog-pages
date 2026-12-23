@@ -99,6 +99,7 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
    assert.equal(await entry.locator('[data-collection-mark="platinum"] circle').count(),1);
    assert.equal(await entry.locator('[data-collection-mark="platinum"] path').count(),1);
    const checkEntry=async(theme)=>{
+    await page.waitForFunction(theme=>{const el=document.querySelector('.library-page-heading .library-collection-entry');return document.documentElement.dataset.theme===theme&&el&&getComputedStyle(el.querySelector('svg')).stroke===(theme==='light'?'rgb(140, 109, 63)':'rgb(229, 207, 163)')&&getComputedStyle(el).backgroundColor===(theme==='light'?'rgb(251, 248, 241)':'rgba(217, 178, 108, 0.12)');},theme);
     const g=await heading.evaluate(el=>{const box=s=>el.querySelector(s).getBoundingClientRect();const b=el.querySelector('.library-mythic-wall-entry'),style=getComputedStyle(b),a=box('.page-heading-actions'),m=box('.library-mythic-wall-entry'),p=box('.page-account'),h=el.getBoundingClientRect(),t=box('.theme-toggle');return {ink:[...b.querySelectorAll('svg')].map(s=>getComputedStyle(s).stroke),background:style.backgroundColor,shadow:style.boxShadow,fit:a.right<=p.left+1&&p.right<=h.right+1,ordered:t.right<=m.left+1,aligned:Math.abs(m.top+m.height/2-t.top-t.height/2)<2};});
     assert.deepEqual(g.ink,Array(3).fill(theme==='light'?'rgb(140, 109, 63)':'rgb(229, 207, 163)'));
     assert.equal(g.background,theme==='light'?'rgb(251, 248, 241)':'rgba(217, 178, 108, 0.12)');
