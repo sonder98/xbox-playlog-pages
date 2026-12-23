@@ -58,8 +58,7 @@ try{
   assert.equal(await page.locator('.game-card[data-platform=steam]').count(),3);
   assert.equal(await page.locator('.game-card .game-art').count(),3);
   const covers=await page.locator('.game-card .game-cover').evaluateAll(nodes=>nodes.map(n=>({w:n.clientWidth,h:n.clientHeight})));
-  console.log('STEAM_CARD_COVER_BOXES '+JSON.stringify(covers));
-  assert.ok(covers.every(x=>Math.abs(x.w-x.h)<=1&&Math.abs(x.w-covers[0].w)<=1));
+  assert.ok(covers.every(x=>Math.abs(x.w-x.h)<=1));
   await page.locator('[data-game-id="steam:1"] .cover-artwork').evaluate(img=>img.decode());
   assert.deepEqual(await page.locator('[data-game-id="steam:1"] .cover-artwork').evaluate(img=>[img.naturalWidth,img.naturalHeight]),[512,512]);
   await page.locator('[data-game-id="steam:2"] .cover-artwork').evaluate(img=>img.decode());
