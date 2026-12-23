@@ -1,0 +1,89 @@
+.library-page-heading{--collection-ink:#e5cfa3;--collection-bg:rgba(217,178,108,.12);--collection-border:rgba(217,178,108,.32)}
+:root[data-theme=light] .library-page-heading{--collection-ink:#8c6d3f;--collection-bg:#fbf8f1;--collection-border:#e2d2b0}
+.library-page-heading .page-heading-actions{gap:9px}
+.library-page-heading .library-game-count{margin:0;font-size:14px;font-weight:400;color:#94a3b8;font-variant-numeric:tabular-nums}
+.library-page-heading .page-account{gap:9px;flex:0 1 auto}
+.library-page-heading .avatar{flex:none}
+.library-page-heading .library-collection-entry{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:none;width:auto;min-width:0;min-height:32px;height:32px;padding:4px 10px;border-radius:999px;border:1px solid var(--collection-border);background:var(--collection-bg);color:var(--collection-ink);font-size:13px;font-weight:500;white-space:nowrap;box-shadow:none}
+.library-page-heading .library-collection-entry:hover:not(:disabled){background:var(--collection-bg);border-color:var(--collection-ink);box-shadow:none}
+.library-page-heading .library-collection-entry:focus-visible{outline:2px solid var(--collection-ink);outline-offset:2px}
+.library-collection-marks{display:inline-flex;align-items:center;gap:3px}
+.library-page-heading .library-collection-entry svg{width:15px;height:15px;flex:none;color:inherit;stroke-width:1.35}
+:root[data-theme=light] .library-collection-entry>span:last-child{color:#5c4728}
+.library-games-panel{--library-tool-ink:var(--text-secondary);--library-divider:var(--border);--library-platform-tile:var(--surface-raised);--library-menu-bg:var(--surface-raised);--library-blue:#8bb4ff;--library-blue-bg:#26364e;--library-menu-shadow:0 10px 28px #0006}
+:root[data-theme=light] .library-games-panel{--library-tool-ink:#4b5563;--library-divider:#f1f5f9;--library-platform-tile:#f3f4f6;--library-menu-bg:#fff;--library-blue:#2563eb;--library-blue-bg:#eff6ff;--library-menu-shadow:0 10px 28px rgba(15,23,42,.12)}
+.library-games-panel>.toolbar{position:relative;z-index:10;min-height:50px;flex-wrap:nowrap;align-items:center;margin-bottom:0;padding-bottom:10px;border-bottom:1px solid var(--library-divider)}
+.library-games-panel>.toolbar>.filters{flex-wrap:nowrap;justify-content:space-between;gap:8px;min-width:0}
+.library-games-panel .library-filter-row{flex:0 0 auto;width:auto;gap:0}
+.library-games-panel .library-platform-pills{gap:7px}
+.library-games-panel .library-platform-pills button{width:30px;height:30px;min-height:30px;flex:0 0 30px;border-radius:8px;padding:0;background:var(--library-platform-tile);color:var(--text-muted)}
+.library-games-panel .library-platform-pills button svg{width:19px;height:19px}
+.library-games-panel .library-platform-pills button[data-platform=xbox]{--brand:#107c10;--brand-ink:#107c10}
+.library-games-panel .library-platform-pills button[data-platform=nintendo]{--brand:#e60012;--brand-ink:#e60012}
+.library-games-panel .library-platform-pills button[data-platform=playstation]{--brand:#285dc0;--brand-ink:#1265bc}
+.library-games-panel .library-platform-pills button[data-platform=steam]{--brand:#244a65;--brand-ink:#244a65}
+.library-games-panel .library-platform-pills[data-selection=all] button[aria-pressed=true]{background:var(--library-platform-tile);color:var(--brand-ink)}
+:root:not([data-theme=light]) .library-games-panel .library-platform-pills button[data-platform=xbox]{--brand-ink:#65c36c}
+:root:not([data-theme=light]) .library-games-panel .library-platform-pills button[data-platform=nintendo]{--brand-ink:#ff5662}
+:root:not([data-theme=light]) .library-games-panel .library-platform-pills button[data-platform=playstation]{--brand-ink:#75a9fa}
+:root:not([data-theme=light]) .library-games-panel .library-platform-pills button[data-platform=steam]{--brand-ink:#79b9e8}
+.library-games-panel .library-platform-pills[data-selection=filtered] button[aria-pressed=true]{background:var(--brand);color:#fff}
+.library-games-panel .library-platform-pills[data-selection=filtered] button[aria-pressed=false]{background:var(--library-platform-tile);color:var(--text-muted)}
+.library-games-panel .library-toolbar-actions{display:flex;align-items:center;justify-content:flex-end;flex:0 0 auto;gap:14px;min-width:0;min-height:36px;width:auto}
+.library-games-panel .library-toolbar-actions .game-library-sort{flex:none}
+.library-games-panel .game-library-sort .achievement-sort-toggle{padding:0 4px;gap:5px;min-height:34px;font-size:13px;color:var(--library-tool-ink);white-space:nowrap}
+.library-games-panel .game-library-sort .achievement-sort-menu{left:auto;right:0}
+.library-progress-filter{position:relative;flex:none;z-index:11}
+.library-progress-trigger,.library-games-panel .game-library-search .game-library-search-toggle{position:relative;display:grid;place-items:center;width:32px;height:32px;min-height:32px;flex:0 0 32px;padding:0;border:0;border-radius:8px;background:transparent;color:var(--library-tool-ink);box-shadow:none;cursor:pointer}
+.library-progress-trigger[aria-expanded=true]{color:var(--library-blue);background:var(--library-blue-bg)}
+.library-progress-trigger[data-active=true]{color:var(--library-blue)}
+.library-progress-trigger:focus-visible{outline:2px solid var(--library-blue);outline-offset:1px}
+.library-filter-dot{position:absolute;top:4px;right:3px;width:6px;height:6px;border-radius:50%;background:var(--library-blue)}
+.library-progress-menu{position:absolute;top:calc(100% + 12px);right:-46px;z-index:30;width:190px;display:flex;flex-direction:column;padding:7px;border:1px solid var(--border);border-radius:14px;background:var(--library-menu-bg);box-shadow:var(--library-menu-shadow);isolation:isolate}
+.library-progress-menu:before{content:"";position:absolute;top:-6px;right:56px;width:11px;height:11px;background:var(--library-menu-bg);border-top:1px solid var(--border);border-left:1px solid var(--border);transform:rotate(45deg);z-index:-1}
+.library-progress-menu button{display:flex;align-items:center;gap:10px;min-height:44px;width:100%;padding:0 12px;border:0;background:transparent;color:var(--library-tool-ink);text-align:left;font-size:14px;white-space:nowrap;border-radius:8px;position:relative;cursor:pointer}
+.library-progress-menu button+button:before{content:"";position:absolute;top:0;left:9px;right:9px;height:1px;background:var(--library-divider)}
+.library-progress-menu button[aria-checked=true]{background:var(--library-blue-bg);color:var(--library-blue);font-weight:600}
+.library-progress-menu button[aria-checked=true]:before,.library-progress-menu button[aria-checked=true]+button:before{opacity:0}
+.library-progress-menu button:focus-visible{outline:1px solid var(--library-blue);outline-offset:-1px}
+.library-progress-menu button svg{flex:none}
+.library-filter-check{margin-left:auto}
+.library-games-panel .library-toolbar-actions .game-library-search,.library-games-panel .library-toolbar-actions .game-library-search.is-open{position:relative;flex:0 0 32px;width:32px;height:32px;overflow:visible;background:transparent;border-radius:8px}
+.library-games-panel .game-library-search .game-library-search-toggle svg{width:19px;height:19px}
+.library-games-panel .game-library-search .game-library-search-toggle.has-query{color:var(--accent-text)}
+.library-games-panel .game-library-search-field{position:absolute;top:calc(100% + 12px);right:0;z-index:30;width:220px;height:42px;background:var(--library-menu-bg);border:1px solid var(--border);border-radius:12px;box-shadow:var(--library-menu-shadow);padding:0 6px}
+@media(max-width:700px){
+ .library-page-heading{gap:6px;flex-wrap:nowrap}
+ .library-page-heading .page-heading-actions{gap:6px}
+ .library-page-heading .page-heading-actions h1{font-size:23px;letter-spacing:-.8px}
+ .library-page-heading .theme-toggle{width:31px;height:31px;flex-basis:31px;background:transparent}
+ .library-page-heading .page-account{gap:7px;flex:none}
+ .library-page-heading .page-account .gamertag{display:none}
+ .library-page-heading .page-account .avatar{width:32px;height:32px}
+ .library-page-heading .library-collection-entry{height:30px;min-height:30px;padding:4px 7px;gap:4px}
+ .library-page-heading .library-collection-entry svg{width:14px;height:14px}
+ .library-games-panel .library-platform-pills{gap:6px}
+ .library-games-panel .library-toolbar-actions{gap:10px}
+ .library-progress-menu{right:-42px}
+ .library-progress-menu:before{right:52px}
+}
+@media(max-width:374px){
+ .library-page-heading .page-heading-actions h1{font-size:21px}
+ .library-page-heading .page-heading-actions{gap:4px}
+ .library-page-heading .page-account{gap:5px}
+ .library-page-heading .library-collection-entry{padding-inline:5px;font-size:12px}
+ .library-collection-marks{gap:2px}
+ .library-games-panel .library-platform-pills{gap:4px}
+ .library-games-panel .library-toolbar-actions{gap:5px}
+ .library-games-panel .game-library-sort .achievement-sort-toggle{padding-inline:1px;gap:3px}
+ .library-progress-menu{right:-37px}
+ .library-progress-menu:before{right:47px}
+}
+@media(max-width:335px){
+ .library-page-heading .page-heading-actions h1{font-size:19px}
+ .library-page-heading .library-game-count{font-size:12px}
+ .library-page-heading .library-collection-entry svg{width:12px;height:12px}
+ .library-games-panel .library-platform-pills button{width:25px;height:28px;flex-basis:25px}
+ .library-games-panel .library-platform-pills{gap:3px}
+ .library-games-panel .library-toolbar-actions{gap:2px}
+}

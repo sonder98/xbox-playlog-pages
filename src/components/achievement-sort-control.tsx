@@ -88,8 +88,7 @@ export function GameLibrarySortControl({sort,filter,onChange,platform='all'}:{
  </div>;
 }
 
-/** An inline search that grows to the RIGHT of the search icon, in the same
- * toolbar row as the sort button. Never overlays the sort control. */
+/** Search expands beneath the compact toolbar without moving its controls. */
 export function GameLibrarySearchControl({query,onChange}:{
  query:string;onChange:(next:string)=>void;
 }){
