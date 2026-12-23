@@ -29,7 +29,7 @@ async function readOne(env,key,proof,id){
  const value=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(v.iv),additionalData:enc.encode(name)},key,un64(v.ciphertext))));
  if(!kinds.has(value.kind)||!Number.isSafeInteger(value.updatedAt)||value.region!=null&&!regions.has(value.region)||value.code!=null&&(!codeOK(value.code)||!value.region)||(!value.kind.startsWith('physical')&&(value.region!=null||value.code!=null)))throw Error('Invalid stored preference');return value;
 }
-const displayId=id=>typeof id==='string'&&(/^[0-9]{1,20}$/.test(id)||idOK(id)||/^playstation:(?:concept|title):[A-Za-z0-9_-]{1,100}$/.test(id));
+const displayId=id=>typeof id==='string'&&(/^[0-9]{1,20}$/.test(id)||idOK(id)||/^playstation:(?:concept|title):[A-Za-z0-9_-]{1,100}$/.test(id)||/^steam:[1-9]\\d{0,11}$/.test(id));
 async function display(env,key,proof,body){
  const {scope,legacy=[],hide=[],show=[],revision=0}=body;
  if(typeof scope!=='string'||!/^\d{1,20}$/.test(scope)||![legacy,hide,show].every(ids=>Array.isArray(ids)&&ids.length<=5000&&ids.every(displayId)))throw fail(400,'Invalid display preferences');

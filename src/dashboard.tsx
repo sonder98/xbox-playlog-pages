@@ -17,7 +17,7 @@ import {scheduleInspectionWarmup} from './cartridge/preload.js';
 import {useCartridgePreferences} from './use-cartridge-preferences';
 import {useArchiveRefresh} from './use-archive-refresh';
 import {useMobileNavigationVisibility} from './use-mobile-navigation-visibility';
-import {NintendoMark,XboxOutlineMark,PlayStationMark} from './components/platform-mark';
+import {NintendoMark,XboxOutlineMark,PlayStationMark,SteamMark} from './components/platform-mark';
 import {XboxLogoMark} from './components/xbox-brand-mark';
 import {isPlayStationGame,type PlayStationLibrary} from './playstation';
 import {combinedPlaytimeLedger,isNintendoGame,matchesPlatform,withNintendoArtworkChoice,type NintendoLibrary,type PlatformFilter} from './nintendo';
@@ -180,7 +180,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
   const selectedPoster=mythicPosters.find(p=>p.game.id===selected?.id);
   if(selectedPoster)warmMythicPoster(selectedPoster,current.profile,true);
  },[mythicPosters,current?.profile,selected?.id]);
- const managementPlatformGames=useMemo(()=>manageDisplay?officialAvailableGames.filter(g=>g.platform!=='steam'&&matchesPlatform(g,displayPlatform)):[],[manageDisplay,officialAvailableGames,displayPlatform]);
+ const managementPlatformGames=useMemo(()=>manageDisplay?officialAvailableGames.filter(g=>matchesPlatform(g,displayPlatform)):[],[manageDisplay,officialAvailableGames,displayPlatform]);
  const managementGames=useMemo(()=>managementPlatformGames.filter(g=>g.name.toLowerCase().includes(displayQuery.trim().toLowerCase())&&(!onlyHidden||draftHidden.includes(g.id))),[managementPlatformGames,displayQuery,onlyHidden,draftHidden]);
  function openDisplayManager(){setDisplayError('');setDisplayBase(hiddenIds);setDraftHidden([...hiddenIds]);setDisplayQuery('');setDisplayPlatform('all');setOnlyHidden(false);setManageDisplay(true);}
  async function saveDisplay(){setSavingDisplay(true);setDisplayError('');try{const saved=await api('/api/display-preferences',{hiddenGameIds:draftHidden,previous:displayBase});setHiddenIds(saved.hiddenGameIds);setManageDisplay(false);setNotice('游戏库显示设置已保存。');}catch(e){setDisplayError('显示设置保存失败：'+(e as Error).message);}finally{setSavingDisplay(false);}}
@@ -287,15 +287,15 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  </Modal>}
  {manageDisplay&&<Modal title="游戏库显示管理" onClose={()=>{if(!savingDisplay)setManageDisplay(false);}} className="display-manager">
    <h2>管理展示</h2>
-   <div className="display-platform-filter" role="group" aria-label="展示管理平台筛选">{([["all","全部"],["xbox","Xbox"],["nintendo","Switch"],["playstation","PlayStation"]] as const).map(([id,label])=><button key={id} type="button" aria-pressed={displayPlatform===id} disabled={savingDisplay} onClick={()=>setDisplayPlatform(id)}>{id==="xbox"?<XboxOutlineMark/>:id==="nintendo"?<NintendoMark/>:id==='playstation'?<PlayStationMark/>:null}<span>{label}</span></button>)}</div>
+   <div className="display-platform-filter" role="group" aria-label="展示管理平台筛选">{([["all","全部"],["xbox","Xbox"],["nintendo","Switch"],["playstation","PlayStation"],["steam","Steam"]] as const).map(([id,label])=><button key={id} type="button" aria-pressed={displayPlatform===id} disabled={savingDisplay} onClick={()=>setDisplayPlatform(id)}>{id==="xbox"?<XboxOutlineMark/>:id==="nintendo"?<NintendoMark/>:id==='playstation'?<PlayStationMark/>:id==='steam'?<SteamMark/>:null}<span>{label}</span></button>)}</div>
    <label className="search"><Search size={17}/><input aria-label="搜索展示管理中的游戏" placeholder="搜索游戏名称…" value={displayQuery} onChange={e=>setDisplayQuery(e.target.value)}/></label>
    <div className="display-manager-actions"><label><input type="checkbox" checked={onlyHidden} onChange={e=>setOnlyHidden(e.target.checked)}/>仅看已隐藏</label><button className="text-button" disabled={savingDisplay} onClick={()=>setDraftHidden(ids=>ids.filter(id=>!officialAvailableIds.has(id)))}>{displayPlatform==='all'?'全部展示':'全部平台展示'}</button></div>
    <p className="display-manager-count" role="status">展示 {managementPlatformGames.filter(g=>!draftHidden.includes(g.id)).length} · 隐藏 {managementPlatformGames.filter(g=>draftHidden.includes(g.id)).length}</p>
-   <div className="display-manager-list" key={displayPlatform}>{managementGames.length?(['xbox','nintendo','playstation'] as const).map(p=>{
+   <div className="display-manager-list" key={displayPlatform}>{managementGames.length?(['xbox','nintendo','playstation','steam'] as const).map(p=>{
     const group=managementGames.filter(g=>matchesPlatform(g,p));
     if(!group.length)return null;
-    return <section key={p} className="display-platform-group" data-platform={p} aria-label={p==='xbox'?'Xbox':p==='playstation'?'PlayStation':'Nintendo Switch'}>
-     <h3 className="display-platform-heading">{p==='xbox'?<XboxOutlineMark/>:p==='playstation'?<PlayStationMark/>:<NintendoMark/>}<span>{p==='xbox'?'Xbox':p==='playstation'?'PlayStation':'Nintendo Switch'}</span><small>{group.length} 款</small></h3>
+    return <section key={p} className="display-platform-group" data-platform={p} aria-label={p==='xbox'?'Xbox':p==='playstation'?'PlayStation':p==='steam'?'Steam':'Nintendo Switch'}>
+     <h3 className="display-platform-heading">{p==='xbox'?<XboxOutlineMark/>:p==='playstation'?<PlayStationMark/>:p==='steam'?<SteamMark/>:<NintendoMark/>}<span>{p==='xbox'?'Xbox':p==='playstation'?'PlayStation':p==='steam'?'Steam':'Nintendo Switch'}</span><small>{group.length} 款</small></h3>
      {group.map(g=><label key={g.id} className={'display-game-choice'+(draftHidden.includes(g.id)?' is-hidden':'')}><input type="checkbox" aria-label={'显示 '+g.name} checked={!draftHidden.includes(g.id)} disabled={savingDisplay} onChange={e=>setDraftHidden(ids=>e.target.checked?ids.filter(id=>id!==g.id):[...ids,g.id])}/><span className="display-game-cover"><GameCover game={g}/></span><span className="display-game-name">{g.name}</span>{draftHidden.includes(g.id)&&<EyeOff size={16} aria-label="已隐藏"/>}</label>)}
     </section>;
    }):<p className="small-empty">{onlyHidden?'没有符合条件的已隐藏游戏':'没有匹配的游戏'}</p>}</div>

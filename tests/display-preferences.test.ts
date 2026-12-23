@@ -17,3 +17,5 @@ test('display settings reject malformed IDs and surface storage failures without
  const store={getItem:()=>null,setItem:()=>{throw Error('storage unavailable');}};
  await assert.rejects(saveDisplayPreferences('4285437','test-password',{hiddenGameIds:['101']},store),/storage unavailable/);
 });
+
+test('Steam IDs are accepted for cross-device display preferences',()=>{assert.deepEqual(normalizeDisplayPreferences({hiddenGameIds:['steam:570','123','playstation:concept:abc']}),{hiddenGameIds:['steam:570','123','playstation:concept:abc']});assert.throws(()=>normalizeDisplayPreferences({hiddenGameIds:['steam:0']}));});
