@@ -843,11 +843,8 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     if(mobile){
       const mobileBar=page.getByRole('navigation',{name:'主导航'});
       assert.equal(await mobileBar.locator('button').count(),4,'Mobile navigation retains four tabs');
-      await page.waitForFunction(()=>{const el=document.querySelector('.mobile-nav');return !!el&&getComputedStyle(el).pointerEvents==='none'&&getComputedStyle(el).opacity==='0';},{timeout:7000});
-      assert.equal(await mobileBar.evaluate(el=>getComputedStyle(el).pointerEvents),'none',
-        'Bottom navigation starts hidden and cannot intercept touches');
-      assert.equal(await mobileBar.evaluate(el=>getComputedStyle(el).opacity),'0',
-        'Bottom navigation is initially transparent');
+      const hiddenNav=await page.waitForFunction(()=>{const el=document.querySelector('.mobile-nav');if(!el)return false;const style=getComputedStyle(el);return style.pointerEvents==='none'&&style.opacity==='0'?{pointerEvents:style.pointerEvents,opacity:style.opacity}:false;},null,{timeout:7000});
+      assert.deepEqual(await hiddenNav.jsonValue(),{pointerEvents:'none',opacity:'0'},'Bottom navigation starts hidden, transparent and cannot intercept touches');
       await page.mouse.wheel(0,240);
       await page.waitForFunction(()=>document.querySelector('.mobile-nav')?.classList.contains('is-visible'));
       assert.equal(await mobileBar.evaluate(el=>getComputedStyle(el).pointerEvents),'auto',
@@ -2304,8 +2301,8 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     const badgeSource=await posterWall.locator('.mythic-poster-emblem .mythic-badge-art img').first().evaluate(el=>({
       src:el.getAttribute('src'),width:el.naturalWidth,height:el.naturalHeight,complete:el.complete
     }));
-    assert.equal(badgeSource.src,'/xbox-playlog-pages/mythic-unlocked.png',
-      'The medal loads from the same-origin project asset, never XCT');
+    assert.ok(badgeSource.src.startsWith('data:image/png;base64,'),
+      'The original medal is embedded in the frontend, independent of network and image cache');
     assert.equal(badgeSource.width,360,'Use original 360px square badge artwork');
     assert.equal(badgeSource.height,360,'Original badge has square intrinsic dimensions');
     const ringStyle=await posterWall.locator('.mythic-poster.is-active').evaluate(card=>{

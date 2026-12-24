@@ -53,9 +53,10 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
    assert.equal(await overview.locator('[data-overview-total="hours"]').innerText(),((xboxGames.reduce((s,g)=>s+(g.minutes||0),0)+6180)/60).toLocaleString('zh-CN',{maximumFractionDigits:1}));
    const checkOverview=async()=>{
     assert.deepEqual(await overview.locator('.platform-overview-mark svg').evaluateAll(els=>Object.fromEntries(els.map(e=>[e.closest('[data-platform]').dataset.platform,e.innerHTML]))),marks);
-    assert.deepEqual(await overview.locator('.platform-overview-share>span').evaluateAll(els=>els.map(e=>getComputedStyle(e).backgroundColor)),['rgb(16, 124, 16)','rgb(230, 0, 18)','rgb(40, 93, 192)']);
+    assert.deepEqual(await overview.locator('.platform-overview-share>span').evaluateAll(els=>els.map(e=>getComputedStyle(e).getPropertyValue('--platform-color').trim())),['#107c10','#c92330','#3155ac']);
+    assert.ok(await overview.locator('.platform-overview-share>span').evaluateAll(els=>els.every(e=>getComputedStyle(e).backgroundImage.startsWith('linear-gradient('))));
     assert.match(await rowPS.locator('.ps-trophy').getAttribute('src'),/ps-trophy-platinum-hd\.png$/);
-    assert.match(await overview.locator('.mythic-badge-art img').getAttribute('src'),/mythic-unlocked\.png$/);
+    assert.match(await overview.locator('.mythic-badge-art img').getAttribute('src'),/^data:image\/png;base64,/);
     assert.ok(await overview.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&[...el.querySelectorAll('.platform-overview-row')].every(r=>r.scrollWidth<=r.clientWidth+1)));
    };
    await checkOverview();
