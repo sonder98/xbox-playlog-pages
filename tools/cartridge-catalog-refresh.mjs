@@ -89,12 +89,12 @@ export function mergeCartridgeSources(base,groups){
  return {catalog:result,stats};
 }
 async function atomic(file,data){await writeFile(file+'.tmp',data);await rename(file+'.tmp',file);}
-async function refresh(root,now=new Date()){
+export async function refresh(root,now=new Date(),{newGames=false}={}){
  const baseBytes=await readFile('public/cartridge-catalog.json'),base=JSON.parse(baseBytes),baseHash=hash(baseBytes);
  const target=path.join(root,'cartridge-catalog.json'),marker=path.join(root,'cartridge-catalog-check.json');
  let previous=base,checked;
  try{checked=JSON.parse(await readFile(marker,'utf8'));const snapshot=JSON.parse(await readFile(target,'utf8'));if(snapshot.version===1&&snapshot.refreshBase===baseHash&&snapshot.games.length>=base.games.length)previous=snapshot;}catch{}
- if(previous!==base&&checked?.baseHash===baseHash&&Number.isFinite(Date.parse(checked.at))&&+now-Date.parse(checked.at)<86400000){console.log('Cartridge catalogue already checked today');return;}
+ if(!newGames&&previous!==base&&checked?.baseHash===baseHash&&Number.isFinite(Date.parse(checked.at))&&+now-Date.parse(checked.at)<86400000){console.log('Cartridge catalogue already checked today');return;}
  const groups=[];
  for(const [gen,id,sheet,min] of sources){
   const url=new URL('https://docs.google.com/spreadsheets/d/'+id+'/gviz/tq');url.search=new URLSearchParams({sheet,tqx:'out:csv',tq:'select *'}).toString();

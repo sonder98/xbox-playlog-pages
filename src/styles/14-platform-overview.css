@@ -1,57 +1,69 @@
-.stats.platform-overview{--overview-bg:#202426;--overview-card:#292d30;--overview-edge:#3b4047;--overview-ink:#f3f5fa;--overview-muted:#a6adb7;--overview-pill:#343941;--overview-shadow:0 4px 10px #0003;--overview-rail:#373c42;display:flex;gap:18px;padding:20px;border:1px solid var(--overview-edge);border-radius:22px;background:var(--overview-bg);color:var(--overview-ink);box-shadow:var(--overview-shadow)}
-:root[data-theme=light] .stats.platform-overview{--overview-bg:#f7f8fb;--overview-card:#fff;--overview-edge:#dedfe6;--overview-ink:#171d2d;--overview-muted:#626977;--overview-pill:#f0f1f4;--overview-shadow:0 5px 12px #18253b12;--overview-rail:#fff}
-.stats.platform-overview [data-platform=xbox]{--platform-color:#107c10;--platform-shade:#155232}
-.stats.platform-overview [data-platform=nintendo]{--platform-color:#c92330;--platform-shade:#991c25}
-.stats.platform-overview [data-platform=playstation]{--platform-color:#3155ac;--platform-shade:#1e377c}
-.stats.platform-overview [data-platform=steam]{--platform-color:#29384f;--platform-shade:#182235}
-.platform-overview .platform-overview-totals>div{gap:7px}
-.platform-overview .platform-overview-totals>div>span{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--overview-muted);white-space:nowrap}
-.platform-overview .platform-overview-totals strong{display:flex;align-items:baseline;gap:6px;font-size:clamp(28px,7cqi,48px);font-weight:750;letter-spacing:-1px;color:var(--overview-ink);font-variant-numeric:tabular-nums}
-.platform-overview .platform-overview-totals strong b{font-weight:inherit}
-.platform-overview .platform-overview-totals small{font-size:14px;font-weight:600;letter-spacing:0}
-.platform-overview .platform-overview-share{height:20px;padding:3px;gap:4px;background:var(--overview-rail);border:1px solid var(--overview-edge);border-radius:99px;box-shadow:0 3px 8px #12213b24}
-.platform-overview .platform-overview-share>span{background:linear-gradient(180deg,var(--platform-color),var(--platform-shade));border-radius:99px}
-.platform-overview .platform-overview-rows{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;border:0;padding:12px 0 0}
-.platform-overview .platform-overview-row{display:grid;grid-template-columns:44px minmax(0,1.1fr) minmax(0,1fr) minmax(0,.95fr);align-items:center;gap:12px;padding:14px;border:1px solid var(--overview-edge);border-left:4px solid var(--platform-color);border-radius:12px;background:var(--overview-card);box-shadow:var(--overview-shadow);min-width:0}
-.platform-overview .platform-overview-mark{width:44px;height:44px;border-radius:12px;background-color:var(--platform-color);background-image:linear-gradient(145deg,#ffffff0c,transparent 55%,#0003);color:#fff;box-shadow:0 4px 9px color-mix(in srgb,var(--platform-color),transparent 72%)}
-.platform-overview .platform-overview-mark svg{width:27px;height:27px}
-.platform-overview .platform-overview-identity{align-items:flex-start;gap:5px}
-.platform-overview .platform-overview-identity>strong{font-size:15px;font-weight:700;color:var(--overview-ink);line-height:1.2;overflow-wrap:normal}
-.platform-overview .platform-overview-identity>span{background:var(--overview-pill);color:var(--overview-muted);padding:3px 8px;border-radius:99px;font-size:11px;line-height:1.1}
-.platform-overview .platform-overview-metrics{align-items:flex-start;gap:4px;border-left:1px solid var(--overview-edge);padding-left:12px;min-width:0}
-.platform-overview .platform-overview-hours{font-size:clamp(17px,4.2cqi,25px);color:var(--overview-ink);font-weight:750;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
-.platform-overview .platform-overview-hours small{margin-left:3px;color:var(--overview-muted)}
-.platform-overview-percent{font-size:12px;color:var(--overview-muted);font-variant-numeric:tabular-nums;white-space:nowrap}
-.platform-overview .platform-overview-honors{justify-content:flex-end;gap:6px;color:var(--overview-ink);font-size:12px;font-weight:500;white-space:nowrap}
-.platform-overview .platform-overview-honors>span{padding:4px 7px;gap:4px;border:1px solid var(--overview-edge);border-radius:99px;background:var(--overview-pill);color:var(--overview-ink);font-weight:500;font-variant-numeric:tabular-nums}
-.platform-overview .platform-overview-earned>svg{color:#dca63b;fill:#f8d16c44;flex:none}
-.platform-overview .platform-overview-honor .mythic-badge-art,.platform-overview .platform-overview-honor .ps-trophy{width:18px;height:18px;flex:0 0 18px}
-.platform-overview .platform-overview-honors .steam-perfect-game-icon{width:15px;height:18px}
-@container(max-width:490px){
- .platform-overview .platform-overview-row{grid-template-columns:30px minmax(0,1fr) minmax(0,.92fr) auto;gap:7px;padding:10px 9px;border-left-width:3px}
- .platform-overview .platform-overview-mark{width:30px;height:30px;border-radius:8px}
- .platform-overview .platform-overview-mark svg{width:19px;height:19px}
- .platform-overview .platform-overview-identity>strong{font-size:12px}
- .platform-overview .platform-overview-identity>span{font-size:10px;padding:3px 5px}
- .platform-overview .platform-overview-metrics{padding-left:7px}
- .platform-overview .platform-overview-hours{font-size:16px;letter-spacing:-.4px}
- .platform-overview .platform-overview-hours small{font-size:10px;margin-left:2px}
- .platform-overview-percent{font-size:10px}
- .platform-overview .platform-overview-honors{gap:4px;font-size:11px}
- .platform-overview .platform-overview-honors>span{gap:2px;padding:3px 4px}
- .platform-overview .platform-overview-earned>svg{width:13px;height:13px}
- .platform-overview .platform-overview-honor .mythic-badge-art,.platform-overview .platform-overview-honor .ps-trophy{width:15px;height:15px;flex-basis:15px}
- .platform-overview .platform-overview-honors .steam-perfect-game-icon{width:12px;height:15px}
+.stats.platform-overview.odyssey{--odyssey-ink:var(--text-primary);--odyssey-muted:var(--text-secondary);--odyssey-card:var(--surface);--odyssey-center:var(--surface-raised);--odyssey-line:rgba(248,250,252,.14);--odyssey-xbox:#22c55e;--odyssey-nintendo:#ef4444;--odyssey-playstation:#3b82f6;--odyssey-steam:#64748b;display:flex;flex-direction:column;gap:14px;padding:20px;border:1px solid var(--border);border-radius:20px;background:var(--odyssey-card);color:var(--odyssey-ink);box-shadow:none;min-width:0;font-variant-numeric:tabular-nums}
+:root[data-theme=light] .stats.platform-overview.odyssey{--odyssey-card:#fff;--odyssey-center:#fff;--odyssey-line:rgba(15,23,42,.12);--odyssey-xbox:#16803c;--odyssey-nintendo:#dc2626;--odyssey-playstation:#2563eb;--odyssey-steam:#26374d;border-color:#e5e7eb}
+.odyssey [data-platform=xbox]{--odyssey-color:var(--odyssey-xbox)}
+.odyssey [data-platform=nintendo]{--odyssey-color:var(--odyssey-nintendo)}
+.odyssey [data-platform=playstation]{--odyssey-color:var(--odyssey-playstation)}
+.odyssey [data-platform=steam]{--odyssey-color:var(--odyssey-steam)}
+.odyssey-heading{display:flex;align-items:center;gap:7px;margin:0;font-size:16px;font-weight:650;line-height:1.3;color:var(--odyssey-ink)}
+.odyssey-heading svg{color:var(--odyssey-muted);flex:none}
+.odyssey-heading small{font-size:9px;font-weight:500;letter-spacing:.14em;color:var(--odyssey-muted);margin-left:auto;white-space:nowrap}
+.odyssey-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,330px) minmax(0,1fr);grid-template-rows:1fr 1fr;align-items:center;column-gap:12px;row-gap:0}
+.odyssey .odyssey-corner,.odyssey .odyssey-corner:first-child,.odyssey .odyssey-corner:last-child{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;width:100%;padding:4px 0;border:0;background:none;border-radius:0;color:var(--odyssey-ink);box-shadow:none;text-align:left;cursor:pointer;transition:opacity 250ms ease-out,color 250ms ease-out}
+.odyssey .odyssey-corner[data-platform=xbox]{grid-area:1/1}
+.odyssey .odyssey-corner[data-platform=nintendo]{grid-area:1/3}
+.odyssey .odyssey-corner[data-platform=playstation]{grid-area:2/1}
+.odyssey .odyssey-corner[data-platform=steam]{grid-area:2/3}
+.odyssey .odyssey-corner[data-platform=nintendo],.odyssey .odyssey-corner[data-platform=steam]{align-items:flex-end;text-align:right}
+.odyssey-platform-name{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--odyssey-muted);white-space:nowrap}
+.odyssey-platform-name i{width:7px;height:7px;flex:none;border-radius:50%;background:var(--odyssey-color)}
+.odyssey-corner strong{font-size:clamp(17px,3.3cqi,25px);letter-spacing:-.4px;font-weight:700;white-space:nowrap;line-height:1.15}
+.odyssey-corner small,.odyssey-center strong small{font-size:.6em;font-weight:400;color:var(--odyssey-muted);margin-left:3px;letter-spacing:0}
+.odyssey-corner[aria-pressed=true] .odyssey-platform-name,.odyssey-corner[aria-pressed=true] strong{color:var(--odyssey-color)}
+.odyssey-dial{grid-area:1/2/3/3;width:100%;max-width:330px;aspect-ratio:1;position:relative;isolation:isolate;margin:auto}
+.odyssey-chart{width:100%;height:100%;overflow:visible;display:block;fill:none}
+.odyssey-ticks,.odyssey-inner{stroke:var(--odyssey-line);stroke-width:5;transform-origin:160px 160px;animation:odyssey-rotate 80s linear infinite}
+.odyssey-inner{stroke-width:.8;animation-duration:50s;animation-direction:reverse}
+.odyssey-star{fill:var(--odyssey-muted);stroke:none;opacity:.25;animation:odyssey-breathe 4s ease-in-out infinite alternate}
+.odyssey-segment{transition:opacity 250ms ease-out}
+.odyssey-glow{stroke:var(--odyssey-color);opacity:.07;stroke-linecap:round}
+.odyssey-arc{stroke:var(--odyssey-color);stroke-width:9;stroke-linecap:round;stroke-dasharray:100 100;transition:stroke-width 250ms ease-out,filter 250ms ease-out}
+.odyssey-segment[data-selected=true] .odyssey-arc{stroke-width:11;filter:drop-shadow(0 0 4px var(--odyssey-color))}
+.odyssey-hit{fill:none;stroke:transparent;stroke-width:23;cursor:pointer;outline:none}
+.odyssey-hit:focus-visible{stroke:var(--odyssey-color);stroke-opacity:.2}
+.odyssey [data-dimmed=true]{opacity:.28}
+.odyssey[data-entered=true] .odyssey-arc{animation:odyssey-sweep .9s cubic-bezier(.22,1,.36,1) var(--arc-delay) backwards}
+.odyssey .odyssey-marker{position:absolute;z-index:2;display:grid;place-items:center;width:26px;height:26px;padding:4px;border:2px solid var(--odyssey-card);border-radius:50%;background:var(--odyssey-color);color:#fff;box-shadow:none;transform:translate(-50%,-50%);transition:opacity 250ms ease-out,transform 250ms ease-out;cursor:pointer}
+.odyssey .odyssey-marker svg{width:100%;height:100%;display:block}
+.odyssey .odyssey-marker[aria-pressed=true]{transform:translate(-50%,-50%) scale(1.12)}
+.odyssey[data-entered=true] .odyssey-marker{animation:odyssey-land .32s ease-out calc(.85s + var(--arc-delay)) backwards}
+.odyssey-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:62%;height:62%;border-radius:50%;display:grid;place-items:center;border:1px solid var(--odyssey-line);background:var(--odyssey-center);color:var(--odyssey-ink);padding:6px;box-shadow:0 3px 16px rgba(15,23,42,.045);cursor:pointer}
+.odyssey-center-content{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:6px;width:100%;animation:odyssey-reveal 250ms ease-out}
+.odyssey-center-star{color:var(--odyssey-muted);opacity:.65}
+.odyssey-center-label{font-size:11px;color:var(--odyssey-muted)}
+.odyssey-center strong{font-size:clamp(23px,5.4cqi,31px);line-height:1.13;font-weight:750;letter-spacing:-.9px;white-space:nowrap}
+.odyssey-center-meta{font-size:12px;color:var(--odyssey-muted);white-space:nowrap}
+.odyssey-center-platform{display:flex;align-items:center;gap:5px;color:var(--odyssey-color);font-size:12px;font-weight:600;white-space:nowrap}
+.odyssey-center-platform svg{width:16px;height:16px}
+.odyssey-honor{display:flex;align-items:center;gap:4px;font-size:13px;line-height:1.2;font-weight:600;color:var(--odyssey-muted)}
+.odyssey-honor .mythic-badge-art,.odyssey-honor .ps-trophy{width:19px;height:19px;flex:0 0 19px}
+.odyssey-honor .steam-perfect-game-icon{width:16px;height:19px}
+.odyssey button:focus-visible{outline:2px solid var(--odyssey-color,var(--text-secondary));outline-offset:3px}
+.odyssey[data-visible=false] :is(.odyssey-ticks,.odyssey-inner,.odyssey-star){animation-play-state:paused}
+@keyframes odyssey-rotate{to{transform:rotate(360deg)}}
+@keyframes odyssey-breathe{to{opacity:.85}}
+@keyframes odyssey-sweep{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
+@keyframes odyssey-land{from{opacity:0;transform:translate(-50%,-50%) scale(.65)}70%{transform:translate(-50%,-50%) scale(1.08)}}
+@keyframes odyssey-reveal{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@container(max-width:600px){
+ .odyssey-layout{grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto;row-gap:6px}
+ .odyssey .odyssey-corner[data-platform=xbox]{grid-area:1/1}
+ .odyssey .odyssey-corner[data-platform=nintendo]{grid-area:1/2}
+ .odyssey .odyssey-corner[data-platform=playstation]{grid-area:3/1}
+ .odyssey .odyssey-corner[data-platform=steam]{grid-area:3/2}
+ .odyssey-dial{grid-area:2/1/3/3;max-width:308px}
+ .odyssey-corner strong{font-size:20px}
+ .odyssey-center strong{font-size:27px}
 }
-@container(max-width:330px){
- .platform-overview .platform-overview-row{grid-template-columns:28px minmax(0,1fr) minmax(0,1fr) auto;gap:6px;padding:10px 7px}
- .platform-overview .platform-overview-mark{width:28px;height:28px}
- .platform-overview .platform-overview-honors{flex-direction:column;align-items:flex-end;gap:3px}
- .platform-overview .platform-overview-hours{font-size:15px}
- .platform-overview .platform-overview-totals>div>span{font-size:12px;gap:4px}
- .platform-overview .platform-overview-totals strong{font-size:28px;gap:4px}
- .platform-overview .platform-overview-totals small{font-size:11px}
-}
-@media(max-width:700px){.stats.platform-overview{padding:14px;gap:14px}.platform-overview .platform-overview-share{height:16px}.platform-overview .platform-overview-rows{gap:9px;padding-top:6px}}
-
-@container(max-width:270px){.platform-overview .platform-overview-row{grid-template-columns:26px minmax(0,1fr) minmax(0,1fr) auto;gap:4px;padding:8px 5px}.platform-overview .platform-overview-mark{width:26px;height:26px}.platform-overview .platform-overview-identity>strong{font-size:11px;overflow-wrap:anywhere}.platform-overview .platform-overview-hours{font-size:13px}.platform-overview .platform-overview-metrics{padding-left:4px}.platform-overview .platform-overview-honors{font-size:10px}.platform-overview .platform-overview-totals strong{font-size:25px}.platform-overview .platform-overview-totals>div>span{font-size:11px}}
+@container(max-width:300px){.odyssey-heading small{display:none}.odyssey-center strong{font-size:23px}.odyssey-center-meta{font-size:10px}.odyssey-center-content{gap:4px}.odyssey .odyssey-marker{width:24px;height:24px}}
+@media(max-width:700px){.stats.platform-overview.odyssey{padding:16px;gap:12px}}
+@media(prefers-reduced-motion:reduce){.odyssey *{animation:none!important;transition:none!important}}

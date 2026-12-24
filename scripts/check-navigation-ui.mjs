@@ -929,8 +929,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(siteTheme.primary.color,'rgb(255, 255, 255)','CTA text is white for 5.37:1 contrast on official green');
     assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--accent-text').trim().toUpperCase()),
       '#62D56B','Small labels use a readable green derived from the official hue');
-    assert.equal(await page.locator('.platform-overview-mark').first().evaluate(el=>getComputedStyle(el).backgroundColor),
-      'rgb(16, 124, 16)','Overview uses the same Xbox green');
+    assert.equal(await page.locator('.odyssey-corner[data-platform=xbox]').evaluate(el=>getComputedStyle(el).getPropertyValue('--odyssey-color').trim()),'#22c55e','Odyssey uses its dedicated dark Xbox token');
     assert.equal(siteTheme.selected,'rgb(16, 124, 16)','Active filters use Xbox official green');
     assert.deepEqual(siteTheme.level,['rgb(48, 48, 48)','rgb(28, 58, 30)',
       'rgb(28, 87, 31)','rgb(34, 109, 44)','rgb(16, 124, 16)'],
@@ -1404,8 +1403,11 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(await page.locator('.overview-refresh').count(),0,'Dark Overview has no manual sync button');
     const statsBeforeHiding=await page.locator('.stats').innerText();
     assert.equal(await page.locator('.stats [data-overview-total]').count(),2);
-    assert.equal(await page.locator('.stats .platform-overview-row[data-platform="xbox"] [data-metric]').count(),4);
-    assert.equal(await page.locator('.stats .platform-overview-row[data-platform="xbox"] .mythic-badge-art img').count(),1);
+    assert.equal(await page.locator('.stats .odyssey-corner').count(),4);
+    assert.equal(await page.locator('.stats .odyssey-corner [data-metric=hours]').count(),4);
+    await page.locator('.stats .odyssey-corner[data-platform=xbox]').click();
+    await page.locator('.stats .odyssey-honor .mythic-badge-art img.is-ready').waitFor();
+    await page.locator('.stats .odyssey-center').click();
     assert.equal(await page.locator('.stats').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
     assert.equal(await page.locator('.stats .stat-note').count(),0,
       'Metric cards no longer display bottom helper notes');
