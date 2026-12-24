@@ -210,9 +210,10 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
    assert.equal(await unfinishedHonor.locator('.achievement-wall-signature-date').innerText(),'2026.12.01');
    assert.equal(await unfinishedHonor.locator('.achievement-wall-signature-dot').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(194, 142, 44)');
    await page.keyboard.press('Escape');
-   await page.keyboard.press('Escape');
+    await unfinishedDialog.waitFor({state:'detached'});
+    await page.waitForFunction(()=>location.hash==='#library');
 
-   await card.click();const dialog=page.getByRole('dialog',{name:'PS Fixture base · 游戏详情'});await dialog.waitFor();
+    await card.click();const dialog=page.getByRole('dialog',{name:'PS Fixture base · 游戏详情'});await dialog.waitFor();
    assert.equal(await dialog.locator('.progress>span').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(40, 93, 192)');
    const detailTitle=await dialog.locator('.detail-heading h2').evaluate(readTitle);
    assert.match(detailTitle.background,/linear-gradient/);assert.equal(detailTitle.clip,'text');assert.equal(detailTitle.fill,'rgba(0, 0, 0, 0)');
