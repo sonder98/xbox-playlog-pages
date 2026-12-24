@@ -45,16 +45,22 @@ async function readSteamCovers(env,key,proof,appids){
  const values=await Promise.all([...new Set(appids)].map(async appid=>[String(appid),await readSteamCoverOne(env,key,proof,appid)]));
  return {preferences:Object.fromEntries(values.filter(([,value])=>value!==null))};
 }
-async function writeSteamCover(env,key,proof,body){
+async function writeSteamCoverOne(env,key,proof,body){
  const {appid,gridId,updatedAt}=body;
  if(!steamAppIdOK(appid)||!steamGridIdOK(gridId)||!Number.isSafeInteger(updatedAt)||updatedAt<0||updatedAt>Date.now()+300000)throw fail(400,'Invalid Steam cover preference');
  const prior=await readSteamCoverOne(env,key,proof,appid);
- if(prior?.gridId===gridId)return {preference:prior};
+ if(prior?.gridId===gridId)return prior;
  const preference={gridId,updatedAt:Math.max(Date.now(),(prior?.updatedAt||0)+1,updatedAt)};
  const name=await steamCoverStorageKey(proof,appid),iv=crypto.getRandomValues(new Uint8Array(12));
  const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:enc.encode(name)},key,enc.encode(JSON.stringify(preference)));
  await env.CARTRIDGE_PREFS.put(name,JSON.stringify({version:1,iv:b64(iv),ciphertext:b64(new Uint8Array(ciphertext))}));
- return {preference};
+ return preference;
+}
+async function writeSteamCovers(env,key,proof,body){
+ const items=Array.isArray(body.preferences)?body.preferences:[body];
+ if(!items.length||items.length>35||new Set(items.map(item=>item?.appid)).size!==items.length)throw fail(400,'Invalid Steam cover preferences');
+ const values=await Promise.all(items.map(async item=>[String(item.appid),await writeSteamCoverOne(env,key,proof,item)]));
+ return Array.isArray(body.preferences)?{preferences:Object.fromEntries(values)}:{preference:values[0][1]};
 }
 async function display(env,key,proof,body){
  const {scope,legacy=[],hide=[],show=[],revision=0}=body;
@@ -91,7 +97,7 @@ export default {async fetch(request,env){
   const proof=body?.ownerProof,key=await owner(env,proof);
   if(path.endsWith('/display'))return reply(request,await display(env,key,proof,body));
   if(path==='/api/cartridges/steam-covers/read')return reply(request,await readSteamCovers(env,key,proof,body.appids));
-  if(path==='/api/cartridges/steam-covers/write')return reply(request,await writeSteamCover(env,key,proof,body));
+  if(path==='/api/cartridges/steam-covers/write')return reply(request,await writeSteamCovers(env,key,proof,body));
   if(path.endsWith('/read')){
    if(!Array.isArray(body.ids)||body.ids.length>35||body.ids.some(id=>!idOK(id)))throw fail(400,'Invalid game IDs');
    const values=await Promise.all([...new Set(body.ids)].map(async id=>[id,await readOne(env,key,proof,id)]));
