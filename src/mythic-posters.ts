@@ -4,7 +4,8 @@ import {completion} from './completion.ts';
 import {gameCompletionTimestamp} from './game-completion-date.ts';
 import {isPlayStationGame} from './playstation.ts';
 /** Fixed official Mythic artwork is bundled with Pages, not hotlinked to XCT. */
-export const MYTHIC_BADGE_URL=(import.meta.env?.BASE_URL??'/xbox-playlog-pages/')+'mythic-unlocked.png';
+declare const __MYTHIC_BADGE_DATA__:string;
+export const MYTHIC_BADGE_URL=typeof __MYTHIC_BADGE_DATA__==='string'?__MYTHIC_BADGE_DATA__:(import.meta.env?.BASE_URL??'/xbox-playlog-pages/')+'mythic-unlocked.png';
 
 export type MythicPosterKind='mythic'|'platinum'|'perfect';
 export type MythicPoster={

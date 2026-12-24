@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
-import {availableCartridgeKinds,availableCartridgeRegions,editionFor,indexCartridgeCatalog,matchCartridgeCatalog,resolveCatalogCode,loadCartridgeCatalog,peekCartridgeCatalog} from '../src/cartridge-catalog.ts';
+import {availableCartridgeKinds,availableCartridgeRegions,cartridgeCoverAvailable,editionFor,indexCartridgeCatalog,matchCartridgeCatalog,resolveCatalogCode,loadCartridgeCatalog,peekCartridgeCatalog} from '../src/cartridge-catalog.ts';
 const game={id:'zelda',names:['zelda'],editions:{'1':{regions:{JPN:['LA-H-AXN7A-JPN'],USA:['LA-H-AXN7A-USA']}},'2':{regions:{JPN:['LN-AXN7B-JPN-0'],USA:['LN-AXN7B-USA-0','LP-AXN7C-USA-0'],CHT:['LN-XXXXX-CHT-0'],KOR:['LN-AXN7B-KOR-0','']}}}};
 const index=indexCartridgeCatalog({version:1,games:[game,{id:'other',names:['other'],editions:{}}],ids:{'0100000000000000':'zelda'}});
 test('exact name, explicit Switch 2 suffix and ID bridge match conservatively',()=>{
@@ -67,4 +67,15 @@ test('physical generation and market options require verified codes and a cached
  assert.deepEqual(availableCartridgeKinds(game,hasCover),['physical1','physical2','digital1','digital2']);
  const special={regions:{ASI:['LP-AAMJA-JN1-0'],USA:['LA-H-A7RAA-USA1'],KOR:['LP-XXXXX-JN1-0']}};
  assert.deepEqual(availableCartridgeRegions(special),['USA','ASI']);
+});
+
+test('Ocarina of Time exposes the verified Japanese NS2 cartridge even before regional art is cached',()=>{
+ const game={id:'nintendo:title:ocarina',name:'The Legend of Zelda: Ocarina of Time',image:'official-square'};
+ const match=matchCartridgeCatalog(productionIndex,game);
+ assert.equal(match?.id,'g-98adc4ecc3a9d06b');
+ const cover=(region:Parameters<typeof cartridgeCoverAvailable>[2])=>cartridgeCoverAvailable(match,game,region);
+ assert.deepEqual(availableCartridgeKinds(match,cover),['physical2','digital1','digital2']);
+ assert.deepEqual(availableCartridgeRegions(editionFor(match,'physical2'),cover),['JPN']);
+ assert.equal(resolveCatalogCode(match,{kind:'physical2',region:'JPN',updatedAt:1}),'LB-AA9JA-JPN-0');
+ assert.equal(cartridgeCoverAvailable(match,{image:''},'JPN'),false);
 });

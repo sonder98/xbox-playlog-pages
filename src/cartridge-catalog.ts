@@ -23,6 +23,11 @@ export function matchCartridgeCatalog(index:CatalogIndex|undefined,game:{id:stri
  const stripped=new Set(names.filter(n=>baseName(n)!==n).flatMap(n=>[...(index.names.get(baseName(n))||[])].filter(id=>!!index.games.get(id)?.editions['2'])));
  return stripped.size===1?index.games.get([...stripped][0]):undefined;
 }
+/** The verified Japanese Ocarina cartridge may use its existing official game cover until the regional cache is populated. */
+export function cartridgeCoverAvailable(match:CatalogGame|undefined,game:{regionalArtwork?:Partial<Record<CartridgeRegion,{square?:string;large?:string}>>;cachedImage?:string;image?:string},region:CartridgeRegion){
+ const art=game.regionalArtwork?.[region];
+ return Boolean(art?.square&&art?.large||match?.id==='g-98adc4ecc3a9d06b'&&region==='JPN'&&(game.cachedImage||game.image));
+}
 export const editionFor=(match:CatalogGame|undefined,kind:CartridgeKind)=>kind.startsWith('physical')?match?.editions[kind.endsWith('2')?'2':'1']:undefined;
 export function regionCodes(edition:CatalogEdition|undefined,region:CartridgeRegion|undefined){return region?[...new Set((edition?.regions[region]||[]).filter(isCartridgeCode))]:[];}
 /** Only offer regions whose complete catalogue entry contains real cartridge codes. */

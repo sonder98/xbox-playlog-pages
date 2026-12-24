@@ -2304,8 +2304,8 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     const badgeSource=await posterWall.locator('.mythic-poster-emblem .mythic-badge-art img').first().evaluate(el=>({
       src:el.getAttribute('src'),width:el.naturalWidth,height:el.naturalHeight,complete:el.complete
     }));
-    assert.equal(badgeSource.src,'/xbox-playlog-pages/mythic-unlocked.png',
-      'The medal loads from the same-origin project asset, never XCT');
+    assert.ok(badgeSource.src.startsWith('data:image/png;base64,'),
+      'The original medal is embedded in the frontend, independent of network and image cache');
     assert.equal(badgeSource.width,360,'Use original 360px square badge artwork');
     assert.equal(badgeSource.height,360,'Original badge has square intrinsic dimensions');
     const ringStyle=await posterWall.locator('.mythic-poster.is-active').evaluate(card=>{

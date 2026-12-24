@@ -116,6 +116,14 @@ export async function runSteamStartupChecks({browser,envelope,password}){
    await page.locator('.platform-overview-row[data-platform=steam] [data-metric=games]').waitFor();
    assert.equal(await page.locator('.platform-overview-row[data-platform=steam] [data-metric=games]').innerText(),'1');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+   const overview=page.locator('.platform-overview');
+   assert.equal(await overview.locator('.platform-overview-percent').count(),await overview.locator('.platform-overview-row').count());
+   await overview.locator('.mythic-badge-art img.is-ready').waitFor();
+   assert.ok(await overview.locator('.mythic-badge-art img').first().evaluate(img=>img.naturalWidth===360&&img.src.startsWith('data:image/png;base64,')));
+   for(const theme of ['light','dark']){
+    if(await page.locator('html').getAttribute('data-theme')!==theme)await page.getByRole('button',{name:theme==='light'?'切换至浅色模式':'切换至深色模式'}).click();
+    assert.ok(await overview.locator('.platform-overview-row').evaluateAll(rows=>rows.every(r=>r.scrollWidth<=r.clientWidth+1)),'Overview cards fit '+theme);
+   }
    await page.evaluate(()=>location.hash='#manage');
    const manage=page.locator('.platform-sync-card[data-platform=steam]');
    await manage.waitFor();

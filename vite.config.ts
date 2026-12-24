@@ -19,7 +19,7 @@ export default defineConfig({
    this.emitFile({type:'asset',fileName:'version.json',source:JSON.stringify({version})});
   }}
  ],
- define:{__PLAYLOG_BUILD_ID__:JSON.stringify(version)},
+ define:{__PLAYLOG_BUILD_ID__:JSON.stringify(version),__MYTHIC_BADGE_DATA__:JSON.stringify('data:image/png;base64,'+readFileSync('public/mythic-unlocked.png').toString('base64'))},
  build:{assetsInlineLimit:file=>/\.woff2?$/.test(file)?false:undefined,rollupOptions:{input:{main:'index.html',nintendoPreview:'nintendo-preview.html'}}},
  server:{allowedHosts:['terminal.local']}
 });
