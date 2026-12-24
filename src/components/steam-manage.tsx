@@ -45,8 +45,8 @@ export function SteamManage({library,healthFeed,healthNow,onCheckHealth,onManage
    <button type="button" className="primary" disabled={disabled} onClick={()=>void dispatch(false)}><RefreshCw size={16} className={disabled?'spin':''}/>立即同步</button>
    <button type="button" className="secondary" disabled={disabled} onClick={()=>void dispatch(true)}><ImageIcon size={16}/>刷新封面</button>
   </div>
-  <div className="platform-sync-actions nintendo-secondary-actions">
-   <button type="button" className="secondary cartridge-manager-entry" aria-label="Steam 封面管理" onClick={library?onManageCovers:onRetry}><Images size={16}/><span>封面管理{library?' · '+library.archive.games.filter(game=>steamCoverCandidates(game).length>0).length+' 款可更换':''}</span><ChevronRight size={16}/></button>
+  <div className="platform-sync-actions steam-secondary-actions">
+   <button type="button" className="secondary steam-cover-manager-entry" aria-label="Steam 封面管理" onClick={library?onManageCovers:onRetry}><Images size={16}/><span>封面管理{library?' · '+library.archive.games.filter(game=>steamCoverCandidates(game).length>0).length+' 款可更换':''}</span><ChevronRight size={16}/></button>
   </div>
   {notice&&<div className={error?'inline-error':'nintendo-manage-notice'} role={error?'alert':'status'}>{notice}</div>}
  </section>;
