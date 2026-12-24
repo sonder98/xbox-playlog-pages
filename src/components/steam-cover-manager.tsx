@@ -3,6 +3,7 @@ import {Gamepad2} from 'lucide-react';
 import {Modal} from './game';
 import type {SteamArchiveGame,SteamCoverChoices,SteamLibrary} from '../steam';
 import {steamArtSource,steamCoverCandidates,steamCoverSourceLabel,steamSelectedCover} from '../steam';
+import type {SteamCoverSyncStatus} from '../use-steam-cover-preferences.ts';
 
 function CoverManagementRow({row,choices,onChoose}:{row:SteamArchiveGame;choices:SteamCoverChoices;onChoose:(id:number|null)=>void}){
  const candidates=steamCoverCandidates(row),selected=steamSelectedCover(row,choices);
@@ -18,12 +19,12 @@ function CoverManagementRow({row,choices,onChoose}:{row:SteamArchiveGame;choices
   {candidates.length>0&&selectedId!==candidates[0]?.gridId&&<button type="button" className="steam-cover-reset" onClick={()=>onChoose(null)}>恢复推荐</button>}
  </article>;
 }
-export function SteamCoverManager({library,choices,onChoose,onClose}:{library:SteamLibrary;choices:SteamCoverChoices;onChoose:(appid:number,gridId:number|null)=>void;onClose:()=>void}){
+export function SteamCoverManager({library,choices,syncStatus,syncError,onChoose,onClose}:{library:SteamLibrary;choices:SteamCoverChoices;syncStatus:SteamCoverSyncStatus;syncError:string;onChoose:(appid:number,gridId:number|null)=>void;onClose:()=>void}){
  const [query,setQuery]=useState('');
  const games=useMemo(()=>{const needle=query.trim().toLowerCase();return library.archive.games.filter(game=>!needle||game.name.toLowerCase().includes(needle)).sort((a,b)=>a.name.localeCompare(b.name));},[library,query]);
  const available=library.archive.games.filter(game=>steamCoverCandidates(game).length>0).length;
  return <Modal title="Steam 封面管理" className="steam-cover-manager" onClose={onClose}>
-  <div className="steam-management-heading"><div><h2>游戏封面管理</h2><p>每款游戏最多保留 5 张候选，点击即可更换游戏库与详情页封面。</p></div><label className="steam-management-search"><span>搜索游戏</span><input type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder="输入游戏名称"/></label></div>
+  <div className="steam-management-heading"><div><h2>游戏封面管理</h2><p>每款游戏最多保留 5 张候选，点击即可更换游戏库与详情页封面。</p>{syncStatus!=='idle'&&<p className={'steam-cover-sync-status'+(syncStatus==='offline'?' is-error':'')} role={syncStatus==='offline'?'alert':'status'}>{syncStatus==='loading'?'正在读取其他设备的封面选择…':syncStatus==='saving'?'正在同步封面选择…':syncStatus==='synced'?'已保存到云端，其他设备打开后会自动读取。':syncStatus==='local'?'当前环境仅保存本地设置。':syncError||'云端同步暂不可用，本机选择已保留。'}</p>}</div><label className="steam-management-search"><span>搜索游戏</span><input type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder="输入游戏名称"/></label></div>
   <div className="steam-management-count" role="status">显示 {games.length} / {library.archive.games.length} 款游戏 · {available} 款可更换</div>
   <div className="steam-cover-management-list">{games.map(row=><CoverManagementRow key={row.appid} row={row} choices={choices} onChoose={id=>onChoose(row.appid,id)}/>)}</div>
  </Modal>;
