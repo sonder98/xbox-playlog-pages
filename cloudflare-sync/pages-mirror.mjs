@@ -1,6 +1,6 @@
 export default {async fetch(request){
  const url=new URL(request.url)
- if(['/api/cartridges/display','/api/cartridges/read','/api/cartridges/write'].includes(url.pathname)&&request.method==='POST'){
+ if(['/api/cartridges/display','/api/cartridges/read','/api/cartridges/write','/api/cartridges/steam-covers/read','/api/cartridges/steam-covers/write'].includes(url.pathname)&&request.method==='POST'){
   const origin=request.headers.get('Origin')
   if(origin!=='https://gametime-sonder98.pages.dev')return new Response(null,{status:403})
   return fetch('https://playlog-cartridge-preferences.sonder98-playlog-3d9eb5.workers.dev'+url.pathname,{
