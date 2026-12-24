@@ -28,6 +28,9 @@ test('Steam cover choices are encrypted, validated, resettable and isolated by o
  const read=await (await request('steam-covers/read',{appids:[appid,appid,570],ownerProof:proof})).json();
  assert.deepEqual(read.preferences[String(appid)],saved.preference);
  assert.equal(read.preferences['570'],undefined);
+ const batch=await (await request('steam-covers/write',{preferences:[{appid:570,gridId:77,updatedAt:Date.now()},{appid:730,gridId:null,updatedAt:Date.now()}],ownerProof:proof})).json();
+ assert.equal(batch.preferences['570'].gridId,77);assert.equal(batch.preferences['730'].gridId,null);
+ assert.equal((await request('steam-covers/write',{preferences:[{appid:570,gridId:1,updatedAt:Date.now()},{appid:570,gridId:2,updatedAt:Date.now()}],ownerProof:proof})).status,400);
  const reset=await (await request('steam-covers/write',{appid,gridId:null,updatedAt:Date.now(),ownerProof:proof})).json();
  assert.equal(reset.preference.gridId,null);
  const after=await (await request('steam-covers/read',{appids:[appid],ownerProof:proof})).json();
