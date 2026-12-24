@@ -213,9 +213,13 @@ export async function writeSteamCoverPreference(appid:number,gridId:number|null)
 }
 
 export async function loadScorePreview(){
- const snapshot=await import('./score-preview-data');
- const data=await decryptVault(snapshot.default,password);
- return new Map<string,number>(data.scores);
+ const secret=password,scope=records[0]?.profile.xuid;
+ const [{scoreEntries},snapshot]=await Promise.all([import('./score-live'),import('./score-preview-data')]);
+ let scores=new Map<string,number>();
+ try{const data=await decryptVault(snapshot.default,secret);scores=new Map(data.scores);}catch{}
+ try{const response=await fetch(import.meta.env.BASE_URL+'metascore-vault.json',{cache:'no-store',signal:AbortSignal.timeout(5000)});if(response.ok){const data=await decryptVault(await response.json(),secret);for(const [id,score] of scoreEntries(data))scores.set(id,score);}}catch{}
+ if(password!==secret||records[0]?.profile.xuid!==scope)throw Error('档案已切换。');
+ return scores;
 }
 
 let displayQueue:Promise<unknown>=Promise.resolve();

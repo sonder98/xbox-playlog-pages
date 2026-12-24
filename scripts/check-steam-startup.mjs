@@ -113,17 +113,28 @@ export async function runSteamStartupChecks({browser,envelope,password}){
    assert.equal(await galleryCard.locator('.mythic-showcase-player span').innerText(),'Test Player');
    assert.ok((await galleryCard.locator('.mythic-showcase-player img').getAttribute('src')).endsWith('avatar-cached.svg'));
    await page.evaluate(()=>location.hash='#overview');
-   await page.locator('.platform-overview-row[data-platform=steam] [data-metric=games]').waitFor();
-   assert.equal(await page.locator('.platform-overview-row[data-platform=steam] [data-metric=games]').innerText(),'1');
-   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    const overview=page.locator('.platform-overview');
-   assert.equal(await overview.locator('.platform-overview-percent').count(),await overview.locator('.platform-overview-row').count());
-   await overview.locator('.mythic-badge-art img.is-ready').waitFor();
-   assert.ok(await overview.locator('.mythic-badge-art img').first().evaluate(img=>img.naturalWidth===360&&img.src.startsWith('data:image/png;base64,')));
-   for(const theme of ['light','dark']){
-    if(await page.locator('html').getAttribute('data-theme')!==theme)await page.getByRole('button',{name:theme==='light'?'切换至浅色模式':'切换至深色模式'}).click();
-    assert.ok(await overview.locator('.platform-overview-row').evaluateAll(rows=>rows.every(r=>r.scrollWidth<=r.clientWidth+1)),'Overview cards fit '+theme);
-   }
+    await overview.locator('.odyssey-corner[data-platform=steam]').waitFor();
+    await overview.scrollIntoViewIfNeeded();
+    assert.equal(await overview.locator('[data-overview-total]').count(),2);
+    assert.equal(await overview.locator('.odyssey-corner [data-metric=hours]').count(),4);
+    assert.equal(await overview.locator('.odyssey-honor').count(),0);
+    for(const theme of ['light','dark']){
+     if(await page.locator('html').getAttribute('data-theme')!==theme)await page.getByRole('button',{name:theme==='light'?'切换至浅色模式':'切换至深色模式'}).click();
+     await overview.locator('.odyssey-corner[data-platform=steam]').click();
+     assert.equal(await overview.locator('.odyssey-center [data-metric=games]').innerText(),'1');
+     assert.equal(await overview.locator('.odyssey-corner[data-dimmed=true]').count(),3);
+     assert.equal(await overview.locator('.odyssey-honor .steam-perfect-game-icon').count(),1);
+     await overview.locator('.odyssey-center').click();
+     await overview.locator('.odyssey-corner[data-platform=nintendo]').click();
+     assert.equal(await overview.locator('.odyssey-honor').count(),0);
+     await overview.locator('.odyssey-center').click();
+     await overview.locator('.odyssey-corner[data-platform=xbox]').click();
+     await overview.locator('.odyssey-honor .mythic-badge-art img.is-ready').waitFor();
+     assert.ok(await overview.locator('.odyssey-honor img').evaluate(img=>img.naturalWidth===360&&img.src.startsWith('data:image/png;base64,')));
+     await overview.locator('.odyssey-center').click();
+     assert.ok(await overview.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&document.documentElement.scrollWidth<=innerWidth),'Odyssey fits '+theme);
+    }
    await page.evaluate(()=>location.hash='#manage');
    const manage=page.locator('.platform-sync-card[data-platform=steam]');
    await manage.waitFor();

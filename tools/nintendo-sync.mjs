@@ -1,3 +1,4 @@
+import {refresh as refreshCartridgeCatalog} from './cartridge-catalog-refresh.mjs';
 import {readFile,writeFile,rename} from 'node:fs/promises';
 import path from 'node:path';
 import {cacheNintendoArtwork} from './nintendo-artwork.mjs';
@@ -21,6 +22,9 @@ async function main(){
   const mechanism=process.env.GITHUB_EVENT_NAME==='schedule'||process.env.NINTENDO_SYNC_MECHANISM==='schedule'?'schedule':process.env.GITHUB_EVENT_NAME==='push'?'code-update':'manual';
   state.syncHistory=[{at:state.fetchedAt,games:state.games.length,minutes:totalMinutes,mechanism},...(Array.isArray(previous?.syncHistory)?previous.syncHistory:[])].slice(0,30);
   try{console.log('Nintendo English title coverage: '+JSON.stringify(await enrichNintendoEnglishTitles(state,previous)));}catch{console.warn('Nintendo English metadata unavailable; retaining source titles.');}
+  const previousIds=new Set((previous?.games||[]).map(game=>game.gameId));
+  const newGames=state.games.some(game=>!previousIds.has(game.gameId));
+  try{await refreshCartridgeCatalog(path.dirname(file),new Date(),{newGames});}catch{console.warn('Cartridge catalogue refresh failed; keeping last verified catalogue.');}
   let artwork;
   try{artwork=await cacheNintendoArtwork(state,previous,path.dirname(file),{force:process.env.NINTENDO_FORCE_ARTWORK==='true'});}catch{artwork={sources:state.games.filter(g=>!!g.imageUrl).length,cached:0,wide:0,downloaded:0};}
   console.log('Nintendo artwork coverage: '+JSON.stringify(artwork));

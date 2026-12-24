@@ -130,10 +130,6 @@ jobs:
       - name: Record confirmed platform authorization rejection
         if: failure() && (steps.authorization.outputs.auth_rejected == 'true' || steps.nintendo_collect.outputs.auth_rejected == 'true')
         run: echo 'Platform authorization rejected or missing.'
-      - name: Refresh public cartridge catalogue (daily)
-        if: steps.authorization.outputs.configured == 'true'
-        continue-on-error: true
-        run: node --experimental-strip-types tools/cartridge-catalog-refresh.mjs "$RUNNER_TEMP/nintendo-state"
       - name: Commit encrypted checkpoint only
         if: steps.authorization.outputs.configured == 'true'
         working-directory: ${{ runner.temp }}/nintendo-state

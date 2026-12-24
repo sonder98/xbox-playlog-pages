@@ -69,28 +69,29 @@ jobs:
         run: |
           set -euo pipefail
           jq -e '.version == 2 and (.ciphertext | type == "string" and length > 1000 and length < 350000000)' "$RUNNER_TEMP/steam-archive.json" >/dev/null
-      - name: Determine whether this run refreshes artwork
+      - name: Determine whether new titles or missing artwork require refresh
         id: artwork
         env:
+          APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD || secrets.APP_PASSWORD }}
           REQUESTED: ${{ inputs.refresh_artwork || 'false' }}
           MECHANISM: ${{ inputs.sync_mechanism || 'manual' }}
         run: |
-          if [ "$REQUESTED" = "true" ] || { [ "$MECHANISM" = "schedule" ] && [ "$(date -u +%d-%H)" = "01-00" ]; }; then
-            echo "refresh=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "refresh=false" >> "$GITHUB_OUTPUT"
-          fi
+          set -euo pipefail
+          force=false
+          if [ "$REQUESTED" = "true" ] || { [ "$MECHANISM" = "schedule" ] && [ "$(date -u +%d-%H)" = "01-00" ]; }; then force=true; fi
+          echo "force=$force" >> "$GITHUB_OUTPUT"
+          echo "refresh=$(STEAM_FORCE_ARTWORK="$force" node --experimental-strip-types tools/steam-artwork-refresh.mjs --pending "$RUNNER_TEMP/steam-archive.json")" >> "$GITHUB_OUTPUT"
       - name: Install artwork processing dependencies
         if: steps.artwork.outputs.refresh == 'true'
         run: npm ci
-      - name: Refresh official artwork and TOP5 fallback candidates
+      - name: Refresh new and missing artwork with preserved TOP5 selections
         if: steps.artwork.outputs.refresh == 'true'
+        continue-on-error: true
         env:
           APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD || secrets.APP_PASSWORD }}
           STEAMGRIDDB_API_KEY: ${{ secrets.STEAMGRIDDB_API_KEY }}
-        run: |
-          node --experimental-strip-types tools/steam-native-artwork.mjs "$RUNNER_TEMP/steam-archive.json"
-          node --experimental-strip-types tools/steam-cover-management-lab.mjs "$RUNNER_TEMP/steam-archive.json"
+          STEAM_FORCE_ARTWORK: ${{ steps.artwork.outputs.force }}
+        run: node --experimental-strip-types tools/steam-artwork-refresh.mjs --refresh "$RUNNER_TEMP/steam-archive.json"
       - name: Export compact encrypted site archive and immutable artwork
         env:
           APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD || secrets.APP_PASSWORD }}

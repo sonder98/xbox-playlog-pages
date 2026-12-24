@@ -33,7 +33,7 @@ export async function cropOfficialPortrait(image){
  }catch{}
  return null;
 }
-const validCandidate=c=>c&&Number.isSafeInteger(c.gridId)&&c.width===c.height&&c.width>=512&&typeof c.data==='string'&&Buffer.from(c.data,'base64').length<=MAX_CANDIDATE;
+const validCandidate=c=>c&&Number.isSafeInteger(c.gridId)&&c.width===c.height&&c.width>=384&&typeof c.data==='string'&&Buffer.from(c.data,'base64').length<=MAX_CANDIDATE;
 export async function collectTop5(report,key,fetcher=fetch){
  const probe=await queryGrids(413150,key,fetcher);
  if(probe.status!=='ok')throw Error('SGDB_PROBE_FAILED');
@@ -49,8 +49,7 @@ export async function collectTop5(report,key,fetcher=fetch){
    for(const prior of old.sgdb?.candidates??[]){
     if(candidates.length===5)break;
     if(!validCandidate(prior)||seen.has(prior.gridId))continue;
-    const packed=await packCandidate(prior);
-    if(packed){candidates.push(packed);seen.add(packed.gridId);}
+    candidates.push(prior);seen.add(prior.gridId);
    }
    for(const row of rankGrids(response.rows)){
     if(candidates.length===5)break;

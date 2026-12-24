@@ -25,8 +25,10 @@ async function main(){
     await page.getByLabel('应用访问密码').fill(password,{timeout:60000});
     await page.getByRole('checkbox',{name:'在此设备记住我（30天）'}).uncheck();
     await page.getByRole('button',{name:'解锁我的游戏档案'}).click();
-    await page.locator('.platform-overview-row[data-platform=steam]').waitFor({timeout:90000});
-    const count=await page.locator('.platform-overview-row[data-platform=steam] [data-metric=games]').innerText();
+    await page.waitForFunction(()=>{const el=document.querySelector('.odyssey-corner[data-platform=steam] [data-metric=hours]');return el&&el.textContent!=='—';},{},{timeout:90000});
+    await page.locator('.odyssey-corner[data-platform=steam]').click();
+    await page.waitForFunction(expected=>Number(document.querySelector('.odyssey-center [data-metric=games]')?.textContent?.replace(/,/g,''))===expected,games.length,{timeout:90000});
+    const count=await page.locator('.odyssey-center [data-metric=games]').innerText();
     if(Number(count.replace(/,/g,''))!==games.length)throw Error('Overview Steam count mismatch');
     await page.evaluate(()=>location.hash='#library');
     await page.locator('.library-platform-pills').getByRole('button',{name:'Steam',exact:true}).click({timeout:30000});
