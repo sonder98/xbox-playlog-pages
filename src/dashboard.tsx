@@ -69,7 +69,6 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  const [playstation,setPlayStation]=useState<PlayStationLibrary|null>(null);
  const [nintendo,setNintendo]=useState<NintendoLibrary|null>(null),[platform,setPlatform]=useState<PlatformFilter>('all');
  const [steam,setSteam]=useState<SteamLibrary|null>(null);
- const [steamCoverChoices,setSteamCoverChoices]=useState<SteamCoverChoices>(()=>readSteamCoverChoices());
  const [steamCoverManagerOpen,setSteamCoverManagerOpen]=useState(false);
  const [manualPhase,setManualPhase]=useState<'idle'|'queued'|'running'|'deploying'|'ready'|'error'>('idle');
  const [theme,setTheme]=useState<PlaylogTheme>(()=>readThemePreference());
