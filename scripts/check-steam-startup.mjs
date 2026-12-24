@@ -45,6 +45,30 @@ export async function runSteamStartupChecks({browser,envelope,password}){
    available=true;
    await page.getByRole('button',{name:'重试',exact:true}).click();
    await page.locator('.game-card[data-game-id="steam:42"]').waitFor();
+   const originalViewport=page.viewportSize();
+   if(width<700)await page.setViewportSize({width:375,height:844});
+   for(const theme of ['light','dark']){
+    const currentTheme=await page.locator('html').getAttribute('data-theme');
+    if(currentTheme!==theme)await page.getByRole('button',{name:theme==='light'?'切换至浅色模式':'切换至深色模式'}).click();
+    const heading=page.locator('.library-page-heading');
+    assert.equal(await heading.locator('.library-collection-entry svg[data-collection-mark]').count(),3);
+    assert.ok(await heading.evaluate(el=>{const a=el.querySelector('.page-heading-actions').getBoundingClientRect(),b=el.querySelector('.page-account').getBoundingClientRect(),r=el.getBoundingClientRect();return a.right<=b.left+1&&b.right<=r.right+1&&Math.abs(a.top+a.height/2-b.top-b.height/2)<2;}),'Header fits in one row');
+    const trigger=page.getByRole('button',{name:'筛选游戏',exact:true});
+    const toolbar=page.locator('.library-games-panel>.toolbar');
+    assert.ok(await toolbar.evaluate(el=>{const a=el.querySelector('.library-platform-pills').getBoundingClientRect(),b=el.querySelector('.library-toolbar-actions').getBoundingClientRect(),r=el.getBoundingClientRect();return a.right<=b.left+1&&b.right<=r.right+1&&Math.abs(a.top+a.height/2-b.top-b.height/2)<2;}),'Toolbar fits one row');
+    await trigger.click();
+    const menu=page.getByRole('menu',{name:'游戏进度筛选'});
+    assert.deepEqual(await menu.getByRole('menuitemradio').allTextContents(),['全部','未完成','本体达成','全成就']);
+    assert.equal(await menu.getByRole('menuitemradio',{checked:true}).innerText(),'全部');
+    assert.ok(await menu.evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth;}));
+    await page.keyboard.press('Escape');await menu.waitFor({state:'hidden'});
+    await trigger.click();await menu.getByRole('menuitemradio',{name:'全成就',exact:true}).click();
+    assert.equal(await trigger.locator('.library-filter-dot').count(),1);
+    await trigger.click();assert.equal(await menu.getByRole('menuitemradio',{checked:true}).innerText(),'全成就');
+    await menu.getByRole('menuitemradio',{name:'全部',exact:true}).click();
+    assert.equal(await trigger.locator('.library-filter-dot').count(),0);
+   }
+   await page.setViewportSize(originalViewport);
    await page.locator('.library-platform-pills').getByRole('button',{name:'Steam',exact:true}).click();
    assert.equal(await page.locator('.game-card').count(),1);
    assert.equal(await page.locator('.steam-account-filter-row').count(),0);

@@ -92,16 +92,18 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
    await page.waitForFunction(()=>!document.querySelector('#sync-history .text-button')?.disabled);
    assert.ok(nintendoReads>beforeN&&psReads>beforePS,'Cloud refresh requests both independent platform archives');
    await page.evaluate(()=>location.hash='#library');await cards.first().waitFor();
-   const row=page.locator('.library-filter-row'),entry=row.getByRole('button',{name:'打开纪念墙',exact:true});
+   const row=page.locator('.library-filter-row'),heading=page.locator('.library-page-heading'),entry=heading.getByRole('button',{name:'打开纪念墙',exact:true});
    await entry.waitFor();
-   assert.equal(await entry.innerText(),'');
-   assert.deepEqual(await entry.locator('svg').evaluateAll(els=>els.map(el=>el.dataset.collectionMark)),['mythic','platinum']);
+   assert.equal(await entry.innerText(),'纪念卡');
+   assert.deepEqual(await entry.locator('svg').evaluateAll(els=>els.map(el=>el.dataset.collectionMark)),['mythic','platinum','perfect-game']);
    assert.equal(await entry.locator('[data-collection-mark="platinum"] circle').count(),1);
    assert.equal(await entry.locator('[data-collection-mark="platinum"] path').count(),1);
    const checkEntry=async(theme)=>{
-    const g=await row.evaluate(el=>{const box=s=>el.querySelector(s).getBoundingClientRect();const b=el.querySelector('.library-mythic-wall-entry'),style=getComputedStyle(b),a=box('.library-platform-pills'),m=box('.library-mythic-wall-entry'),c=box('.library-icon-pills'),p=box('.library-platform-pills button');return {ink:[...b.querySelectorAll('svg')].map(s=>getComputedStyle(s).stroke),background:style.backgroundImage,shadow:style.boxShadow,width:el.clientWidth,scrollWidth:el.scrollWidth,fit:el.scrollWidth<=el.clientWidth+1,ordered:a.right<m.left&&m.right<c.left,aligned:Math.abs(m.top-p.top)<1&&Math.abs(m.height-p.height)<1};});
-    assert.deepEqual(g.ink,Array(2).fill(theme==='light'?'rgb(144, 114, 59)':'rgb(184, 152, 92)'));
-    assert.equal(g.background,'none');assert.equal(g.shadow,'none');assert.ok(g.fit&&g.ordered&&g.aligned,JSON.stringify(g));
+    await page.waitForFunction(theme=>{const el=document.querySelector('.library-page-heading .library-collection-entry');return document.documentElement.dataset.theme===theme&&el&&getComputedStyle(el.querySelector('svg')).stroke===(theme==='light'?'rgb(140, 109, 63)':'rgb(229, 207, 163)')&&getComputedStyle(el).backgroundColor===(theme==='light'?'rgb(251, 248, 241)':'rgba(217, 178, 108, 0.12)');},theme);
+    const g=await heading.evaluate(el=>{const box=s=>el.querySelector(s).getBoundingClientRect();const b=el.querySelector('.library-mythic-wall-entry'),style=getComputedStyle(b),a=box('.page-heading-actions'),m=box('.library-mythic-wall-entry'),p=box('.page-account'),h=el.getBoundingClientRect(),t=box('.theme-toggle');return {ink:[...b.querySelectorAll('svg')].map(s=>getComputedStyle(s).stroke),background:style.backgroundColor,shadow:style.boxShadow,fit:a.right<=p.left+1&&p.right<=h.right+1,ordered:t.right<=m.left+1,aligned:Math.abs(m.top+m.height/2-t.top-t.height/2)<2};});
+    assert.deepEqual(g.ink,Array(3).fill(theme==='light'?'rgb(140, 109, 63)':'rgb(229, 207, 163)'));
+    assert.equal(g.background,theme==='light'?'rgb(251, 248, 241)':'rgba(217, 178, 108, 0.12)');
+    assert.equal(g.shadow,'none');assert.ok(g.fit&&g.ordered&&g.aligned,JSON.stringify(g));
    };
    await checkEntry('dark');
    if(width===390){await page.setViewportSize({width:320,height:844});await checkEntry('dark');await page.setViewportSize({width,height:844});}
