@@ -30,6 +30,38 @@ async function readOne(env,key,proof,id){
  if(!kinds.has(value.kind)||!Number.isSafeInteger(value.updatedAt)||value.region!=null&&!regions.has(value.region)||value.code!=null&&(!codeOK(value.code)||!value.region)||(!value.kind.startsWith('physical')&&(value.region!=null||value.code!=null)))throw Error('Invalid stored preference');return value;
 }
 const displayId=id=>typeof id==='string'&&(/^[0-9]{1,20}$/.test(id)||idOK(id)||/^playstation:(?:concept|title):[A-Za-z0-9_-]{1,100}$/.test(id)||/^steam:[1-9]\d{0,11}$/.test(id));
+const steamAppIdOK=v=>Number.isSafeInteger(v)&&v>0&&v<=999999999999;
+const steamGridIdOK=v=>v===null||Number.isSafeInteger(v)&&v>0&&v<=2147483647;
+const steamCoverStorageKey=async(proof,appid)=>'steam-cover:'+hex(await sha('playlog:steam-cover-preferences:id:v1:'+proof+':'+appid));
+async function readSteamCoverOne(env,key,proof,appid){
+ const name=await steamCoverStorageKey(proof,appid),raw=await env.CARTRIDGE_PREFS.get(name);if(!raw)return null;
+ const envelope=JSON.parse(raw);if(envelope.version!==1)throw Error('Invalid Steam cover preference');
+ const value=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:un64(envelope.iv),additionalData:enc.encode(name)},key,un64(envelope.ciphertext))));
+ if(!steamGridIdOK(value.gridId)||!Number.isSafeInteger(value.updatedAt)||value.updatedAt<0)throw Error('Invalid Steam cover preference');
+ return value;
+}
+async function readSteamCovers(env,key,proof,appids){
+ if(!Array.isArray(appids)||appids.length>35||appids.some(id=>!steamAppIdOK(id)))throw fail(400,'Invalid Steam AppIDs');
+ const values=await Promise.all([...new Set(appids)].map(async appid=>[String(appid),await readSteamCoverOne(env,key,proof,appid)]));
+ return {preferences:Object.fromEntries(values.filter(([,value])=>value!==null))};
+}
+async function writeSteamCoverOne(env,key,proof,body){
+ const {appid,gridId,updatedAt}=body;
+ if(!steamAppIdOK(appid)||!steamGridIdOK(gridId)||!Number.isSafeInteger(updatedAt)||updatedAt<0||updatedAt>Date.now()+300000)throw fail(400,'Invalid Steam cover preference');
+ const prior=await readSteamCoverOne(env,key,proof,appid);
+ if(prior?.gridId===gridId)return prior;
+ const preference={gridId,updatedAt:Math.max(Date.now(),(prior?.updatedAt||0)+1,updatedAt)};
+ const name=await steamCoverStorageKey(proof,appid),iv=crypto.getRandomValues(new Uint8Array(12));
+ const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:enc.encode(name)},key,enc.encode(JSON.stringify(preference)));
+ await env.CARTRIDGE_PREFS.put(name,JSON.stringify({version:1,iv:b64(iv),ciphertext:b64(new Uint8Array(ciphertext))}));
+ return preference;
+}
+async function writeSteamCovers(env,key,proof,body){
+ const items=Array.isArray(body.preferences)?body.preferences:[body];
+ if(!items.length||items.length>35||items.some(item=>!item||typeof item!=='object'||Array.isArray(item)||!steamAppIdOK(item.appid)||!steamGridIdOK(item.gridId)||!Number.isSafeInteger(item.updatedAt)||item.updatedAt<0||item.updatedAt>Date.now()+300000)||new Set(items.map(item=>item.appid)).size!==items.length)throw fail(400,'Invalid Steam cover preferences');
+ const values=await Promise.all(items.map(async item=>[String(item.appid),await writeSteamCoverOne(env,key,proof,item)]));
+ return Array.isArray(body.preferences)?{preferences:Object.fromEntries(values)}:{preference:values[0][1]};
+}
 async function display(env,key,proof,body){
  const {scope,legacy=[],hide=[],show=[],revision=0}=body;
  if(typeof scope!=='string'||!/^\d{1,20}$/.test(scope)||![legacy,hide,show].every(ids=>Array.isArray(ids)&&ids.length<=5000&&ids.every(displayId)))throw fail(400,'Invalid display preferences');
@@ -56,7 +88,7 @@ async function display(env,key,proof,body){
 }
 export default {async fetch(request,env){
  const origin=request.headers.get('Origin');if(origin&&!origins.has(origin))return reply(request,{error:'Forbidden'},403);
- const path=new URL(request.url).pathname;if(path==='/health'&&request.method==='GET')return reply(request,{ok:!!env.OWNER_VERIFIER&&!!env.CARTRIDGE_PREFS,schema:1,service:'cartridge-preferences'},env.OWNER_VERIFIER&&env.CARTRIDGE_PREFS?200:503);if(!['/api/cartridges/display','/api/cartridges/read','/api/cartridges/write'].includes(path))return reply(request,{error:'Not found'},404);
+ const path=new URL(request.url).pathname;if(path==='/health'&&request.method==='GET')return reply(request,{ok:!!env.OWNER_VERIFIER&&!!env.CARTRIDGE_PREFS,schema:1,service:'cartridge-preferences'},env.OWNER_VERIFIER&&env.CARTRIDGE_PREFS?200:503);if(!['/api/cartridges/display','/api/cartridges/read','/api/cartridges/write','/api/cartridges/steam-covers/read','/api/cartridges/steam-covers/write'].includes(path))return reply(request,{error:'Not found'},404);
  if(request.method==='OPTIONS')return reply(request,null,204);
  if(request.method!=='POST')return reply(request,{error:'Method not allowed'},405);
  try{
@@ -64,6 +96,8 @@ export default {async fetch(request,env){
   let body;try{body=JSON.parse(dec.decode(bytes));}catch{throw fail(400,'Invalid request');}
   const proof=body?.ownerProof,key=await owner(env,proof);
   if(path.endsWith('/display'))return reply(request,await display(env,key,proof,body));
+  if(path==='/api/cartridges/steam-covers/read')return reply(request,await readSteamCovers(env,key,proof,body.appids));
+  if(path==='/api/cartridges/steam-covers/write')return reply(request,await writeSteamCovers(env,key,proof,body));
   if(path.endsWith('/read')){
    if(!Array.isArray(body.ids)||body.ids.length>35||body.ids.some(id=>!idOK(id)))throw fail(400,'Invalid game IDs');
    const values=await Promise.all([...new Set(body.ids)].map(async id=>[id,await readOne(env,key,proof,id)]));

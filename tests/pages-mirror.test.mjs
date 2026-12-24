@@ -24,6 +24,12 @@ test('mirror and original share authenticated cartridge choices in both directio
  assert.equal(updated.kind,'digital2');
  assert.equal(updated.code,undefined);
  assert.equal((await mirror.fetch(req('display',{scope:'123'}))).status,200);
+ const coverSave=await (await mirror.fetch(req('steam-covers/write',{appid:413150,gridId:777,updatedAt:Date.now()}))).json();
+ assert.equal(coverSave.preference.gridId,777);
+ const coverRead=await (await mirror.fetch(req('steam-covers/read',{appids:[413150]}))).json();
+ assert.equal(coverRead.preferences['413150'].gridId,777);
+ const coverReset=await (await mirror.fetch(req('steam-covers/write',{appid:413150,gridId:null,updatedAt:Date.now()}))).json();
+ assert.equal(coverReset.preference.gridId,null);
  assert.equal((await mirror.fetch(req('read',{ids:[id]},'https://other.example'))).status,403);
  assert.equal((await mirror.fetch(req('other',{}))).status,404);
 });

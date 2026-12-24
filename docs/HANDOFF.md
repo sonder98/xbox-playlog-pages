@@ -43,7 +43,7 @@ Steam 以 AppID 合并两个账号的游戏记录；游戏库与详情统一展�
 - 采集：`.github/workflows/steam-sync.yml`，由 Cloudflare :17 经 `sync.yml` 派发，两个账号独立凭据；支持手动运行。普通同步保留现有 SteamGridDB TOP5 和官方素材。每月 UTC 1 日 00:17 刷新官方方图／横幅与 TOP5；手动 `workflow_dispatch` 可勾选 `refresh_artwork`。
 - 完整工作档案：每次采集从 `data/steam-web` 加密档案及经过 SHA-256 校验的图片恢复。旧 `data/steam-lab-web/steam-archive.json` 保留迁移备份，不再每小时推送大型单文件。
 - 正式站点：`data/steam-web/steam-vault.json` 是同一档案经图片外置后的轻量加密版本；静态图片按内容 SHA-256 命名，位于 `assets/steam-media/`。`.github/workflows/pages.yml` 将其复制到正式站点并生成 `steam-status.json`，分别核对 GitHub Pages 与 Cloudflare 两个入口。
-- 前端：`src/steam.ts` 校验档案、合并账号、映射成就和图片；`src/vault.ts` 通过独立辅助档案缓存按需加载。Steam 图片路径复用现有 `assets/` 缓存策略。Steam 封面手动选择保存在当前浏览器的 `localStorage`（`steam-cover-overrides-v1`），目前不跨设备同步；隐藏游戏名单仍走加密偏好服务，可跨站同步。
+- 前端：`src/steam.ts` 校验档案、合并账号、映射成就和图片；`src/vault.ts` 通过独立辅助档案缓存按需加载。Steam 图片路径复用现有 `assets/` 缓存策略。Steam TOP5 封面选择按 AppID 存入 `src/steam-cover-preferences.ts` 的本机 AES-GCM 加密缓存，并复用 `playlog-cartridge-preferences` Worker 与 `CARTRIDGE_PREFS` KV 进行跨设备同步；Worker 使用既有档案 owner proof 校验身份、按用户/AppID 派生独立存储键并加密值；`cloudflare-sync/pages-mirror.mjs` 同步放行 Steam 封面读写路径，确保 `gametime-sonder98.pages.dev` 入口也能转发。`src/use-steam-cover-preferences.ts` 在打开档案、页面重新获得焦点/联网及每 60 秒读取云端；选择和恢复推荐均写入云端，`gridId: null` 作为重置墓碑，按更新时间合并。旧 `steam-cover-overrides-v1` 会在首次云端同步成功后迁移并清理。KV 是最终一致存储，跨地域读取可能短暂落后；本机加密缓存先行显示，后续刷新自动收敛。隐藏游戏名单继续使用原有加密偏好接口。
 - 成就完整度未知时显示 `—`，不伪造 `0/0`；未验证本体／DLC 归属时不展示分组。Steam Perfect Game 徽章只在完整成就均解锁时出现，采用按参考图描绘的 `src/assets/steam-perfect-badge.svg` 纯矢量裸章（12角连续蓝色星边、金圆心、双燕尾，无外圆环和底盘）；`SteamPerfectLaurel` 独立于徽章，纪念卡使用蓝金月桂、方形封面使用银蓝月桂、详情横版封面与统计行无月桂，统计行仅显示透明无框图标，不复用 Xbox Mythic／Apex 标识。
 
 ## 统计与源码

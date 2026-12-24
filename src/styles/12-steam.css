@@ -86,3 +86,6 @@
  .detail-cover .steam-completion-ornament{width:36px;height:43px;bottom:-20px}
  .detail-cover .steam-completion-ornament .steam-perfect-game-icon{width:36px;height:43px}
 }
+
+.steam-cover-sync-status{margin-top:8px!important;color:var(--text-muted);font-size:12px;line-height:1.5}
+.steam-cover-sync-status.is-error{color:var(--danger,#c45b54)}

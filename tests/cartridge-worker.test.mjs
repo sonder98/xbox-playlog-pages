@@ -15,6 +15,32 @@ test('owner checks, isolated encrypted per-game persistence and explicit unknown
  assert.equal(read.preferences[id].kind,'unknown');assert.equal(read.preferences[second].kind,'physical2');
 });
 
+test('Steam cover choices are encrypted, validated, resettable and isolated by owner',async()=>{
+ const appid=413150,gridId=987654,updatedAt=Date.now();
+ assert.equal((await request('steam-covers/read',{appids:[appid]})).status,401);
+ assert.equal((await request('steam-covers/write',{appid,gridId,updatedAt,ownerProof:'b'.repeat(64)})).status,403);
+ assert.equal((await request('steam-covers/write',{appid:0,gridId,updatedAt,ownerProof:proof})).status,400);
+ assert.equal((await request('steam-covers/write',{appid,gridId:0,updatedAt,ownerProof:proof})).status,400);
+ assert.equal((await request('steam-covers/write',{appid,gridId,updatedAt:Date.now()+600000,ownerProof:proof})).status,400);
+ const saved=await (await request('steam-covers/write',{appid,gridId,updatedAt,ownerProof:proof})).json();
+ assert.equal(saved.preference.gridId,gridId);
+ assert.ok([...memory].every(([key,value])=>!key.includes(String(appid))&&!value.includes(String(appid))&&!value.includes(String(gridId))));
+ const read=await (await request('steam-covers/read',{appids:[appid,appid,570],ownerProof:proof})).json();
+ assert.deepEqual(read.preferences[String(appid)],saved.preference);
+ assert.equal(read.preferences['570'],undefined);
+ const batch=await (await request('steam-covers/write',{preferences:[{appid:570,gridId:77,updatedAt:Date.now()},{appid:730,gridId:null,updatedAt:Date.now()}],ownerProof:proof})).json();
+ assert.equal(batch.preferences['570'].gridId,77);assert.equal(batch.preferences['730'].gridId,null);
+ assert.equal((await request('steam-covers/write',{preferences:[{appid:570,gridId:1,updatedAt:Date.now()},{appid:570,gridId:2,updatedAt:Date.now()}],ownerProof:proof})).status,400);
+ const reset=await (await request('steam-covers/write',{appid,gridId:null,updatedAt:Date.now(),ownerProof:proof})).json();
+ assert.equal(reset.preference.gridId,null);
+ const after=await (await request('steam-covers/read',{appids:[appid],ownerProof:proof})).json();
+ assert.equal(after.preferences[String(appid)].gridId,null);
+ const otherProof='c'.repeat(64),otherDigest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(otherProof))),x=>x.toString(16).padStart(2,'0')).join('');
+ const otherEnv={...env,OWNER_VERIFIER:{get:async()=>otherDigest}};
+ const isolated=await worker.fetch(new Request('https://worker.test/api/cartridges/steam-covers/read',{method:'POST',headers:{Origin:'https://gametime-sonder98.pages.dev'},body:JSON.stringify({appids:[appid],ownerProof:otherProof})}),otherEnv);
+ assert.deepEqual((await isolated.json()).preferences,{});
+ assert.equal((await request('steam-covers/read',{appids:Array.from({length:36},(_,i)=>i+1),ownerProof:proof})).status,400);
+});
 test('health check exposes no archive data',async()=>{const r=await worker.fetch(new Request('https://worker.test/health'),env);assert.equal(r.status,200);assert.deepEqual(await r.json(),{ok:true,schema:1,service:'cartridge-preferences'});});
 
 test('region and variant round-trip without resetting legacy choices',async()=>{

@@ -6,6 +6,7 @@ import {deriveNintendoOwnerProof} from './nintendo-auth-session';
 import {normalizeNintendoLibrary,type NintendoLibrary} from './nintendo';
 import {normalizePlayStationLibrary,type PlayStationLibrary} from './playstation';
 import {normalizeSteamLibrary,type SteamLibrary} from './steam.ts';
+import {readSteamCoverPreferences,saveSteamCoverPreferences,normalizeSteamCoverPreferences,mergeSteamCoverPreferences,clearLegacySteamCoverChoices,type SteamCoverPreferences,type SteamCoverPreference} from './steam-cover-preferences.ts';
 import {saveEncryptedHistory,readEncryptedPlatform,saveEncryptedPlatform,type AuxiliaryPlatform} from './encrypted-history';
 import {createAuxiliaryArchive} from './auxiliary-archive';
 import {readDisplayPreferences,saveDisplayPreferences,normalizeDisplayPreferences,type DisplayPreferences} from './display-preferences';
@@ -126,8 +127,7 @@ const cartridgeCloudUrl=(import.meta.env.VITE_CARTRIDGE_PREFS_URL||'').replace(/
 let cartridgeCacheTail:Promise<unknown>=Promise.resolve();
 function cartridgeCacheOperation<T>(task:()=>Promise<T>):Promise<T>{const p=cartridgeCacheTail.then(task,task);cartridgeCacheTail=p.catch(()=>{});return p;}
 function cartridgeContext(){const scope=records[0]?.profile.xuid,secret=password;if(!scope||!secret)throw Error('请先解锁游戏档案。');return {scope,secret};}
-async function cartridgeRequest(path:string,body:Record<string,unknown>){const proof=await archiveOwnerProof();const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);try{const response=await fetch((location.origin==='https://gametime-sonder98.pages.dev'?'':cartridgeCloudUrl)+'/api/cartridges/'+path,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({...body,ownerProof:proof}),cache:'no-store',signal:controller.signal});if(!response.ok&&path==='display')throw Error('隐藏游戏同步失败，请稍后重试。');
-if(!response.ok)throw Error('卡带版本云同步失败（HTTP '+response.status+'）');return await response.json();}finally{clearTimeout(timeout);}}
+async function cartridgeRequest(path:string,body:Record<string,unknown>){const proof=await archiveOwnerProof();const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),12000);try{const response=await fetch((location.origin==='https://gametime-sonder98.pages.dev'?'':cartridgeCloudUrl)+'/api/cartridges/'+path,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({...body,ownerProof:proof}),cache:'no-store',signal:controller.signal});if(!response.ok){const label=path==='display'?'隐藏游戏同步失败':path.startsWith('steam-covers/')?'Steam 封面偏好同步失败':'卡带版本云同步失败';throw Error(label+'（HTTP '+response.status+'）');}return await response.json();}finally{clearTimeout(timeout);}}
 export async function loadCartridgePreferences(ids:readonly string[],onCached?:(value:CartridgePreferences)=>void):Promise<{preferences:CartridgePreferences;error:string}>{
  const {scope,secret}=cartridgeContext();
  const local=await cartridgeCacheOperation(()=>readCartridgePreferences(scope,secret,localStorage)).catch(()=>({} as CartridgePreferences));
@@ -160,6 +160,56 @@ export async function writeCartridgePreference(id:string,kind:CartridgeKind,sele
  if(cartridgeCloudUrl){const result=await cartridgeRequest('write',{id,kind,...selection});choice=normalizeCartridgePreferences({[id]:result.choice})[id];if(choice.kind!==kind||(selection.region!==undefined&&(choice.region??null)!==selection.region)||(selection.code!==undefined&&(choice.code??null)!==selection.code))throw Error('云端版本写入结果不一致。');}
  if(password!==secret||records[0]?.profile.xuid!==scope)throw Error('档案已切换。');
  await cartridgeCacheOperation(async()=>{const current=await readCartridgePreferences(scope,secret,localStorage).catch(()=>({} as CartridgePreferences));await saveCartridgePreferences(scope,secret,mergeCartridgePreferences(current,{[id]:choice}),localStorage);}).catch(e=>{if(!cartridgeCloudUrl)throw e;});return choice;
+}
+
+export async function loadSteamCoverPreferences(appids:readonly number[],onCached?:(value:SteamCoverPreferences)=>void):Promise<{preferences:SteamCoverPreferences;error:string;cloud:boolean}>{
+ const {scope,secret}=cartridgeContext();
+ const local=await cartridgeCacheOperation(()=>readSteamCoverPreferences(scope,secret,localStorage)).catch(()=>({} as SteamCoverPreferences));
+ if(password!==secret||records[0]?.profile.xuid!==scope)throw Error('档案已切换。');
+ onCached?.(local);
+ if(!cartridgeCloudUrl)return {preferences:local,error:'',cloud:false};
+ const unique=[...new Set(appids)].filter(id=>Number.isSafeInteger(id)&&id>0&&id<=999999999999);
+ if(!unique.length)return {preferences:local,error:'',cloud:true};
+ const batches:Promise<SteamCoverPreferences>[]=[];
+ for(let i=0;i<unique.length;i+=35)batches.push(cartridgeRequest('steam-covers/read',{appids:unique.slice(i,i+35)}).then(result=>normalizeSteamCoverPreferences(result.preferences)));
+ const results=await Promise.allSettled(batches);
+ let remote:SteamCoverPreferences={},failed=0;
+ for(const result of results){if(result.status==='fulfilled')remote=mergeSteamCoverPreferences(remote,result.value);else failed++;}
+ if(password!==secret||records[0]?.profile.xuid!==scope)throw Error('档案已切换。');
+ let migrationFailed=0;
+ if(!failed){
+  const requested=new Set(unique.map(String));
+  const pending=Object.entries(local).filter(([appid,value])=>requested.has(appid)&&(!remote[appid]||value.updatedAt>remote[appid].updatedAt));
+  for(let i=0;i<pending.length;i+=35){
+   const batch=pending.slice(i,i+35);
+   try{
+    const result=await cartridgeRequest('steam-covers/write',{preferences:batch.map(([appid,value])=>({appid:Number(appid),gridId:value.gridId,updatedAt:value.updatedAt}))});
+    remote=mergeSteamCoverPreferences(remote,normalizeSteamCoverPreferences(result.preferences));
+   }catch{migrationFailed+=batch.length;}
+  }
+ }
+ const merged=mergeSteamCoverPreferences(local,remote);
+ if(password!==secret||records[0]?.profile.xuid!==scope)throw Error('档案已切换。');
+ await cartridgeCacheOperation(()=>saveSteamCoverPreferences(scope,secret,merged,localStorage)).catch(()=>{});
+ if(!failed&&!migrationFailed)clearLegacySteamCoverChoices(localStorage);
+ const error=failed||migrationFailed?'云端封面选择暂不可用，当前保留本机设置，联网后会自动重试。':'';
+ return {preferences:merged,error,cloud:true};
+}
+export async function writeSteamCoverPreference(appid:number,gridId:number|null):Promise<SteamCoverPreference>{
+ if(!Number.isSafeInteger(appid)||appid<=0||appid>999999999999||gridId!==null&&(!Number.isSafeInteger(gridId)||gridId<=0||gridId>2147483647))throw Error('Steam 封面选择无效。');
+ const {scope,secret}=cartridgeContext(),id=String(appid);
+ const local=await cartridgeCacheOperation(()=>readSteamCoverPreferences(scope,secret,localStorage)).catch(()=>({} as SteamCoverPreferences));
+ const pending:SteamCoverPreference={gridId,updatedAt:Date.now()};
+ let merged=mergeSteamCoverPreferences(local,{[id]:pending});
+ await cartridgeCacheOperation(()=>saveSteamCoverPreferences(scope,secret,merged,localStorage)).catch(()=>{});
+ if(cartridgeCloudUrl){
+  const result=await cartridgeRequest('steam-covers/write',{appid,gridId,updatedAt:pending.updatedAt});
+  merged=mergeSteamCoverPreferences(merged,normalizeSteamCoverPreferences({[id]:result.preference}));
+ }
+ if(password!==secret||records[0]?.profile.xuid!==scope)throw Error('档案已切换。');
+ await cartridgeCacheOperation(()=>saveSteamCoverPreferences(scope,secret,merged,localStorage)).catch(()=>{});
+ if(cartridgeCloudUrl)clearLegacySteamCoverChoices(localStorage);
+ return merged[id];
 }
 
 export async function loadScorePreview(){
