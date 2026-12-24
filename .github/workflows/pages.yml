@@ -141,6 +141,12 @@ jobs:
           APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD || secrets.APP_PASSWORD }}
         run: |
           if [ -f dist/steam-vault.json ]; then node --experimental-strip-types scripts/check-steam-live.mjs dist/steam-vault.json validate; fi
+      - name: Refresh and stage encrypted platform Metacritic scores
+        continue-on-error: true
+        env:
+          APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+          NEW_APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD }}
+        run: node --experimental-strip-types scripts/refresh-metascores.mjs
       - uses: actions/configure-pages@v6
         with:
           enablement: true
@@ -291,6 +297,20 @@ jobs:
             echo "Steam encrypted archive and immutable media verified at $base"
           done
 
+      - name: Verify encrypted Metacritic metadata on both sites
+        run: |
+          set -euo pipefail
+          if [ ! -f dist/metascore-vault.json ]; then echo "::warning::No verified dynamic score checkpoint yet; legacy scores remain available."; exit 0; fi
+          expected=$(sha256sum dist/metascore-vault.json | cut -d' ' -f1)
+          for base in "https://sonder98.github.io/xbox-playlog-pages" "https://gametime-sonder98.pages.dev/xbox-playlog-pages"; do
+            actual=''
+            for attempt in $(seq 1 12); do
+              actual=$(curl -fsS --max-time 10 "$base/metascore-vault.json?verify=$GITHUB_RUN_ID-$attempt" | sha256sum | cut -d' ' -f1) || actual=''
+              [ "$actual" = "$expected" ] && break
+              sleep 5
+            done
+            test "$actual" = "$expected"
+          done
       - name: Verify actual Steam library in a fresh browser on both production sites
         if: inputs.data_only != true
         env:

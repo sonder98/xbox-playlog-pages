@@ -86,11 +86,11 @@ async function titleMetadata(client,key,appid,previous,now,communityFetcher){
    global=fresh;previous={...previous,globalAt:at};
   }
  }
- if(!shop||shop.status!=='ok'||!age(previous?.shopAt,7,now)){
+ if(!shop||shop.status!=='ok'||!age(previous?.shopAt,shop.score===null?1:7,now)){
   const r=await readRetry(client,store,'',{appids:appid,l:'schinese',cc:'US'}),d=r.body?.[String(appid)];
   if(r.status==='ok'&&d?.success===true&&object(d.data)){
    const x=d.data,m=x.metacritic?.score;
-   shop={status:'ok',score:Number.isInteger(m)&&m>0&&m<=100?m:null,header:validUrl(x.header_image),capsule:validUrl(x.capsule_image),dlc:Array.isArray(x.dlc)?x.dlc.filter(validId):[]};
+   shop={status:'ok',score:Number.isInteger(m)&&m>0&&m<=100?m:shop?.score??null,header:validUrl(x.header_image),capsule:validUrl(x.capsule_image),dlc:Array.isArray(x.dlc)?x.dlc.filter(validId):[]};
    previous={...previous,shopAt:at};
   }else if(!shop)shop={status:r.status==='ok'?'unavailable':r.status,score:null,header:null,capsule:null,dlc:[]};
  }

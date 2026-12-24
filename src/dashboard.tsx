@@ -184,11 +184,12 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  const libraryMetrics=useMemo(()=>createLibraryMetrics(playtimeLedger),[current,playstation,playtimeLedger]);
  const needsScores=tab==='library'||!!gameId;
  useEffect(()=>{
-  if(!current||!needsScores||snapshotScores||scoreLoadFailed)return;
+  if(!current||!needsScores)return;
   let live=true;
-  loadScorePreview().then(data=>{if(live)setScores(data);}).catch(()=>{if(live)setScoreLoadFailed(true);});
-  return ()=>{live=false;};
- },[!!current,needsScores,snapshotScores,scoreLoadFailed]);
+  const refresh=()=>{loadScorePreview().then(data=>{if(live){setScores(data);setScoreLoadFailed(false);}}).catch(()=>{if(live)setScoreLoadFailed(true);});};
+  refresh();const timer=window.setInterval(refresh,15*60_000);
+  return ()=>{live=false;clearInterval(timer);};
+ },[current?.profile.xuid,needsScores]);
  const scores=useMemo(()=>{
   if(!snapshotScores&&!steam)return undefined;
   const merged=snapshotScores?new Map(addMissingPublicReviews(snapshotScores,officialAvailableGames.filter(g=>!isNintendoGame(g)&&!isPlayStationGame(g)&&g.platform!=='steam'))):new Map<string,number>();

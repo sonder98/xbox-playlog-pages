@@ -59,7 +59,7 @@ function storeArtwork(bucket,request,response){
 }
 const APP = new URL(self.registration.scope);
 const withinApp = url => url.origin === APP.origin && url.pathname.startsWith(APP.pathname);
-const isRecord = url => /\/(?:vault|status|nintendo-vault|playstation-vault|steam-vault|nintendo-status|playstation-status|steam-status)\.json$/.test(url.pathname);
+const isRecord = url => /\/(?:vault|status|nintendo-vault|playstation-vault|steam-vault|metascore-vault|nintendo-status|playstation-status|steam-status)\.json$/.test(url.pathname);
 self.addEventListener('install', event => {
  event.waitUntil(self.skipWaiting());
 });
