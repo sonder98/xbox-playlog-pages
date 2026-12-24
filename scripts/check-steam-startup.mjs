@@ -23,7 +23,7 @@ export async function runSteamStartupChecks({browser,envelope,password}){
  const item={id:'a',name:'Fixture award',description:'',icon:null,lockedIcon:null,unlocked:true,unlockedAt:now,rarity:4};
  const progress={total:1,unlocked:1,items:[item],groups:[],groupStatus:'unavailable'};
  const row={appid:42,name:'Steam startup fixture',minutes:90,lastPlayed:now,score:89,header:null,capsule:null,libraryPortrait:'https://cdn.cloudflare.steamstatic.com/steam/apps/42/library_600x900.jpg',accounts:[1],completionAccount:1,achievements:progress,accountRecords:[{account:1,minutes:90,lastPlayed:now,achievements:progress}]};
- const steam=await encryptVault({schemaVersion:1,platform:'Steam',complete:true,checkedAt:now,accounts:[{account:1,status:'ok'}],games:[row]},password,2);
+ const steam=await encryptVault({schemaVersion:1,platform:'Steam',complete:true,checkedAt:now,accounts:[{account:1,status:'ok'}],games:[row],history:[{at:now,mechanism:'schedule',games:1}]},password,2);
  for(const width of [390,1280]){
   const context=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block'});
   const page=await context.newPage();let reads=0,available=false;
@@ -34,6 +34,9 @@ export async function runSteamStartupChecks({browser,envelope,password}){
    await page.route('https://cdn.cloudflare.steamstatic.com/**',r=>r.fulfill({status:200,contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="600" height="900" viewBox="0 0 600 900"><rect width="600" height="900" fill="#23465d"/><circle cx="300" cy="300" r="180" fill="#78b9e8"/></svg>'}));
    await page.route('**/steam-vault.json*',r=>{reads++;return available?r.fulfill({json:steam}):r.fulfill({status:503,body:''});});
    await page.route('**/status.json*',r=>r.fulfill({json:{initialized:true}}));
+   let dispatched=null;
+   await page.route('**/api/steam/sync/dispatch',async r=>{dispatched=r.request().postDataJSON();return r.fulfill({json:{ok:true,requestId:dispatched.requestId}});});
+   await page.route('https://api.github.com/repos/sonder98/xbox-playlog-pages/actions/**',r=>r.fulfill({json:{workflow_runs:[]}}));
    await page.goto('http://127.0.0.1:4173/xbox-playlog-pages/#overview');
    await page.getByLabel('应用访问密码').fill(password);
    await page.getByRole('button',{name:'解锁我的游戏档案'}).click();
@@ -113,6 +116,22 @@ export async function runSteamStartupChecks({browser,envelope,password}){
    await page.locator('.platform-overview-row[data-platform=steam] [data-metric=games]').waitFor();
    assert.equal(await page.locator('.platform-overview-row[data-platform=steam] [data-metric=games]').innerText(),'1');
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+   await page.evaluate(()=>location.hash='#manage');
+   const manage=page.locator('.platform-sync-card[data-platform=steam]');
+   await manage.waitFor();
+   assert.ok((await manage.innerText()).includes('1 款'));
+   await page.locator('.sync-history-row[data-platform=steam]').waitFor();
+   assert.equal(await page.locator('.sync-history-row[data-platform=steam]').count(),1);
+   assert.ok((await page.locator('.sync-history-row[data-platform=steam]').innerText()).includes('自动同步'));
+   assert.equal(await page.locator('.display-management-section [aria-label="Steam 封面管理"]').count(),0);
+   await manage.getByRole('button',{name:'Steam 封面管理'}).click();
+   await page.locator('.steam-cover-manager').waitFor();
+   await page.keyboard.press('Escape');
+   await page.locator('.steam-cover-manager').waitFor({state:'hidden'});
+   await manage.getByRole('button',{name:'立即同步',exact:true}).click();
+   await manage.getByText('同步任务已提交').waitFor();
+   assert.equal(dispatched.refreshArtwork,false);assert.match(dispatched.ownerProof,/^[a-f0-9]{64}$/);
+   assert.equal(await manage.getByRole('button',{name:'立即同步',exact:true}).isDisabled(),true);
    console.log('STEAM_STARTUP_UI_OK width='+width);
   }finally{await context.close();}
  }
