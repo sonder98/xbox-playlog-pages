@@ -5,7 +5,7 @@ export type SteamCoverPreferences=Record<string,SteamCoverPreference>;
 export type SteamCoverStore=Pick<Storage,'getItem'|'setItem'|'removeItem'>;
 const CACHE_PREFIX='playlog-steam-cover-preferences-v1:';
 const LEGACY_KEY='steam-cover-overrides-v1';
-const validAppId=(value:string)=>/^[1-9]\\d{0,11}$/.test(value)&&Number.isSafeInteger(Number(value));
+const validAppId=(value:string)=>/^[1-9]\d{0,11}$/.test(value)&&Number.isSafeInteger(Number(value));
 const validGridId=(value:unknown):value is number=>Number.isSafeInteger(value)&&Number(value)>0&&Number(value)<=2147483647;
 const validPreference=(value:unknown):value is SteamCoverPreference=>!!value&&typeof value==='object'&&((value as SteamCoverPreference).gridId===null||validGridId((value as SteamCoverPreference).gridId))&&Number.isSafeInteger((value as SteamCoverPreference).updatedAt)&&(value as SteamCoverPreference).updatedAt>=0;
 
