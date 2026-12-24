@@ -224,6 +224,24 @@ jobs:
           status=$(curl -sS --max-time 10 -o /dev/null -w '%{http_code}' -H 'Origin: https://sonder98.github.io' -H 'Content-Type: text/plain' -d '{}' "$base/api/nav-diagnostics")
           test "$status" = 401
           echo "Diagnostics health and authorization verified"
+      - name: Verify Steam cover preference Worker and Cloudflare Pages proxy
+        if: inputs.data_only != true
+        run: |
+          set -euo pipefail
+          worker='https://playlog-cartridge-preferences.sonder98-playlog-3d9eb5.workers.dev'
+          curl -fsS --max-time 12 "$worker/health" | jq -e '.ok == true and .service == "cartridge-preferences"'
+          verify_unauthorized() {
+            origin="$1"
+            endpoint="$2"
+            tag="$3"
+            status=$(curl -sS --max-time 12 -D "/tmp/$tag.headers" -o "/tmp/$tag.body" -w '%{http_code}' -H "Origin: $origin" -H 'Content-Type: text/plain;charset=UTF-8' --data '{"appids":[413150]}' "$endpoint")
+            test "$status" = '401'
+            grep -q 'Owner authorization required' "/tmp/$tag.body"
+          }
+          verify_unauthorized 'https://sonder98.github.io' "$worker/api/cartridges/steam-covers/read" 'steam-cover-worker'
+          grep -qiF 'access-control-allow-origin: https://sonder98.github.io' /tmp/steam-cover-worker.headers
+          verify_unauthorized 'https://gametime-sonder98.pages.dev' 'https://gametime-sonder98.pages.dev/api/cartridges/steam-covers/read' 'steam-cover-pages'
+          echo "Steam cover preference API authorization and both production entry paths verified"
       - name: Verify independent Nintendo data publication
         continue-on-error: true
         run: |
