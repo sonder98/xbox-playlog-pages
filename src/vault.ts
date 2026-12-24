@@ -180,11 +180,12 @@ export async function loadSteamCoverPreferences(appids:readonly number[],onCache
  if(!failed){
   const requested=new Set(unique.map(String));
   const pending=Object.entries(local).filter(([appid,value])=>requested.has(appid)&&(!remote[appid]||value.updatedAt>remote[appid].updatedAt));
-  for(const [appid,value] of pending){
+  for(let i=0;i<pending.length;i+=35){
+   const batch=pending.slice(i,i+35);
    try{
-    const result=await cartridgeRequest('steam-covers/write',{appid:Number(appid),gridId:value.gridId,updatedAt:value.updatedAt});
-    remote=mergeSteamCoverPreferences(remote,normalizeSteamCoverPreferences({[appid]:result.preference}));
-   }catch{migrationFailed++;}
+    const result=await cartridgeRequest('steam-covers/write',{preferences:batch.map(([appid,value])=>({appid:Number(appid),gridId:value.gridId,updatedAt:value.updatedAt}))});
+    remote=mergeSteamCoverPreferences(remote,normalizeSteamCoverPreferences(result.preferences));
+   }catch{migrationFailed+=batch.length;}
   }
  }
  const merged=mergeSteamCoverPreferences(local,remote);
