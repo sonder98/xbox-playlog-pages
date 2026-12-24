@@ -4,7 +4,7 @@ import {NAV_DIAGNOSTICS_KEY} from './nav-diagnostics';
 import {sortNintendoByPlaytime} from './nintendo-game-detail';
 'use client';
 import {lazy,memo,useEffect,useMemo,useState} from 'react';
-import {Gamepad2,LayoutDashboard,Library,Settings,CalendarDays,Search,Clock3,Trophy,X,ArrowRight,ChevronRight,SlidersHorizontal,EyeOff,Sun,Moon,Type,Check,Images} from 'lucide-react';
+import {Gamepad2,LayoutDashboard,Library,Settings,CalendarDays,Search,Clock3,Trophy,X,ArrowRight,ChevronRight,SlidersHorizontal,EyeOff,Sun,Moon,Type,Check} from 'lucide-react';
 import {officialGameVisible,type Game,type RecordData} from './data';
 import {GameCard,GameCover,GameDetail,Modal} from './components/game';
 import {preloadDetailArtwork} from './cover-artwork';
@@ -33,6 +33,7 @@ import {AchievementPreview,AchievementJourney,AchievementShowcases} from './comp
 import {createLibraryMetrics,selectLibraryGames} from './library-view';
 import {loadScorePreview,syncDisplay,api,playtimeLedgerForBackup,pcMetascoresForDisplay} from './vault';
 import {readSteamCoverChoices,toSteamGame,type SteamLibrary,type SteamCoverChoices} from './steam.ts';
+import {steamSyncHistory} from './steam-history';
 import {GameLibrarySortControl,GameLibrarySearchControl} from './components/achievement-sort-control';
 import {normalizeGameLibrarySort,type GameLibraryFilter,type GameLibrarySort} from './game-library-sort';
 import {usePageNavigation} from './navigation';
@@ -46,6 +47,7 @@ const dt=(s:string|null)=>s?new Date(s).toLocaleString('zh-CN',{timeZone:'Asia/S
 const loadManagement=()=>import('./components/management-panels');
 const NintendoManage=lazy(()=>loadManagement().then(m=>({default:m.NintendoManage})));
 const PlayStationManage=lazy(()=>loadManagement().then(m=>({default:m.PlayStationManage})));
+const SteamManage=lazy(()=>loadManagement().then(m=>({default:m.SteamManage})));
 const SteamCoverManager=lazy(()=>import('./components/steam-cover-manager').then(m=>({default:m.SteamCoverManager})));
 const XboxManage=lazy(()=>loadManagement().then(m=>({default:m.XboxManage})));
 const SyncHistory=lazy(()=>loadManagement().then(m=>({default:m.SyncHistory})));
@@ -244,6 +246,9 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
   <section className="manage-section" aria-label="PlayStation 同步设置">
    <PlayStationManage library={playstation} healthFeed={healthFeed} healthNow={healthNow} onCheckHealth={()=>void checkAllCloud()}/>
   </section>
+  <section className="manage-section" aria-label="Steam 同步设置">
+   <SteamManage library={steam} healthFeed={healthFeed} healthNow={healthNow} onCheckHealth={()=>void checkAllCloud()} onManageCovers={()=>setSteamCoverManagerOpen(true)} onRetry={()=>void retrySteam()}/>
+  </section>
   <section className="manage-section display-management-section" aria-label="跨平台展示设置">
    <button type="button" className="panel visibility-panel display-management-entry" aria-label="管理展示" disabled={loading||!officialAvailableGames.length} onClick={openDisplayManager}>
     <span className="display-management-icon"><SlidersHorizontal size={22} aria-hidden="true"/></span><span className="display-management-copy"><strong>管理展示</strong><small>展示 {displayGames.length} · 隐藏 {hiddenCount}</small></span><ChevronRight size={18} aria-hidden="true"/>
@@ -251,13 +256,10 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
    <button type="button" className="panel display-management-entry" aria-label="纪念卡字体" onClick={openFontSettings}>
     <span className="display-management-icon"><Type size={22} aria-hidden="true"/></span><span className="display-management-copy"><strong>纪念卡字体</strong><small>{MYTHIC_FONTS[mythicFont].label}</small></span><ChevronRight size={18} aria-hidden="true"/>
    </button>
-   <button type="button" className="panel display-management-entry" aria-label="Steam 封面管理" disabled={steamState==='loading'} onClick={()=>steam?setSteamCoverManagerOpen(true):void retrySteam()}>
-    <span className="display-management-icon"><Images size={22} aria-hidden="true"/></span><span className="display-management-copy"><strong>Steam 封面管理</strong><small>{steam?`${steam.archive.games.length} 款游戏 · ${steam.archive.games.filter(game=>game.nativeArtwork?.sgdb?.candidates?.length).length} 款可更换`:steamState==='loading'?'正在读取 Steam 档案…':steamState==='error'||steamState==='missing'?'读取未成功 · 点击重试':'等待 Steam 档案'}</small></span><ChevronRight size={18} aria-hidden="true"/>
-   </button>
   </section>
   <section className="manage-section" id="sync-history" aria-labelledby="manage-history-title">
    <div className="manage-section-heading"><div><h2 id="manage-history-title">同步历史</h2></div></div>
-   <SyncHistory records={records} nintendoHistory={nintendo?.history||[]} playstationHistory={playstation?.history||[]} checking={cloudChecking||platformChecking}
+   <SyncHistory records={records} nintendoHistory={nintendo?.history||[]} playstationHistory={playstation?.history||[]} steamHistory={steamSyncHistory(steam?.archive)} checking={cloudChecking||platformChecking}
     onCheckCloud={()=>void checkAllCloud()}/>
    <button type="button" className="panel display-management-entry" aria-pressed={navDiagnostics} onClick={toggleNavDiagnostics}><span className="display-management-icon"><Settings size={22} aria-hidden="true"/></span><span className="display-management-copy"><strong>底部导航故障诊断</strong><small>{navDiagnostics?'已开启 · 仅记录交互与渲染状态':'已关闭'}</small></span><span>{navDiagnostics?'开启':'关闭'}</span></button>
   </section>

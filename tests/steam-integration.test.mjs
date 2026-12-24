@@ -5,7 +5,8 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
 import {encryptVault,decryptVault} from '../src/crypto.ts';
-import {exportSteamWebArchive} from '../tools/steam-web-export.mjs';
+import {exportSteamWebArchive,restoreSteamWebArchive} from '../tools/steam-web-export.mjs';
+import {appendSteamSync,steamSyncHistory} from '../src/steam-history.ts';
 import {normalizeSteamLibrary,toSteamGame,steamCoverCandidates} from '../src/steam.ts';
 const password='steam-fixture-password';
 const image=Buffer.from('small-square-artwork');
@@ -38,6 +39,13 @@ test('web export moves every private image blob into immutable content-addressed
   assert.deepEqual(game.achievements[0].unlockedDates,[date1,date2]);
   assert.equal(game.minutes,120);assert.equal(game.steamScore,88);
   assert.equal(steamCoverCandidates(decoded.games[0]).length,1);
+  const restored=await restoreSteamWebArchive(output,join(root,'restored.json'),password);
+  assert.equal(restored.games[0].nativeArtwork.sgdb.candidates[0].data,data);
+  assert.equal(restored.artwork.cache[Object.keys(restored.artwork.cache)[0]].data,data);
+  assert.equal(restored.games[0].minutes,120);
+  assert.equal(restored.checkedAt,archive.checkedAt);
+  await (await import('node:fs/promises')).writeFile(join(output,pathFor),Buffer.from('corrupt'));
+  await assert.rejects(()=>restoreSteamWebArchive(output,join(root,'bad.json'),password),/integrity mismatch/);
  }finally{await rm(root,{recursive:true,force:true});}
 });
 
@@ -79,3 +87,12 @@ test('Steam game exposes its official 600x900 library portrait as the commemorat
  assert.equal(game.cachedPosterImage,'data:image/webp;base64,'+data);
 });
 
+
+test('Steam history preserves a real legacy baseline and only appends complete checkpoints',()=>{
+ const previous=fixture(),current={...previous,checkedAt:'2024-01-03T11:00:00.000Z'};
+ const history=appendSteamSync(previous,current,'schedule','steam-cloudflare-123-1');
+ assert.deepEqual(history.map(({at,mechanism,games})=>({at,mechanism,games})),[{at:current.checkedAt,mechanism:'schedule',games:1},{at:previous.checkedAt,mechanism:'unknown',games:1}]);
+ assert.equal(steamSyncHistory({...current,history})[0].requestId,'steam-cloudflare-123-1');
+ assert.equal(appendSteamSync(previous,{...current,complete:false},'manual','id').length,1);
+ assert.equal(appendSteamSync({...current,history},current,'manual','id').length,2);
+});

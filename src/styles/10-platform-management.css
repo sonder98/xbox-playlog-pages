@@ -299,3 +299,7 @@
  .platform-overview-honors{gap:6px;font-size:11px}
 }
 
+
+.steam-secondary-actions{display:grid;grid-template-columns:minmax(0,1fr);margin:0}
+.steam-secondary-actions .steam-cover-manager-entry{width:100%;min-width:0;grid-column:1/-1}
+.steam-cover-manager-entry span{min-width:0;overflow:hidden;text-overflow:ellipsis}

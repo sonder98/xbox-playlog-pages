@@ -43,8 +43,40 @@ export async function exportSteamWebArchive(input,outputDir,password){
  console.log('STEAM_WEB_EXPORT '+JSON.stringify(result));
  return result;
 }
+async function hydrate(item,root,cache){
+ if(!item||typeof item!=='object'||typeof item.path!=='string')return item;
+ const extension=types.get(item.type),match=item.path.match(/^assets\/steam-media\/([a-f0-9]{64})\.(webp|jpg|png|gif)$/);
+ if(!match||match[2]!==extension)throw Error('Invalid Steam checkpoint media path');
+ let bytes=cache.get(item.path);
+ if(!bytes){
+  bytes=await readFile(join(root,item.path));
+  if(!bytes.length||bytes.length>1024*1024||digest(bytes)!==match[1])throw Error('Steam checkpoint media integrity mismatch');
+  cache.set(item.path,bytes);
+ }
+ const {path,...rest}=item;
+ return {...rest,size:bytes.length,data:bytes.toString('base64')};
+}
+export async function restoreSteamWebArchive(root,output,password){
+ if(!root||!output||typeof password!=='string'||password.length<8)throw Error('Missing Steam restore configuration');
+ const {decryptVault,encryptVault}=await import('../src/crypto.ts');
+ const archive=await decryptVault(JSON.parse(await readFile(join(root,'steam-vault.json'),'utf8')),password);
+ if(archive?.schemaVersion!==1||archive.platform!=='Steam'||archive.complete!==true||!Array.isArray(archive.games))throw Error('Invalid Steam checkpoint');
+ const cache=new Map();
+ for(const game of archive.games){
+  const art=game.nativeArtwork;
+  if(!art)continue;
+  for(const key of ['square','officialSquare','hero','portraitCrop'])if(art[key])art[key]=await hydrate(art[key],root,cache);
+  if(art.sgdb?.candidates)art.sgdb.candidates=await Promise.all(art.sgdb.candidates.map(item=>hydrate(item,root,cache)));
+ }
+ if(archive.artwork?.cache)for(const [key,item] of Object.entries(archive.artwork.cache))archive.artwork.cache[key]=await hydrate(item,root,cache);
+ await mkdir(dirname(output),{recursive:true});
+ await writeFile(output,JSON.stringify(await encryptVault(archive,password,2)),{mode:0o600});
+ console.log('STEAM_CHECKPOINT_RESTORED '+JSON.stringify({games:archive.games.length,mediaFiles:cache.size}));
+ return archive;
+}
 async function main(){
- const [input,outputDir]=process.argv.slice(2),password=process.env.APP_PASSWORD;
- await exportSteamWebArchive(input,outputDir,password);
+ const args=process.argv.slice(2),password=process.env.APP_PASSWORD;
+ if(args[0]==='--restore')await restoreSteamWebArchive(args[1],args[2],password);
+ else await exportSteamWebArchive(args[0],args[1],password);
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(()=>{console.error('Steam web export failed; previous published archive is unchanged.');process.exitCode=1;});

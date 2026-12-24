@@ -37,8 +37,8 @@ test('successful collection with stale publication is not labelled connected',()
 });
 test('workflow records use exact main paths and newest creation time; skipped marker is not rejection',()=>{
  const make=(id:number,workflow:string,created:string,branch='main')=>({id,path:'.github/workflows/'+workflow+'.yml',head_branch:branch,status:'completed',conclusion:'success',created_at:created,updated_at:created});
- const result=latestPlatformRuns({workflow_runs:[make(1,'sync',stamp(90)),make(2,'sync',stamp(30)),make(3,'sync',stamp(1),'dev'),make(4,'pages',stamp(1)),make(5,'playstation-sync',stamp(5))]});
- assert.equal(result.xbox?.id,2);assert.equal(result.playstation?.id,5);assert.equal(result.nintendo,undefined);
+ const result=latestPlatformRuns({workflow_runs:[make(1,'sync',stamp(90)),make(2,'sync',stamp(30)),make(3,'sync',stamp(1),'dev'),make(4,'pages',stamp(1)),make(5,'playstation-sync',stamp(5)),make(6,'steam-sync',stamp(4))]});
+ assert.equal(result.xbox?.id,2);assert.equal(result.playstation?.id,5);assert.equal(result.nintendo,undefined);assert.equal(result.steam?.id,6);assert.equal(platformHealth({platform:'steam',feed:{available:true,checkedAt:now,runs:{steam:run}},archiveAt:stamp(39),now}).state,'connected');
  assert.equal(confirmedAuthorizationRejection({jobs:[{steps:[{name:authMarker,conclusion:'skipped'}]}]}),false);
  assert.equal(confirmedAuthorizationRejection({jobs:[{steps:[{name:authMarker,conclusion:'success'}]}]}),true);
 });

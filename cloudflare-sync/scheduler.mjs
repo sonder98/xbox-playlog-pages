@@ -299,6 +299,16 @@ async function dispatchPlaystationSync(env,request=fetch,requestId,forceArtwork=
  const response=await request(psnDispatchEndpoint,{method:'POST',headers:{'Authorization':'Bearer '+env.GITHUB_ACTIONS_TOKEN,'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'XBOX-Playlog-PlayStation-Authorization','Content-Type':'application/json'},body:JSON.stringify({ref:'main',inputs:{request_id:requestId,force_artwork:forceArtwork?'true':'false'}})});
  if(response.status!==200&&response.status!==204)throw new Error('PlayStation sync dispatch failed (HTTP '+response.status+').');
 }
+async function handleSteamRequest(request,env,path){
+ if(path!=='/api/steam/sync/dispatch'||request.method!=='POST')throw Object.assign(new Error('Not found.'),{status:404});
+ const body=await parseJsonBody(request);await requireArchiveOwner(request,requireKv(env),body.ownerProof);
+ if(typeof body.requestId!=='string'||!/^([a-f0-9-]{36})$/i.test(body.requestId))throw Object.assign(new Error('同步请求 ID 无效。'),{status:400});
+ if(!env.GITHUB_ACTIONS_TOKEN)throw new Error('Steam 同步服务未配置。');
+ const requestImpl=env.__testFetch||fetch;
+ const response=await requestImpl('https://api.github.com/repos/sonder98/xbox-playlog-pages/actions/workflows/steam-sync.yml/dispatches',{method:'POST',headers:{Authorization:'Bearer '+env.GITHUB_ACTIONS_TOKEN,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'GameTime-Steam-Sync','Content-Type':'application/json'},body:JSON.stringify({ref:'main',inputs:{request_id:body.requestId,sync_mechanism:'manual',refresh_artwork:body.refreshArtwork===true}})});
+ if(response.status!==200&&response.status!==204)throw new Error('Steam 同步提交失败（HTTP '+response.status+'）。');
+ return jsonResponse(request,{ok:true,requestId:body.requestId});
+}
 async function handlePsnRequest(request,env,path){
  const kv=requireKv(env),fetchImpl=env.__testFetch||fetch;
  if(path==='/api/psn/internal/access-token'&&request.method==='GET'){
@@ -476,10 +486,10 @@ export default {
  async fetch(request,env={}){
   if(!request)return new Response('Not found.',{status:404});
   const url=new URL(request.url);
-  if(!url.pathname.startsWith('/api/nintendo/')&&!url.pathname.startsWith('/api/psn/'))return new Response('Not found.',{status:404});
+  if(!url.pathname.startsWith('/api/nintendo/')&&!url.pathname.startsWith('/api/psn/')&&!url.pathname.startsWith('/api/steam/'))return new Response('Not found.',{status:404});
   if(!requestOriginAllowed(request))return new Response('Forbidden.',{status:403});
   if(request.method==='OPTIONS'){const response=jsonResponse(request,{});return new Response(null,{status:204,headers:response.headers});}
-  try{return url.pathname.startsWith('/api/psn/')?await handlePsnRequest(request,env,url.pathname):await handleNintendoRequest(request,env,url.pathname);}
+  try{return url.pathname.startsWith('/api/steam/')?await handleSteamRequest(request,env,url.pathname):url.pathname.startsWith('/api/psn/')?await handlePsnRequest(request,env,url.pathname):await handleNintendoRequest(request,env,url.pathname);}
   catch(error){
    const status=Number.isInteger(error?.status)?error.status:502;
    const message=error instanceof Error?error.message:'Nintendo authorization failed.';

@@ -382,7 +382,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
 
   await page.locator(width===390?'.mobile-nav':'.sidebar').getByRole('button',{name:'管理',exact:true}).evaluate(el=>el.click());
   await page.locator('.xbox-sync-card').waitFor();
-  assert.equal(await page.locator('.manage-page .platform-sync-card').count(),3);
+  assert.equal(await page.locator('.manage-page .platform-sync-card').count(),4);
   assert.equal(await page.locator('[data-platform="playstation"]').count(),1,'PlayStation validation card is available from Management');
   const reauthorize=page.getByRole('button',{name:'重新连接账号'});
   assert.equal(await reauthorize.count(),1,'Nintendo account reauthorization is available from Management');
@@ -399,7 +399,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
     const svg=el.querySelector('svg'),path=svg.querySelector('path'),style=getComputedStyle(path);
     return {color:getComputedStyle(el).color,ink:svg.getAttribute('stroke')==='currentColor'?style.stroke:style.fill,tiles:svg.querySelectorAll('rect').length};
    }));
-   assert.deepEqual(marks,[{color:expected,ink:expected,tiles:0},{color:expected,ink:expected,tiles:0},{color:expected,ink:expected,tiles:0}],
+   assert.deepEqual(marks,Array.from({length:4},()=>({color:expected,ink:expected,tiles:0})),
     'All management platform marks share theme foreground without nested tiles');
   };
   await checkSyncMarks('rgb(255, 255, 255)');

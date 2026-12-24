@@ -1,3 +1,4 @@
+import {appendSteamSync} from '../src/steam-history.ts';
 import {createHash} from 'node:crypto';
 import {readFile,writeFile,rename,mkdir} from 'node:fs/promises';
 import {dirname} from 'node:path';
@@ -198,6 +199,7 @@ async function main(){
  await mkdir(dirname(output),{recursive:true});
  const artwork=await cacheSteamArtwork(report,previous?.artwork?.cache);
  report.artwork=artwork;
+ report.history=appendSteamSync(previous,report,process.env.STEAM_SYNC_MECHANISM,process.env.STEAM_SYNC_REQUEST_ID);
  console.log('STEAM_ARTWORK_COVERAGE '+JSON.stringify(artwork.coverage));
  const temp=output+'.tmp';
  await writeFile(temp,JSON.stringify(await encryptVault(report,password,2)),{mode:0o600});

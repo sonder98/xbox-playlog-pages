@@ -24,7 +24,7 @@
 | Xbox | Microsoft 官方只读接口；加密私有 Actions 授权缓存 | Release playlog-live 的 A/B 加密快照、独立 Actions checkpoint 和 Pages 备份 | Cloudflare 每小时 :17，以及北京时间 23:42、00:02 |
 | Nintendo | 非公开 Play Activity API；Worker 加密 KV 与 OIDC | data/nintendo-live | 每小时 Xbox 独立桥接、手动；相关代码推送 |
 | PlayStation | 非公开 PSN API；Worker 加密 KV、OIDC、账号摘要保护 | data/playstation-live | 每小时 Xbox 独立桥接及手动；不新增 native cron，不派发日界采样或 Xbox 手动/恢复任务 |
-| Steam | Steam Web API 两账号；独立 API Key 与 SteamID64 | 完整加密 `data/steam-lab-web`；站点轻量加密档案及 `assets/steam-media` 在 `data/steam-web` | `.github/workflows/steam-sync.yml` 每小时 :17 与手动；采集后独立发布 Pages data-only 并等待验收 |
+| Steam | Steam Web API 两账号；独立 API Key 与 SteamID64 | `data/steam-web` 加密档案及内容寻址 `assets/steam-media`；旧 `data/steam-lab-web` 保留为迁移备份 | Cloudflare :17 经 `sync.yml` 派发 `steam-sync.yml` 与手动；采集后独立发布 Pages data-only 并等待验收 |
 
 三条链路独立授权、采集、存储；Pages 统一发布，浏览器解锁后合并。同步失败不得覆盖上一份有效档案。Xbox 同步与 Pages 共用 playlog-live-publish 并发组（queue: max）；Nintendo 和 PSN 各有独立并发组，不阻塞 Xbox 采集。Cloudflare 代码提交不等于 Worker 上线；本次 PSN 小时桥接不要求修改线上 Worker。
 
@@ -40,8 +40,8 @@
 
 Steam 以 AppID 合并两个账号的游戏记录；游戏库与详情统一展示合并数据，不提供账号筛选或时长拆分。成就定义、个人解锁状态必须完整且一致才标记为已知；本体与 DLC 仅在 Steam 社区成就组提供明确归属时分组，不能推断。若两个账号都解锁同一成就，详情同一解锁行并列显示日期。
 
-- 采集：`.github/workflows/steam-sync.yml`，每小时北京时间 :17，两个账号独立凭据；支持手动运行。普通同步保留现有 SteamGridDB TOP5 和官方素材。每月 UTC 1 日 00:17 刷新官方方图／横幅与 TOP5；手动 `workflow_dispatch` 可勾选 `refresh_artwork`。
-- 完整加密档案：`data/steam-lab-web/steam-archive.json`，供独立实验室和后续素材更新使用；不要将其复制到正式 Pages。
+- 采集：`.github/workflows/steam-sync.yml`，由 Cloudflare :17 经 `sync.yml` 派发，两个账号独立凭据；支持手动运行。普通同步保留现有 SteamGridDB TOP5 和官方素材。每月 UTC 1 日 00:17 刷新官方方图／横幅与 TOP5；手动 `workflow_dispatch` 可勾选 `refresh_artwork`。
+- 完整工作档案：每次采集从 `data/steam-web` 加密档案及经过 SHA-256 校验的图片恢复。旧 `data/steam-lab-web/steam-archive.json` 保留迁移备份，不再每小时推送大型单文件。
 - 正式站点：`data/steam-web/steam-vault.json` 是同一档案经图片外置后的轻量加密版本；静态图片按内容 SHA-256 命名，位于 `assets/steam-media/`。`.github/workflows/pages.yml` 将其复制到正式站点并生成 `steam-status.json`，分别核对 GitHub Pages 与 Cloudflare 两个入口。
 - 前端：`src/steam.ts` 校验档案、合并账号、映射成就和图片；`src/vault.ts` 通过独立辅助档案缓存按需加载。Steam 图片路径复用现有 `assets/` 缓存策略。Steam 封面手动选择保存在当前浏览器的 `localStorage`（`steam-cover-overrides-v1`），目前不跨设备同步；隐藏游戏名单仍走加密偏好服务，可跨站同步。
 - 成就完整度未知时显示 `—`，不伪造 `0/0`；未验证本体／DLC 归属时不展示分组。Steam Perfect Game 徽章只在完整成就均解锁时出现，采用按参考图描绘的 `src/assets/steam-perfect-badge.svg` 纯矢量裸章（12角连续蓝色星边、金圆心、双燕尾，无外圆环和底盘）；`SteamPerfectLaurel` 独立于徽章，纪念卡使用蓝金月桂、方形封面使用银蓝月桂、详情横版封面与统计行无月桂，统计行仅显示透明无框图标，不复用 Xbox Mythic／Apex 标识。
@@ -106,7 +106,7 @@ Xbox 每轮只读取本地 WebP 容器头及文件长度（不是完整像素解
 
 ### 前端运行效率（第十批）
 
-管理中心三平台设置、同步历史和手动同步弹窗集中为按需代码块；管理入口指针/焦点预取（不抢首屏网络），实验室按明确入口加载。游戏库、游戏详情、卡带、Mythic 正式浏览保持 eager 及已有预热。低频代码块失败由局部边界承接，不影响档案浏览；首次未访问的管理/实验室离线时可能需要网络。未打开展示管理不重复扫描管理列表；跨度计算由后续 library-view 统一管理，卡片与排序共享结果。SW v17 只保留页面 controllerchange 的单次刷新，不再同时由 Worker 导航；视觉图片缓存保持原有分桶及容量。CI 单元测试和脚本语法检查由 desktop 一次执行，三个浏览器套件及生产构建仍独立保留（aux 有不同 VITE 环境）；减少重复计算，非跳过回归。GPU 清理机制本轮只审查不改动，需专项性能测试后才能量化长时间浏览内存。
+管理中心四平台设置、同步历史和手动同步弹窗集中为按需代码块；管理入口指针/焦点预取（不抢首屏网络），实验室按明确入口加载。游戏库、游戏详情、卡带、Mythic 正式浏览保持 eager 及已有预热。低频代码块失败由局部边界承接，不影响档案浏览；首次未访问的管理/实验室离线时可能需要网络。未打开展示管理不重复扫描管理列表；跨度计算由后续 library-view 统一管理，卡片与排序共享结果。SW v17 只保留页面 controllerchange 的单次刷新，不再同时由 Worker 导航；视觉图片缓存保持原有分桶及容量。CI 单元测试和脚本语法检查由 desktop 一次执行，三个浏览器套件及生产构建仍独立保留（aux 有不同 VITE 环境）；减少重复计算，非跳过回归。GPU 清理机制本轮只审查不改动，需专项性能测试后才能量化长时间浏览内存。
 
 ### 游戏库排序与可维护性（第十一批第一部分）
 
@@ -117,3 +117,5 @@ Xbox 每轮只读取本地 WebP 容器头及文件长度（不是完整像素解
 Dashboard 中移动导航显隐及档案刷新分别交给 `use-mobile-navigation-visibility.ts`、`use-archive-refresh.ts`；刷新频率、手动入口、移动手势和原有缓存协议不变。`src/style.css` 是有序样式入口，`src/styles/01–11` 按既有级联顺序拆分；本次不改任何声明，不随意重新排序或合并跨版本覆盖，原文件逐字重建校验通过。静态 CSS 测试读取有序源。Xbox 健康监控使用稳定 workflow 文件路径（动态 run-name 不可靠），超过24小时停止额外恢复尝试，仍保留正常采集。详见 [无人值守运维](OPERATIONS.md)。
 
 游戏库顶栏与筛选：动态数量在标题旁；纪念卡入口移至头像左侧，使用三枚单色线稿；平台全选态保留品牌色标记，单选逻辑不变；进度筛选使用漏斗弹窗，复用原 filter 状态。搜索仍为点击展开、实时筛选，紧凑工具栏下方展开输入框以避免窄屏挤压。仅修改游戏库顶部，不修改游戏卡片组件。
+
+Steam 手动同步与封面刷新使用既有 scheduler Worker 所有者校验接口；封面管理入口位于 Steam 同步卡内。`steam-history.ts` 维护最多 720 条真实完整采集检查点，健康状态包含 Steam 独立工作流。

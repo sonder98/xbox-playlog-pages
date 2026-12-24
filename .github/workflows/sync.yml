@@ -77,6 +77,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run playstation-sync.yml --repo "$GITHUB_REPOSITORY" --ref main -f request_id="playstation-cloudflare-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" -f hourly_batch="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+  dispatch_steam:
+    if: github.event_name == 'workflow_dispatch' && inputs.force_sweep != 'true' && inputs.request_id == '' && (inputs.sync_mechanism == 'cloudflare' || inputs.sync_mechanism == '')
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    continue-on-error: true
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - name: Dispatch independent Steam hourly sync
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run steam-sync.yml --repo "$GITHUB_REPOSITORY" --ref main -f sync_mechanism=schedule -f request_id="steam-cloudflare-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
   sync:
     runs-on: ubuntu-latest
     timeout-minutes: 40

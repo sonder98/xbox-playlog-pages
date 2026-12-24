@@ -1,3 +1,4 @@
+import type {SteamSyncEntry} from './steam-history.ts';
 import type {Achievement,Game} from './data.ts';
 import {validateGroups} from './completion.ts';
 
@@ -7,7 +8,7 @@ export type SteamArchiveGroup={id:string;kind:'base'|'dlc'|'other';name:string;a
 export type SteamArchiveProgress={total:number|null;unlocked:number|null;items:SteamArchiveAchievement[];groups?:SteamArchiveGroup[];groupStatus?:string;stale?:boolean};
 export type SteamAccountRecord={account:number;minutes:number|null;lastPlayed:string|null;achievements:SteamArchiveProgress|null};
 export type SteamArchiveGame={nativeArtwork?:{square?:SteamNativeArt|null;officialSquare?:SteamNativeArt|null;hero?:SteamNativeArt|null;portraitCrop?:SteamNativeArt|null;sgdb?:{selectedId:number|null;candidates:SteamNativeArt[]}};appid:number;name:string;minutes:number|null;lastPlayed:string|null;score:number|null;header:string|null;capsule:string|null;libraryPortrait:string|null;accounts:number[];completionAccount:number;achievements:SteamArchiveProgress|null;accountRecords:SteamAccountRecord[]};
-export type SteamArchive={schemaVersion:1;platform:'Steam';checkedAt:string;complete:boolean;accounts:{account:number;status:string}[];games:SteamArchiveGame[];artwork?:{cache:Record<string,{type:string;data?:string;path?:string;size?:number}>}};
+export type SteamArchive={schemaVersion:1;platform:'Steam';checkedAt:string;complete:boolean;accounts:{account:number;status:string}[];games:SteamArchiveGame[];history?:SteamSyncEntry[];artwork?:{cache:Record<string,{type:string;data?:string;path?:string;size?:number}>}};
 export type SteamLibrary={fetchedAt:string;archive:SteamArchive;images:Map<string,string>};
 export type SteamGame=Game&{platform:'steam';appid:number;steamScore:number|null;accountRecords:SteamAccountRecord[];accountIds:number[]};
 export type SteamAccount='all'|number;
