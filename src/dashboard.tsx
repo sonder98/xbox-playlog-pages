@@ -15,6 +15,7 @@ import {CartridgeManager} from './components/nintendo-cartridge';
 import {loadCartridgeCatalog} from './cartridge-catalog';
 import {scheduleInspectionWarmup} from './cartridge/preload.js';
 import {useCartridgePreferences} from './use-cartridge-preferences';
+import {useSteamCoverPreferences} from './use-steam-cover-preferences';
 import {useArchiveRefresh} from './use-archive-refresh';
 import {useMobileNavigationVisibility} from './use-mobile-navigation-visibility';
 import {NintendoMark,XboxOutlineMark,PlayStationMark,SteamMark} from './components/platform-mark';
@@ -32,7 +33,7 @@ import {rankDustyGames} from './dusty-games';
 import {AchievementPreview,AchievementJourney,AchievementShowcases} from './components/achievement-heatmap';
 import {createLibraryMetrics,selectLibraryGames} from './library-view';
 import {loadScorePreview,syncDisplay,api,playtimeLedgerForBackup,pcMetascoresForDisplay} from './vault';
-import {readSteamCoverChoices,toSteamGame,type SteamLibrary,type SteamCoverChoices} from './steam.ts';
+import {toSteamGame,type SteamLibrary} from './steam.ts';
 import {steamSyncHistory} from './steam-history';
 import {GameLibrarySortControl,GameLibrarySearchControl} from './components/achievement-sort-control';
 import {normalizeGameLibrarySort,type GameLibraryFilter,type GameLibrarySort} from './game-library-sort';
@@ -101,6 +102,8 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  const {tab,navigate:setTab,back,openLibrary,openAchievementHistory,openDusty,gameId,dayId,showcase,gapShowcase,mythicShowcase,mythicPosterId,openGame,changeGame,openAchievementDay,openAchievementShowcase,openAchievementGapShowcase,openAchievementGame,openMythicShowcase,openMythicPoster,changeAchievementDay}=usePageNavigation();
  const {mobileNavVisible,keepVisibleAfterTap,mobileNavRef,navGeneration}=useMobileNavigationVisibility(tab,gameId,dayId,showcase,gapShowcase);
  const current=records[0],games=current?.games||[];
+ const steamCoverSync=useSteamCoverPreferences(current?.profile.xuid,steam?.archive.games.map(game=>game.appid));
+ const steamCoverChoices=steamCoverSync.choices;
  useEffect(()=>{setSteam(null);setSteamCoverManagerOpen(false);},[current?.profile.xuid]);
  const [navDiagnostics,setNavDiagnostics]=useState(true);
  const [navDiagnosticsReady,setNavDiagnosticsReady]=useState(false);
@@ -206,7 +209,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
   setSort(current=>current==='metacritic'?current:normalizeGameLibrarySort(next,current,platform));
  }
  function changePlatform(next:PlatformFilter){setPlatform(next);if(next==='nintendo')setFilter('all');setSort(value=>value==='metacritic'?value:normalizeGameLibrarySort(next==='nintendo'?'all':filter,value,next));}
- function chooseSteamCover(appid:number,gridId:number|null){setSteamCoverChoices(current=>{const next={...current};if(gridId===null)delete next[String(appid)];else next[String(appid)]=gridId;try{localStorage.setItem('steam-cover-overrides-v1',JSON.stringify(next));}catch{}return next;});}
+ function chooseSteamCover(appid:number,gridId:number|null){steamCoverSync.choose(appid,gridId);}
  function sync(){setModal('sync');}
  const nav=[['overview','概览',LayoutDashboard],['library','游戏库',Library],['achievements','成就',CalendarDays],['manage','管理',Settings]] as const;
  const recent=useMemo(()=>displayGames.filter(g=>g.lastPlayed).sort((a,b)=>Date.parse(b.lastPlayed!)-Date.parse(a.lastPlayed!)||a.name.localeCompare(b.name)).slice(0,10),[displayGames]);
@@ -296,7 +299,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
    {displayError&&<p className="inline-error" role="alert">{displayError}</p>}
    <div className="display-manager-footer"><button className="secondary" disabled={savingDisplay} onClick={()=>setManageDisplay(false)}>取消</button><button className="primary" disabled={savingDisplay} onClick={saveDisplay}>{savingDisplay?'保存中…':'保存展示设置'}</button></div>
  </Modal>}
- {steamCoverManagerOpen&&tab==='manage'&&steam&&<DeferredPanel><SteamCoverManager library={steam} choices={steamCoverChoices} onChoose={chooseSteamCover} onClose={()=>setSteamCoverManagerOpen(false)}/></DeferredPanel>}
+ {steamCoverManagerOpen&&tab==='manage'&&steam&&<DeferredPanel><SteamCoverManager library={steam} choices={steamCoverChoices} syncStatus={steamCoverSync.status} syncError={steamCoverSync.error} onChoose={chooseSteamCover} onClose={()=>setSteamCoverManagerOpen(false)}/></DeferredPanel>}
  {manageCartridges&&tab==='manage'&&<CartridgeManager games={nintendo?.games||[]} hiddenIds={hiddenIds} preferences={cartridge.preferences} onSave={cartridge.save} onClose={()=>setManageCartridges(false)} loading={cartridge.loading} syncError={cartridge.error}/>}
   {mythicShowcase&&tab==='library'&&current&&<MythicShowcase posters={mythicPosters} profile={current.profile}
    onClose={back} onOpen={openMythicPoster}/>}
