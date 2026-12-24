@@ -843,11 +843,8 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     if(mobile){
       const mobileBar=page.getByRole('navigation',{name:'主导航'});
       assert.equal(await mobileBar.locator('button').count(),4,'Mobile navigation retains four tabs');
-      await page.waitForFunction(()=>{const el=document.querySelector('.mobile-nav');return !!el&&getComputedStyle(el).pointerEvents==='none'&&getComputedStyle(el).opacity==='0';},{timeout:7000});
-      assert.equal(await mobileBar.evaluate(el=>getComputedStyle(el).pointerEvents),'none',
-        'Bottom navigation starts hidden and cannot intercept touches');
-      assert.equal(await mobileBar.evaluate(el=>getComputedStyle(el).opacity),'0',
-        'Bottom navigation is initially transparent');
+      const hiddenNav=await page.waitForFunction(()=>{const el=document.querySelector('.mobile-nav');if(!el)return false;const style=getComputedStyle(el);return style.pointerEvents==='none'&&style.opacity==='0'?{pointerEvents:style.pointerEvents,opacity:style.opacity}:false;},null,{timeout:7000});
+      assert.deepEqual(await hiddenNav.jsonValue(),{pointerEvents:'none',opacity:'0'},'Bottom navigation starts hidden, transparent and cannot intercept touches');
       await page.mouse.wheel(0,240);
       await page.waitForFunction(()=>document.querySelector('.mobile-nav')?.classList.contains('is-visible'));
       assert.equal(await mobileBar.evaluate(el=>getComputedStyle(el).pointerEvents),'auto',

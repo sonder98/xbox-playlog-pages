@@ -53,3 +53,5 @@
  .platform-overview .platform-overview-totals small{font-size:11px}
 }
 @media(max-width:700px){.stats.platform-overview{padding:14px;gap:14px}.platform-overview .platform-overview-share{height:16px}.platform-overview .platform-overview-rows{gap:9px;padding-top:6px}}
+
+@container(max-width:270px){.platform-overview .platform-overview-row{grid-template-columns:26px minmax(0,1fr) minmax(0,1fr) auto;gap:4px;padding:8px 5px}.platform-overview .platform-overview-mark{width:26px;height:26px}.platform-overview .platform-overview-identity>strong{font-size:11px;overflow-wrap:anywhere}.platform-overview .platform-overview-hours{font-size:13px}.platform-overview .platform-overview-metrics{padding-left:4px}.platform-overview .platform-overview-honors{font-size:10px}.platform-overview .platform-overview-totals strong{font-size:25px}.platform-overview .platform-overview-totals>div>span{font-size:11px}}
