@@ -8,7 +8,7 @@ export function pendingSteamArtwork(games,{force=false,now=Date.now(),limit=6}={
   const art=g.nativeArtwork,at=Date.parse(art?.checkedAt||'');
   if(!art)return true;
   // Old snapshots already contain valid candidates. Do not reprocess them just for migration.
-  if(!Number.isFinite(at)&&art.hero&&(art.sgdb?.candidates?.length||art.officialSquare||art.portraitCrop)&&art.sgdb)return false;
+  if(!Number.isFinite(at)&&art.hero&&art.sgdb?.candidates?.length)return false;
   if(Number.isFinite(at)&&now-at<DAY)return false;
   return !art.hero||!art.sgdb||!art.sgdb.candidates?.length;
  });

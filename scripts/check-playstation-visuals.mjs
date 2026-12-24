@@ -42,27 +42,31 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
    const overview=page.locator('.platform-overview');
    await overview.locator('.platform-overview-row[data-platform="nintendo"]').waitFor();
    await overview.locator('.platform-overview-row[data-platform="playstation"]').waitFor();
-   const rowPS=overview.locator('.platform-overview-row[data-platform="playstation"]'),rowN=overview.locator('.platform-overview-row[data-platform="nintendo"]');
-   assert.equal(await rowPS.locator('[data-metric="games"]').innerText(),'3');
-   assert.equal(await rowPS.locator('[data-metric="hours"]').innerText(),'3');
-   assert.equal(await rowPS.locator('[data-metric="earned"]').innerText(),'6');
-   assert.equal(await rowPS.locator('[data-metric="honors"]').innerText(),'2');
-   assert.equal(await rowN.locator('[data-metric="hours"]').innerText(),'100');
-   assert.equal(await rowN.locator('.platform-overview-honors').count(),0);
+   const rowPS=overview.locator('.odyssey-corner[data-platform=playstation]'),rowN=overview.locator('.odyssey-corner[data-platform=nintendo]');
+   await overview.scrollIntoViewIfNeeded();
+   assert.equal(await rowPS.locator('[data-metric="hours"]').innerText(),'3.0');
+   assert.equal(await rowN.locator('[data-metric="hours"]').innerText(),'100.0');
+   assert.equal(await overview.locator('.odyssey-honor').count(),0);
    assert.equal(await overview.locator('[data-overview-total="games"]').innerText(),String(xboxGames.length+4));
-   assert.equal(await overview.locator('[data-overview-total="hours"]').innerText(),((xboxGames.reduce((s,g)=>s+(g.minutes||0),0)+6180)/60).toLocaleString('zh-CN',{maximumFractionDigits:1}));
-   const checkOverview=async()=>{
-    assert.deepEqual(await overview.locator('.platform-overview-mark svg').evaluateAll(els=>Object.fromEntries(els.map(e=>[e.closest('[data-platform]').dataset.platform,e.innerHTML]))),marks);
-    assert.deepEqual(await overview.locator('.platform-overview-share>span').evaluateAll(els=>els.map(e=>getComputedStyle(e).getPropertyValue('--platform-color').trim())),['#107c10','#c92330','#3155ac']);
-    assert.ok(await overview.locator('.platform-overview-share>span').evaluateAll(els=>els.every(e=>getComputedStyle(e).backgroundImage.startsWith('linear-gradient('))));
-    assert.match(await rowPS.locator('.ps-trophy').getAttribute('src'),/ps-trophy-platinum-hd\.png$/);
-    assert.match(await overview.locator('.mythic-badge-art img').getAttribute('src'),/^data:image\/png;base64,/);
-    assert.ok(await overview.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&[...el.querySelectorAll('.platform-overview-row')].every(r=>r.scrollWidth<=r.clientWidth+1)));
+   const total=((xboxGames.reduce((s,g)=>s+(g.minutes||0),0)+6180)/60).toLocaleString('zh-CN',{minimumFractionDigits:1,maximumFractionDigits:1});
+   await page.waitForFunction(total=>document.querySelector('[data-overview-total="hours"]')?.textContent===total,total);
+   const checkOverview=async(theme)=>{
+    assert.deepEqual(await overview.locator('.odyssey-marker svg').evaluateAll(els=>Object.fromEntries(els.map(e=>[e.closest('[data-platform]').dataset.platform,e.innerHTML]))),marks);
+    assert.deepEqual(await overview.locator('.odyssey-segment').evaluateAll(els=>els.map(e=>getComputedStyle(e).getPropertyValue('--odyssey-color').trim())),theme==='light'?['#16803c','#dc2626','#2563eb']:['#22c55e','#ef4444','#3b82f6']);
+    await rowPS.click();assert.equal(await overview.locator('.odyssey-center [data-metric=games]').innerText(),'3');
+    assert.equal(await overview.locator('.odyssey-center [data-metric=honors]').innerText(),'2');
+    assert.match(await overview.locator('.odyssey-honor .ps-trophy').getAttribute('src'),/ps-trophy-platinum-hd\.png$/);
+    await overview.locator('.odyssey-marker[data-platform=nintendo]').click();assert.equal(await overview.locator('.odyssey-honor').count(),0);
+    await overview.locator('.odyssey-hit[aria-label="Xbox 星轨"]').press('Enter');
+    assert.match(await overview.locator('.odyssey-honor .mythic-badge-art img').getAttribute('src'),/^data:image\/png;base64,/);
+    await overview.locator('.odyssey-center').click();
+    assert.ok(await overview.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&[...el.querySelectorAll('.odyssey-corner')].every(r=>r.scrollWidth<=r.clientWidth+1)));
    };
-   await checkOverview();
-   await page.getByRole('button',{name:'切换至浅色模式'}).click();await checkOverview();
+   await checkOverview('dark');
+   await page.getByRole('button',{name:'切换至浅色模式'}).click();await checkOverview('light');
    await page.getByRole('button',{name:'切换至深色模式'}).click();
-   if(width===390){await page.setViewportSize({width:320,height:844});await checkOverview();await page.setViewportSize({width,height:844});}
+   if(width===390){await page.setViewportSize({width:320,height:844});await checkOverview('dark');await page.setViewportSize({width,height:844});}
+   await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await overview.locator('.odyssey-ticks').evaluate(el=>getComputedStyle(el).animationName),'none');await page.emulateMedia({reducedMotion:'no-preference'});
    await page.evaluate(()=>location.hash='#manage');
    const manage=page.locator('.platform-sync-card[data-platform="playstation"]');
    const psRows=page.locator('.sync-history-row[data-platform="playstation"]');
