@@ -47,7 +47,7 @@ export function useSteamCoverPreferences(scope:string|undefined,appids:readonly 
   saveQueue.current=operation.then(()=>undefined,()=>undefined);
   let failed=false;
   void operation.then(value=>{
-   if(token===generation.current)setPreferences(previous=>mergeSteamCoverPreferences(previous,{[id]:value}));
+   if(token===generation.current){setPreferences(previous=>mergeSteamCoverPreferences(previous,{[id]:value}));setError('');}
   }).catch(reason=>{
    failed=true;
    if(token===generation.current){setError(reason instanceof Error?reason.message+' 本机选择已保留，联网后会自动重试。':'Steam 封面云同步失败，本机选择已保留。');setStatus('offline');}
