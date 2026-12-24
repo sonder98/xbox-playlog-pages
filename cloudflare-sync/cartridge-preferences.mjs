@@ -58,7 +58,7 @@ async function writeSteamCoverOne(env,key,proof,body){
 }
 async function writeSteamCovers(env,key,proof,body){
  const items=Array.isArray(body.preferences)?body.preferences:[body];
- if(!items.length||items.length>35||new Set(items.map(item=>item?.appid)).size!==items.length)throw fail(400,'Invalid Steam cover preferences');
+ if(!items.length||items.length>35||items.some(item=>!item||typeof item!=='object'||Array.isArray(item)||!steamAppIdOK(item.appid)||!steamGridIdOK(item.gridId)||!Number.isSafeInteger(item.updatedAt)||item.updatedAt<0||item.updatedAt>Date.now()+300000)||new Set(items.map(item=>item.appid)).size!==items.length)throw fail(400,'Invalid Steam cover preferences');
  const values=await Promise.all(items.map(async item=>[String(item.appid),await writeSteamCoverOne(env,key,proof,item)]));
  return Array.isArray(body.preferences)?{preferences:Object.fromEntries(values)}:{preference:values[0][1]};
 }
