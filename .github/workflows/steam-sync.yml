@@ -1,10 +1,17 @@
 name: Steam library sync
-run-name: Steam library sync (${{ github.event_name }} · ${{ github.run_id }})
+run-name: Steam library sync (${{ inputs.sync_mechanism || github.event_name }} · ${{ inputs.request_id || github.run_id }})
 on:
-  schedule:
-    - cron: '17 * * * *'
   workflow_dispatch:
     inputs:
+      request_id:
+        description: Sync request ID
+        type: string
+        required: false
+      sync_mechanism:
+        description: Source of this sync
+        type: choice
+        options: [manual, schedule]
+        default: manual
       refresh_artwork:
         description: Refresh official fallbacks and SteamGridDB TOP5 candidates
         type: boolean
@@ -34,12 +41,19 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: '22'
-      - name: Restore encrypted Steam archive
+      - name: Restore encrypted Steam archive and immutable media
+        env:
+          APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD || secrets.APP_PASSWORD }}
         run: |
           set -euo pipefail
-          git fetch --no-tags --depth=1 origin refs/heads/data/steam-lab-web
-          git worktree add --detach "$RUNNER_TEMP/steam-lab-branch" FETCH_HEAD
-          cp "$RUNNER_TEMP/steam-lab-branch/steam-archive.json" "$RUNNER_TEMP/steam-archive.json"
+          if git ls-remote --exit-code origin refs/heads/data/steam-web >/dev/null 2>&1; then
+            git fetch --no-tags --depth=1 origin refs/heads/data/steam-web
+            git worktree add --detach "$RUNNER_TEMP/steam-web-branch" FETCH_HEAD
+            node --experimental-strip-types tools/steam-web-export.mjs --restore "$RUNNER_TEMP/steam-web-branch" "$RUNNER_TEMP/steam-archive.json"
+          else
+            git fetch --no-tags --depth=1 origin refs/heads/data/steam-lab-web
+            git show FETCH_HEAD:steam-archive.json > "$RUNNER_TEMP/steam-archive.json"
+          fi
           test -s "$RUNNER_TEMP/steam-archive.json"
       - name: Collect both Steam accounts and preserve existing cover candidates
         env:
@@ -48,17 +62,20 @@ jobs:
           STEAM_ID64: ${{ secrets.STEAM_ID64 }}
           STEAM_WEB_API_KEY_2: ${{ secrets.STEAM_WEB_API_KEY_2 }}
           STEAM_ID64_2: ${{ secrets.STEAM_ID64_2 }}
+          STEAM_SYNC_MECHANISM: ${{ github.event_name == 'push' && 'code-update' || inputs.sync_mechanism || 'manual' }}
+          STEAM_SYNC_REQUEST_ID: ${{ inputs.request_id }}
         run: node --experimental-strip-types tools/steam-archive.mjs --collect "$RUNNER_TEMP/steam-archive.json"
       - name: Validate encrypted Steam archive
         run: |
           set -euo pipefail
-          jq -e '.version == 2 and (.ciphertext | type == "string" and length > 1000 and length < 120000000)' "$RUNNER_TEMP/steam-archive.json" >/dev/null
+          jq -e '.version == 2 and (.ciphertext | type == "string" and length > 1000 and length < 350000000)' "$RUNNER_TEMP/steam-archive.json" >/dev/null
       - name: Determine whether this run refreshes artwork
         id: artwork
         env:
           REQUESTED: ${{ inputs.refresh_artwork || 'false' }}
+          MECHANISM: ${{ inputs.sync_mechanism || 'manual' }}
         run: |
-          if [ "$REQUESTED" = "true" ] || { [ "$GITHUB_EVENT_NAME" = "schedule" ] && [ "$(date -u +%d-%H)" = "01-00" ]; }; then
+          if [ "$REQUESTED" = "true" ] || { [ "$MECHANISM" = "schedule" ] && [ "$(date -u +%d-%H)" = "01-00" ]; }; then
             echo "refresh=true" >> "$GITHUB_OUTPUT"
           else
             echo "refresh=false" >> "$GITHUB_OUTPUT"
@@ -74,17 +91,6 @@ jobs:
         run: |
           node --experimental-strip-types tools/steam-native-artwork.mjs "$RUNNER_TEMP/steam-archive.json"
           node --experimental-strip-types tools/steam-cover-management-lab.mjs "$RUNNER_TEMP/steam-archive.json"
-      - name: Publish private encrypted Steam archive for the lab
-        run: |
-          set -euo pipefail
-          git -C "$RUNNER_TEMP/steam-lab-branch" config user.name github-actions[bot]
-          git -C "$RUNNER_TEMP/steam-lab-branch" config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          cp "$RUNNER_TEMP/steam-archive.json" "$RUNNER_TEMP/steam-lab-branch/steam-archive.json"
-          git -C "$RUNNER_TEMP/steam-lab-branch" add -- steam-archive.json
-          if ! git -C "$RUNNER_TEMP/steam-lab-branch" diff --cached --quiet; then
-            git -C "$RUNNER_TEMP/steam-lab-branch" commit -m "Update encrypted Steam archive"
-            git -C "$RUNNER_TEMP/steam-lab-branch" push origin HEAD:refs/heads/data/steam-lab-web
-          fi
       - name: Export compact encrypted site archive and immutable artwork
         env:
           APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD || secrets.APP_PASSWORD }}
@@ -92,17 +98,15 @@ jobs:
       - name: Publish public encrypted site archive and media
         run: |
           set -euo pipefail
-          if git ls-remote --exit-code origin refs/heads/data/steam-web >/dev/null 2>&1; then
-            git fetch --no-tags --depth=1 origin refs/heads/data/steam-web
-            git worktree add --detach "$RUNNER_TEMP/steam-web-branch" FETCH_HEAD
+          if [ -d "$RUNNER_TEMP/steam-web-branch" ]; then
+            : # Reuse the verified checkpoint from the restore stage.
           else
             git worktree add --orphan -b data/steam-web "$RUNNER_TEMP/steam-web-branch"
           fi
           git -C "$RUNNER_TEMP/steam-web-branch" config user.name github-actions[bot]
           git -C "$RUNNER_TEMP/steam-web-branch" config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          rm -rf "$RUNNER_TEMP/steam-web-branch/assets/steam-media"
-          mkdir -p "$RUNNER_TEMP/steam-web-branch/assets"
-          cp -a "$RUNNER_TEMP/steam-web/assets/steam-media" "$RUNNER_TEMP/steam-web-branch/assets/steam-media"
+          mkdir -p "$RUNNER_TEMP/steam-web-branch/assets/steam-media"
+          cp -a "$RUNNER_TEMP/steam-web/assets/steam-media/." "$RUNNER_TEMP/steam-web-branch/assets/steam-media/"
           cp "$RUNNER_TEMP/steam-web/steam-vault.json" "$RUNNER_TEMP/steam-web-branch/steam-vault.json"
           git -C "$RUNNER_TEMP/steam-web-branch" add -A -- steam-vault.json assets/steam-media
           if ! git -C "$RUNNER_TEMP/steam-web-branch" diff --cached --quiet; then

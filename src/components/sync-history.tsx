@@ -2,11 +2,12 @@ import {useMemo} from 'react';
 import {compareRecords,syncMechanismLabel,type RecordData} from '../data';
 import type {NintendoSyncEntry} from '../nintendo';
 import type {PlayStationSyncEntry} from '../playstation';
-import {NintendoMark,XboxOutlineMark,PlayStationMark} from './platform-mark';
+import type {SteamSyncEntry} from '../steam-history';
+import {NintendoMark,XboxOutlineMark,PlayStationMark,SteamMark} from './platform-mark';
 
 type HistoryItem={
  key:string;
- platform:'xbox'|'nintendo'|'playstation';
+ platform:'xbox'|'nintendo'|'playstation'|'steam';
  at:string;
  mechanism:string;
  warning?:string;
@@ -21,11 +22,13 @@ const nintendoMechanism=(value:NintendoSyncEntry['mechanism'])=>({
 })[value];
 
 const playstationMechanism=(value:PlayStationSyncEntry['mechanism'])=>({manual:'手动同步',schedule:'自动同步',unknown:'来源未记录'})[value];
-const platformNames={xbox:'Xbox',nintendo:'Nintendo Switch',playstation:'PlayStation'} as const;
-export function SyncHistory({records,nintendoHistory,playstationHistory,checking,onCheckCloud}:{
+const platformNames={xbox:'Xbox',nintendo:'Nintendo Switch',playstation:'PlayStation',steam:'Steam'} as const;
+const steamMechanism:Record<SteamSyncEntry['mechanism'],string>={manual:'手动同步',schedule:'自动同步','code-update':'代码更新',unknown:'来源未记录'};
+export function SyncHistory({records,nintendoHistory,playstationHistory,steamHistory=[],checking,onCheckCloud}:{
  records:RecordData[];
  nintendoHistory:NintendoSyncEntry[];
  playstationHistory:PlayStationSyncEntry[];
+ steamHistory?:SteamSyncEntry[];
  checking:boolean;
  onCheckCloud:()=>void;
 }){
@@ -49,8 +52,9 @@ export function SyncHistory({records,nintendoHistory,playstationHistory,checking
    key:'playstation:'+entry.at,platform:'playstation' as const,at:entry.at,
    mechanism:playstationMechanism(entry.mechanism),result:entry.games+' 款'
   }));
-  return [...xbox,...nintendo,...playstation].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)||a.key.localeCompare(b.key));
- },[records,nintendoHistory,playstationHistory]);
+  const steam:HistoryItem[]=steamHistory.map(entry=>({key:'steam:'+entry.at,platform:'steam',at:entry.at,mechanism:steamMechanism[entry.mechanism],result:entry.games+' 款'}));
+  return [...xbox,...nintendo,...playstation,...steam].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)||a.key.localeCompare(b.key));
+ },[records,nintendoHistory,playstationHistory,steamHistory]);
  return <section className="panel sync-history-panel">
   <div className="section-title sync-history-title">
    <div><h2>{items.length} 次</h2></div>
@@ -58,7 +62,7 @@ export function SyncHistory({records,nintendoHistory,playstationHistory,checking
   </div>
   {items.length?<div className="sync-history-list">
    {items.map(item=><div className="history-row sync-history-row" key={item.key} data-platform={item.platform}>
-    <span className="history-icon sync-history-icon" role="img" aria-label={platformNames[item.platform]} title={platformNames[item.platform]}>{item.platform==='nintendo'?<NintendoMark/>:item.platform==='playstation'?<PlayStationMark/>:<XboxOutlineMark/>}</span>
+    <span className="history-icon sync-history-icon" role="img" aria-label={platformNames[item.platform]} title={platformNames[item.platform]}>{item.platform==='nintendo'?<NintendoMark/>:item.platform==='playstation'?<PlayStationMark/>:item.platform==='steam'?<SteamMark/>:<XboxOutlineMark/>}</span>
     <div className="sync-history-copy">
      <div className="sync-history-heading"><span className="history-sync-mechanism">{item.mechanism}</span></div>
      <time dateTime={item.at}>{timestamp(item.at)}</time>

@@ -1,10 +1,10 @@
 // Public Actions metadata is independent of encrypted game archives.
-export type HealthPlatform='xbox'|'nintendo'|'playstation';
-export type HealthRun={id:number;attempt:number;createdAt:string;startedAt:string;updatedAt:string;status:string;conclusion:string|null;authRejected?:boolean};
+export type HealthPlatform='xbox'|'nintendo'|'playstation'|'steam';
+export type HealthRun={id:number;attempt:number;createdAt:string;startedAt:string;updatedAt:string;status:string;conclusion:string|null;displayTitle?:string;authRejected?:boolean};
 export type HealthFeed={available:boolean;checkedAt:number;runs:Partial<Record<HealthPlatform,HealthRun>>};
 export type HealthState='connected'|'syncing'|'warning'|'expired'|'unknown'|'unconnected';
 export type PlatformHealth={state:HealthState;label:string;detail:string;run?:HealthRun};
-const paths:Record<string,HealthPlatform>={'.github/workflows/sync.yml':'xbox','.github/workflows/nintendo-sync.yml':'nintendo','.github/workflows/playstation-sync.yml':'playstation'};
+const paths:Record<string,HealthPlatform>={'.github/workflows/sync.yml':'xbox','.github/workflows/nintendo-sync.yml':'nintendo','.github/workflows/playstation-sync.yml':'playstation','.github/workflows/steam-sync.yml':'steam'};
 const base='https://api.github.com/repos/sonder98/xbox-playlog-pages/actions';
 export const authMarker='Record confirmed platform authorization rejection';
 const validDate=(v:unknown):v is string=>typeof v==='string'&&Number.isFinite(Date.parse(v));
@@ -15,7 +15,7 @@ export function latestPlatformRuns(body:unknown):HealthFeed['runs']{
  for(const raw of rows){
   const platform=paths[typeof raw?.path==='string'?raw.path.split('@')[0]:''];
   if(!platform||raw.head_branch!=='main'||!Number.isSafeInteger(raw.id)||raw.id<=0||!validDate(raw.created_at)||!validDate(raw.updated_at)||typeof raw.status!=='string')continue;
-  const run:HealthRun={id:raw.id,attempt:Number.isSafeInteger(raw.run_attempt)&&raw.run_attempt>0?raw.run_attempt:1,createdAt:raw.created_at,startedAt:validDate(raw.run_started_at)?raw.run_started_at:raw.created_at,updatedAt:raw.updated_at,status:raw.status,conclusion:typeof raw.conclusion==='string'?raw.conclusion:null};
+  const run:HealthRun={id:raw.id,attempt:Number.isSafeInteger(raw.run_attempt)&&raw.run_attempt>0?raw.run_attempt:1,createdAt:raw.created_at,startedAt:validDate(raw.run_started_at)?raw.run_started_at:raw.created_at,updatedAt:raw.updated_at,status:raw.status,conclusion:typeof raw.conclusion==='string'?raw.conclusion:null,...(typeof raw.display_title==='string'?{displayTitle:raw.display_title}:{})};
   const old=out[platform];if(!old||Date.parse(run.createdAt)>Date.parse(old.createdAt)||(run.createdAt===old.createdAt&&run.id>old.id))out[platform]=run;
  }
  return out;
