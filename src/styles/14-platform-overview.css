@@ -1,25 +1,14 @@
-.stats.platform-overview.odyssey{--odyssey-ink:var(--text-primary);--odyssey-muted:var(--text-secondary);--odyssey-card:var(--surface);--odyssey-center:var(--surface-raised);--odyssey-line:rgba(248,250,252,.14);--odyssey-xbox:#22c55e;--odyssey-nintendo:#ef4444;--odyssey-playstation:#3b82f6;--odyssey-steam:#64748b;display:flex;flex-direction:column;gap:14px;padding:20px;border:1px solid var(--border);border-radius:20px;background:var(--odyssey-card);color:var(--odyssey-ink);box-shadow:none;min-width:0;font-variant-numeric:tabular-nums}
-:root[data-theme=light] .stats.platform-overview.odyssey{--odyssey-card:#fff;--odyssey-center:#fff;--odyssey-line:rgba(15,23,42,.12);--odyssey-xbox:#16803c;--odyssey-nintendo:#dc2626;--odyssey-playstation:#2563eb;--odyssey-steam:#26374d;border-color:#e5e7eb}
+.stats.platform-overview.odyssey{--odyssey-ink:var(--text-primary);--odyssey-muted:var(--text-secondary);--odyssey-card:var(--surface);--odyssey-center:var(--surface-raised);--odyssey-line:rgba(248,250,252,.14);--odyssey-xbox:#22c55e;--odyssey-nintendo:#ef4444;--odyssey-playstation:#3b82f6;--odyssey-steam:#64748b;display:flex;flex-direction:column;gap:4px;padding:19px 19px 12px;border:1px solid rgba(255,255,255,.07);border-radius:22px;background:var(--odyssey-card);color:var(--odyssey-ink);box-shadow:none;min-width:0;font-variant-numeric:tabular-nums}
+:root[data-theme=light] .stats.platform-overview.odyssey{--odyssey-card:#fff;--odyssey-center:#fff;--odyssey-line:rgba(15,23,42,.12);--odyssey-xbox:#16803c;--odyssey-nintendo:#dc2626;--odyssey-playstation:#2563eb;--odyssey-steam:#26374d;border-color:var(--border)}
 .odyssey [data-platform=xbox]{--odyssey-color:var(--odyssey-xbox)}
 .odyssey [data-platform=nintendo]{--odyssey-color:var(--odyssey-nintendo)}
 .odyssey [data-platform=playstation]{--odyssey-color:var(--odyssey-playstation)}
 .odyssey [data-platform=steam]{--odyssey-color:var(--odyssey-steam)}
-.odyssey-heading{display:flex;align-items:center;gap:7px;margin:0;font-size:16px;font-weight:650;line-height:1.3;color:var(--odyssey-ink)}
+.odyssey .odyssey-heading{min-height:40px;margin:0}
 .odyssey-heading svg{color:var(--odyssey-muted);flex:none}
-.odyssey-heading small{font-size:9px;font-weight:500;letter-spacing:.14em;color:var(--odyssey-muted);margin-left:auto;white-space:nowrap}
-.odyssey-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,330px) minmax(0,1fr);grid-template-rows:1fr 1fr;align-items:center;column-gap:12px;row-gap:0}
-.odyssey .odyssey-corner,.odyssey .odyssey-corner:first-child,.odyssey .odyssey-corner:last-child{display:flex;flex-direction:column;align-items:flex-start;gap:6px;min-width:0;width:100%;padding:4px 0;border:0;background:none;border-radius:0;color:var(--odyssey-ink);box-shadow:none;text-align:left;cursor:pointer;transition:opacity 250ms ease-out,color 250ms ease-out}
-.odyssey .odyssey-corner[data-platform=xbox]{grid-area:1/1}
-.odyssey .odyssey-corner[data-platform=nintendo]{grid-area:1/3}
-.odyssey .odyssey-corner[data-platform=playstation]{grid-area:2/1}
-.odyssey .odyssey-corner[data-platform=steam]{grid-area:2/3}
-.odyssey .odyssey-corner[data-platform=nintendo],.odyssey .odyssey-corner[data-platform=steam]{align-items:flex-end;text-align:right}
-.odyssey-platform-name{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--odyssey-muted);white-space:nowrap}
-.odyssey-platform-name i{width:7px;height:7px;flex:none;border-radius:50%;background:var(--odyssey-color)}
-.odyssey-corner strong{font-size:clamp(17px,3.3cqi,25px);letter-spacing:-.4px;font-weight:700;white-space:nowrap;line-height:1.15}
-.odyssey-corner small,.odyssey-center strong small{font-size:.6em;font-weight:400;color:var(--odyssey-muted);margin-left:3px;letter-spacing:0}
-.odyssey-corner[aria-pressed=true] .odyssey-platform-name,.odyssey-corner[aria-pressed=true] strong{color:var(--odyssey-color)}
-.odyssey-dial{grid-area:1/2/3/3;width:100%;max-width:330px;aspect-ratio:1;position:relative;isolation:isolate;margin:auto}
+.odyssey-layout{display:flex;justify-content:center;min-width:0;padding-inline:1px}
+.odyssey-dial{width:100%;max-width:330px;aspect-ratio:1;position:relative;isolation:isolate;margin:auto}
+.odyssey-center strong small{font-size:.6em;font-weight:400;color:var(--odyssey-muted);margin-left:3px;letter-spacing:0}
 .odyssey-chart{width:100%;height:100%;overflow:visible;display:block;fill:none}
 .odyssey-ticks,.odyssey-inner{stroke:var(--odyssey-line);stroke-width:5;transform-origin:160px 160px;animation:odyssey-rotate 80s linear infinite}
 .odyssey-inner{stroke-width:.8;animation-duration:50s;animation-direction:reverse}
@@ -55,15 +44,9 @@
 @keyframes odyssey-land{from{opacity:0;transform:translate(-50%,-50%) scale(.65)}70%{transform:translate(-50%,-50%) scale(1.08)}}
 @keyframes odyssey-reveal{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
 @container(max-width:600px){
- .odyssey-layout{grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto;row-gap:6px}
- .odyssey .odyssey-corner[data-platform=xbox]{grid-area:1/1}
- .odyssey .odyssey-corner[data-platform=nintendo]{grid-area:1/2}
- .odyssey .odyssey-corner[data-platform=playstation]{grid-area:3/1}
- .odyssey .odyssey-corner[data-platform=steam]{grid-area:3/2}
- .odyssey-dial{grid-area:2/1/3/3;max-width:308px}
- .odyssey-corner strong{font-size:20px}
+ .odyssey-dial{max-width:308px}
  .odyssey-center strong{font-size:27px}
 }
-@container(max-width:300px){.odyssey-heading small{display:none}.odyssey-center strong{font-size:23px}.odyssey-center-meta{font-size:10px}.odyssey-center-content{gap:4px}.odyssey .odyssey-marker{width:24px;height:24px}}
-@media(max-width:700px){.stats.platform-overview.odyssey{padding:16px;gap:12px}}
+@container(max-width:300px){.odyssey-center strong{font-size:23px}.odyssey-center-meta{font-size:10px}.odyssey-center-content{gap:4px}.odyssey .odyssey-marker{width:24px;height:24px}}
+@media(max-width:700px){.stats.platform-overview.odyssey{padding:16px 14px 10px;gap:4px;border-radius:20px}.odyssey-layout{padding-inline:2px}}
 @media(prefers-reduced-motion:reduce){.odyssey *{animation:none!important;transition:none!important}}
