@@ -26,7 +26,7 @@ import {MythicPosterWall} from './components/mythic-wall';
 import {MythicShowcase} from './components/mythic-showcase';
 import {mythicPosterWall} from './mythic-posters';
 import {mythicTitleFoil,useMythicRotationDay,warmMythicFonts,warmMythicPoster} from './mythic-assets';
-import {RecentGamesRail} from './components/recent-games';
+import {RecentGamesRail,totalGameHours} from './components/recent-games';
 import {OverviewHeading} from './components/overview-link';
 import {DustyPreview,DustyDetails} from './components/dusty-games';
 import {rankDustyGames} from './dusty-games';
@@ -287,13 +287,13 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
     if(!group.length)return null;
     return <section key={p} className="display-platform-group" data-platform={p} aria-label={p==='xbox'?'Xbox':p==='playstation'?'PlayStation':p==='steam'?'Steam':'Nintendo Switch'}>
      <h3 className="display-platform-heading">{p==='xbox'?<XboxOutlineMark/>:p==='playstation'?<PlayStationMark/>:p==='steam'?<SteamMark/>:<NintendoMark/>}<span>{p==='xbox'?'Xbox':p==='playstation'?'PlayStation':p==='steam'?'Steam':'Nintendo Switch'}</span><small>{group.length} 款</small></h3>
-     {group.map(g=><label key={g.id} className={'display-game-choice'+(draftHidden.includes(g.id)?' is-hidden':'')}><input type="checkbox" aria-label={'显示 '+g.name} checked={!draftHidden.includes(g.id)} disabled={savingDisplay} onChange={e=>setDraftHidden(ids=>e.target.checked?ids.filter(id=>id!==g.id):[...ids,g.id])}/><span className="display-game-cover"><GameCover game={g}/></span><span className="display-game-name">{g.name}</span>{draftHidden.includes(g.id)&&<EyeOff size={16} aria-label="已隐藏"/>}</label>)}
+     {group.map(g=><label key={g.id} className={'display-game-choice'+(draftHidden.includes(g.id)?' is-hidden':'')}><input type="checkbox" aria-label={'显示 '+g.name} checked={!draftHidden.includes(g.id)} disabled={savingDisplay} onChange={e=>setDraftHidden(ids=>e.target.checked?ids.filter(id=>id!==g.id):[...ids,g.id])}/><span className="display-game-cover"><GameCover game={g}/></span><span className="display-game-name"><span>{g.name}</span><small className="display-game-playtime">{totalGameHours(g.minutes)}</small></span>{draftHidden.includes(g.id)&&<EyeOff size={16} aria-label="已隐藏"/>}</label>)}
     </section>;
    }):<p className="small-empty">{onlyHidden?'没有符合条件的已隐藏游戏':'没有匹配的游戏'}</p>}</div>
    {displayError&&<p className="inline-error" role="alert">{displayError}</p>}
    <div className="display-manager-footer"><button className="secondary" disabled={savingDisplay} onClick={()=>setManageDisplay(false)}>取消</button><button className="primary" disabled={savingDisplay} onClick={saveDisplay}>{savingDisplay?'保存中…':'保存展示设置'}</button></div>
  </Modal>}
- {steamCoverManagerOpen&&tab==='manage'&&steam&&<DeferredPanel><SteamCoverManager library={steam} choices={steamCoverChoices} syncStatus={steamCoverSync.status} syncError={steamCoverSync.error} onChoose={chooseSteamCover} onClose={()=>setSteamCoverManagerOpen(false)}/></DeferredPanel>}
+ {steamCoverManagerOpen&&tab==='manage'&&steam&&<DeferredPanel><SteamCoverManager library={steam} choices={steamCoverChoices} hiddenIds={hiddenSet} syncStatus={steamCoverSync.status} syncError={steamCoverSync.error} onChoose={chooseSteamCover} onClose={()=>setSteamCoverManagerOpen(false)}/></DeferredPanel>}
  {manageCartridges&&tab==='manage'&&<CartridgeManager games={nintendo?.games||[]} hiddenIds={hiddenIds} preferences={cartridge.preferences} onSave={cartridge.save} onClose={()=>setManageCartridges(false)} loading={cartridge.loading} syncError={cartridge.error}/>}
   {mythicShowcase&&tab==='library'&&current&&<MythicShowcase posters={mythicPosters} profile={current.profile}
    onClose={back} onOpen={openMythicPoster}/>}

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import {encryptVault,decryptVault} from '../src/crypto.ts';
+import cartridgeWorker from '../cloudflare-sync/cartridge-preferences.mjs';
+import {deriveNintendoOwnerProof,nintendoOwnerProofDigest} from '../src/nintendo-auth-session.ts';
 async function checkBadge(container){
  const art=container.locator('.steam-perfect-game-icon');
  assert.equal(await art.count(),1);
@@ -27,7 +29,10 @@ export async function runSteamStartupChecks({browser,envelope,password}){
  for(const width of [390,1280]){
   const context=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block'});
   const page=await context.newPage();let reads=0,available=false;
+  const cloudStore=new Map(),ownerDigest=await nintendoOwnerProofDigest(await deriveNintendoOwnerProof(password));
+  const workerEnv={OWNER_VERIFIER:{get:async k=>k==='nintendo:owner-proof-digest'?ownerDigest:null},CARTRIDGE_PREFS:{get:async k=>cloudStore.get(k)||null,put:async(k,v)=>{cloudStore.set(k,v);}}};
   try{
+   await page.route('https://playlog-cartridges.example.test/**',async route=>{const req=route.request();const response=await cartridgeWorker.fetch(new Request(req.url(),{method:req.method(),headers:{Origin:'http://127.0.0.1:4173'},...(req.method()==='POST'?{body:req.postData()}:{} )}),workerEnv);await route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:await response.text()});});
    await page.route('**/vault.json*',r=>r.fulfill({json:envelope}));
    await page.route('**/nintendo-vault.json*',r=>r.fulfill({status:404,body:''}));
    await page.route('**/playstation-vault.json*',r=>r.fulfill({status:404,body:''}));
@@ -141,9 +146,26 @@ export async function runSteamStartupChecks({browser,envelope,password}){
    assert.ok((await page.locator('.sync-history-row[data-platform=steam]').innerText()).includes('自动同步'));
    assert.equal(await page.locator('.display-management-section [aria-label="Steam 封面管理"]').count(),0);
    await manage.getByRole('button',{name:'Steam 封面管理'}).click();
-   await page.locator('.steam-cover-manager').waitFor();
+   const covers=page.locator('.steam-cover-manager');
+   await covers.waitFor();
+   assert.equal(await covers.locator('.managed-game-hidden').count(),0);
+   assert.equal(await covers.getByText('保留 5 张候选，点击即可更换游戏库与详情页封面。',{exact:true}).count(),1);
    await page.keyboard.press('Escape');
-   await page.locator('.steam-cover-manager').waitFor({state:'hidden'});
+   await covers.waitFor({state:'hidden'});
+   await page.getByRole('button',{name:'管理展示',exact:true}).click();
+   const choice=page.locator('.display-game-choice').filter({has:page.getByRole('checkbox',{name:'显示 Steam startup fixture',exact:true})});
+   assert.equal(await choice.locator('.display-game-playtime').innerText(),'1.5 h');
+   await choice.getByRole('checkbox').uncheck();
+   await page.getByRole('button',{name:'保存展示设置',exact:true}).click();
+   await page.getByRole('dialog',{name:'游戏库显示管理'}).waitFor({state:'hidden'});
+   await manage.getByRole('button',{name:'Steam 封面管理'}).click();
+   await covers.waitFor();
+   assert.equal(await covers.locator('[data-managed-game-id="42"] .managed-game-hidden').innerText(),'已隐藏');
+   await page.keyboard.press('Escape');await covers.waitFor({state:'hidden'});
+   await page.getByRole('button',{name:'管理展示',exact:true}).click();
+   await page.getByRole('checkbox',{name:'显示 Steam startup fixture',exact:true}).check();
+   await page.getByRole('button',{name:'保存展示设置',exact:true}).click();
+   await page.getByRole('dialog',{name:'游戏库显示管理'}).waitFor({state:'hidden'});
    await manage.getByRole('button',{name:'立即同步',exact:true}).click();
    await manage.getByText('同步任务已提交').waitFor();
    assert.equal(dispatched.refreshArtwork,false);assert.match(dispatched.ownerProof,/^[a-f0-9]{64}$/);

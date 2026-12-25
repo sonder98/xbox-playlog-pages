@@ -3468,6 +3468,8 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       'Game covers appear immediately before their corresponding names');
     assert.equal(await displayChoices.locator('.display-game-cover img').count(),await displayChoices.count(),
       'The managed-game thumbnails use the existing game artwork');
+    assert.equal(await displayChoices.locator('.display-game-playtime').count(),await displayChoices.count());
+    assert.ok((await displayChoices.locator('.display-game-playtime').allTextContents()).every(s=>/^(?:[\d,.]+|—) h$/.test(s)),'All managed games show cumulative playtime or unknown');
     const displayCoverBounds=await displayChoices.first().locator('.display-game-cover').evaluate(el=>{
       const r=el.getBoundingClientRect();return {width:r.width,height:r.height};
     });
