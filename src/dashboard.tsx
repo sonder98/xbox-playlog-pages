@@ -3,7 +3,7 @@ import {addMissingPublicReviews} from './score-reference';
 import {NAV_DIAGNOSTICS_KEY} from './nav-diagnostics';
 import {sortNintendoByPlaytime} from './nintendo-game-detail';
 'use client';
-import {lazy,memo,useEffect,useMemo,useState} from 'react';
+import {lazy,memo,useEffect,useMemo,useRef,useState} from 'react';
 import {Gamepad2,LayoutDashboard,Library,Settings,CalendarDays,Search,Clock3,Trophy,X,ArrowRight,ChevronRight,SlidersHorizontal,EyeOff,Sun,Moon,Type,Check} from 'lucide-react';
 import {officialGameVisible,type Game,type RecordData} from './data';
 import {GameCard,GameCover,GameDetail,Modal} from './components/game';
@@ -32,7 +32,7 @@ import {DustyPreview,DustyDetails} from './components/dusty-games';
 import {rankDustyGames} from './dusty-games';
 import {AchievementPreview,AchievementJourney,AchievementShowcases} from './components/achievement-heatmap';
 import {createLibraryMetrics,selectLibraryGames} from './library-view';
-import {loadScorePreview,syncDisplay,api,playtimeLedgerForBackup,pcMetascoresForDisplay} from './vault';
+import {loadScorePreview,syncDisplay,api,playtimeLedgerForBackup,pcMetascoresForDisplay,startupSnapshot} from './vault';
 import {toSteamGame,type SteamLibrary} from './steam.ts';
 import {steamSyncHistory} from './steam-history';
 import {GameLibrarySortControl,GameLibrarySearchControl} from './components/achievement-sort-control';
@@ -62,13 +62,14 @@ const StardewWallLab=lazy(()=>import('./components/stardew-wall-lab'));
 const MemoGameCard=memo(GameCard);
 const MemoNintendoGameCard=memo(NintendoGameCard);
 export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:boolean}){
+ const [initial]=useState(startupSnapshot);
  const [scoreShortcut]=useState(()=>new URLSearchParams(window.location.search).get('score-lab')==='1');
  const [scoreLoadFailed,setScoreLoadFailed]=useState(false);
  const [snapshotScores,setScores]=useState<Map<string,number>>();
- const [records,setRecords]=useState<RecordData[]>([]),[modal,setModal]=useState<'sync'|'artwork'|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[loading,setLoading]=useState(true),[query,setQuery]=useState(''),[sort,setSort]=useState<GameLibrarySort|'metacritic'>(scoreShortcut?'metacritic':'recent'),[filter,setFilter]=useState<GameLibraryFilter>('all');
- const [playstation,setPlayStation]=useState<PlayStationLibrary|null>(null);
- const [nintendo,setNintendo]=useState<NintendoLibrary|null>(null),[platform,setPlatform]=useState<PlatformFilter>('all');
- const [steam,setSteam]=useState<SteamLibrary|null>(null);
+ const [records,setRecords]=useState<RecordData[]>(initial.records),[modal,setModal]=useState<'sync'|'artwork'|null>(null),[error,setError]=useState(initial.preferenceError),[notice,setNotice]=useState(''),[loading]=useState(false),[query,setQuery]=useState(''),[sort,setSort]=useState<GameLibrarySort|'metacritic'>(scoreShortcut?'metacritic':'recent'),[filter,setFilter]=useState<GameLibraryFilter>('all');
+ const [playstation,setPlayStation]=useState<PlayStationLibrary|null>(initial.playstation);
+ const [nintendo,setNintendo]=useState<NintendoLibrary|null>(initial.nintendo),[platform,setPlatform]=useState<PlatformFilter>('all');
+ const [steam,setSteam]=useState<SteamLibrary|null>(initial.steam);
  const [steamCoverManagerOpen,setSteamCoverManagerOpen]=useState(false);
  const [manualPhase,setManualPhase]=useState<'idle'|'queued'|'running'|'deploying'|'ready'|'error'>('idle');
  const [theme,setTheme]=useState<PlaylogTheme>(()=>readThemePreference());
@@ -97,13 +98,14 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  const [detailPageLab]=useState(()=>new URLSearchParams(window.location.search).get('detail-page-lab')==='1');
  const [particleLabOpen,setParticleLabOpen]=useState(()=>new URLSearchParams(window.location.search).get('mythic-particle-lab')==='1');
  const [momentDemoOpen,setMomentDemoOpen]=useState(()=>new URLSearchParams(window.location.search).get('mythic-moment-demo')==='1');
-  const [hiddenIds,setHiddenIds]=useState<string[]>([]),[manageDisplay,setManageDisplay]=useState(false),[draftHidden,setDraftHidden]=useState<string[]>([]),[displayQuery,setDisplayQuery]=useState(''),[displayPlatform,setDisplayPlatform]=useState<PlatformFilter>('all'),[onlyHidden,setOnlyHidden]=useState(false),[savingDisplay,setSavingDisplay]=useState(false),[displayError,setDisplayError]=useState('');
+  const [hiddenIds,setHiddenIds]=useState<string[]>(initial.hiddenIds),[manageDisplay,setManageDisplay]=useState(false),[draftHidden,setDraftHidden]=useState<string[]>([]),[displayQuery,setDisplayQuery]=useState(''),[displayPlatform,setDisplayPlatform]=useState<PlatformFilter>('all'),[onlyHidden,setOnlyHidden]=useState(false),[savingDisplay,setSavingDisplay]=useState(false),[displayError,setDisplayError]=useState('');
  const {tab,navigate:setTab,back,openLibrary,openAchievementHistory,openDusty,gameId,dayId,showcase,gapShowcase,mythicShowcase,mythicPosterId,openGame,changeGame,openAchievementDay,openAchievementShowcase,openAchievementGapShowcase,openAchievementGame,openMythicShowcase,openMythicPoster,changeAchievementDay}=usePageNavigation();
  const {mobileNavVisible,keepVisibleAfterTap,mobileNavRef,navGeneration}=useMobileNavigationVisibility(tab,gameId,dayId,showcase,gapShowcase);
  const current=records[0],games=current?.games||[];
  const steamCoverSync=useSteamCoverPreferences(current?.profile.xuid,steam?.archive.games.map(game=>game.appid));
  const steamCoverChoices=steamCoverSync.choices;
- useEffect(()=>{setSteam(null);setSteamCoverManagerOpen(false);},[current?.profile.xuid]);
+ const initialScope=useRef(current?.profile.xuid);
+ useEffect(()=>{if(initialScope.current===current?.profile.xuid)return;initialScope.current=current?.profile.xuid;setNintendo(null);setPlayStation(null);setSteam(null);setSteamCoverManagerOpen(false);},[current?.profile.xuid]);
  const [navDiagnostics,setNavDiagnostics]=useState(true);
  const [navDiagnosticsReady,setNavDiagnosticsReady]=useState(false);
  useEffect(()=>{try{setNavDiagnostics(localStorage.getItem(NAV_DIAGNOSTICS_KEY)!=='0');}catch{}setNavDiagnosticsReady(true);},[]);
@@ -121,14 +123,6 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  },[steam,steamCoverChoices]);
  const allGames=useMemo(()=>[...games,...(nintendo?.games||[]).map(g=>withNintendoArtworkChoice(g,cartridge.preferences[g.id])),...(playstation?.games||[]),...steamGames],[current,nintendo,playstation,cartridge.preferences,steamGames]);
  const achievementGames=useMemo(()=>allGames.filter(game=>game.platform!=='steam'),[allGames]);const playtimeLedger=playtimeLedgerForBackup();const combinedLedger=useMemo(()=>combinedPlaytimeLedger(playtimeLedger,nintendo?.games||[]),[playtimeLedger,nintendo]);const nintendoMax=Math.max(0,...(nintendo?.games||[]).map(g=>g.minutes||0));const pcScores=pcMetascoresForDisplay();const dusty=useMemo(()=>rankDustyGames(games,pcScores,Date.now(),current?.source||''),[current,pcScores]);const dustyIds=new Set(dusty.map(item=>item.game.id));const selected=allGames.find(g=>g.id===gameId&&(tab==='achievements'||dustyIds.has(g.id)||((isNintendoGame(g)||isPlayStationGame(g)||officialGameVisible(g,current?.source||''))&&!hiddenIds.includes(g.id))));
- useEffect(()=>{api('/api/records').then(async d=>{
-  try{const preferences=await api('/api/display-preferences');setHiddenIds(preferences.hiddenGameIds);}
-  catch(e){setError((e as Error).message);}
-  // Preferences may take time to decrypt. Do not overwrite an already refreshed
-  // cloud snapshot with the old record array captured before that await.
-  const fresh=await api('/api/records');
-  setRecords(previous=>previous[0]&&fresh.records[0]&&previous[0].at>fresh.records[0].at?previous:fresh.records);
- }).catch(e=>setError(e.message)).finally(()=>setLoading(false));},[]);
  const [displayBase,setDisplayBase]=useState<string[]>([]);
  const displayScope=current?.profile.xuid;
  useEffect(()=>{

@@ -127,3 +127,5 @@ Steam 手动同步与封面刷新使用既有 scheduler Worker 所有者校验�
 Metacritic 自动维护：Pages 从实际四平台加密检查点读取标题，服务端限时查询，按稳定 ID 加密发布至 data/metascore-live 和 metascore-vault.json，旧评分始终可用。新/缺失项目优先，未匹配每日重试，已有每周复查；Xbox 优先精确 PC 版；Nintendo/PS 必须对应平台，歧义不填。Steam 按官方 AppID 收集。第三方服务阻断时不绕过限制、不清空已知分数；仅输出汇总统计。时之笛 2026 Switch 2 版的 95 为有日期的二手来源快照（egg.network 2026-12），非实时官网读数，待官方来源可用后更新。
 
 Steam 新增游戏/缺失素材按小时同步识别，单轮最多6款，每日重试缺失项；月度/手动仍支持完整刷新。候选以稳定 GridID 保留已有选择和原始字节，新增补齐至 TOP5，不重排已保存候选；素材失败不阻塞游戏记录发布。
+
+首屏档案：Xbox 解锁后以账号作用域并行认证 Nintendo / PlayStation / Steam 的 IndexedDB 缓存（旧加密 localStorage 可迁移），同时读取本地显示偏好；Dashboard 首次渲染直接使用统一快照，不等待云端检查。缺失或损坏缓存不阻断启动，后续独立云端补齐；解锁、手动刷新和恢复仍沿用原有版本检查与加密档案策略。

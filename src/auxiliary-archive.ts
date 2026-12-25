@@ -24,13 +24,47 @@ export function matchingArchiveMarker(value:unknown,platform:AuxiliaryPlatform,d
 export function createAuxiliaryArchive<T extends Library>(deps:Dependencies<T>){
  let generation=0,scope='',secret='',library:T|null=null,digest='',nextFullAt=0;
  let pending:{force:boolean;promise:Promise<T|null>;cached:Promise<T|null>}|null=null;
+ let priming:Promise<T|null>|null=null;
  const now=deps.now||Date.now;
- function reset(){generation++;scope='';secret='';library=null;digest='';nextFullAt=0;pending=null;}
+ function reset(){generation++;scope='';secret='';library=null;digest='';nextFullAt=0;pending=null;priming=null;}
+ function prepare(context:Context){
+  if(scope!==context.scope||secret!==context.secret){reset();scope=context.scope;secret=context.secret;}
+  return !!scope&&!!secret;
+ }
+ async function accept(raw:string,password:string,current:()=>boolean){
+  if(!raw||raw.length>MAX_RAW)throw Error('平台加密档案容量无效。');
+  const hash=await archiveDigest(raw);
+  if(!current())return false;
+  if(library&&digest===hash)return true;
+  const next=await deps.decode(raw,password);
+  if(!current())return false;
+  if(library&&Date.parse(next.fetchedAt)<Date.parse(library.fetchedAt))return false;
+  library=next;digest=hash;
+  return true;
+ }
+ function prime(context:Context):Promise<T|null>{
+  if(!prepare(context))return Promise.resolve(null);
+  if(library)return Promise.resolve(library);
+  if(priming)return priming;
+  const started=generation,owner=scope,password=secret;
+  const current=()=>started===generation&&scope===owner&&secret===password;
+  priming=(async()=>{
+   try{const raw=await deps.readLocal(owner);if(raw&&current())await accept(raw,password,current);}catch{}
+   if(!current())return null;
+   if(!library){
+    try{const legacy=deps.readLegacy(owner);if(legacy&&await accept(legacy,password,current)&&current())void deps.saveLocal(owner,legacy,current).catch(()=>{});}catch{}
+   }
+   if(!current())return null;
+   const cached=library as T|null;
+   if(cached)nextFullAt=now()-Date.parse(cached.fetchedAt)>=STALE_START?0:now()+FULL_INTERVAL;
+   return cached;
+  })();
+  return priming;
+ }
  function refresh(context:Context,onCached?:(value:T)=>void,check:ArchiveCheck=false):Promise<T|null>{
   const force=check===true;
   const strict=force||check==='pull';
-  if(scope!==context.scope||secret!==context.secret){reset();scope=context.scope;secret=context.secret;}
-  if(!scope||!secret)return Promise.resolve(null);
+  if(!prepare(context))return Promise.resolve(null);
   if(pending){
    if(force&&!pending.force){
     const requestedGeneration=generation;
@@ -40,36 +74,10 @@ export function createAuxiliaryArchive<T extends Library>(deps:Dependencies<T>){
   }
   const started=generation,owner=scope,password=secret;
   const current=()=>started===generation&&scope===owner&&secret===password;
-  async function accept(raw:string){
-   if(!raw||raw.length>MAX_RAW)throw Error('平台加密档案容量无效。');
-   const hash=await archiveDigest(raw);
-   if(!current())return false;
-   if(library&&digest===hash)return true;
-   const next=await deps.decode(raw,password);
-   if(!current())return false;
-   if(library&&Date.parse(next.fetchedAt)<Date.parse(library.fetchedAt))return false;
-   library=next;digest=hash;
-   return true;
-  }
   async function run(){
-   if(!library){
-    // Prefer the new database; a corrupt or missing entry falls back to the
-    // previous version's encrypted localStorage. Keep the old key for rollback.
-    let raw:string|null=null;
-    try{raw=await deps.readLocal(owner);if(raw)await accept(raw);}catch{}
-    if(!current())return null;
-    if(!library){
-     try{const legacy=deps.readLegacy(owner);if(legacy&&await accept(legacy)&&current()){raw=legacy;void deps.saveLocal(owner,legacy,current).catch(()=>{});}}catch{}
-    }
-    if(!current())return null;
-    // accept() updates the closure asynchronously; capture its resulting value.
-    const cached=library as T|null;
-    if(cached){
-     onCached?.(cached);
-     nextFullAt=now()-Date.parse(cached.fetchedAt)>=STALE_START?0:now()+FULL_INTERVAL;
-    }
-   }
+   const cached=await prime(context);
    if(!current())return null;
+   if(cached)onCached?.(cached);
    try{
     // An unchanged marker suppresses the full transfer and PBKDF2 work. A
     // periodic direct read and forced sync checks bypass stale CDN markers.
@@ -84,7 +92,7 @@ export function createAuxiliaryArchive<T extends Library>(deps:Dependencies<T>){
     if(response.status===404&&!library)return null;
     if(!response.ok)throw Error('平台云端档案暂不可用。');
     const raw=await response.text(),before=digest;
-    if(!await accept(raw)||!current())return current()?library:null;
+    if(!await accept(raw,password,current)||!current())return current()?library:null;
     nextFullAt=now()+FULL_INTERVAL;
     if(before!==digest)void deps.saveLocal(owner,raw,current).catch(()=>{});
     return library;
@@ -96,5 +104,5 @@ export function createAuxiliaryArchive<T extends Library>(deps:Dependencies<T>){
   void task.then(clear,clear);
   return strict?task:entry.cached;
  }
- return {refresh,reset};
+ return {prime,peek:()=>library,refresh,reset};
 }
