@@ -148,18 +148,21 @@ export async function runSteamStartupChecks({browser,envelope,password}){
    await manage.getByText('同步任务已提交').waitFor();
    assert.equal(dispatched.refreshArtwork,false);assert.match(dispatched.ownerProof,/^[a-f0-9]{64}$/);
    assert.equal(await manage.getByRole('button',{name:'立即同步',exact:true}).isDisabled(),true);
-   // Reopen the same remembered browser with the network archives unavailable.
-   // Observe the first nonempty recent rail, not a later settled screenshot.
-   await page.waitForFunction(async()=>{const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('playlog-encrypted-history-v1',1);r.onsuccess=()=>resolve(r.result);r.onerror=reject;});try{return await new Promise(resolve=>{const r=db.transaction('snapshots').objectStore('snapshots').getAllKeys();r.onsuccess=()=>resolve(r.result.some(key=>String(key).startsWith('aux:steam:')));r.onerror=()=>resolve(false);});}finally{db.close();}});
+   // Reopen with all three validated auxiliary caches and unavailable cloud archives.
    const payload=await decryptVault(envelope,password),scope=payload.records[0].profile.xuid;
-   await page.evaluate(async({scope,steam})=>{const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('playlog-encrypted-history-v1',1);r.onsuccess=()=>resolve(r.result);r.onerror=reject;});try{await new Promise((resolve,reject)=>{const tx=db.transaction('snapshots','readwrite');tx.objectStore('snapshots').put(JSON.stringify(steam),'aux:steam:'+scope);tx.oncomplete=resolve;tx.onerror=reject;});}finally{db.close();}},{scope,steam});
+   const nintendo=await encryptVault({schemaVersion:1,platform:'Nintendo Switch',fetchedAt:now,games:[{gameId:'nintendo:title:startup',titleName:'Switch startup fixture',totalPlayedMinutes:60,firstPlayedAt:now,lastPlayedAt:now,dailyActivity:[]}],dailyCoverageDates:[],syncHistory:[],dailyLedger:[]},password,2);
+   const ps=await encryptVault({schemaVersion:1,platform:'PlayStation',fetchedAt:now,games:[{gameId:'playstation:concept:startup',title:'PS startup fixture',totalPlaytimeSeconds:3600,platforms:['PS5'],lastPlayedAt:now,trophyTitleIds:[],artwork:{}}],trophyTitles:[],syncHistory:[]},password,2);
+   await page.evaluate(async({scope,steam,nintendo,ps})=>{const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('playlog-encrypted-history-v1',1);r.onsuccess=()=>resolve(r.result);r.onerror=reject;});try{await new Promise((resolve,reject)=>{const tx=db.transaction('snapshots','readwrite'),store=tx.objectStore('snapshots');for(const [name,data] of Object.entries({steam,nintendo,playstation:ps}))store.put(JSON.stringify(data),'aux:'+name+':'+scope);tx.oncomplete=resolve;tx.onerror=reject;});}finally{db.close();}},{scope,steam,nintendo,ps});
    available=false;
-   await page.addInitScript(()=>{window.firstRecent=null;const observer=new MutationObserver(()=>{const rail=document.querySelector('[data-overview-section="recent"]');if(rail&&window.firstRecent===null){window.firstRecent=rail.textContent;observer.disconnect();}});observer.observe(document,{childList:true,subtree:true});});
-   await page.goto('http://127.0.0.1:4173/xbox-playlog-pages/#overview');
+   await page.route('**/nintendo-vault.json*',r=>r.fulfill({status:503,body:''}));
+   await page.route('**/playstation-vault.json*',r=>r.fulfill({status:503,body:''}));
+   await page.addInitScript(()=>{window.firstRecent=null;const observer=new MutationObserver(()=>{const rail=document.querySelector('[data-overview-section="recent"]');if(rail&&window.firstRecent===null){window.firstRecent=[...rail.querySelectorAll('.recent-game-card')].map(card=>card.dataset.platform);observer.disconnect();}});observer.observe(document,{childList:true,subtree:true});});
+   await page.goto('http://127.0.0.1:4173/xbox-playlog-pages/?cached-startup=1#overview');
    await page.waitForFunction(()=>window.firstRecent!==null||!!document.querySelector('input[type=password]'));
    if(await page.locator('input[type=password]').count()){await page.getByLabel('应用访问密码').fill(password);await page.getByRole('button',{name:'解锁我的游戏档案'}).click();}
    await page.waitForFunction(()=>window.firstRecent!==null);
-   assert.ok((await page.evaluate(()=>window.firstRecent)).includes('Steam startup fixture'),'First overview render includes cached Steam data even if cloud is unavailable');
+   const firstPlatforms=await page.evaluate(()=>window.firstRecent);
+   for(const platform of ['xbox','nintendo','playstation','steam'])assert.ok(firstPlatforms.includes(platform),'First overview render includes cached '+platform);
    console.log('CACHED_STARTUP_ATOMIC_OK width='+width);
    console.log('STEAM_STARTUP_UI_OK width='+width);
   }finally{await context.close();}
