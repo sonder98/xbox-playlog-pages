@@ -66,3 +66,21 @@ test('manual pull shares a marker check, downloads only changed archives and rep
  await assert.rejects(f.archive.refresh(ctx,undefined,'pull'));
  assert.deepEqual(await background,JSON.parse(second));
 });
+
+test('cache-only startup authenticates once without any network request, and offline refresh keeps the initial value',async()=>{
+ const f=fixture();
+ const a=f.archive.prime(ctx),b=f.archive.prime(ctx);assert.equal(a,b);
+ assert.deepEqual(await a,JSON.parse(first));assert.deepEqual(f.archive.peek(),JSON.parse(first));assert.equal(f.reads.length,0);assert.equal(f.decodes,1);
+ f.offline();assert.deepEqual(await f.archive.refresh(ctx),JSON.parse(first));assert.equal(f.decodes,1);
+ f.archive.reset();assert.equal(f.archive.peek(),null);
+});
+test('missing or corrupt local archives never block startup on a cloud request',async()=>{
+ for(const local of [null,'invalid']){
+  const f=fixture({local});assert.equal(await f.archive.prime(ctx),null);assert.equal(f.reads.length,0);
+  assert.deepEqual(await f.archive.refresh(ctx),JSON.parse(first));assert.equal(f.reads.length,1);
+ }
+});
+test('reset during cache priming discards old data',async()=>{
+ const f=fixture();const pending=f.archive.prime(ctx);f.archive.reset();
+ assert.equal(await pending,null);assert.equal(f.archive.peek(),null);
+});

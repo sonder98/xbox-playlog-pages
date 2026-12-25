@@ -30,6 +30,7 @@ function prepareNintendoOwnerProof(secret:string){
 let dailyPlaytime:DailyPlaytimeLedger|null=null;
 let pcMetascores:PcMetascores={};
 let designPreferences:DisplayPreferences|null=null;
+let startupHiddenIds:string[]=[],startupPreferenceError='';
 const localKey='playlog-pages-encrypted-imports-v1';
 /** Install an already-decrypted archive. Refresh must never run expensive
  * PBKDF2 + AES-GCM + JSON expansion twice for the same cloud envelope. */
@@ -37,12 +38,19 @@ async function applyDecryptedVault(secret:string,envelope:unknown,payload:any,fr
 export async function unlock(secret:string,envelope:unknown,{fromCache=false}:{fromCache?:boolean}={}){
  const generation=++xboxGeneration;
  nintendoArchive.reset();playstationArchive.reset();steamArchive.reset();
- if(await applyDecryptedVault(secret,envelope,await decryptVault(envelope,secret),fromCache,generation)&&generation===xboxGeneration)configureRasterStorage(records[0]?.profile.xuid,secret);
+ if(await applyDecryptedVault(secret,envelope,await decryptVault(envelope,secret),fromCache,generation)&&generation===xboxGeneration){
+  configureRasterStorage(records[0]?.profile.xuid,secret);
+  const scope=records[0]?.profile.xuid||'',context={scope,secret};
+  startupHiddenIds=[];startupPreferenceError='';
+  const preferences=scope?readDisplayPreferences(scope,secret,localStorage).then(value=>({ids:value.hiddenGameIds,error:''}),error=>({ids:[] as string[],error:(error as Error).message})):Promise.resolve({ids:[] as string[],error:''});
+  const [display]=await Promise.all([preferences,nintendoArchive.prime(context),playstationArchive.prime(context),steamArchive.prime(context)]);
+  if(generation===xboxGeneration){startupHiddenIds=display.ids;startupPreferenceError=display.error;}
+ }
 }
 /** A cached archive can open immediately, but an hour-old copy must verify
  * the real encrypted vault rather than trusting a potentially stale marker. */
 export function needsFullCloudCheckOnOpen(){return cachedSnapshotNeedsFullCheck(cloudLatestAt);}
-export function lock(){configureRasterStorage();xboxGeneration++;nintendoArchive.reset();playstationArchive.reset();steamArchive.reset();records=[];password='';nintendoOwnerProofPromise=null;cloudLatestAt='';dailyPlaytime=null;pcMetascores={};}
+export function lock(){configureRasterStorage();xboxGeneration++;nintendoArchive.reset();playstationArchive.reset();steamArchive.reset();records=[];password='';nintendoOwnerProofPromise=null;cloudLatestAt='';dailyPlaytime=null;pcMetascores={};startupHiddenIds=[];startupPreferenceError='';}
 export function pcMetascoresForDisplay(){return pcMetascores;}
 export function playtimeLedgerForBackup(){return dailyPlaytime;}
 export async function api(path:string,body?:any):Promise<any>{if(!password)throw Error('请先解锁游戏档案。');if(path==='/api/records'&&!body)return {records};if(path==='/api/display-preferences'){if(import.meta.env.DEV&&designPreferences){if(body)designPreferences=normalizeDisplayPreferences(body);return designPreferences;}const xuid=records[0]?.profile.xuid;if(!xuid)throw Error('请先读取游戏档案。');if(body&&cartridgeCloudUrl)return syncDisplay(body);
@@ -113,6 +121,8 @@ function platformArchive<T extends {fetchedAt:string}>(platform:AuxiliaryPlatfor
 const nintendoArchive=platformArchive('nintendo',normalizeNintendoLibrary);
 const playstationArchive=platformArchive('playstation',normalizePlayStationLibrary);
 const steamArchive=platformArchive('steam',normalizeSteamLibrary);
+/** The initial dashboard receives one authenticated, local-only snapshot. */
+export function startupSnapshot(){return {records,nintendo:nintendoArchive.peek(),playstation:playstationArchive.peek(),steam:steamArchive.peek(),hiddenIds:designPreferences?.hiddenGameIds??startupHiddenIds,preferenceError:startupPreferenceError};}
 export function refreshNintendoLibrary(onCached?:(value:NintendoLibrary)=>void,force:ArchiveCheck=false):Promise<NintendoLibrary|null>{
  return nintendoArchive.refresh({scope:records[0]?.profile.xuid||'',secret:password},onCached,force);
 }
