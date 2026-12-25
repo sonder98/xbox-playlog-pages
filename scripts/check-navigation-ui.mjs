@@ -1432,7 +1432,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.deepEqual(await page.locator('[data-overview-section]').evaluateAll(els=>els.map(el=>el.dataset.overviewSection)),['recent','heatmap','showcases','dusty','stats']);
     assert.equal(await page.locator('.dusty-preview').count(),1,'Dusty preview belongs after achievements-gap showcase');
     assert.equal(await page.locator('.dusty-preview .dust-card').count(),0,'Non-Xbox fixtures must not invent official missing-visibility games');
-    const overviewHeadings=page.locator('.overview-section-heading');
+    const overviewHeadings=page.locator('.overview-section-heading:has(.overview-module-link)');
     assert.equal(await overviewHeadings.count(),5,'All five navigable Overview modules share one heading component');
     assert.deepEqual(await overviewHeadings.evaluateAll(els=>els.map(el=>[
       el.querySelector('h2')?.textContent?.trim(),
