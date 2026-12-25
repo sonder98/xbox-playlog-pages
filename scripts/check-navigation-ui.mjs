@@ -929,7 +929,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(siteTheme.primary.color,'rgb(255, 255, 255)','CTA text is white for 5.37:1 contrast on official green');
     assert.equal(await page.evaluate(()=>getComputedStyle(document.documentElement).getPropertyValue('--accent-text').trim().toUpperCase()),
       '#62D56B','Small labels use a readable green derived from the official hue');
-    assert.equal(await page.locator('.odyssey-corner[data-platform=xbox]').evaluate(el=>getComputedStyle(el).getPropertyValue('--odyssey-color').trim()),'#22c55e','Odyssey uses its dedicated dark Xbox token');
+    assert.equal(await page.locator('.odyssey-marker[data-platform=xbox]').evaluate(el=>getComputedStyle(el).getPropertyValue('--odyssey-color').trim()),'#22c55e','Odyssey uses its dedicated dark Xbox token');
     assert.equal(siteTheme.selected,'rgb(16, 124, 16)','Active filters use Xbox official green');
     assert.deepEqual(siteTheme.level,['rgb(48, 48, 48)','rgb(28, 58, 30)',
       'rgb(28, 87, 31)','rgb(34, 109, 44)','rgb(16, 124, 16)'],
@@ -1403,9 +1403,13 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(await page.locator('.overview-refresh').count(),0,'Dark Overview has no manual sync button');
     const statsBeforeHiding=await page.locator('.stats').innerText();
     assert.equal(await page.locator('.stats [data-overview-total]').count(),2);
-    assert.equal(await page.locator('.stats .odyssey-corner').count(),4);
-    assert.equal(await page.locator('.stats .odyssey-corner [data-metric=hours]').count(),4);
-    await page.locator('.stats .odyssey-corner[data-platform=xbox]').click();
+    assert.equal(await page.locator('.stats .odyssey-corner').count(),0);
+    assert.equal(await page.locator('.stats .odyssey-heading').innerText(),'游戏生涯星盘');
+    assert.equal(await page.locator('.stats .odyssey-heading h2 + svg').count(),1);
+    const headingStyles=await page.locator('.stats .odyssey-heading h2,.dusty-preview .overview-section-heading h2').evaluateAll(els=>els.map(el=>{const s=getComputedStyle(el);return [s.fontSize,s.fontWeight,s.lineHeight,el.getBoundingClientRect().left];}));
+    assert.equal(headingStyles.length,2);
+    assert.deepEqual(headingStyles[0],headingStyles[1],'Odyssey heading matches the dusty card typography and left axis');
+    await page.locator('.stats .odyssey-marker[data-platform=xbox]').click();
     await page.locator('.stats .odyssey-honor .mythic-badge-art img.is-ready').waitFor();
     await page.locator('.stats .odyssey-center').click();
     assert.equal(await page.locator('.stats').evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
@@ -1428,7 +1432,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.deepEqual(await page.locator('[data-overview-section]').evaluateAll(els=>els.map(el=>el.dataset.overviewSection)),['recent','heatmap','showcases','dusty','stats']);
     assert.equal(await page.locator('.dusty-preview').count(),1,'Dusty preview belongs after achievements-gap showcase');
     assert.equal(await page.locator('.dusty-preview .dust-card').count(),0,'Non-Xbox fixtures must not invent official missing-visibility games');
-    const overviewHeadings=page.locator('.overview-section-heading');
+    const overviewHeadings=page.locator('.overview-section-heading:has(.overview-module-link)');
     assert.equal(await overviewHeadings.count(),5,'All five navigable Overview modules share one heading component');
     assert.deepEqual(await overviewHeadings.evaluateAll(els=>els.map(el=>[
       el.querySelector('h2')?.textContent?.trim(),

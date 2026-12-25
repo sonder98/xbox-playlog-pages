@@ -37,11 +37,8 @@ export function PlatformOverview({games,ready}:{games:Game[];ready:boolean}){
  },[animate]);
  const label=(r:typeof summary.rows[number])=>r.known?hours(r.minutes):'—';
  return <section ref={root} className="stats platform-overview odyssey" data-overview-section="stats" data-entered={animate} data-visible={visible} aria-label="游戏生涯星盘" onClick={()=>setFocus(null)} onKeyDown={e=>{if(e.key==='Escape')setFocus(null);}}>
-  <h2 className="odyssey-heading"><Sparkles size={19} strokeWidth={1.5}/><span>游戏生涯星盘</span><small>GAMING ODYSSEY</small></h2>
+  <div className="overview-section-heading odyssey-heading"><div className="overview-section-heading-main"><h2>游戏生涯星盘</h2><Sparkles size={19} strokeWidth={1.5} aria-hidden="true"/></div></div>
   <div className="odyssey-layout">
-   {summary.rows.map(r=><button type="button" key={r.platform} data-platform={r.platform} className="odyssey-corner platform-overview-row" data-dimmed={!!focus&&focus!==r.platform} aria-pressed={focus===r.platform} aria-label={platforms[r.platform].name+' '+label(r)+' 小时'} onClick={e=>{e.stopPropagation();toggle(r.platform);}}>
-    <span className="odyssey-platform-name"><i/>{platforms[r.platform].name}</span><strong><span data-metric="hours">{label(r)}</span><small>h</small></strong>
-   </button>)}
    <div className="odyssey-dial">
     <svg className="odyssey-chart" viewBox="0 0 320 320" aria-label="各平台真实游玩时间比例">
      <circle className="odyssey-ticks" cx="160" cy="160" r="147" pathLength="100" strokeDasharray=".17 .83"/>
