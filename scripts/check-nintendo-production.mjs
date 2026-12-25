@@ -549,6 +549,8 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.equal(await editionManager.getByRole('combobox',{name:'Nintendo Fixture 版本'}).getAttribute('data-value'),'physical2','Manual cartridge choice survives a reload');
   assert.equal(await editionManager.getByRole('combobox',{name:'Nintendo Empty 版本'}).getAttribute('data-value'),'digital1');
   assert.equal(await editionManager.locator('[data-visibility="hidden"]').getByRole('combobox',{name:'Nintendo Fixture 版本'}).count(),1,'Hidden game appears in its own cartridge group');
+  assert.equal(await editionManager.locator('[data-visibility="hidden"] .managed-game-hidden').innerText(),'已隐藏');
+  assert.equal(await editionManager.locator('[data-visibility="visible"] .managed-game-hidden').count(),0);
   assert.equal(await editionManager.locator('[data-visibility="visible"]').getByRole('combobox',{name:'Nintendo Empty 版本'}).count(),1,'Visible game appears in the visible cartridge group');
    assert.equal(await editionManager.getByRole('combobox',{name:'Nintendo Fixture 发行地区'}).getAttribute('data-value'),'JPN');
   await editionManager.getByRole('button',{name:'关闭详情'}).click();
