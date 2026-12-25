@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import {encryptVault,decryptVault} from '../src/crypto.ts';
+import cartridgeWorker from '../cloudflare-sync/cartridge-preferences.mjs';
+import {deriveNintendoOwnerProof,nintendoOwnerProofDigest} from '../src/nintendo-auth-session.ts';
 async function checkBadge(container){
  const art=container.locator('.steam-perfect-game-icon');
  assert.equal(await art.count(),1);
@@ -27,7 +29,10 @@ export async function runSteamStartupChecks({browser,envelope,password}){
  for(const width of [390,1280]){
   const context=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block'});
   const page=await context.newPage();let reads=0,available=false;
+  const cloudStore=new Map(),ownerDigest=await nintendoOwnerProofDigest(await deriveNintendoOwnerProof(password));
+  const workerEnv={OWNER_VERIFIER:{get:async k=>k==='nintendo:owner-proof-digest'?ownerDigest:null},CARTRIDGE_PREFS:{get:async k=>cloudStore.get(k)||null,put:async(k,v)=>{cloudStore.set(k,v);}}};
   try{
+   await page.route('https://playlog-cartridges.example.test/**',async route=>{const req=route.request();const response=await cartridgeWorker.fetch(new Request(req.url(),{method:req.method(),headers:{Origin:'http://127.0.0.1:4173'},...(req.method()==='POST'?{body:req.postData()}:{} )}),workerEnv);await route.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:await response.text()});});
    await page.route('**/vault.json*',r=>r.fulfill({json:envelope}));
    await page.route('**/nintendo-vault.json*',r=>r.fulfill({status:404,body:''}));
    await page.route('**/playstation-vault.json*',r=>r.fulfill({status:404,body:''}));
