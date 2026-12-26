@@ -1,3 +1,4 @@
+import type {DailyPlaytimeLedger} from '../playtime-ledger';
 import {useMemo} from 'react';
 import {compareRecords,syncMechanismLabel,type RecordData} from '../data';
 import type {NintendoSyncEntry} from '../nintendo';
@@ -24,8 +25,9 @@ const nintendoMechanism=(value:NintendoSyncEntry['mechanism'])=>({
 const playstationMechanism=(value:PlayStationSyncEntry['mechanism'])=>({manual:'手动同步',schedule:'自动同步',unknown:'来源未记录'})[value];
 const platformNames={xbox:'Xbox',nintendo:'Nintendo Switch',playstation:'PlayStation',steam:'Steam'} as const;
 const steamMechanism:Record<SteamSyncEntry['mechanism'],string>={manual:'手动同步',schedule:'自动同步','code-update':'代码更新',unknown:'来源未记录'};
-export function SyncHistory({records,nintendoHistory,playstationHistory,steamHistory=[],checking,onCheckCloud}:{
+export function SyncHistory({records,playtimeLedger,nintendoHistory,playstationHistory,steamHistory=[],checking,onCheckCloud}:{
  records:RecordData[];
+ playtimeLedger?:DailyPlaytimeLedger|null;
  nintendoHistory:NintendoSyncEntry[];
  playstationHistory:PlayStationSyncEntry[];
  steamHistory?:SteamSyncEntry[];
@@ -34,7 +36,7 @@ export function SyncHistory({records,nintendoHistory,playstationHistory,steamHis
 }){
  const items=useMemo(()=>{
   const xbox:HistoryItem[]=records.map((record,index)=>{
-   const delta=compareRecords(record,records[index+1]);
+   const delta=compareRecords(record,records[index+1],playtimeLedger);
    return {
     key:'xbox:'+record.id,platform:'xbox' as const,at:record.at,
     mechanism:syncMechanismLabel(record.syncMechanism)+(record.syncReusedFromAt?' · 复用快照':''),
@@ -54,7 +56,7 @@ export function SyncHistory({records,nintendoHistory,playstationHistory,steamHis
   }));
   const steam:HistoryItem[]=steamHistory.map(entry=>({key:'steam:'+entry.at,platform:'steam',at:entry.at,mechanism:steamMechanism[entry.mechanism],result:entry.games+' 款'}));
   return [...xbox,...nintendo,...playstation,...steam].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)||a.key.localeCompare(b.key));
- },[records,nintendoHistory,playstationHistory,steamHistory]);
+ },[records,playtimeLedger,nintendoHistory,playstationHistory,steamHistory]);
  return <section className="panel sync-history-panel">
   <div className="section-title sync-history-title">
    <div><h2>{items.length} 次</h2></div>
