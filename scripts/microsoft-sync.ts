@@ -7,7 +7,7 @@ import {readState,writeState} from './microsoft-state.ts';
 import {getPasswords,readVault} from './password.ts';
 import {publishSnapshot} from './snapshot.ts';
 import {cacheRecordImages} from './image-cache.ts';
-import {appendPlaytimeSamples,boundaryPlaytimeSweep} from '../src/playtime-ledger.ts';
+import {appendPlaytimeSamples,boundaryPlaytimeSweep,recoverInitialPlaytime} from '../src/playtime-ledger.ts';
 import {shouldReuseRecentXboxSnapshot} from './microsoft-sync-policy.ts';
 import {fixedPcMetascores} from './fixed-pc-metascores.ts';
 import {completion} from '../src/completion.ts';
@@ -114,6 +114,8 @@ writeState(root+'/candidate.json',{...result,record:{...result.record,games:allS
  lastFullCatalogAt:result.audit.fullRefresh?result.record.at:(saved?.lastFullCatalogAt??cacheBaseline?.at??result.record.at)},key);
 session.save();
 const daily=appendPlaytimeSamples(ledger,result.statsSamples);
+const initialRecovery=recoverInitialPlaytime(daily,[result.record,...previous]);
+console.log('INITIAL_PLAYTIME_RECOVERY '+JSON.stringify(initialRecovery));
 await publishSnapshot(result.record,previous.slice(0,29),target,daily,fixedPcMetascores(result.record.games.map(g=>g.id),key),result.statsSamples.length>0&&!result.audit.failed&&(process.env.PLAYTIME_FORCE_SWEEP==='true'||boundaryPlaytimeSweep(result.record.at)),{
   titles:result.audit.titles,existingAttempted:result.audit.existingAttempted,existingFailed:result.audit.existingFailed,
   newFailed:result.audit.newFailed,failed:result.audit.failed,historySourcesFailed:result.audit.historySourcesFailed,

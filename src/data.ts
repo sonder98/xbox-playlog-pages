@@ -1,3 +1,4 @@
+import type {DailyPlaytimeLedger} from './playtime-ledger.ts';
 import {validateGroups} from './completion.ts';
 export type Achievement = { id:string; name:string; image:string; cachedImage?:string; unlockedAt:string|null; unlockedDates?:string[]; rarity:number|null; unlocked:boolean; description?:string; groupId?:string; points?:number; progressPercent?:number; trophyType?:'bronze'|'silver'|'gold'|'platinum' };
 export type AchievementGroup={id:string;name:string;kind:'base'|'dlc'|'update';achievementIds:string[];earned:number;total:number};
@@ -90,9 +91,17 @@ export function validateRecord(input:any):{profile:Profile;games:Game[];source:s
  const artworkRefresh=validArtworkRefresh(input.artworkRefresh);
  return {profile:{xuid:input.profile.xuid,gamertag:String(input.profile.gamertag||'Xbox 玩家').slice(0,100),avatar:safeImage(input.profile.avatar),...(safeImage(input.profile.cachedAvatar)?{cachedAvatar:safeImage(input.profile.cachedAvatar)}:{})},games,...(artworkRefresh?{artworkRefresh}:{}),source:input.source==='Exophase'?'Exophase':input.source==='Xbox'?'Xbox':input.source==='OpenXBL'?'OpenXBL':'导入',warnings:Array.isArray(input.warnings)?input.warnings.slice(0,30).map((v:any)=>String(v).slice(0,300)):[],...(normalizeSyncMechanism(input.syncMechanism)?{syncMechanism:normalizeSyncMechanism(input.syncMechanism)}:{}),...(typeof input.syncReusedFromAt==='string'&&Number.isFinite(Date.parse(input.syncReusedFromAt))?{syncReusedFromAt:new Date(input.syncReusedFromAt).toISOString()}:{})};
 }
-export function compareRecords(current:RecordData, previous?:RecordData){
+export function compareRecords(current:RecordData, previous?:RecordData,ledger?:DailyPlaytimeLedger|null){
  if(!previous||previous.profile.xuid!==current.profile.xuid)return {minutes:null,achievements:null,corrections:0};
  const old=new Map(previous.games.map(g=>[g.id,g]));let minutes=0,achievements=0,corrections=0;
- for(const g of current.games){const o=old.get(g.id);if(!o)continue;if(o.minutes!==null&&g.minutes!==null){const d=g.minutes-o.minutes;if(d<0)corrections++;else minutes+=d;}achievements+=Math.max(0,g.earned-o.earned);}
+ for(const g of current.games){
+  const o=old.get(g.id);
+  if(o?.minutes!=null&&g.minutes!==null){const d=g.minutes-o.minutes;if(d<0)corrections++;else minutes+=d;}
+  else if(current.source==='Xbox'&&previous.source==='Xbox'){
+   const credit=ledger?.initialCredits?.[g.id];
+   if(credit?.recordId===current.id&&credit.minutes===g.minutes&&Number.isSafeInteger(credit.minutes)&&credit.minutes>0)minutes+=credit.minutes;
+  }
+  if(o)achievements+=Math.max(0,g.earned-o.earned);
+ }
  return {minutes,achievements,corrections};
 }

@@ -1,3 +1,4 @@
+import type {RecordData,Game} from './data.ts';
 /** Privacy-preserving daily playtime sampling. This lives INSIDE the encrypted vault.
  * Xbox MinutesPlayed is cumulative, not a timestamped per-session play log.
  * Each positive difference is assigned to the PREVIOUS sample's calendar
@@ -6,12 +7,14 @@
 export const PLAYTIME_TIME_ZONE='Asia/Shanghai' as const;
 export const PLAYTIME_SINCE='2026-11-01';
 export type PlaytimeSample={id:string;minutes:number;at:string};
+export type InitialPlaytimeCredit={recordId:string;minutes:number;day:string};
 export type DailyPlaytimeLedger={
  version:1;timeZone:typeof PLAYTIME_TIME_ZONE;since:typeof PLAYTIME_SINCE;
  latest:Record<string,{at:string;minutes:number;creditedMinutes?:number}>;
  days:Record<string,Record<string,number>>;
  crossDay:Record<string,Record<string,number>>;
  corrections:Record<string,number>;
+ initialCredits?:Record<string,InitialPlaytimeCredit>;
 };
 const key=(date:string,id:string)=>date+'|'+id;
 export function shanghaiDate(at:string):string{
@@ -112,4 +115,57 @@ export function firstRecordedPlayDates(ledger:DailyPlaytimeLedger|null|undefined
 export function dailyGameMinutes(ledger:DailyPlaytimeLedger|null|undefined,day:string,id:string):number|null{
  const value=ledger?.days[day]?.[id];
  return typeof value==='number'&&Number.isFinite(value)?value:null;
+}
+
+/**
+ * A new title can appear in the Xbox history before MinutesPlayed becomes
+ * available. Recover its first counter only when retained official snapshots
+ * bound the likely first play: absence, recent lastPlayed, then a plausible
+ * cumulative duration. Mere null -> number on an old title is NOT evidence.
+ * Keep the earlier observed play date, never fabricate a midnight split.
+ */
+export function recoverInitialPlaytime(ledger:DailyPlaytimeLedger,records:readonly RecordData[]){
+ const latest=records[0];
+ if(!latest||latest.source!=='Xbox')return {games:0,minutes:0};
+ const ordered=records.filter(r=>r.source==='Xbox'&&r.profile.xuid===latest.profile.xuid&&Number.isFinite(Date.parse(r.at))&&!r.syncReusedFromAt).sort((a,b)=>Date.parse(a.at)-Date.parse(b.at));
+ const snapshots=ordered.map(r=>({record:r,at:Date.parse(r.at),games:new Map(r.games.map(g=>[g.id,g]))}));
+ const credits=ledger.initialCredits??={};
+ const totals=new Map<string,number>(),firstDays=new Map<string,string>();
+ for(const [day,values] of recordedPlayBuckets(ledger)){
+  for(const [id,minutes] of Object.entries(values||{})){
+   if(!positiveMinutes(minutes))continue;
+   totals.set(id,(totals.get(id)||0)+minutes);
+   const earlier=firstDays.get(id);if(!earlier||day<earlier)firstDays.set(id,day);
+  }
+ }
+ let games=0,minutes=0;
+ for(const game of latest.games){
+  const id=game.id,observed=ledger.latest[id];
+  if(!/^\d{1,15}$/.test(id)||credits[id]||!observed||game.officialHidden!==false)continue;
+  const start=snapshots.findIndex(s=>s.games.has(id));
+  if(start<1)continue;
+  const absent=snapshots[start-1],appearance=snapshots[start],first=appearance.games.get(id)!;
+  const end=snapshots.findIndex((s,i)=>i>=start&&s.games.get(id)?.minutes!=null);
+  if(end<start)continue;
+  const measured=snapshots[end],initial=measured.games.get(id)!;
+  const amount=initial.minutes;
+  const played=Date.parse(first.lastPlayed||'');
+  if(amount===null||!positiveMinutes(amount)||!Number.isFinite(played)||played<absent.at||played>measured.at||shanghaiDate(first.lastPlayed!)<ledger.since)continue;
+  const window=measured.at-absent.at;
+  if(window<=0||window>24*3600_000||amount*60_000>window)continue;
+  // A known old unlock or earlier numeric observation means it was not a new play.
+  const oldEvidence=(g:Game|undefined)=>g?.achievements?.some(a=>a.unlocked&&(!a.unlockedAt||Date.parse(a.unlockedAt)<absent.at));
+  if(oldEvidence(first)||oldEvidence(initial))continue;
+  if(Date.parse(observed.at)<measured.at)continue;
+  const day=shanghaiDate(first.lastPlayed!);
+  if(firstDays.has(id)&&firstDays.get(id)!<day)continue;
+  // A prior repair or a credited zero-baseline increment must not be counted twice.
+  const highWater=Math.max(observed.minutes,observed.creditedMinutes??observed.minutes);
+  if(amount+(totals.get(id)||0)>highWater)continue;
+  const bucket=ledger.days[day]??={};
+  bucket[id]=(bucket[id]??0)+amount;
+  credits[id]={recordId:measured.record.id,minutes:amount,day};
+  games++;minutes+=amount;
+ }
+ return {games,minutes};
 }
