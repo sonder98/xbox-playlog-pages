@@ -85,7 +85,7 @@
 .library-games-panel .game-card .game-time-span{margin-inline-start:auto;color:var(--library-date)}
 .library-games-panel .game-card .game-achievement,
 .library-games-panel .game-card .game-achievement>.game-playtime{color:var(--library-stat)}
-.library-games-panel .game-card .platform-badge svg{width:1.32em;height:1.32em}
+.library-games-panel .game-card .platform-badge svg{width:1.32em;height:1.32em;color:inherit;display:block}
 .library-games-panel .platform-badge[data-platform="xbox"]{color:var(--library-xbox)}
 .library-games-panel .platform-badge[data-platform="steam"]{color:var(--library-steam)}
 .library-games-panel .platform-badge[data-platform="playstation"]{color:var(--library-ps)}
