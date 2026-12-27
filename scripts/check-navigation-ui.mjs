@@ -2641,6 +2641,26 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     if(mobile){
       const measured=await measureLibraryCard();
       assert.equal(measured.columns,2,'Phone keeps its original two-column game library layout');
+      const positions=await libraryCard.evaluate(card=>{
+        const sample=card.cloneNode(true);
+        card.after(sample);
+        try{
+          const title=sample.querySelector('.game-title');
+          const rect=selector=>sample.querySelector(selector).getBoundingClientRect();
+          return ['Go','Death Stranding 2: On the Beach'].map(name=>{
+            title.textContent=name;
+            const cover=rect('.game-art'),track=rect('.game-progress .progress');
+            const stats=rect('.game-achievement');
+            return {title:title.offsetHeight,bottom:cover.bottom-track.bottom,
+              stats:cover.bottom-stats.bottom,height:sample.offsetHeight};
+          });
+        }finally{sample.remove();}
+      });
+      const [short,long]=positions;
+      assert.ok(long.title>short.title);
+      assert.equal(short.height,long.height);
+      assert.ok(positions.every(p=>Math.abs(p.bottom-5)<1),JSON.stringify(positions));
+      assert.ok(Math.abs(short.stats-long.stats)<1);
       assert.ok(Math.abs(measured.cover.width-112)<2,'Phone keeps its 112px game cover');
       assert.ok(measured.progress.left>=measured.cover.right-2,
         'Phone progress remains in the right information column, not stretched across the card');
