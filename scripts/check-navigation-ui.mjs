@@ -98,14 +98,23 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(await labCards.locator('.game-time-span').count(),0);
     assert.equal(await labCards.locator('.game-progress .dust-score').count(),0);
     assert.equal(await labCards.locator('.game-copy .game-last > .dust-score').count(),ratings.length);
-    const trailingAlignment=await labCards.locator('.game-last:has(>.dust-score)').evaluateAll(rows=>rows.map(row=>{
+    const switchRows=await labCards.locator('.nintendo-game-metrics').evaluateAll(rows=>rows.map(row=>{
+      const card=row.closest('.game-card');
+      const date=row.querySelector('.nintendo-game-last-played').getBoundingClientRect();
+      const time=row.querySelector('.game-playtime').getBoundingClientRect();
+      const score=card.querySelector('.dust-score')?.getBoundingClientRect();
+      return date.right<=time.left+1&&Math.abs(date.top+date.height/2-time.top-time.height/2)<1&&
+        (!score||Math.abs(score.right-card.querySelector('.game-copy').getBoundingClientRect().right)<1);
+    }));
+    assert.ok(switchRows.every(Boolean),'Switch keeps the date beside playtime and right-aligns the score');
+    const trailingAlignment=await labCards.locator('.game-last:has(>.dust-score):has(>.game-last-played)').evaluateAll(rows=>rows.map(row=>{
       const badge=row.querySelector('.dust-score'),date=row.querySelector('.game-last-played');
       const r=row.getBoundingClientRect(),b=badge.getBoundingClientRect(),d=date.getBoundingClientRect();
       return {right:Math.abs(r.right-b.right),left:Math.abs(r.left-d.left),overlap:d.right>b.left+1,sameRow:d.top<b.bottom&&b.top<d.bottom};
     }));
     assert.ok(trailingAlignment.length>0&&trailingAlignment.every(a=>a.right<1&&a.left<1&&!a.overlap&&a.sameRow),'Scores sit at the right edge of the same metadata row: '+JSON.stringify(trailingAlignment));
     if(mobile){
-      const alignment=await labCards.locator('.game-last:has(>.dust-score)').evaluateAll(rows=>rows.map(row=>{
+      const alignment=await labCards.locator('.game-last:has(>.dust-score):has(>.game-last-played)').evaluateAll(rows=>rows.map(row=>{
         const date=row.querySelector('.game-last-played'),badge=row.querySelector('.dust-score'),mark=badge.querySelector('.dust-score-mark'),value=badge.querySelector('strong');
         const center=el=>{const rect=el.getBoundingClientRect();return rect.top+rect.height/2;};
         const font=Number.parseFloat(getComputedStyle(date).fontSize);
