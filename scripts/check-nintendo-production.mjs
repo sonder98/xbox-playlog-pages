@@ -154,6 +154,9 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.equal(await page.locator('.game-card[data-game-id="nintendo:title:empty"] .progress').getAttribute('aria-valuenow'),'50');
   const fixtureCard=page.locator('.game-card[data-game-id="nintendo:title:fixture"]');
   const exactThreshold=page.locator('.game-card[data-game-id="nintendo:title:empty"]');
+  const fillPercent=card=>card.locator('.progress>span').evaluate(el=>parseFloat(el.style.width));
+  assert.equal(await fillPercent(fixtureCard),100);
+  assert.ok(Math.abs(await fillPercent(exactThreshold)-65.9754)<0.01,'Half the maximum playtime uses the 0.6 power curve');
   assert.equal(await fixtureCard.getAttribute('data-playtime-flow'),'true');
   assert.equal(await exactThreshold.getAttribute('data-playtime-flow'),null,'Exactly 100 hours remains static');
   await fixtureCard.scrollIntoViewIfNeeded();
