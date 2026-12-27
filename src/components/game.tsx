@@ -10,7 +10,7 @@ import {completion} from '../completion';
 import {GamerscoreIcon} from './gamerscore-icon';
 import {GameJourney} from './game-journey';
 import {MythicBadgeArt} from './mythic-badge';
-import {PlatformTitleMark} from './platform-mark';
+import {PlatformTitleMark,PlatformBadge} from './platform-mark';
 
 // Temporarily unpublished: retain the journey implementation for a future redesign.
 // Flip this flag only when the redesigned experience is approved for release.
@@ -20,7 +20,7 @@ import {AchievementWall} from './achievement-wall';
 import {sortAchievements,filterAchievements,type AchievementSort,type AchievementUnlockFilter} from '../achievement-sort';
 import type {Game,Achievement} from '../data';
 import {coverArtwork,preloadDetailArtwork} from '../cover-artwork';
-import {formatAchievementTimeSpan,type AchievementTimeSpan} from '../achievement-time-span';
+import {type AchievementTimeSpan} from '../achievement-time-span';
 import {achievementRarityTier} from '../rare-achievements';
 
 export const hours=(minutes:number|null)=>minutes===null?'暂无时长':`${(minutes/60).toLocaleString('zh-CN',{maximumFractionDigits:1})} 小时`;
@@ -98,7 +98,7 @@ export function GameCard({game,onOpen,priority=false,span,previewScore}:{preview
   const steam=game.platform==='steam'||game.id.startsWith('steam:');
   return <button ref={cardRef} className="game-card" data-game-id={game.id} data-platform={steam?'steam':isPlayStationGame(game)?'playstation':undefined} data-mythic={state.mythic&&!steam?"true":undefined} data-apex={state.apexVisual&&!steam?"true":undefined} onPointerEnter={()=>preloadDetailArtwork(game,import.meta.env.BASE_URL)} onFocus={()=>preloadDetailArtwork(game,import.meta.env.BASE_URL)} onPointerDown={()=>preloadDetailArtwork(game,import.meta.env.BASE_URL)} onClick={()=>onOpen(game.id)} aria-label={`查看 ${game.name} 的游戏详情${state.mythic?'，本体全成就':''}`}>
     <span className="game-art"><GameCover game={game} priority={priority}/></span>
-    <span className="game-copy"><span className="game-title">{game.name}</span><span className="game-last"><span className="game-last-played">最近游玩 {date(game.lastPlayed)}</span>{previewScore!==undefined?<ScorePreview score={previewScore}/>:<span className="game-time-span" title={span?(span.basis==='first-play'?'首次记录游玩：'+span.firstPlayedDate+'；按上海自然日计算':'首次解锁成就：'+new Date(span.firstUnlockedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})+'；按成就解锁时间间隔计算')+'；最后解锁成就：'+new Date(span.lastUnlockedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'}):'没有可用的已解锁成就时间'}>时间跨度：{formatAchievementTimeSpan(span)}</span>}</span></span>
+    <span className="game-copy"><span className="game-title">{game.name}</span><span className="game-last"><span className="game-last-played" title={'最近游玩 '+date(game.lastPlayed)}><PlatformBadge game={game}/>{date(game.lastPlayed)}</span>{previewScore!==undefined?<ScorePreview score={previewScore}/>:span&&<span className="game-time-span" title={(span.basis==='first-play'?'首次记录游玩：'+span.firstPlayedDate+'；按上海自然日计算':'首次解锁成就：'+new Date(span.firstUnlockedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})+'；按成就解锁时间间隔计算')+'；最后解锁成就：'+new Date(span.lastUnlockedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai'})}>时间跨度：{Math.round(span.days)}天</span>}</span></span>
     <span className="game-progress"><span className="game-achievement"><span className="achievement-metric" aria-label={steam&&game.steamAchievementStatus==='unknown'?'Steam 成就数据暂不可用':`${state.base?'本体':'已同步'}成就 ${state.earned}/${state.total}`} title={state.base?'本体成就':'成就总数 · 本体分组待确认'}><Trophy size={14}/><span>{steam&&game.steamAchievementStatus==='unknown'?'—':state.earned+'/'+state.total}</span></span>{extra&&extra.total>0&&<span className="achievement-metric" aria-label={`追加内容成就 ${extra.earned}/${extra.total}`} title="DLC 与更新成就"><span className="dlc-mark">DLC</span><span>{extra.earned}/{extra.total}</span></span>}<span className="achievement-metric game-playtime" aria-label={'游玩时长 '+hours(game.minutes)}><Clock3 size={13}/>{hours(game.minutes)}</span></span><Progress earned={state.earned} total={state.total} complete={state.mythic} label={game.name+' 成就完成度'}/></span>
   </button>;
 }

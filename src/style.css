@@ -56,3 +56,37 @@
  .game-detail .detail-summary:has(.lab-score) .detail-metrics{gap:4px}
  .game-detail .detail-summary:has(.lab-score) .detail-mythic-trigger{padding-inline:2px}
 }
+
+.library-games-panel .game-card{
+ --library-date:#a0aec3;
+ --library-stat:#d2dcec;
+ --library-title:#fff;
+ --library-steam:#94c9ef;
+ --library-xbox:#5dcc62;
+ --library-ps:#71aeff;
+ --library-switch:#ff626a;
+}
+:root[data-theme="light"] .library-games-panel .game-card{
+ --library-date:#8492aa;
+ --library-stat:#475569;
+ --library-title:#101828;
+ --library-steam:#1b335a;
+ --library-xbox:#107c10;
+ --library-ps:#0068bf;
+ --library-switch:#e60012;
+}
+.library-games-panel .game-card:not([data-mythic]) .game-title{color:var(--library-title)}
+:root[data-theme="light"] .library-games-panel[data-title-foil] .game-card[data-mythic="true"]:not([data-apex="true"]) .game-title{
+ background-image:linear-gradient(115deg,#99540b,#b46a12 42%,#a55e0b 70%,#99540b);
+}
+.library-games-panel .game-card .game-last{align-items:center;column-gap:4px}
+.library-games-panel .game-card .game-last-played,
+.library-games-panel .game-card .nintendo-game-last-played{display:inline-flex;align-items:center;gap:5px;color:var(--library-date)}
+.library-games-panel .game-card .game-time-span{margin-inline-start:auto;color:var(--library-date)}
+.library-games-panel .game-card .game-achievement,
+.library-games-panel .game-card .game-achievement>.game-playtime{color:var(--library-stat)}
+.library-games-panel .game-card .platform-badge svg{width:1.32em;height:1.32em;color:inherit;display:block}
+.library-games-panel .platform-badge[data-platform="xbox"]{color:var(--library-xbox)}
+.library-games-panel .platform-badge[data-platform="steam"]{color:var(--library-steam)}
+.library-games-panel .platform-badge[data-platform="playstation"]{color:var(--library-ps)}
+.library-games-panel .platform-badge[data-platform="nintendo"]{color:var(--library-switch)}
