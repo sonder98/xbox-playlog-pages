@@ -44,9 +44,10 @@ function CompletionOrnament({apex=false}:{apex?:boolean}){
     <path d="M70 8L73 14L80 16L73 19L70 25L67 19L60 16L67 14Z" fill={apex?"#fff3bf":"#f0fff5"}/>
   </svg>;
 }
-export function Progress({earned,total,label,complete=false,className='',minimumFill=false}:{earned:number;total:number;label:string;complete?:boolean;className?:string;minimumFill?:boolean}){
+export function Progress({earned,total,label,complete=false,className='',minimumFill=false,visualExponent}:{earned:number;total:number;label:string;complete?:boolean;className?:string;minimumFill?:boolean;visualExponent?:number}){
   const percent=total?Math.min(100,Math.round(earned/total*100)):0;
-  return <span className={'progress'+(complete?' complete':'')+(className?' '+className:'')} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><span style={{width:percent+'%',...(minimumFill&&earned>0&&total>0?{minWidth:2}:{})}}/></span>;
+  const width=visualExponent && total>0 ? Math.pow(Math.min(1,Math.max(0,earned/total)),visualExponent)*100 : percent;
+  return <span className={'progress'+(complete?' complete':'')+(className?' '+className:'')} role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}><span style={{width:width+'%',...(minimumFill&&earned>0&&total>0?{minWidth:2}:{})}}/></span>;
 }
 export function GameCover({game,wide=false,priority=false}:{game:Game;wide?:boolean;priority?:boolean}){
   const {landscapes,candidates}=coverArtwork(game,wide,import.meta.env.BASE_URL);
