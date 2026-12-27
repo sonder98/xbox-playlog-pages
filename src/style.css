@@ -90,3 +90,10 @@
 .library-games-panel .platform-badge[data-platform="steam"]{color:var(--library-steam)}
 .library-games-panel .platform-badge[data-platform="playstation"]{color:var(--library-ps)}
 .library-games-panel .platform-badge[data-platform="nintendo"]{color:var(--library-switch)}
+
+@media (370px < width <= 700px){
+ .library-games-panel .game-card .game-progress{
+  align-self:end;
+  margin-block:3px 5px;
+ }
+}
