@@ -675,6 +675,24 @@
  border-color:#edc35b;
  box-shadow:inset 0 0 0 1px rgba(255,247,214,.94);
 }
+@property --rare-frame-angle{
+ syntax:"<angle>";inherits:false;initial-value:0deg;
+}
+@keyframes rare-frame-orbit{to{--rare-frame-angle:360deg}}
+@media(prefers-reduced-motion:no-preference){
+ .achievement-wall-tile.is-rare:not(.is-locked)::after{
+  --rare-frame-gold:#c48a1d;
+  border-image:repeating-conic-gradient(from var(--rare-frame-angle),
+   var(--rare-frame-gold) 0deg 98deg,#f6c453 124deg,#fff9db 146deg,
+   #ffe591 158deg,var(--rare-frame-gold) 180deg) 1;
+  animation:rare-frame-orbit 4s linear infinite;
+ }
+ :root[data-theme="dark"] .achievement-wall-tile.is-rare:not(.is-locked)::after{
+  --rare-frame-gold:#edc35b;
+ }
+ .achievement-wall-tile.is-rare:nth-child(3n)::after{animation-delay:-.65s}
+ .achievement-wall-tile.is-rare:nth-child(3n+1)::after{animation-delay:-1.3s}
+}
 .achievement-wall-tile.is-selected{outline:2px solid var(--accent-text);outline-offset:-2px;z-index:1}
 .achievement-wall-tile>svg{color:var(--text-muted)}
 .achievement-wall-inspect{

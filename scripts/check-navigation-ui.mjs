@@ -294,8 +294,10 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
           await page.evaluate(value=>document.documentElement.dataset.theme=value,theme);
           const rareFrames=await rareTiles.evaluateAll(els=>els.map(el=>{
             const style=getComputedStyle(el,'::after');
-            return {width:style.borderTopWidth,color:style.borderTopColor,highlight:style.boxShadow};
+            return {width:style.borderTopWidth,color:style.borderTopColor,highlight:style.boxShadow,flow:style.animationName,paint:style.borderImageSource};
           }));
+          const reduced=await page.evaluate(()=>matchMedia("(prefers-reduced-motion: reduce)").matches);
+          assert.ok(rareFrames.every(frame=>reduced?frame.flow==="none":frame.flow==="rare-frame-orbit"&&frame.paint.includes("conic-gradient")));
           assert.ok(rareFrames.every(frame=>parseFloat(frame.width)>=2),theme+' theme keeps rare frames at least 2 CSS px thick');
           assert.ok(rareFrames.every(frame=>frame.color===color),theme+' theme uses a high-contrast gold');
           assert.ok(rareFrames.every(frame=>frame.highlight.includes('inset')),theme+' theme retains the inner metallic highlight');
