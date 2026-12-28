@@ -2,7 +2,7 @@ import type {Game} from '../data';
 import {isPlayStationGame} from '../playstation';
 import {GameCover} from './game';
 import {preloadDetailArtwork} from '../cover-artwork';
-import {isNintendoGame,nintendoPercent} from '../nintendo';
+import {isNintendoGame,nintendoPercent,nintendoBarWidth} from '../nintendo';
 import {overallAchievementPercent} from '../overall-achievement-progress';
 
 export const totalGameHours=(minutes:number|null):string=>minutes===null?'— h':(minutes/60).toLocaleString('zh-CN',{maximumFractionDigits:1})+' h';
@@ -21,7 +21,7 @@ export function RecentGamesRail({games,onGame,nintendoMax=0}:{games:Game[];onGam
      <span className="recent-game-progress-track" role="progressbar"
       aria-label={game.name+(nintendo?' 相对游玩时长':' 全部成就进度（包含本体及 DLC）')}
       aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct??0}>
-      <span style={{width:(pct??0)+'%'}}/>
+      <span style={{width:(nintendo?nintendoBarWidth(game.minutes,nintendoMax):pct??0)+'%'}}/>
      </span>
      {!nintendo&&<strong>{pct===null?'—':pct+'%'}</strong>}
     </span>

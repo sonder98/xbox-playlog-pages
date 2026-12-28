@@ -335,6 +335,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.match(await archive.locator('[data-testid="nintendo-last-played"]').innerText(),/2026\/11\/10/);
   assert.equal(await archive.locator('[data-testid="nintendo-play-span"]').innerText(),'跨越 3 年 6 月');
   assert.equal(await archive.locator('.nintendo-archive-footnote').count(),0,'Archive state omits redundant explanatory text');
+  assert.ok(Math.abs(await archive.locator('.nintendo-detail-progress>span').evaluate(el=>parseFloat(el.style.width))-65.9754)<0.01,'Switch detail and library use identical relative widths');
   assert.equal(await archive.locator('.nintendo-detail-progress').getAttribute('aria-valuenow'),'50');
   const archiveGallery=archive.getByTestId('nintendo-cartridge-gallery');await archiveGallery.locator('.cs-rail').waitFor();
   const archiveTop=await topGeometry(archiveDialog);
