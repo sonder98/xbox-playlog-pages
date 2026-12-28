@@ -8,8 +8,8 @@ import './crop-v4.css';
 
 const base=import.meta.env.BASE_URL;
 const url=(key:string)=>base+'assets/crop-v4/'+key+'.webp';
-const focus=[/stardew|星露谷/i,/octopath.*(ii|2)|歧路旅人.*2/i,/assassin.*odyssey|刺客信条.*奥德赛/i];
-const rank=(g:Game)=>focus.findIndex(re=>re.test(g.name))<0?3:focus.findIndex(re=>re.test(g.name));
+const focus=[/stardew|星露谷/i,/octopath.*(ii|2)|歧路旅人.*2/i,/assassin.*odyssey|刺客信条.*奥德赛/i,/assassin.*mirage|刺客信条.*幻景/i,/richman\s*11|大富翁\s*11/i,/hades\s*(ii|2)|哈迪斯\s*2/i];
+const rank=(g:Game)=>focus.findIndex(re=>re.test(g.name))<0?6:focus.findIndex(re=>re.test(g.name));
 type Box={left:number;top:number;side:number;ring:number;heat:string;files:Record<string,string>};
 type View={box?:Box;keys:Map<string,string>};
 async function id(value:string){

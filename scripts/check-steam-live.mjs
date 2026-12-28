@@ -52,7 +52,7 @@ async function main(){
      if(v4){
       const select=lab.locator('.auto-crop select');
       await select.waitFor({timeout:60000});
-      for(let i=0;i<3;i++){
+      for(let i=0;i<6;i++){
        await select.selectOption({index:i});
        await lab.waitForFunction(()=>document.querySelector('.v4-pair img[alt="自动裁剪"]')?.naturalWidth===256,null,{timeout:30000});
        const changed=await lab.locator('.v4-pair img[alt="自动裁剪"]').evaluate(img=>img.src.includes('crop-v4'));

@@ -14,15 +14,15 @@ function batch(x,y,size,ring=0){
  });
 }
 test('Locate center and lower corner from the entire frame',()=>{
- for(const [x,y,s] of [[84,47,38],[150,76,20]]){
+ for(const [x,y,s] of [[84,47,38],[150,76,20],[36,47,43],[84,63,46]]){
   const box=locate(batch(x,y,s));
   assert.ok(box&&box.side>=s&&box.side<s*1.4);
   assert.ok(Math.abs(box.left+box.side/2-x)<2&&Math.abs(box.top+box.side/2-y)<2);
  }
 });
 test('Keep a fixed outer rim around an offset icon',()=>{
- const b=locate(batch(113,47,40,37));
- assert.ok(b.ring>=36&&b.side>=76&&Math.abs(b.left+b.side/2-113)<2);
+ for(const x of [113,114]){const b=locate(batch(x,47,40,37));
+ assert.ok(b.ring>=36&&b.side>=76&&Math.abs(b.left+b.side/2-x)<2);}
 });
 test('Keep unrelated scenes and identical artwork unchanged',()=>{
  assert.equal(locate(batch(84,47,200)),null);

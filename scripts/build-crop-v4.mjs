@@ -11,7 +11,7 @@ const root='dist/assets/crop-v4';
 await fs.mkdir(root,{recursive:true});
 const catalog={};
 const report={games:0,detected:0,kept:0,generated:0,missing:0};
-const checks=[/stardew|星露谷/i,/octopath.*(ii|2)|歧路旅人.*2/i,/assassin.*odyssey|刺客信条.*奥德赛/i,/onimusha|鬼武者/i,/baldur|博德之门/i,/monster hunter stories 3/i,/ace combat 8/i,/fantasy life/i,/monster hunter rise/i,/final fantasy resonance/i];
+const checks=[/stardew|星露谷/i,/octopath.*(ii|2)|歧路旅人.*2/i,/assassin.*odyssey|刺客信条.*奥德赛/i,/assassin.*mirage|刺客信条.*幻景/i,/richman\s*11|大富翁\s*11/i,/hades\s*(ii|2)|哈迪斯\s*2/i,/onimusha|鬼武者/i,/baldur|博德之门/i,/monster hunter stories 3/i,/ace combat 8/i,/fantasy life/i,/monster hunter rise/i,/final fantasy resonance/i];
 async function pool(list,fn){
  let next=0;
  await Promise.all(Array.from({length:8},async()=>{while(next<list.length)await fn(list[next++])}));
