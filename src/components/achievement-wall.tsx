@@ -26,7 +26,7 @@ function WallTile({tile,layout,selected,onSelect,xbox}:{xbox:boolean;tile:Achiev
    try{
     const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(new URL(original).href));
     const key=Array.from(new Uint8Array(hash,0,16),v=>v.toString(16).padStart(2,'0')).join('');
-    src=import.meta.env.BASE_URL+'assets/xbox-wall-v1/'+key+'.webp';
+    src=import.meta.env.BASE_URL+'assets/xbox-wall-v4/'+key+'.webp';
    }catch{}
    if(active)setAsset({url:original,src});
   }
