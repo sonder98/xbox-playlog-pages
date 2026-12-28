@@ -5,7 +5,7 @@ import {Clock3,CalendarDays} from 'lucide-react';
 import {GameCover,Modal,Progress,date,observeLibraryProgress} from './game';
 import {PlatformTitleMark} from './platform-mark';
 import {NintendoMonthlyHeatmap} from './nintendo-monthly-heatmap';
-import {type NintendoGame} from '../nintendo';
+import {nintendoBarWidth,type NintendoGame} from '../nintendo';
 import {NintendoCartridgeShelf} from './nintendo-cartridge';
 import type {CartridgePreferences} from '../cartridge-preferences';
 import {
@@ -25,7 +25,7 @@ export function NintendoGameCard({game,onOpen,priority,max,previewScore}:{previe
  return <button ref={cardRef} type="button" className="game-card nintendo-game-card" data-playtime-flow={flowing?'true':undefined} data-game-id={game.id} data-platform="nintendo" onClick={()=>onOpen(game.id)} aria-label={'查看 '+game.name+' 的游戏详情'}>
   <span className="game-art"><GameCover game={game} priority={priority}/></span>
   <span className="game-copy"><span className="game-title">{game.name}</span>{previewScore!=null&&<span className="game-last"><ScorePreview score={previewScore}/></span>}</span>
-  <span className="game-progress"><span className="game-achievement nintendo-game-metrics"><span className="achievement-metric nintendo-game-last-played" title={'最近游玩 '+date(game.lastPlayed)} aria-label={'最近游玩 '+date(game.lastPlayed)}><PlatformBadge game={game}/><span className="nintendo-last-played-date">{date(game.lastPlayed)}</span></span><span className="achievement-metric game-playtime" data-testid="nintendo-card-playtime" aria-label={'游玩时长 '+(game.minutes===null?'暂无时长':formatNintendoHours(game.minutes)+' 小时')}><Clock3 size={13}/>{game.minutes===null?'暂无时长':formatNintendoHours(game.minutes)+' 小时'}</span></span><Progress earned={game.minutes??0} total={max} label={game.name+' 相对游玩时长'} className="nintendo-progress" visualExponent={0.6} minimumFill/></span>
+  <span className="game-progress"><span className="game-achievement nintendo-game-metrics"><span className="achievement-metric nintendo-game-last-played" title={'最近游玩 '+date(game.lastPlayed)} aria-label={'最近游玩 '+date(game.lastPlayed)}><PlatformBadge game={game}/><span className="nintendo-last-played-date">{date(game.lastPlayed)}</span></span><span className="achievement-metric game-playtime" data-testid="nintendo-card-playtime" aria-label={'游玩时长 '+(game.minutes===null?'暂无时长':formatNintendoHours(game.minutes)+' 小时')}><Clock3 size={13}/>{game.minutes===null?'暂无时长':formatNintendoHours(game.minutes)+' 小时'}</span></span><Progress earned={game.minutes??0} total={max} label={game.name+' 相对游玩时长'} className="nintendo-progress" visualWidth={nintendoBarWidth(game.minutes,max)} minimumFill/></span>
  </button>;
 }
 
@@ -46,7 +46,7 @@ export function NintendoGameDetail({game,games,shelfGames,preferences,coverageDa
     <span className="nintendo-detail-playtime" data-testid="nintendo-detail-playtime"><Clock3 size={16} strokeWidth={1.75} aria-hidden="true"/><span>{formatNintendoHours(game.minutes)} 小时</span></span>
     <ScorePreview detail score={previewScore}/>
    </div>
-   <Progress earned={totalMinutes} total={max} label={game.name+' 相对游玩时长'} className="nintendo-progress nintendo-detail-progress" minimumFill/>
+   <Progress earned={totalMinutes} total={max} label={game.name+' 相对游玩时长'} className="nintendo-progress nintendo-detail-progress" visualWidth={nintendoBarWidth(totalMinutes,max)} minimumFill/>
    {hasDailyActivity?(
     <NintendoMonthlyHeatmap
      key={game.id+':'+(game.lastPlayed??'')+':'+game.dailyActivity.length}
