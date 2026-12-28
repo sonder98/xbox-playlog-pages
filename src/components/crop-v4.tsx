@@ -41,17 +41,17 @@ function Preview({game}:{game:Game}){
  function art(a:Achievement,v4:boolean){
   const key=view?.keys.get(a.id);
   if(!key)return a.cachedImage||a.image;
-  return v4&&box?.files[key]?url(box.files[key]):base+'assets/xbox-wall-v1/'+key+'.webp';
+  return base+'assets/'+(!v4&&box?.files[key]?'xbox-wall-v1':'xbox-wall-v4')+'/'+key+'.webp';
  }
  const changed=art(chosen,true)!==art(chosen,false);
  return <>
  <p>{!box?'未发现需要调整的区域，保留正式版':changed?'自动定位 · '+(box.ring?'检测到环形边缘':'集中变化区域')+' · '+(94/box.side).toFixed(2)+'×':'该图保留正式版'}</p>
- <div className="v4-pair">{[false,true].map(next=><figure key={String(next)}><img src={art(chosen,next)} alt={next?'自动裁剪':'正式版'}/><figcaption>{next?'V4 自动':'当前正式版'}</figcaption></figure>)}</div>
+ <div className="v4-pair">{[false,true].map(next=><figure key={String(next)}><img src={art(chosen,next)} alt={next?'自动裁剪':'原版'}/><figcaption>{next?'V4 自动':'原版'}</figcaption></figure>)}</div>
  <strong>{chosen.name}</strong>
  <details><summary>查看横图与识别范围</summary><div className="v4-pair">
  <figure><img src={chosen.cachedImage||chosen.image} alt="完整横图"/>{box&&<i style={{left:box.left/168*100+'%',top:box.top/94*100+'%',width:box.side/168*100+'%',height:box.side/94*100+'%'}}/>}</figure>
  {box&&<figure><img src={url(box.heat)} alt="差分热力图"/></figure>}</div></details>
- <nav>{[false,true].map(now=><button key={String(now)} aria-pressed={now===current} onClick={()=>toggle(now)}>{now?'正式版':'V4 自动'}</button>)}</nav>
+ <nav>{[false,true].map(now=><button key={String(now)} aria-pressed={now===current} onClick={()=>toggle(now)}>{now?'原版':'V4 自动'}</button>)}</nav>
  <div className="achievement-wall is-continuous" data-platform="xbox" style={{aspectRatio:layout.cols+' / '+layout.rows}}>
  {layout.tiles.map(tile=>{
   const a=tile.achievement;

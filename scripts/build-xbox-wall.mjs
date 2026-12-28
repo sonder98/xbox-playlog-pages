@@ -85,3 +85,4 @@ await pool(jobs,2,async rows=>{
 });
 console.log('XBOX_WALL_256 '+JSON.stringify({...stats,total:wanted.size,seconds:Math.round((Date.now()-start)/1000)}));
 if(process.env.GITHUB_OUTPUT)await fs.appendFile(process.env.GITHUB_OUTPUT,'changed='+Boolean(stats.generated+stats.lab+stale.length)+'\n');
+if(process.env.GITHUB_OUTPUT)await fs.appendFile(process.env.GITHUB_OUTPUT,'inventory='+hash([...wanted].sort().join(','))+'-'+stats.missing+'\n');

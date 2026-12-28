@@ -153,21 +153,31 @@ jobs:
         with:
           path: dist/assets/xbox-wall-v1
           key: xbox-wall-v1-${{ github.run_id }}-${{ github.run_attempt }}
-      - name: Restore full-frame lab preview
+      - name: Restore full-frame Xbox crops
         id: v4restore
-        uses: actions/cache@v5
+        uses: actions/cache/restore@v5
         with:
           path: |
             dist/assets/crop-v4
             dist/crop-v4.json
-          key: xbox-crop-v4-${{ hashFiles('scripts/build-crop-v4.mjs','scripts/wall-locator.mjs') }}
+          key: xbox-crop-v4-${{ hashFiles('scripts/build-crop-v4.mjs','scripts/wall-locator.mjs') }}-${{ steps.xbox_wall.outputs.inventory }}
           restore-keys: xbox-crop-v4-
-      - name: Analyze full-frame Xbox images for lab
+      - name: Analyze full-frame Xbox images
         env:
           APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
           NEW_APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD }}
         run: |
           if [ "${{ steps.v4restore.outputs.cache-hit }}" != "true" ]; then node --experimental-strip-types scripts/build-crop-v4.mjs; fi
+      - name: Cache full-frame Xbox crops
+        if: steps.v4restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: |
+            dist/assets/crop-v4
+            dist/crop-v4.json
+          key: xbox-crop-v4-${{ hashFiles('scripts/build-crop-v4.mjs','scripts/wall-locator.mjs') }}-${{ steps.xbox_wall.outputs.inventory }}
+      - name: Publish Xbox wall with full-frame crops
+        run: node scripts/stage-wall-v4.mjs
       - name: Stage independent Nintendo data and artwork
         continue-on-error: true
         run: node scripts/publish-nintendo-assets.mjs

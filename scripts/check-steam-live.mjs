@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {decryptVault} from '../src/crypto.ts';
 import {normalizeSteamLibrary,toSteamGame} from '../src/steam.ts';
@@ -40,7 +41,7 @@ async function main(){
      const card=page.locator('.game-card:not([data-platform])[data-mythic="true"]').first();
      await card.click({timeout:30000});
      await page.getByRole('button',{name:'成就墙',exact:true}).click({timeout:30000});
-     await page.waitForFunction(()=>Array.from(document.querySelectorAll('.achievement-wall-art img')).some(img=>img.src.includes('/assets/xbox-wall-v1/')&&img.naturalWidth===256&&img.naturalHeight===256),null,{timeout:30000});
+     await page.waitForFunction(()=>Array.from(document.querySelectorAll('.achievement-wall-art img')).some(img=>img.src.includes('/assets/xbox-wall-v4/')&&img.naturalWidth===256&&img.naturalHeight===256),null,{timeout:30000});
      console.log('XBOX_WALL_LIVE_OK '+new URL(base).hostname+' 256');
     }
     if(process.env.CHECK_CROP_LAB==='true'||process.env.CHECK_V4==='true'){
@@ -50,12 +51,18 @@ async function main(){
      await lab.getByLabel('应用访问密码').fill(password,{timeout:60000});
      await lab.getByRole('button',{name:'解锁我的游戏档案'}).click();
      if(v4){
+      const catalog=JSON.parse(await readFile('dist/crop-v4.json','utf8'));
+      const expected=new Map(Object.values(catalog).flatMap(box=>Object.entries(box.files)));
       const select=lab.locator('.auto-crop select');
       await select.waitFor({timeout:60000});
       for(let i=0;i<6;i++){
        await select.selectOption({index:i});
        await lab.waitForFunction(()=>document.querySelector('.v4-pair img[alt="自动裁剪"]')?.naturalWidth===256,null,{timeout:30000});
-       const changed=await lab.locator('.v4-pair img[alt="自动裁剪"]').evaluate(img=>img.src.includes('crop-v4'));
+       const src=await lab.locator('.v4-pair img[alt="自动裁剪"]').evaluate(img=>img.src);
+       const id=src.match(/xbox-wall-v4\/([a-f0-9]+)\.webp$/)?.[1];
+       const bytes=await (await lab.request.get(src)).body();
+       const changed=expected.get(id)===createHash('sha256').update(bytes).digest('hex').slice(0,32);
+       if(!changed)throw Error('Published wall differs from approved crop '+i);
        console.log('V4_LIVE '+new URL(base).hostname+' '+i+' '+changed);
       }
      }else{
