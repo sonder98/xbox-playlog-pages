@@ -107,7 +107,26 @@ jobs:
         run: |
           npm test
           npm run build
-          node scripts/pages-shell.mjs save
+      - name: Restore Xbox lab samples
+        if: inputs.data_only != true
+        uses: actions/cache@v5
+        with:
+          path: |
+            dist/assets/crop-v3
+            dist/crop-v3.json
+          key: crop-lab-v3-${{ hashFiles('scripts/build-crop-lab.mjs','src/crop-lab.ts') }}
+      - name: Prepare Xbox lab samples
+        if: inputs.data_only != true
+        env:
+          APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+          NEW_APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD }}
+        run: |
+          if [ ! -s dist/crop-v3.json ]; then node --experimental-strip-types scripts/build-crop-lab.mjs; fi
+      - name: Save verified site package
+        if: inputs.data_only != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/pages-shell.mjs save
       - name: Assemble hourly site from verified frontend and fresh snapshot
         if: inputs.data_only == true
         env:
@@ -326,4 +345,4 @@ jobs:
           if [ ! -f dist/steam-vault.json ]; then exit 0; fi
           npm install --no-save --ignore-scripts playwright
           npx playwright install --with-deps chromium
-          node --experimental-strip-types scripts/check-steam-live.mjs dist/steam-vault.json live
+          CHECK_CROP_LAB="${{ contains(github.event.head_commit.message, '[crop-v3]') }}" node --experimental-strip-types scripts/check-steam-live.mjs dist/steam-vault.json live
