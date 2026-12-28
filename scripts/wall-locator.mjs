@@ -18,19 +18,20 @@ function rim(pictures,x,y,inner){
   const strengths=[];
   for(const p of pictures){
    let hits=0;
+   const sectors=new Uint8Array(8);
    for(let j=0;j<64;j++){
     const angle=j*Math.PI/32;
     const pos=d=>3*(Math.floor(y+d*Math.sin(angle))*W+Math.floor(x+d*Math.cos(angle)));
     const a=pos(r-1),b=pos(r+1);
     const delta=Math.max(...[0,1,2].map(k=>Math.abs(p[a+k]-p[b+k])));
-    if(delta>23)hits++;
+    if(delta>23){hits++;sectors[j>>3]++}
    }
-   strengths.push(hits/64);
+   strengths.push(Math.min(...sectors)>=3?hits/64:0);
   }
   scores.push([r,median(strengths)]);
  }
  const peak=Math.max(...scores.map(s=>s[1]));
- return scores.filter(([,s])=>s>=Math.max(.53,peak*.68)).at(-1)?.[0]||0;
+ return scores.filter(([,s])=>s>=Math.max(.72,peak*.81)).at(-1)?.[0]||0;
 }
 
 // Use the largest family of matching backdrops when add-ons use different art.
@@ -66,6 +67,10 @@ function compare(pictures){
   const weight=Math.min(1,(strength-25)/55);
   xhist[i%W]+=weight;yhist[Math.floor(i/W)]+=weight;changed++;
  }
+ if(changed>H*H*.32){
+  const bx=bounds(xhist,.13),by=bounds(yhist,.13);
+  if(bx&&by&&Math.abs(bx[0]+bx[1]-W)<12&&Math.abs(by[0]+by[1]-H)<12&&Math.max(bx[1]-bx[0],by[1]-by[0])>H*.63)return null;
+ }
  for(const ratio of [.13,.26,.42]){
   const result=region(ratio);
   if(result)return result;
@@ -88,11 +93,13 @@ function compare(pictures){
   }
  }
  const ring=candidate>span/2+1?candidate:0;
- const subject=Math.max(span+2,ring?ring*2+2:0);
+ const offset=Math.hypot(x-W/2,y-H/2);
+ const safety=offset>7&&span>=28?Math.ceil(span*.18):2;
+ const subject=Math.max(span+safety,ring?ring*2+2:0);
  const side=Math.min(H,Math.ceil(subject/.88));
  const left=clamp(Math.round(x-side/2),0,W-side),top=clamp(Math.round(y-side/2),0,H-side);
  if(left>l||top>t||left+side<r||top+side<b)return null;
- if(side>H*.88&&Math.abs(x-W/2)<5)return null;
+ if(side>H*.76&&offset<7)return null;
  return {left,top,side,ring,heat};
  }
 }
