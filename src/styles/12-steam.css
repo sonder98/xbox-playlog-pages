@@ -89,3 +89,9 @@
 
 .steam-cover-sync-status{margin-top:8px!important;color:var(--text-muted);font-size:12px;line-height:1.5}
 .steam-cover-sync-status.is-error{color:var(--danger,#c45b54)}
+
+@media(prefers-reduced-motion:no-preference){
+ .library-games-panel .game-card[data-platform="steam"][data-mythic="true"][data-progress-visible="true"] .progress.complete>span::after{
+  background:repeating-linear-gradient(90deg,#367eae 0%,#4292c8 10%,#73bcea 20%,#c6edff 25%,#73bcea 32%,#4292c8 42%,#367eae 50%);
+ }
+}
