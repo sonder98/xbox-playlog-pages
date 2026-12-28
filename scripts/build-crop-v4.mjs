@@ -10,6 +10,8 @@ const vault=await readVault(JSON.parse(await fs.readFile('dist/vault.json','utf8
 const root='dist/assets/crop-v4';
 await fs.mkdir(root,{recursive:true});
 const catalog={};
+const previous=JSON.parse(await fs.readFile('dist/crop-v4.json','utf8').catch(()=>'{}'));
+const existing=new Set(await fs.readdir(root));
 const report={games:0,detected:0,kept:0,generated:0,missing:0};
 const checks=[/stardew|星露谷/i,/octopath.*(ii|2)|歧路旅人.*2/i,/assassin.*odyssey|刺客信条.*奥德赛/i,/assassin.*mirage|刺客信条.*幻景/i,/richman\s*11|大富翁\s*11/i,/hades\s*(ii|2)|哈迪斯\s*2/i,/onimusha|鬼武者/i,/baldur|博德之门/i,/monster hunter stories 3/i,/ace combat 8/i,/fantasy life/i,/monster hunter rise/i,/final fantasy resonance/i];
 async function pool(list,fn){
@@ -79,8 +81,16 @@ for(const game of vault.records[0].games){
  const key=hash(map);
  await fs.writeFile(root+'/'+key+'.webp',map);
  const files={};
- await pool(rows,async row=>{const file=await render(row,box);if(file)files[row.id]=file});
+ const priorBox=previous[hash(game.id)];
+ const same=priorBox&&['left','top','side'].every(k=>priorBox[k]===box[k]);
+ await pool(rows,async row=>{
+  const cached=same&&priorBox.files[row.id];
+  const file=cached&&existing.has(cached+'.webp')?cached:await render(row,box);
+  if(file)files[row.id]=file;
+ });
  catalog[hash(game.id)]={...coords,heat:key,files};
 }
+const used=new Set(Object.values(catalog).flatMap(c=>[c.heat,...Object.values(c.files)]));
+for(const file of existing)if(!used.has(file.slice(0,-5)))await fs.rm(root+'/'+file);
 await fs.writeFile('dist/crop-v4.json',JSON.stringify(catalog));
 console.log('CROP_REPORT '+JSON.stringify(report));

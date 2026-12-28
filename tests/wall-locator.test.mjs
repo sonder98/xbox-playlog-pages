@@ -28,3 +28,5 @@ test('Keep unrelated scenes and identical artwork unchanged',()=>{
  assert.equal(locate(batch(84,47,200)),null);
  assert.equal(locate(batch(84,47,0)),null);
 });
+
+test('Do not zoom a large centered illustration',()=>assert.equal(locate(batch(84,47,68)),null));

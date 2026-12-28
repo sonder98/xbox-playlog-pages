@@ -154,18 +154,20 @@ jobs:
           path: dist/assets/xbox-wall-v1
           key: xbox-wall-v1-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Restore full-frame lab preview
+        id: v4restore
         uses: actions/cache@v5
         with:
           path: |
             dist/assets/crop-v4
             dist/crop-v4.json
           key: xbox-crop-v4-${{ hashFiles('scripts/build-crop-v4.mjs','scripts/wall-locator.mjs') }}
+          restore-keys: xbox-crop-v4-
       - name: Analyze full-frame Xbox images for lab
         env:
           APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
           NEW_APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD }}
         run: |
-          if [ ! -s dist/crop-v4.json ]; then node --experimental-strip-types scripts/build-crop-v4.mjs; fi
+          if [ "${{ steps.v4restore.outputs.cache-hit }}" != "true" ]; then node --experimental-strip-types scripts/build-crop-v4.mjs; fi
       - name: Stage independent Nintendo data and artwork
         continue-on-error: true
         run: node scripts/publish-nintendo-assets.mjs
