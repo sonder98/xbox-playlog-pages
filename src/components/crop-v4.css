@@ -1,0 +1,13 @@
+.dialog.auto-crop{width:min(100%,720px);max-height:94dvh}
+.auto-crop .dialog-toolbar{justify-content:space-between}
+.auto-crop select{width:100%;padding:10px;font-size:16px;background:var(--surface-raised);color:inherit;border:1px solid var(--border);border-radius:10px}
+.auto-crop p,.auto-crop summary,.auto-crop figcaption{font-size:13px;color:var(--text-secondary);margin:8px 0}
+.auto-crop .v4-pair,.auto-crop nav{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.auto-crop figure{margin:0;position:relative;text-align:center;min-width:0}
+.auto-crop figure img{width:100%;display:block;border-radius:8px;aspect-ratio:1}
+.auto-crop details img{aspect-ratio:168/94}
+.auto-crop figure i{position:absolute;outline:2px solid #4cff99;box-shadow:0 0 0 3px #0006}
+.auto-crop nav{background:var(--surface);padding:10px 0;position:sticky;top:0;z-index:5}
+.auto-crop nav button{padding:9px;border-radius:10px;color:inherit;background:var(--surface-raised);border:0}
+.auto-crop nav button[aria-pressed=true]{background:#107c10;color:white}
+.auto-crop .achievement-wall-tile[aria-pressed=true]{outline:2px solid #54d798;outline-offset:-2px}

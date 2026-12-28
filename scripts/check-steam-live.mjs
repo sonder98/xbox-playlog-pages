@@ -43,17 +43,29 @@ async function main(){
      await page.waitForFunction(()=>Array.from(document.querySelectorAll('.achievement-wall-art img')).some(img=>img.src.includes('/assets/xbox-wall-v1/')&&img.naturalWidth===256&&img.naturalHeight===256),null,{timeout:30000});
      console.log('XBOX_WALL_LIVE_OK '+new URL(base).hostname+' 256');
     }
-    if(process.env.CHECK_CROP_LAB==='true'){
+    if(process.env.CHECK_CROP_LAB==='true'||process.env.CHECK_V4==='true'){
+     const v4=process.env.CHECK_V4==='true';
      const lab=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
-     await lab.goto(base+'?crop-lab=1',{waitUntil:'domcontentloaded',timeout:60000});
+     await lab.goto(base+'?crop-lab='+(v4?'4':'1'),{waitUntil:'domcontentloaded',timeout:60000});
      await lab.getByLabel('应用访问密码').fill(password,{timeout:60000});
      await lab.getByRole('button',{name:'解锁我的游戏档案'}).click();
+     if(v4){
+      const select=lab.locator('.auto-crop select');
+      await select.waitFor({timeout:60000});
+      for(let i=0;i<3;i++){
+       await select.selectOption({index:i});
+       await lab.waitForFunction(()=>document.querySelector('.v4-pair img[alt="自动裁剪"]')?.naturalWidth===256,null,{timeout:30000});
+       const changed=await lab.locator('.v4-pair img[alt="自动裁剪"]').evaluate(img=>img.src.includes('crop-v4'));
+       console.log('V4_LIVE '+new URL(base).hostname+' '+i+' '+changed);
+      }
+     }else{
      await lab.locator('.crop-lab select').waitFor({timeout:60000});
      for(const width of [256,384]){
       await lab.locator('.crop-quality').getByText(width+'px',{exact:true}).click({timeout:30000});
       await lab.waitForFunction(w=>document.querySelector('.crop-compare img[alt="所选画质"]')?.naturalWidth===w,width,{timeout:30000});
      }
      console.log('CROP_LAB_LIVE_OK '+new URL(base).hostname+' 256 384');
+     }
      await lab.close();
     }
     console.log('STEAM_LIVE_BROWSER_OK '+new URL(base).hostname+' games='+rendered);

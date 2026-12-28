@@ -58,7 +58,7 @@ const MythicGoldDemo=lazy(()=>import('./components/mythic-gold-demo').then(m=>({
 const MythicMomentDemo=lazy(()=>import('./components/mythic-moment-demo').then(m=>({default:m.MythicMomentDemo})));
 const ParticleLab=lazy(()=>import('./components/mythic-particle-lab'));
 const StardewWallLab=lazy(()=>import('./components/stardew-wall-lab'));
- const CropLab=lazy(()=>import('./components/crop-lab'));
+ const CropLab=lazy(()=>new URLSearchParams(window.location.search).get('crop-lab')==='4'?import('./components/crop-v4'):import('./components/crop-lab'));
  const WallSizeLab=lazy(()=>import('./components/wall-size-lab'));
 const MemoGameCard=memo(GameCard);
 const MemoNintendoGameCard=memo(NintendoGameCard);
@@ -95,7 +95,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  const [fontDemoOpen,setFontDemoOpen]=useState(()=>new URLSearchParams(window.location.search).get('mythic-font-demo')==='1');
  const [goldDemoOpen,setGoldDemoOpen]=useState(()=>new URLSearchParams(window.location.search).get('mythic-gold-demo')==='1');
  const [stardewLabOpen,setStardewLabOpen]=useState(()=>new URLSearchParams(window.location.search).get('stardew-wall-lab')==='1');
- const [cropOpen,setCropOpen]=useState(()=>new URLSearchParams(window.location.search).get('crop-lab')==='1');
+ const [cropOpen,setCropOpen]=useState(()=>['1','4'].includes(new URLSearchParams(window.location.search).get('crop-lab')||''));
  function closeCrop(){
   const url=new URL(window.location.href);
   url.searchParams.delete('crop-lab');
