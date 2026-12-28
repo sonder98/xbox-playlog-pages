@@ -12,11 +12,29 @@ import {constrainedWallLayout} from '../wall-size-lab.ts';
 
 type Category='all'|'base'|'dlc';
 
-function WallTile({tile,layout,selected,onSelect}:{tile:AchievementWallTile;layout:AchievementWallLayout;selected:boolean;onSelect:()=>void}){
+function WallTile({tile,layout,selected,onSelect,xbox}:{xbox:boolean;tile:AchievementWallTile;layout:AchievementWallLayout;selected:boolean;onSelect:()=>void}){
  const a=tile.achievement;
  const [attempt,setAttempt]=useState(0);
- useEffect(()=>setAttempt(0),[a.id,a.image,a.cachedImage]);
- const candidates=[a.cachedImage,a.image]
+ const original=xbox&&/^https:\/\//.test(a.image)?a.image:'';
+ const [asset,setAsset]=useState<{url:string;src:string}>();
+ useEffect(()=>{
+  setAttempt(0);
+  if(!original)return;
+  let active=true;
+  async function resolve(){
+   let src='';
+   try{
+    const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(new URL(original).href));
+    const key=Array.from(new Uint8Array(hash,0,16),v=>v.toString(16).padStart(2,'0')).join('');
+    src=import.meta.env.BASE_URL+'assets/xbox-wall-v1/'+key+'.webp';
+   }catch{}
+   if(active)setAsset({url:original,src});
+  }
+  void resolve();
+  return ()=>{active=false};
+ },[original,a.cachedImage]);
+ const pending=original&&asset?.url!==original;
+ const candidates=[original&&asset?.src,a.cachedImage,a.image]
   .filter((url,index,all):url is string=>!!url&&all.indexOf(url)===index);
  const image=candidates[attempt];
  const rare=achievementRarityTier(a.rarity)!=='common';
@@ -26,7 +44,7 @@ function WallTile({tile,layout,selected,onSelect}:{tile:AchievementWallTile;layo
   style={achievementWallTileStyle(tile,layout)}
   onClick={onSelect}>
   <span className="achievement-wall-art">
-   {image?<img src={image} alt="" loading={tile.y/layout.cols<.42?'eager':'lazy'} decoding="async" onError={()=>setAttempt(value=>value+1)}/>:<Trophy size={22} aria-hidden="true"/>}
+   {pending?null:image?<img src={image} alt="" loading={tile.y/layout.cols<.42?'eager':'lazy'} decoding="async" onError={()=>setAttempt(value=>value+1)}/>:<Trophy size={22} aria-hidden="true"/>}
   </span>
  </button>;
 }
@@ -114,7 +132,7 @@ export function AchievementWall({game,achievements,category}:{game:Game;achievem
    </div>
    <div className="achievement-wall is-continuous" role="group" aria-label="成就墙" data-platform={ps?'playstation':'xbox'} data-art-ratio={ratio} data-cols={layout.cols} data-rows={layout.rows}
     style={{aspectRatio:(layout.cols*ratio)+' / '+layout.rows}}>
-    {layout.tiles.map(tile=><WallTile key={tile.achievement.id} tile={tile} layout={layout} selected={selected?.id===tile.achievement.id} onSelect={()=>setSelected(tile.achievement)}/>)}
+    {layout.tiles.map(tile=><WallTile xbox={!ps&&!steam} key={tile.achievement.id} tile={tile} layout={layout} selected={selected?.id===tile.achievement.id} onSelect={()=>setSelected(tile.achievement)}/>)}
    </div>
   </div>
   {selected&&<AchievementWallInspect achievement={selected} ps={ps} onClose={()=>setSelected(null)}/>}
