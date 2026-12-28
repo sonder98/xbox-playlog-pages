@@ -15,3 +15,8 @@
 .crop-compare img{width:100%;height:100%;object-fit:cover;display:block}
 .crop-lab small{display:block;color:var(--text-secondary);margin:10px 0}
 .crop-lab .achievement-wall-tile[aria-pressed=true]{outline:2px solid #54d798;outline-offset:-2px}
+
+.crop-compare>div{position:relative}
+.crop-compare i{position:absolute;border:1.5px solid #34ff89;box-shadow:0 0 0 1px #0006}
+.crop-debug{display:flex;align-items:center;gap:12px;margin:10px 0;font-size:12px;line-height:1.6;color:var(--text-secondary)}
+.crop-debug canvas{width:24%;border-radius:8px}
