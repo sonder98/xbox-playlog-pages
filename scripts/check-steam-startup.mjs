@@ -81,6 +81,11 @@ export async function runSteamStartupChecks({browser,envelope,password}){
    assert.equal(await page.locator('.game-card').count(),1);
    assert.equal(await page.locator('.steam-account-filter-row').count(),0);
    const square=page.locator('.game-card[data-game-id="steam:42"] .steam-cover');
+   const steamCard=page.locator('.game-card[data-game-id="steam:42"]');
+   assert.equal(await steamCard.getAttribute('data-mythic'),'true');
+   assert.equal(await steamCard.getAttribute('data-apex'),null);
+   assert.equal(await steamCard.locator('.progress.complete').count(),1);
+   assert.equal(await square.evaluate(el=>el.classList.contains('completion-frame')),true);
    await checkBadge(square);
    assert.equal(await square.locator('[data-laurel-variant=cover]').count(),1);
    await page.locator('.game-card[data-game-id="steam:42"]').click();
