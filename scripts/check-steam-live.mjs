@@ -35,6 +35,14 @@ async function main(){
     await page.locator('.game-card[data-platform=steam]').first().waitFor({timeout:30000});
     const rendered=await page.locator('.game-card[data-platform=steam]').count();
     if(rendered<1||rendered>games.length)throw Error('Steam game library count invalid');
+    if(process.env.CHECK_XBOX_WALL==='true'){
+     await page.locator('.library-platform-pills').getByRole('button',{name:'Xbox',exact:true}).click();
+     const card=page.locator('.game-card:not([data-platform])[data-mythic="true"]').first();
+     await card.click({timeout:30000});
+     await page.getByRole('button',{name:'成就墙',exact:true}).click({timeout:30000});
+     await page.waitForFunction(()=>Array.from(document.querySelectorAll('.achievement-wall-art img')).some(img=>img.src.includes('/assets/xbox-wall-v1/')&&img.naturalWidth===256&&img.naturalHeight===256),null,{timeout:30000});
+     console.log('XBOX_WALL_LIVE_OK '+new URL(base).hostname+' 256');
+    }
     if(process.env.CHECK_CROP_LAB==='true'){
      const lab=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
      await lab.goto(base+'?crop-lab=1',{waitUntil:'domcontentloaded',timeout:60000});
