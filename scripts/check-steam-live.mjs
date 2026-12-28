@@ -35,6 +35,19 @@ async function main(){
     await page.locator('.game-card[data-platform=steam]').first().waitFor({timeout:30000});
     const rendered=await page.locator('.game-card[data-platform=steam]').count();
     if(rendered<1||rendered>games.length)throw Error('Steam game library count invalid');
+    if(process.env.CHECK_CROP_LAB==='true'){
+     const lab=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
+     await lab.goto(base+'?crop-lab=1',{waitUntil:'domcontentloaded',timeout:60000});
+     await lab.getByLabel('应用访问密码').fill(password,{timeout:60000});
+     await lab.getByRole('button',{name:'解锁我的游戏档案'}).click();
+     await lab.locator('.crop-lab select').waitFor({timeout:60000});
+     for(const width of [256,384]){
+      await lab.locator('.crop-quality').getByText(width+'px',{exact:true}).click({timeout:30000});
+      await lab.waitForFunction(w=>document.querySelector('.crop-compare img[alt="所选画质"]')?.naturalWidth===w,width,{timeout:30000});
+     }
+     console.log('CROP_LAB_LIVE_OK '+new URL(base).hostname+' 256 384');
+     await lab.close();
+    }
     console.log('STEAM_LIVE_BROWSER_OK '+new URL(base).hostname+' games='+rendered);
    }finally{await context.close();}
   }

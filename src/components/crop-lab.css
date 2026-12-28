@@ -20,3 +20,13 @@
 .crop-compare i{position:absolute;border:1.5px solid #34ff89;box-shadow:0 0 0 1px #0006}
 .crop-debug{display:flex;align-items:center;gap:12px;margin:10px 0;font-size:12px;line-height:1.6;color:var(--text-secondary)}
 .crop-debug canvas{width:24%;border-radius:8px}
+
+.crop-lab .crop-compare,.crop-readout{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.crop-readout,.crop-caption{font-size:12px;line-height:1.55;margin:6px 0;color:var(--text-secondary)}
+.crop-readout b,.crop-caption b{display:block;color:var(--text-primary);font-size:14px}
+.crop-caption section{display:flex;flex-wrap:wrap;align-items:baseline;gap:5px}
+.crop-quality button[aria-pressed=true]{background:#2864b9}
+.crop-quality button:disabled{opacity:.45}
+.crop-controls small{margin:0}
+.crop-lab .crop-controls{font-size:12px;gap:6px}
+@media(max-height:680px){.crop-lab .crop-controls{position:static}}
