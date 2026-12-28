@@ -54,8 +54,8 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - if: inputs.data_only != true
-        run: npm ci --ignore-scripts
+      # Both full and data-only publishes run the Sharp-based Xbox wall pipeline.
+      - run: npm ci --ignore-scripts
       # Browser E2E checks run in ci.yml on every PR; hourly data publication
       # must not be blocked by date-sensitive UI test fixtures.
       - name: Restore public artwork cache
