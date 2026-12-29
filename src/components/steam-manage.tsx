@@ -44,6 +44,6 @@ export function SteamManage({library,healthFeed,healthNow,onCheckHealth,onManage
    <div className="platform-card-footer"><button type="button" className="platform-card-action" aria-label="Steam 封面管理" disabled={!library} onClick={library?onManageCovers:onRetry}><Images size={16}/><span>封面管理</span><ChevronRight size={15}/></button><PlatformMoreMenu items={[{label:'刷新封面',icon:<ImageIcon size={16}/>,onSelect:()=>void dispatch(true),disabled}]}/></div>
 
   </div>
-  {notice&&<div className={'platform-card-feedback'+(error?' is-error':'')} role={error?'alert':'status'}>{notice}</div>}
+  {notice&&<div className={'platform-card-feedback '+(error?'inline-error':'nintendo-manage-notice')} role={error?'alert':'status'}>{notice}</div>}
  </section>;
 }
