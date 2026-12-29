@@ -478,11 +478,15 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.match(await editionManager.locator('.cartridge-manager-summary').innerText(),/2 \/ 2 已确认/);
   const region=editionManager.getByRole('combobox',{name:'Nintendo Fixture 发行地区'});await chooseEdition(region,'日版');await page.waitForFunction(()=>{const e=document.querySelector('[aria-label="Nintendo Fixture 发行地区"]');return e?.dataset.value==='JPN'&&!e.disabled;});
   if(width===390){
-   const layout=await editionManager.locator('.cartridge-manager-row').filter({has:editionManager.getByRole('combobox',{name:'Nintendo Fixture 发行地区'})}).evaluate(row=>{
-    const name=row.querySelector('.cartridge-manager-name').getBoundingClientRect(),choices=row.querySelector('.cartridge-manager-choices'),c=choices.getBoundingClientRect(),items=[...choices.querySelectorAll('.cartridge-choice')].map(el=>el.getBoundingClientRect());
-    return {nameBottom:name.bottom,choicesTop:c.top,items};
-   });
-   assert.ok(layout.choicesTop>=layout.nameBottom-1&&layout.items.length>=2&&Math.abs(layout.items[0].top-layout.items[1].top)<1&&layout.items[0].right<=layout.items[1].left,'Cartridge version controls sit side-by-side below the game title');
+   const layouts=await editionManager.locator('.cartridge-manager-row').evaluateAll(rows=>rows.map(row=>{
+    const name=row.querySelector('.cartridge-manager-name'),choices=row.querySelector('.cartridge-manager-choices');
+    if(!name||!choices)return null;
+    const n=name.getBoundingClientRect(),c=choices.getBoundingClientRect(),items=[...choices.querySelectorAll('.cartridge-choice')].map(el=>el.getBoundingClientRect());
+    return {name:name.innerText,nameBottom:n.bottom,choicesTop:c.top,items};
+   }).filter(Boolean));
+   const layout=layouts.find(row=>row.name.includes('Nintendo Fixture')&&row.items.length>=2);
+   assert.ok(layout&&layout.choicesTop>=layout.nameBottom-1&&Math.abs(layout.items[0].top-layout.items[1].top)<1&&layout.items[0].right<=layout.items[1].left,'Cartridge version controls sit side-by-side below the game title: '+JSON.stringify(layouts.map(row=>({name:row.name,choices:row.items.length}))));
+
   }
    await page.waitForFunction(()=>document.querySelector('.cartridge-manager-row:has([aria-label="Nintendo Fixture 版本"]) .cover-artwork')?.getAttribute('src')?.endsWith('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp'));
     await chooseEdition(region,'美版');await page.waitForFunction(()=>{const e=document.querySelector('[aria-label="Nintendo Fixture 发行地区"]');return e?.dataset.value==='USA'&&!e.disabled;});
