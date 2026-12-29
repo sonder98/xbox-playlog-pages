@@ -447,11 +447,17 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   const switchTab=async(name)=>page.locator(width===390?'.mobile-nav':'.sidebar').getByRole('button',{name,exact:true}).evaluate(el=>el.click());
   assert.equal(await page.getByRole('button',{name:'锁定档案',exact:true}).count(),0);
   assert.equal(await page.locator('.platform-sync-card').getByRole('button',{name:'管理展示',exact:true}).count(),0);
-  const openCartridgeManager=async()=>{await switchTab('管理');await page.getByRole('button',{name:'卡带版本管理',exact:true}).click();const manager=page.getByRole('dialog',{name:'卡带版本管理'});await manager.waitFor();return manager;};
+  const openCartridgeManager=async()=>{await switchTab('管理');await page.getByRole('button',{name:width===390?'卡带管理':'卡带版本管理',exact:true}).click();const manager=page.getByRole('dialog',{name:'卡带版本管理'});await manager.waitFor();return manager;};
   let editionManager=await openCartridgeManager();
   const fixtureEdition=editionManager.getByRole('combobox',{name:'Nintendo Fixture 版本'});
   const emptyEdition=editionManager.getByRole('combobox',{name:'Nintendo Empty 版本'});
   await fixtureEdition.waitFor();await page.waitForFunction(()=>!document.querySelector('[aria-label="Nintendo Fixture 版本"]').disabled);
+  if(width===390){
+   const sheet=await editionManager.evaluate(el=>{const r=el.getBoundingClientRect(),title=el.querySelector('.dialog-toolbar-title').getBoundingClientRect(),close=el.querySelector('.dialog-toolbar .close').getBoundingClientRect();return {left:r.left,width:r.width,bottom:r.bottom,titleTop:title.top,closeTop:close.top};});
+   assert.ok(sheet.left===0&&sheet.width===page.viewportSize().width&&Math.abs(sheet.bottom-page.viewportSize().height)<1&&Math.abs(sheet.titleTop-sheet.closeTop)<10,'Cartridge manager opens as a full-width bottom sheet');
+   const layout=await editionManager.locator('.cartridge-manager-row').first().evaluate(row=>{const name=row.querySelector('.cartridge-manager-name').getBoundingClientRect(),choices=row.querySelector('.cartridge-manager-choices'),c=choices.getBoundingClientRect(),items=[...choices.children].map(el=>el.getBoundingClientRect());return {nameBottom:name.bottom,choicesTop:c.top,items};});
+   assert.ok(layout.choicesTop>=layout.nameBottom-1&&layout.items.length>=2&&Math.abs(layout.items[0].top-layout.items[1].top)<1&&layout.items[0].right<=layout.items[1].left,'Cartridge version controls sit side-by-side below the game title');
+  }
   assert.equal(await fixtureEdition.getAttribute('data-value'),'unknown');
    assert.equal(await editionManager.locator('select').count(),0,'Cartridge manager uses themed controls, not native selects');
    const openOptions=async control=>{if(width===390)await control.tap();else await control.click();};
