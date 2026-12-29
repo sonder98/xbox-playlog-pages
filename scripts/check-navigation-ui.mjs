@@ -3559,7 +3559,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     }
     await page.getByRole('checkbox',{name:'显示 Test Game 1',exact:true}).uncheck();
     await page.getByRole('button',{name:'保存展示设置',exact:true}).click();
-    await page.getByRole('dialog',{name:'游戏库显示管理',exact:true}).waitFor({state:'hidden'});
+    await page.getByRole('dialog',{name:'管理展示',exact:true}).waitFor({state:'hidden'});
     await returnToLibrary();
     assert.equal(await page.locator('.game-card[data-game-id="101"]').count(),0);
     await switchMainTab('概览');
@@ -3578,19 +3578,19 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await page.getByRole('checkbox',{name:'显示 Test Game 1',exact:true}).click();
     await page.locator('.display-game-choice').waitFor({state:'hidden'});
     await page.getByRole('button',{name:'保存展示设置',exact:true}).click();
-    await page.getByRole('dialog',{name:'游戏库显示管理',exact:true}).waitFor({state:'hidden'});
+    await page.getByRole('dialog',{name:'管理展示',exact:true}).waitFor({state:'hidden'});
     await returnToLibrary();
     assert.equal(await page.locator('.game-card').count(),12);
     await manageDisplay();
     for(const checkbox of await page.locator('.display-game-choice input').all())await checkbox.uncheck();
     await page.getByRole('button',{name:'保存展示设置',exact:true}).click();
-    await page.getByRole('dialog',{name:'游戏库显示管理',exact:true}).waitFor({state:'hidden'});
+    await page.getByRole('dialog',{name:'管理展示',exact:true}).waitFor({state:'hidden'});
     await returnToLibrary();
     await page.getByRole('heading',{name:'所有游戏已隐藏',exact:true}).waitFor();
     await manageDisplay();
     await page.getByRole('button',{name:'全部展示',exact:true}).click();
     await page.getByRole('button',{name:'保存展示设置',exact:true}).click();
-    await page.getByRole('dialog',{name:'游戏库显示管理',exact:true}).waitFor({state:'hidden'});
+    await page.getByRole('dialog',{name:'管理展示',exact:true}).waitFor({state:'hidden'});
     await returnToLibrary();
     assert.equal(await page.locator('.game-card').count(),12);
     await manageDisplay();
@@ -3617,7 +3617,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(await page.locator('.display-game-choice').count(),10,'Manager only contains explicit official-visible games');
     await page.getByRole('checkbox',{name:'显示 Test Game 1',exact:true}).uncheck();
     await page.getByRole('button',{name:'保存展示设置',exact:true}).click();
-    await page.getByRole('dialog',{name:'游戏库显示管理',exact:true}).waitFor({state:'hidden'});
+    await page.getByRole('dialog',{name:'管理展示',exact:true}).waitFor({state:'hidden'});
     await returnToLibrary();
     await page.locator('.game-card[data-game-id="101"]').waitFor({state:'detached'});
     assert.equal(await page.locator('.game-card').count(),9,'Manual hiding applies to remaining official-visible games');
@@ -3627,7 +3627,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await manageDisplay();
     await page.getByRole('button',{name:'全部展示',exact:true}).click();
     await page.getByRole('button',{name:'保存展示设置',exact:true}).click();
-    await page.getByRole('dialog',{name:'游戏库显示管理',exact:true}).waitFor({state:'hidden'});
+    await page.getByRole('dialog',{name:'管理展示',exact:true}).waitFor({state:'hidden'});
     await returnToLibrary();
     await page.locator('.game-card[data-game-id="101"]').waitFor();
     activeEnvelope=envelope;
