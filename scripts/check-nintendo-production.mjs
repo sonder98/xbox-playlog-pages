@@ -415,10 +415,10 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
    for(const card of await page.locator('.xbox-sync-card,.nintendo-sync-card').all()){
     const layout=await card.locator('.platform-card-mobile').evaluate(el=>{
      const sync=el.querySelector('.platform-card-sync').getBoundingClientRect(),action=el.querySelector('.platform-card-action').getBoundingClientRect();
-     return {syncHeight:sync.height,syncMinHeight:parseFloat(getComputedStyle(el.querySelector('.platform-card-sync')).minHeight),actionHeight:action.height,more:!!el.querySelector('.platform-card-more-trigger'),footerTop:el.querySelector('.platform-card-footer').getBoundingClientRect().top};
+     return {syncHeight:sync.height,syncMinHeight:parseFloat(getComputedStyle(el.querySelector('.platform-card-sync')).minHeight),actionHeight:action.height,more:!!el.querySelector('.platform-card-more-trigger'),platform:el.closest('.platform-sync-card').dataset.platform,footerTop:el.querySelector('.platform-card-footer').getBoundingClientRect().top};
     });
     assert.ok(layout.syncHeight>=44&&layout.syncMinHeight>=44&&layout.actionHeight>=30,'Mobile sync and footer actions retain comfortable tap targets');
-    assert.equal(layout.more,card.locator('.nintendo-sync-card').count()>0,'Only Switch groups low-frequency actions in a more menu');
+    assert.equal(layout.more,layout.platform==='nintendo','Only Switch groups low-frequency actions in a more menu');
    }
   }
   assert.equal(await page.locator('.sync-history-row[data-platform="xbox"]').count(),1);
