@@ -56,7 +56,7 @@ export function CartridgeManager({games,hiddenIds,preferences,onSave,onClose,loa
  const confirmed=games.filter(g=>(preferences[g.id]?.kind??'unknown')!=='unknown').length;
  const visible=games.filter(g=>g.name.toLowerCase().includes(query.trim().toLowerCase())&&(filter==='all'||(filter==='unknown'?(preferences[g.id]?.kind??'unknown')==='unknown':(preferences[g.id]?.kind??'unknown')!=='unknown')));
  async function save(id:string,kind:CartridgeKind,selection:CartridgeSelection={}){setSaving(id);setError('');try{await onSave(id,kind,selection);}catch(e){setError((e as Error).message);}finally{setSaving('');}}
- return <Modal title="卡带版本管理" onClose={onClose} className="cartridge-manager"><h2>卡带版本管理</h2>
+ return <Modal title="卡带版本管理" onClose={onClose} className="mobile-sheet cartridge-manager"><h2 className="mobile-sheet-body-title">卡带版本管理</h2>
  <div className="cartridge-manager-summary"><span>{confirmed} / {games.length} 已确认</span><span role="status">{loading?'正在读取…':saving?'保存中…':''}</span></div>
  <div className="cartridge-manager-tools"><input type="search" placeholder="搜索游戏" aria-label="搜索 Switch 游戏" value={query} onChange={e=>setQuery(e.target.value)}/><ThemedChoice label="版本确认状态" value={filter} onChange={setFilter} options={[{value:'all',label:'全部'},{value:'unknown',label:'待确认'},{value:'confirmed',label:'已确认'}]}/></div>
  {(error||syncError)&&<p className="inline-error" role="alert">{error||syncError}</p>}

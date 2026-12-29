@@ -388,18 +388,26 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await page.locator('.xbox-sync-card').waitFor();
   assert.equal(await page.locator('.manage-page .platform-sync-card').count(),4);
   assert.equal(await page.locator('[data-platform="playstation"]').count(),1,'PlayStation validation card is available from Management');
-  const reauthorize=page.getByRole('button',{name:'重新连接账号'});
-  assert.equal(await reauthorize.count(),1,'Nintendo account reauthorization is available from Management');
-  if(process.env.VITE_NINTENDO_AUTH_WORKER_URL){
-   assert.equal(await reauthorize.isEnabled(),true,'Fixture Worker enables the reconnect action');
-   assert.equal(await page.locator('.nintendo-auth-message').count(),0);
+  if(width===390){
+   await page.locator('.nintendo-sync-card .platform-card-more-trigger').click();
+   const reconnect=page.getByRole('menuitem',{name:'重新连接账号'});
+   assert.equal(await reconnect.count(),1,'Nintendo account reauthorization is available from the mobile more menu');
+   assert.equal(await reconnect.isDisabled(),!process.env.VITE_NINTENDO_AUTH_WORKER_URL,'Worker configuration controls the mobile reconnect action');
+   await page.keyboard.press('Escape');
   }else{
-   assert.equal(await reauthorize.isDisabled(),true,'Unconfigured Worker disables reconnect');
-   assert.match(await page.locator('.nintendo-auth-message').innerText(),/尚未配置/);
+   const reauthorize=page.getByRole('button',{name:'重新连接账号'});
+   assert.equal(await reauthorize.count(),1,'Nintendo account reauthorization is available from Management');
+   if(process.env.VITE_NINTENDO_AUTH_WORKER_URL){
+    assert.equal(await reauthorize.isEnabled(),true,'Fixture Worker enables the reconnect action');
+    assert.equal(await page.locator('.nintendo-auth-message').count(),0);
+   }else{
+    assert.equal(await reauthorize.isDisabled(),true,'Unconfigured Worker disables reconnect');
+    assert.match(await page.locator('.nintendo-auth-message').innerText(),/尚未配置/);
+   }
   }
-  assert.deepEqual(await switchArtwork(page.locator('.nintendo-sync-card .platform-sync-mark svg')),expectedSwitch,'Management uses solid Joy-Con artwork');
+  assert.deepEqual(await switchArtwork(page.locator('.nintendo-sync-card .platform-card-desktop .platform-sync-mark svg:visible, .nintendo-sync-card .platform-card-mobile .platform-sync-mark svg:visible')),expectedSwitch,'Management uses solid Joy-Con artwork');
   const checkSyncMarks=async(expected)=>{
-   const marks=await page.locator('.platform-sync-mark').evaluateAll(els=>els.map(el=>{
+   const marks=await page.locator('.platform-sync-mark:visible').evaluateAll(els=>els.map(el=>{
     const svg=el.querySelector('svg'),path=svg.querySelector('path'),style=getComputedStyle(path);
     return {color:getComputedStyle(el).color,ink:svg.getAttribute('stroke')==='currentColor'?style.stroke:style.fill,tiles:svg.querySelectorAll('rect').length};
    }));
@@ -413,9 +421,12 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await checkSyncMarks('rgb(255, 255, 255)');
   if(width===390){
    for(const card of await page.locator('.xbox-sync-card,.nintendo-sync-card').all()){
-    const bounds=await card.locator(':scope > .platform-sync-actions button').evaluateAll(buttons=>buttons.map(b=>{const r=b.getBoundingClientRect();return {top:r.top,width:r.width,height:r.height,left:r.left,right:r.right};}));
-    assert.equal(bounds.length,2);
-    assert.ok(Math.abs(bounds[0].top-bounds[1].top)<1&&Math.abs(bounds[0].width-bounds[1].width)<1&&bounds[0].right<=bounds[1].left&&bounds.every(b=>b.height>=44),'Both platforms use equal-width side-by-side mobile actions');
+    const layout=await card.locator('.platform-card-mobile').evaluate(el=>{
+     const sync=el.querySelector('.platform-card-sync').getBoundingClientRect(),action=el.querySelector('.platform-card-action').getBoundingClientRect();
+     return {syncHeight:sync.height,syncMinHeight:parseFloat(getComputedStyle(el.querySelector('.platform-card-sync')).minHeight),actionHeight:action.height,more:!!el.querySelector('.platform-card-more-trigger'),platform:el.closest('.platform-sync-card').dataset.platform,footerTop:el.querySelector('.platform-card-footer').getBoundingClientRect().top};
+    });
+    assert.ok(layout.syncHeight>=44&&layout.syncMinHeight>=44&&layout.actionHeight>=30,'Mobile sync and footer actions retain comfortable tap targets');
+    assert.equal(layout.more,layout.platform==='nintendo','Only Switch groups low-frequency actions in a more menu');
    }
   }
   assert.equal(await page.locator('.sync-history-row[data-platform="xbox"]').count(),1);
@@ -436,11 +447,16 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   const switchTab=async(name)=>page.locator(width===390?'.mobile-nav':'.sidebar').getByRole('button',{name,exact:true}).evaluate(el=>el.click());
   assert.equal(await page.getByRole('button',{name:'锁定档案',exact:true}).count(),0);
   assert.equal(await page.locator('.platform-sync-card').getByRole('button',{name:'管理展示',exact:true}).count(),0);
-  const openCartridgeManager=async()=>{await switchTab('管理');await page.getByRole('button',{name:'卡带版本管理',exact:true}).click();const manager=page.getByRole('dialog',{name:'卡带版本管理'});await manager.waitFor();return manager;};
+  const openCartridgeManager=async()=>{await switchTab('管理');await page.getByRole('button',{name:width===390?'卡带管理':'卡带版本管理',exact:true}).click();const manager=page.getByRole('dialog',{name:'卡带版本管理'});await manager.waitFor();return manager;};
   let editionManager=await openCartridgeManager();
   const fixtureEdition=editionManager.getByRole('combobox',{name:'Nintendo Fixture 版本'});
   const emptyEdition=editionManager.getByRole('combobox',{name:'Nintendo Empty 版本'});
   await fixtureEdition.waitFor();await page.waitForFunction(()=>!document.querySelector('[aria-label="Nintendo Fixture 版本"]').disabled);
+  if(width===390){
+   const sheet=await editionManager.evaluate(el=>{const r=el.getBoundingClientRect(),title=el.querySelector('.dialog-toolbar-title').getBoundingClientRect(),close=el.querySelector('.dialog-toolbar .close').getBoundingClientRect();return {left:r.left,width:r.width,bottom:r.bottom,titleTop:title.top,closeTop:close.top};});
+   assert.ok(sheet.left===0&&sheet.width===page.viewportSize().width&&Math.abs(sheet.bottom-page.viewportSize().height)<1&&Math.abs(sheet.titleTop-sheet.closeTop)<10,'Cartridge manager opens as a full-width bottom sheet');
+
+  }
   assert.equal(await fixtureEdition.getAttribute('data-value'),'unknown');
    assert.equal(await editionManager.locator('select').count(),0,'Cartridge manager uses themed controls, not native selects');
    const openOptions=async control=>{if(width===390)await control.tap();else await control.click();};
@@ -461,6 +477,17 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await chooseEdition(emptyEdition,'NS1 数字版');await page.waitForFunction(()=>{const e=document.querySelector('[aria-label="Nintendo Empty 版本"]');return e.dataset.value==='digital1'&&!e.disabled;});
   assert.match(await editionManager.locator('.cartridge-manager-summary').innerText(),/2 \/ 2 已确认/);
   const region=editionManager.getByRole('combobox',{name:'Nintendo Fixture 发行地区'});await chooseEdition(region,'日版');await page.waitForFunction(()=>{const e=document.querySelector('[aria-label="Nintendo Fixture 发行地区"]');return e?.dataset.value==='JPN'&&!e.disabled;});
+  if(width===390){
+   const layouts=await editionManager.locator('.cartridge-manager-row').evaluateAll(rows=>rows.map(row=>{
+    const name=row.querySelector('.cartridge-manager-name'),choices=row.querySelector('.cartridge-manager-choices');
+    if(!name||!choices)return null;
+    const n=name.getBoundingClientRect(),c=choices.getBoundingClientRect(),items=[...choices.querySelectorAll('.cartridge-choice')].map(el=>el.getBoundingClientRect());
+    return {name:name.innerText,nameBottom:n.bottom,choicesTop:c.top,items};
+   }).filter(Boolean));
+   const layout=layouts.find(row=>row.name.includes('Nintendo Fixture')&&row.items.length>=2);
+   assert.ok(layout&&layout.choicesTop>=layout.nameBottom-1&&Math.abs(layout.items[0].top-layout.items[1].top)<1&&layout.items[0].right<=layout.items[1].left,'Cartridge version controls sit side-by-side below the game title: '+JSON.stringify(layouts.map(row=>({name:row.name,choices:row.items.length}))));
+
+  }
    await page.waitForFunction(()=>document.querySelector('.cartridge-manager-row:has([aria-label="Nintendo Fixture 版本"]) .cover-artwork')?.getAttribute('src')?.endsWith('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp'));
     await chooseEdition(region,'美版');await page.waitForFunction(()=>{const e=document.querySelector('[aria-label="Nintendo Fixture 发行地区"]');return e?.dataset.value==='USA'&&!e.disabled;});
     await page.waitForFunction(()=>document.querySelector('.cartridge-manager-row:has([aria-label="Nintendo Fixture 版本"]) .cover-artwork')?.getAttribute('src')?.endsWith('cccccccccccccccccccccccccccccccc.webp'));
@@ -494,7 +521,11 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>{window.__nintendoCopied=value;}}});
   });
   await switchTab('概览');await switchTab('管理');
-  const authPanel=page.locator('.nintendo-auth-panel');
+  if(width===390){
+   await page.locator('.nintendo-sync-card .platform-card-more-trigger').click();
+   await page.getByRole('menuitem',{name:'重新连接账号'}).click();
+  }
+  const authPanel=page.locator('.nintendo-auth-panel:visible');
   await authPanel.waitFor();
   assert.deepEqual((await authPanel.locator('button').allTextContents()).map(value=>value.trim()).filter(Boolean),['复制链接，在 Edge 打开','手动粘贴']);
   assert.equal(await authPanel.locator('a,p,strong').count(),0,'No alternate links or explanatory copy in the authorization panel');
@@ -510,7 +541,10 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.equal(await authPanel.evaluate(el=>el.scrollWidth>el.clientWidth+1),false,'Authorization panel fits the viewport');
   await authPanel.getByRole('button',{name:'取消授权'}).click();
   await authPanel.waitFor({state:'hidden'});
+  const reauthorize=width===390?page.getByRole('menuitem',{name:'重新连接账号'}):page.getByRole('button',{name:'重新连接账号'});
+  if(width===390)await page.locator('.nintendo-sync-card .platform-card-more-trigger').click();
   assert.equal(await reauthorize.count(),1,'Cancellation restores the reconnect action');
+  if(width===390)await page.keyboard.press('Escape');
   assert.equal(await page.evaluate(()=>localStorage.getItem('playlog-nintendo-auth-session-v2')),null);
   await switchTab('概览');
   const originalStats=await page.locator('.stats').innerText();
@@ -533,7 +567,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await page.getByRole('textbox',{name:'搜索展示管理中的游戏'}).fill('');
   assert.equal(await page.locator('.display-game-choice').count(),2);
   await page.getByRole('button',{name:'保存展示设置',exact:true}).click();
-  await page.getByRole('dialog',{name:'游戏库显示管理'}).waitFor({state:'hidden'});
+  await page.getByRole('dialog',{name:'管理展示'}).waitFor({state:'hidden'});
   await switchTab('游戏库');
   assert.equal(await page.locator('.game-card[data-game-id="nintendo:title:fixture"]').count(),0);
   assert.equal(await page.locator('.game-card[data-game-id="nintendo:title:empty"]').count(),1);
@@ -565,7 +599,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await page.getByRole('checkbox',{name:'显示 Nintendo Fixture',exact:true}).click();
   await page.locator('.display-game-choice').waitFor({state:'hidden'});
   await page.getByRole('button',{name:'保存展示设置',exact:true}).click();
-  await page.getByRole('dialog',{name:'游戏库显示管理'}).waitFor({state:'hidden'});
+  await page.getByRole('dialog',{name:'管理展示'}).waitFor({state:'hidden'});
   await switchTab('游戏库');
   await page.locator('.game-card[data-game-id="nintendo:title:fixture"]').waitFor();
   // Compare cold rendering and cross-reload reuse with the same fixture, edition and theme.

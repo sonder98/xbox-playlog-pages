@@ -154,7 +154,13 @@ export async function runSteamStartupChecks({browser,envelope,password}){
    const covers=page.locator('.steam-cover-manager');
    await covers.waitFor();
    assert.equal(await covers.locator('.managed-game-hidden').count(),0);
-   assert.equal(await covers.getByText('保留 5 张候选，点击即可更换游戏库与详情页封面。',{exact:true}).count(),1);
+   const coverDescription=page.viewportSize().width<=700?'保留 5 张候选，点击即可更换封面（自动云端同步）':'保留 5 张候选，点击即可更换游戏库与详情页封面。';
+   assert.equal(await covers.getByText(coverDescription,{exact:true}).count(),1);
+   if(page.viewportSize().width<=700){
+    const sheet=await covers.evaluate(el=>{const r=el.getBoundingClientRect(),title=el.querySelector('.dialog-toolbar-title').getBoundingClientRect(),close=el.querySelector('.dialog-toolbar .close').getBoundingClientRect(),selected=el.querySelector('.steam-cover-management-option[aria-pressed=true]');return {left:r.left,width:r.width,bottom:r.bottom,titleTop:title.top,closeTop:close.top,selectedBorder:selected?getComputedStyle(selected).borderTopColor:null,accent:(()=>{const probe=document.createElement('span');probe.style.color='var(--accent-text)';document.body.append(probe);const value=getComputedStyle(probe).color;probe.remove();return value;})()};});
+    assert.ok(sheet.left===0&&sheet.width===page.viewportSize().width&&Math.abs(sheet.bottom-page.viewportSize().height)<1&&Math.abs(sheet.titleTop-sheet.closeTop)<10,'Steam cover manager uses the unified mobile bottom sheet');
+    if(sheet.selectedBorder)assert.equal(sheet.selectedBorder,sheet.accent,'Selected Steam cover uses the brand accent instead of the system blue');
+   }
    await page.keyboard.press('Escape');
    await covers.waitFor({state:'hidden'});
    await page.getByRole('button',{name:'管理展示',exact:true}).click();
@@ -162,7 +168,7 @@ export async function runSteamStartupChecks({browser,envelope,password}){
    assert.equal(await choice.locator('.display-game-playtime').innerText(),'1.5 h');
    await choice.getByRole('checkbox').uncheck();
    await page.getByRole('button',{name:'保存展示设置',exact:true}).click();
-   await page.getByRole('dialog',{name:'游戏库显示管理'}).waitFor({state:'hidden'});
+   await page.getByRole('dialog',{name:'管理展示'}).waitFor({state:'hidden'});
    await manage.getByRole('button',{name:'Steam 封面管理'}).click();
    await covers.waitFor();
    assert.equal(await covers.locator('[data-managed-game-id="42"] .managed-game-hidden').innerText(),'已隐藏');
@@ -170,7 +176,7 @@ export async function runSteamStartupChecks({browser,envelope,password}){
    await page.getByRole('button',{name:'管理展示',exact:true}).click();
    await page.getByRole('checkbox',{name:'显示 Steam startup fixture',exact:true}).check();
    await page.getByRole('button',{name:'保存展示设置',exact:true}).click();
-   await page.getByRole('dialog',{name:'游戏库显示管理'}).waitFor({state:'hidden'});
+   await page.getByRole('dialog',{name:'管理展示'}).waitFor({state:'hidden'});
    await manage.getByRole('button',{name:'立即同步',exact:true}).click();
    await manage.getByText('同步任务已提交').waitFor();
    assert.equal(dispatched.refreshArtwork,false);assert.match(dispatched.ownerProof,/^[a-f0-9]{64}$/);

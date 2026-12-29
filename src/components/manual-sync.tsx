@@ -130,7 +130,7 @@ export function ManualSyncDialog({onClose,onUpdated,onPhase,lastAt,mode='sync',l
  const close=()=>{if(!submittingRef.current)onClose();};
  // A saved active job is resumed before any confirmation is offered. A new
  // artwork request is never dispatched on mount, even on an authorized device.
- if(requestArtwork&&!job&&!artworkConfirmed)return <Modal title="手动刷新游戏封面" onClose={close} className="artwork-confirm-dialog">
+ if(requestArtwork&&!job&&!artworkConfirmed)return <Modal title="手动刷新游戏封面" onClose={close} className="mobile-sheet artwork-confirm-dialog">
   <span className="artwork-confirm-icon"><ImageIcon size={26} aria-hidden="true"/></span>
   <h2>刷新游戏封面？</h2>
   {error&&<p className="inline-error" role="alert">{error}</p>}
@@ -139,8 +139,8 @@ export function ManualSyncDialog({onClose,onUpdated,onPhase,lastAt,mode='sync',l
    <button type="button" className="primary" disabled={loading||submitting} onClick={()=>{if(token.current)void launch(token.current);else setArtworkConfirmed(true);}}>{loading?'检查中…':submitting?'提交中…':'确认刷新'}</button>
   </div>
  </Modal>;
- return <Modal title={artworkMode?'手动刷新游戏封面':'手动同步 Xbox 游戏记录'} onClose={()=>{if(!submittingRef.current)onClose();}} className="manual-sync-dialog">
-  <h2>{artworkMode?'刷新游戏封面':'立即同步 Xbox 数据'}</h2>
+ return <Modal title={artworkMode?'手动刷新游戏封面':'手动同步 Xbox 游戏记录'} onClose={()=>{if(!submittingRef.current)onClose();}} className="mobile-sheet manual-sync-dialog">
+  <h2 className="mobile-sheet-body-title">{artworkMode?'刷新游戏封面':'立即同步 Xbox 数据'}</h2>
   {job&&<div className={'manual-sync-progress'+(job.phase==='error'?' is-error':'')} role="status"><span className="dot green"/><div>
    <strong>{artworkMode&&job.phase==='running'?'正在刷新游戏图片':artworkMode&&job.phase==='ready'?'封面刷新任务已完成':phaseLabel(job.phase)}</strong>
    {job.detail&&<p>{job.detail}</p>}

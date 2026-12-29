@@ -277,21 +277,21 @@ export default function Dashboard({refreshFromCache=false,theme,chooseTheme}:{re
  </div></DeferredPanel>}
  {tab!=='manage'&&<footer><span><span className="dot green"/>GameTime</span><span>{current?'最后记录 '+dt(current.at):'连接账号后开始记录'} · 时间显示为北京时间</span></footer>}</div></main>
  {modal&&<DeferredPanel onClose={()=>setModal(null)}><ManualSyncDialog onClose={()=>setModal(null)} mode={modal} lastArtworkRefresh={current?.artworkRefresh} lastAt={current?.at||null} onUpdated={setRecords} onPhase={setManualPhase}/></DeferredPanel>}
- {fontSettingsOpen&&tab==='manage'&&<Modal title="纪念卡字体" onClose={()=>setFontSettingsOpen(false)} className="mythic-font-settings">
-  <h2>纪念卡字体</h2>
+ {fontSettingsOpen&&tab==='manage'&&<Modal title="纪念卡字体" onClose={()=>setFontSettingsOpen(false)} className="mobile-sheet mythic-font-settings">
+  <h2 className="mobile-sheet-body-title">纪念卡字体</h2>
   <div className="mythic-font-choices" role="group" aria-label="选择纪念卡字体">
    {(Object.keys(MYTHIC_FONTS) as MythicFont[]).map(id=>{
     const font=MYTHIC_FONTS[id];
     return <button key={id} type="button" aria-label={font.label} aria-pressed={mythicFont===id} disabled={fontPending!==null} onClick={()=>void changeMythicFont(id)}>
-     <span className="mythic-font-choice-copy"><small>{id} · {font.label}</small><strong style={{fontFamily:'"'+font.family+'", Georgia, serif',fontWeight:font.weight}}>Ghost of Yōtei</strong></span>
+     <span className="mythic-font-choice-copy"><small className="mythic-font-option-label-desktop">{id} · {font.label}</small><small className="mythic-font-option-label-mobile">{font.label}</small><strong style={{fontFamily:'"'+font.family+'", Georgia, serif',fontWeight:font.weight}}>Ghost of Yōtei</strong></span>
      {fontPending===id?<span className="mythic-font-choice-status">加载中</span>:mythicFont===id?<Check size={20} aria-hidden="true"/>:null}
     </button>;
    })}
   </div>
   {fontError&&<p className="inline-error" role="alert">{fontError}</p>}
  </Modal>}
- {manageDisplay&&<Modal title="游戏库显示管理" onClose={()=>{if(!savingDisplay)setManageDisplay(false);}} className="display-manager">
-   <h2>管理展示</h2>
+ {manageDisplay&&<Modal title="管理展示" onClose={()=>{if(!savingDisplay)setManageDisplay(false);}} className="mobile-sheet display-manager">
+   <h2 className="mobile-sheet-body-title">管理展示</h2>
    <div className="display-platform-filter" role="group" aria-label="展示管理平台筛选">{([["all","全部"],["xbox","Xbox"],["nintendo","Switch"],["playstation","PlayStation"],["steam","Steam"]] as const).map(([id,label])=><button key={id} type="button" aria-pressed={displayPlatform===id} disabled={savingDisplay} onClick={()=>setDisplayPlatform(id)}>{id==="xbox"?<XboxOutlineMark/>:id==="nintendo"?<NintendoMark/>:id==='playstation'?<PlayStationMark/>:id==='steam'?<SteamMark/>:null}<span>{label}</span></button>)}</div>
    <label className="search"><Search size={17}/><input aria-label="搜索展示管理中的游戏" placeholder="搜索游戏名称…" value={displayQuery} onChange={e=>setDisplayQuery(e.target.value)}/></label>
    <div className="display-manager-actions"><label><input type="checkbox" checked={onlyHidden} onChange={e=>setOnlyHidden(e.target.checked)}/>仅看已隐藏</label><button className="text-button" disabled={savingDisplay} onClick={()=>setDraftHidden(ids=>ids.filter(id=>!officialAvailableIds.has(id)))}>{displayPlatform==='all'?'全部展示':'全部平台展示'}</button></div>
