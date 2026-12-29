@@ -56,7 +56,7 @@ export function GameCover({game,wide=false,priority=false}:{game:Game;wide?:bool
   return <span className={'game-cover'+(wide?' detail-cover':'')+(landscape?' has-landscape':'')+(state.mythic?' completion-frame':'')+(state.apexVisual?' full-completion':'')+(ps?' playstation-cover':'')+(steam?' steam-cover':'')}>
     {wide&&source&&!landscape&&<img className="detail-backdrop" src={source} alt="" aria-hidden="true" decoding="async"/>}
     {source?<img className="cover-artwork" src={source} alt="" loading={wide||priority?'eager':'lazy'} fetchPriority={wide||priority?'high':'auto'} decoding="async" width={landscape?1600:1080} height={landscape?900:1080} onError={()=>setAttempt(a=>a+1)}/>:<span className="cover-fallback" role="img" aria-label="游戏封面暂不可用"><Gamepad2 size={28}/></span>}
-    {completed&&(ps?<PlayStationLaurel apex={state.apexVisual}/>:steam?<SteamCompletionOrnament showLaurel={!wide}/>:<CompletionOrnament apex={state.apexVisual}/>)}
+    {completed&&(ps?<PlayStationLaurel apex={state.apexVisual}/>:steam?<SteamCompletionOrnament/>:<CompletionOrnament apex={state.apexVisual}/>)}
   </span>;
 }
 // One observer for the entire library: only on-screen eligible cards run the

@@ -2,19 +2,19 @@ import assert from 'node:assert/strict';
 import {encryptVault,decryptVault} from '../src/crypto.ts';
 import cartridgeWorker from '../cloudflare-sync/cartridge-preferences.mjs';
 import {deriveNintendoOwnerProof,nintendoOwnerProofDigest} from '../src/nintendo-auth-session.ts';
-async function checkBadge(container){
+async function checkBadge(container,expectedSrc){
  const art=container.locator('.steam-perfect-game-icon');
  assert.equal(await art.count(),1);
  const props=await art.evaluate(async img=>{
   await img.decode();
-  const response=await fetch(img.currentSrc),svg=await response.text();
-  const doc=new DOMParser().parseFromString(svg,'image/svg+xml'),root=doc.documentElement;
-  return {type:response.headers.get('content-type'),viewBox:root.getAttribute('viewBox'),star:!!doc.getElementById('star'),images:doc.querySelectorAll('image').length,laurel:!!doc.querySelector('[id*=laurel]'),ratio:img.naturalWidth/img.naturalHeight};
+  const response=await fetch(img.currentSrc);
+  return {type:response.headers.get('content-type'),ok:response.ok,src:img.currentSrc,width:img.naturalWidth,height:img.naturalHeight,complete:img.dataset.steamBadge};
  });
- assert.ok(props.type?.includes('svg'));
- assert.ok(props.star&&props.viewBox==='10 8 364 438','The same native vector badge is used in every scene');
- assert.equal(props.images,0);assert.equal(props.laurel,false);
- assert.ok(Math.abs(props.ratio-364/438)<.02);
+ assert.ok(props.ok&&props.type?.includes('image/webp'));
+ assert.equal(props.width,960);assert.equal(props.height,394);
+ assert.equal(props.complete,'complete','Every badge uses the complete medal and outward laurels');
+ if(expectedSrc)assert.equal(props.src,expectedSrc,'All Steam badge scenes use the identical bundled asset');
+ return props.src;
 }
 async function checkBareFrame(container){
  const style=await container.evaluate(el=>{const s=getComputedStyle(el);return {border:s.borderTopWidth,background:s.backgroundImage,color:s.backgroundColor,shadow:s.boxShadow}});
@@ -86,17 +86,19 @@ export async function runSteamStartupChecks({browser,envelope,password}){
    assert.equal(await steamCard.getAttribute('data-apex'),null);
    assert.equal(await steamCard.locator('.progress.complete').count(),1);
    assert.equal(await square.evaluate(el=>el.classList.contains('completion-frame')),true);
-   await checkBadge(square);
+   const badgeSrc=await checkBadge(square);
    assert.equal(await square.locator('[data-laurel-variant=cover]').count(),1);
    await page.locator('.game-card[data-game-id="steam:42"]').click();
    const wide=page.locator('.steam-detail .steam-cover.detail-cover');
-   await checkBadge(wide);
-   assert.equal(await wide.locator('.steam-completion-laurel').count(),0);
+   await checkBadge(wide,badgeSrc);
+   assert.equal(await wide.locator('[data-laurel-variant=cover]').count(),1,'The detail cover also includes the full laurel badge');
+   const wideBadge=await wide.locator('.steam-perfect-game-icon').boundingBox();
+   assert.ok(wideBadge.width>110&&wideBadge.height>44,'The detail cover keeps the original medal diameter while accommodating both branches');
    const trigger=page.locator('.steam-detail .detail-summary .detail-mythic-trigger');
-   await checkBadge(trigger);await checkBareFrame(trigger);
+   await checkBadge(trigger,badgeSrc);await checkBareFrame(trigger);
    assert.equal(await trigger.locator('.detail-mythic-label').count(),0);
-   assert.equal(await trigger.locator('.steam-completion-laurel').count(),0);
-   const small=await trigger.locator('img').boundingBox();assert.ok(small.width>=18&&small.height<=22);
+   const small=await trigger.locator('img').boundingBox();assert.ok(small.width>=54&&small.height<=32,'The full badge fits the detail action without crowding its statistics');
+   assert.ok(await trigger.evaluate(el=>{const r=el.getBoundingClientRect(),p=el.parentElement.getBoundingClientRect();return r.right<=p.right+1&&r.left>=p.left-1;}),'The detail badge remains inside the statistics row');
 
    const art=page.locator('.steam-detail .achievement-image').first();await art.waitFor();
    const box=await art.boundingBox();assert.ok(Math.abs(box.width-(width<=700?72:84))<1&&Math.abs(box.width-box.height)<1);
@@ -104,7 +106,7 @@ export async function runSteamStartupChecks({browser,envelope,password}){
    const poster=page.locator('.mythic-poster[data-platform="steam"]');await poster.waitFor();
    assert.equal(await poster.locator('.mythic-poster-caption span').first().innerText(),'PERFECT GAME');
    const posterEmblem=poster.locator('.mythic-poster-emblem');
-   await checkBadge(posterEmblem);await checkBareFrame(posterEmblem);
+   await checkBadge(posterEmblem,badgeSrc);await checkBareFrame(posterEmblem);
    assert.equal(await posterEmblem.locator('[data-laurel-variant=card]').count(),1);
    assert.equal(await poster.locator('.mythic-poster-backdrop').getAttribute('data-art-source'),'steam-library-portrait');
    assert.ok((await poster.locator('.mythic-poster-backdrop').getAttribute('style')).includes('library_600x900.jpg'));
@@ -116,7 +118,7 @@ export async function runSteamStartupChecks({browser,envelope,password}){
    await page.locator('.library-mythic-wall-entry').click();
    const galleryCard=page.locator('.mythic-showcase-item[data-platform="steam"]');await galleryCard.waitFor();
    const galleryEmblem=galleryCard.locator('.mythic-showcase-emblem');
-   await checkBadge(galleryEmblem);await checkBareFrame(galleryEmblem);
+   await checkBadge(galleryEmblem,badgeSrc);await checkBareFrame(galleryEmblem);
    assert.equal(await galleryEmblem.locator('[data-laurel-variant=card]').count(),1);
    assert.equal(await page.locator('.mythic-showcase-hero h1').innerText(),'纪念墙');
    assert.equal(await galleryCard.locator('.mythic-showcase-card-caption span').first().innerText(),'PERFECT GAME');
@@ -134,7 +136,7 @@ export async function runSteamStartupChecks({browser,envelope,password}){
      await overview.locator('.odyssey-marker[data-platform=steam]').click();
      assert.equal(await overview.locator('.odyssey-center [data-metric=games]').innerText(),'1');
      assert.equal(await overview.locator('.odyssey-marker[data-dimmed=true]').count(),await overview.locator('.odyssey-marker').count()-1);
-     assert.equal(await overview.locator('.odyssey-honor .steam-perfect-game-icon').count(),1);
+     await checkBadge(overview.locator('.odyssey-honor'),badgeSrc);
      await overview.locator('.odyssey-center').click();
      await overview.locator('.odyssey-marker[data-platform=xbox]').click();
      await overview.locator('.odyssey-honor .mythic-badge-art img.is-ready').waitFor();
