@@ -777,7 +777,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await syncDialog.waitFor();
     assert.equal(manualDispatches,1,'Reopening an unfinished sync never dispatches a duplicate run');
     await syncDialog.getByRole('button',{name:'关闭详情'}).click();
-    const artworkButton=page.getByRole('button',{name:'刷新游戏封面',exact:true});
+    const artworkButton=page.getByRole('button',{name:mobile?'刷新封面':'刷新游戏封面',exact:true});
     await artworkButton.click();
     await syncDialog.getByText('已提交，等待 GitHub 排队').waitFor();
     assert.equal(manualDispatches,1,'An active data sync is resumed, not duplicated by the artwork entry');
