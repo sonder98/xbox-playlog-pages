@@ -147,7 +147,7 @@ export function NintendoManage({library,onRefresh,healthFeed,healthNow,onCheckHe
     </div>
 
    </div>
-   {notice&&!authSession&&<div className={'platform-card-feedback'+(error?' is-error':'')} role={error?'alert':'status'}>{notice}</div>}
+   {notice&&!authSession&&<div className={'platform-card-feedback '+(error?'inline-error':'nintendo-manage-notice')} role={error?'alert':'status'}>{notice}</div>}
   </section>
   {isMobile&&authOpen&&<Modal title="重新连接 Nintendo 账号" onClose={()=>{if(!busy&&!authJob)setAuthOpen(false);}} className="mobile-sheet nintendo-auth-sheet">{authPanel}</Modal>}
  </>;
