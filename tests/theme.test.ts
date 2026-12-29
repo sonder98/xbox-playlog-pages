@@ -4,12 +4,13 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {applyTheme,normalizeThemePreference,readThemePreference,saveThemePreference,THEME_BAR_COLORS,THEME_STORAGE_KEY} from '../src/theme.ts';
 
-test('theme defaults to dark on unset, invalid, or unavailable storage',()=>{
-  assert.equal(normalizeThemePreference(null),'dark');
-  assert.equal(normalizeThemePreference('system'),'dark');
+test('theme follows the system on unset, invalid, or unavailable storage',()=>{
+  assert.equal(normalizeThemePreference('unknown'),'system');
+  assert.equal(normalizeThemePreference(null),'system');
+  assert.equal(normalizeThemePreference('system'),'system');
   assert.equal(normalizeThemePreference('light'),'light');
-  assert.equal(readThemePreference({getItem:()=>null}),'dark');
-  assert.equal(readThemePreference({getItem:()=>{throw new Error('blocked');}}),'dark');
+  assert.equal(readThemePreference({getItem:()=>null}),'system');
+  assert.equal(readThemePreference({getItem:()=>{throw new Error('blocked');}}),'system');
 });
 test('theme persists without writing Xbox records or other user preferences',()=>{
   const values=new Map<string,string>();

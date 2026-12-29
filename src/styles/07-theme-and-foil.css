@@ -2,7 +2,10 @@
    This is an icon-only action; the tooltip and aria-label explain its action. */
 .page-heading-actions {display:flex;align-items:center;gap:13px;min-width:0;flex:0 0 auto;}
 .page-heading-actions h1 {min-width:0;white-space:nowrap;}
+.theme-toggle select {position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;opacity:0;cursor:pointer;font-size:16px;}
+.theme-toggle:focus-within {outline:2px solid var(--accent);outline-offset:2px;}
 .theme-toggle {
+  position:relative;box-sizing:border-box;
   display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;
   border-radius:50%;border:1px solid var(--border);
   background:var(--surface-raised);color:var(--text-primary);

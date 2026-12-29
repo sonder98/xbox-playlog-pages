@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import type {Profile} from '../data';
 import type {MythicPoster} from '../mythic-posters';
-import {applyTheme,readThemePreference,type PlaylogTheme} from '../theme';
+import {applyTheme,resolveTheme,readThemePreference,type PlaylogTheme} from '../theme';
 import {MythicPosterWall} from './mythic-wall';
 import './mythic-moment-demo.css';
 
@@ -23,9 +23,9 @@ export function MythicMomentDemo({posters,profile,onClose}:{
 }){
  const [layout,setLayout]=useState<MomentLayout>('two');
  const [font,setFont]=useState<MomentFont>('c');
- const initialTheme=useRef<PlaylogTheme>(readThemePreference());
+ const initialTheme=useRef<PlaylogTheme>(resolveTheme(readThemePreference()));
  const [theme,setTheme]=useState<PlaylogTheme>(initialTheme.current);
- useEffect(()=>()=>applyTheme(initialTheme.current),[]);
+ useEffect(()=>()=>applyTheme(resolveTheme(readThemePreference())),[]);
  useEffect(()=>applyTheme(theme),[theme]);
 
  const toolbar=<div className="mythic-moment-demo-controls">

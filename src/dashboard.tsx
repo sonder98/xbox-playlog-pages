@@ -40,7 +40,7 @@ import {normalizeGameLibrarySort,type GameLibraryFilter,type GameLibrarySort} fr
 import {usePageNavigation} from './navigation';
 import {PullToRefresh} from './pull-to-refresh';
 import {DeferredPanel} from './components/deferred-panel';
-import {applyTheme,readThemePreference,saveThemePreference,type PlaylogTheme} from './theme';
+import {normalizeThemePreference,type ThemePreference,type PlaylogTheme} from './theme';
 import {MYTHIC_FONTS,readMythicFont,applyMythicFont,saveMythicFont,loadMythicTitleFont,type MythicFont} from './mythic-font';
 const dt=(s:string|null)=>s?new Date(s).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'尚未同步';
 // Keep all heavily used browsing components eager. Only management and
@@ -62,7 +62,7 @@ const StardewWallLab=lazy(()=>import('./components/stardew-wall-lab'));
  const WallSizeLab=lazy(()=>import('./components/wall-size-lab'));
 const MemoGameCard=memo(GameCard);
 const MemoNintendoGameCard=memo(NintendoGameCard);
-export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:boolean}){
+export default function Dashboard({refreshFromCache=false,theme,preference,chooseTheme}:{refreshFromCache?:boolean;theme:PlaylogTheme;preference:ThemePreference;chooseTheme:(next:ThemePreference)=>void}){
  const [initial]=useState(startupSnapshot);
  const [scoreShortcut]=useState(()=>new URLSearchParams(window.location.search).get('score-lab')==='1');
  const [scoreLoadFailed,setScoreLoadFailed]=useState(false);
@@ -73,7 +73,7 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  const [steam,setSteam]=useState<SteamLibrary|null>(initial.steam);
  const [steamCoverManagerOpen,setSteamCoverManagerOpen]=useState(false);
  const [manualPhase,setManualPhase]=useState<'idle'|'queued'|'running'|'deploying'|'ready'|'error'>('idle');
- const [theme,setTheme]=useState<PlaylogTheme>(()=>readThemePreference());
+
  const [mythicFont,setMythicFont]=useState(readMythicFont);
  const [fontSettingsOpen,setFontSettingsOpen]=useState(false),[fontPending,setFontPending]=useState<MythicFont|null>(null),[fontError,setFontError]=useState('');
  useEffect(()=>{applyMythicFont(mythicFont);},[mythicFont]);
@@ -89,8 +89,8 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
   finally{setFontPending(null);}
  }
  const mythicRotationDay=useMythicRotationDay();
- useEffect(()=>{applyTheme(theme);},[theme]);
- const toggleTheme=()=>{const next=theme==='dark'?'light':'dark';saveThemePreference(next);applyTheme(next);setTheme(next);};
+
+
  // Private preview URL: uses only the current unlocked Xbox data, never mock cards.
  const [fontDemoOpen,setFontDemoOpen]=useState(()=>new URLSearchParams(window.location.search).get('mythic-font-demo')==='1');
  const [goldDemoOpen,setGoldDemoOpen]=useState(()=>new URLSearchParams(window.location.search).get('mythic-gold-demo')==='1');
@@ -225,7 +225,14 @@ export default function Dashboard({refreshFromCache=false}:{refreshFromCache?:bo
  },[tab,visible,recent]);
  return <div className="shell"><PullToRefresh checkRecords={checkRefreshRecords}/><aside className="sidebar"><a className="brand" href={import.meta.env.BASE_URL}><span className="brand-icon"><XboxLogoMark className="brand-xbox-mark"/></span><span>GameTime</span></a><nav>{nav.map(([id,label,Icon])=><button key={id} onPointerEnter={id==='manage'?()=>void loadManagement().catch(()=>{}):undefined} onFocus={id==='manage'?()=>void loadManagement().catch(()=>{}):undefined} onClick={()=>setTab(id)} className={tab===id?'active':''}><Icon size={19}/>{label}{tab===id&&<span className="nav-dot"/>}</button>)}</nav></aside><main><div className="content">
  {tab!=='dusty'&&(tab!=='achievements'||(!dayId&&!showcase&&!gapShowcase))&&<div className={'title-row app-page-heading'+(tab==='library'?' library-page-heading':'')}>
-  <div className="page-heading-actions"><h1>{tab==='overview'?'我的游戏档案':tab==='library'?'全部游戏':tab==='achievements'?'成就热力图':'管理中心'}</h1>{tab==='library'&&<span className="library-game-count" role="status" aria-live="polite" aria-label={'游戏数：'+visible.length}>{visible.length}</span>}<button className="theme-toggle" type="button" aria-label={theme==='dark'?'切换至浅色模式':'切换至深色模式'} title={theme==='dark'?'切换至浅色模式':'切换至深色模式'} onClick={toggleTheme}>{theme==='dark'?<Sun size={19} aria-hidden="true"/>:<Moon size={19} aria-hidden="true"/>}</button></div>
+  <div className="page-heading-actions"><h1>{tab==='overview'?'我的游戏档案':tab==='library'?'全部游戏':tab==='achievements'?'成就热力图':'管理中心'}</h1>{tab==='library'&&<span className="library-game-count" role="status" aria-live="polite" aria-label={'游戏数：'+visible.length}>{visible.length}</span>}<label className="theme-toggle" title="外观">
+    {theme==='dark'?<Sun size={19} aria-hidden="true"/>:<Moon size={19} aria-hidden="true"/>}
+    <select aria-label="外观" value={preference} onChange={e=>chooseTheme(normalizeThemePreference(e.currentTarget.value))}>
+     <option value="system">跟随系统</option>
+     <option value="light">浅色模式</option>
+     <option value="dark">深色模式</option>
+    </select>
+   </label></div>
   <div className="account page-account">{tab==='library'&&platform!=='nintendo'&&<LibraryCollectionEntry onOpen={openMythicShowcase} disabled={!mythicPosters.length} hasPlayStation={!!playstation?.games.length}/>}<span className="gamertag">{current?.profile.gamertag||'Xbox 尚未连接'}</span><span className="avatar">{current?.profile.avatar&&<img src={current.profile.avatar} alt="玩家头像" onError={e=>{e.currentTarget.style.display='none';}}/>}<Gamepad2 size={18} aria-hidden="true"/></span></div>
  </div>}
  {error&&<div className="alert error" role="alert">{error}{error.includes('登录')&&<a href={import.meta.env.BASE_URL} target="_top">前往登录</a>}<button aria-label="关闭错误" onClick={()=>setError('')}><X size={16}/></button></div>}{notice&&<div className="alert success" role="status">{notice}<button aria-label="关闭提示" onClick={()=>setNotice('')}><X size={16}/></button></div>}

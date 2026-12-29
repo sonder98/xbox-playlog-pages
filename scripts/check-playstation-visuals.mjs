@@ -9,7 +9,7 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
  const nintendo=await encryptVault({schemaVersion:1,platform:'Nintendo Switch',fetchedAt:stamp,games:[{gameId:'nintendo:title:overview',titleName:'Switch Fixture',totalPlayedMinutes:6000,firstPlayedAt:'2023-05-11T00:00:00Z',lastPlayedAt:stamp,imageUrl:'https://covers.example.test/square.svg',dailyActivity:[]}],dailyCoverageDates:[],syncHistory:[{at:stamp,games:1,minutes:6000,mechanism:'schedule'}],dailyLedger:[]},password,2);
  const ps=await encryptVault({schemaVersion:1,platform:'PlayStation',fetchedAt:stamp,games,trophyTitles,syncHistory:[{at:stamp,games:3,titleIds:4,mechanism:'schedule'},{at:'2026-12-09T09:00:00Z',games:2,mechanism:'manual'}]},password,2);
  for(const width of [1280,390]){
-  const context=await browser.newContext({viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'no-preference'});
+  const context=await browser.newContext({colorScheme:'dark',viewport:{width,height:844},serviceWorkers:'block',reducedMotion:'no-preference'});
   const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
   try{
    const fixtureNow=Date.parse(stamp)+30*60000;
@@ -64,8 +64,8 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
     assert.ok(await overview.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.querySelector('.odyssey-dial').getBoundingClientRect().width<=el.clientWidth));
    };
    await checkOverview('dark');
-   await page.getByRole('button',{name:'切换至浅色模式'}).click();await checkOverview('light');
-   await page.getByRole('button',{name:'切换至深色模式'}).click();
+   await page.locator('.theme-toggle select').selectOption('light');await checkOverview('light');
+   await page.locator('.theme-toggle select').selectOption('dark');
    if(width===390){await page.setViewportSize({width:320,height:844});await checkOverview('dark');await page.setViewportSize({width,height:844});}
    await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await overview.locator('.odyssey-ticks').evaluate(el=>getComputedStyle(el).animationName),'none');await page.emulateMedia({reducedMotion:'no-preference'});
    await page.evaluate(()=>location.hash='#manage');
@@ -122,7 +122,7 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
    const unfinished=cards.filter({hasText:'PS Fixture unfinished'});
    const readTitle=el=>{const s=getComputedStyle(el);return {background:s.backgroundImage,fill:s.webkitTextFillColor,color:s.color,animation:s.animationName,clip:s.webkitBackgroundClip,duration:s.animationDuration};};
    for(const theme of ['dark','light']){
-    if(await page.locator('html').getAttribute('data-theme')!==theme)await page.getByRole('button',{name:theme==='light'?'切换至浅色模式':'切换至深色模式'}).click();
+    if(await page.locator('html').getAttribute('data-theme')!==theme)await page.locator('.theme-toggle select').selectOption(theme);
     await checkEntry(theme);
     // Both collection renderers must use the same bounded inline PS signature,
     // never the SVG default intrinsic size (which clips into a gold wedge).

@@ -40,7 +40,7 @@ export async function runAuxiliaryChecks({browser,games,envelope,password,FIXTUR
   // Real interactive typography preview uses the same Mythic poster as the
   // production app, but has its own query-param entry and scoped font controls.
   {
-    const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const context=await browser.newContext({colorScheme:'dark',viewport:{width:390,height:844},isMobile:true,hasTouch:true});
     const page=await context.newPage();
     await page.clock.setFixedTime(new Date(FIXTURE_TIME));
     await page.route('**/status.json*',route=>route.fulfill({json:{initialized:true,latestAt:'2026-10-30T00:00:00Z'}}));
@@ -81,7 +81,7 @@ export async function runAuxiliaryChecks({browser,games,envelope,password,FIXTUR
   // Use real MythicPosterCard and stored achievements for the proposed
   // name-plus-timestamp layout; compare it directly to the production version.
   {
-    const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const context=await browser.newContext({colorScheme:'dark',viewport:{width:390,height:844},isMobile:true,hasTouch:true});
     const page=await context.newPage();
     await page.clock.setFixedTime(new Date(FIXTURE_TIME));
     await page.route('**/status.json*',route=>route.fulfill({json:{initialized:true,latestAt:'2026-10-30T00:00:00Z'}}));
@@ -216,7 +216,7 @@ export async function runAuxiliaryChecks({browser,games,envelope,password,FIXTUR
   // Compare four animated foil techniques on the ACTUAL Mythic card; no
   // generated image, standalone fake poster or production style mutation.
   {
-    const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const context=await browser.newContext({colorScheme:'dark',viewport:{width:390,height:844},isMobile:true,hasTouch:true});
     const page=await context.newPage();
     await page.clock.setFixedTime(new Date(FIXTURE_TIME));
     await page.route('**/status.json*',route=>route.fulfill({json:{initialized:true,latestAt:'2026-10-30T00:00:00Z'}}));
@@ -292,6 +292,7 @@ export async function runAuxiliaryChecks({browser,games,envelope,password,FIXTUR
   // official screenshot rotation; Apex retains its uninterrupted A/D title effect.
   {
     const context=await browser.newContext({
+      colorScheme:'dark',
       viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'no-preference'
     });
     const page=await context.newPage();
@@ -417,7 +418,7 @@ export async function runAuxiliaryChecks({browser,games,envelope,password,FIXTUR
   // A user who leaves Overview open (without returning focus or entering Manage)
   // must see new Xbox snapshots after the cheap global status poll.
   {
-    const pollContext=await browser.newContext({viewport:{width:1440,height:900}});
+    const pollContext=await browser.newContext({colorScheme:'dark',viewport:{width:1440,height:900}});
     const pollPage=await pollContext.newPage();
     await pollPage.clock.install({time:new Date(FIXTURE_TIME)});
     let pollEnvelope=envelope,pollStatusAt='2026-10-30T00:00:00Z';
@@ -448,7 +449,7 @@ export async function runAuxiliaryChecks({browser,games,envelope,password,FIXTUR
   // status marker still says 13:18, although the actual vault has advanced.
   // Verify recovery with no manual pull, navigation or version reload.
   {
-    const cacheContext=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const cacheContext=await browser.newContext({colorScheme:'dark',viewport:{width:390,height:844},isMobile:true,hasTouch:true});
     const cachePage=await cacheContext.newPage();
     await cachePage.clock.setFixedTime(new Date(FIXTURE_TIME));
     let cloudEnvelope=envelope;
