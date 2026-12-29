@@ -29,7 +29,7 @@ async function checkCoverGeometry(cover,detail){
   return {width:r.width,coverWidth:c.width,frameBottom:c.bottom,medalBottom:base.y,medalHeight:base.y-top.y,medalX:base.x,leftRootX:leftRoot.x,leftRootY:leftRoot.y,rightRootX:rightRoot.x,rightRootY:rightRoot.y,ribbonTip:ribbonTip.y};
  });
  assert.ok(Math.abs(geometry.medalBottom-geometry.frameBottom)<=2,'Medal lower edge meets the cover frame: '+JSON.stringify(geometry));
- assert.ok(geometry.ribbonTip>geometry.frameBottom+geometry.medalHeight*.18,'Ribbon tails extend naturally below the frame');
+ assert.ok(geometry.ribbonTip>geometry.frameBottom&&geometry.ribbonTip-geometry.medalBottom>geometry.medalHeight*.2,'Ribbon tails extend naturally below the frame: '+JSON.stringify(geometry));
  for(const side of ['left','right']){
   const dx=Math.abs(geometry[side+'RootX']-geometry.medalX),dy=geometry.medalBottom-geometry[side+'RootY'];
   assert.ok(dx>=geometry.medalHeight*.25&&dx<=geometry.medalHeight*.48&&dy>=geometry.medalHeight*.04&&dy<=geometry.medalHeight*.24,'Laurel roots join the lower medal/ribbon junction: '+JSON.stringify(geometry));
