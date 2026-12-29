@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState,type CSSProperties} from 'react';
 import type {Profile} from '../data';
 import type {MythicPoster} from '../mythic-posters';
-import {applyTheme,readThemePreference,type PlaylogTheme} from '../theme';
+import {applyTheme,resolveTheme,readThemePreference,type PlaylogTheme} from '../theme';
 import {MythicPosterWall} from './mythic-wall';
 import './mythic-gold-demo.css';
 
@@ -28,10 +28,10 @@ export function MythicGoldDemo({posters,profile,onClose}:{
  const [effect,setEffect]=useState<GoldEffect>('satin');
  const [speed,setSpeed]=useState<Speed>('normal');
  const [paused,setPaused]=useState(false);
- const initialTheme=useRef<PlaylogTheme>(readThemePreference());
+ const initialTheme=useRef<PlaylogTheme>(resolveTheme(readThemePreference()));
  const [theme,setTheme]=useState<PlaylogTheme>(initialTheme.current);
  const [reduceMotion]=useState(()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches);
- useEffect(()=>()=>applyTheme(initialTheme.current),[]);
+ useEffect(()=>()=>applyTheme(resolveTheme(readThemePreference())),[]);
  useEffect(()=>applyTheme(theme),[theme]);
 
  const duration=EFFECTS[effect].duration/RATES[speed].multiplier;

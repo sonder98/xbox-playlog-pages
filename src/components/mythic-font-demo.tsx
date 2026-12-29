@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState,type CSSProperties} from 'react';
 import type {Profile} from '../data';
 import type {MythicPoster} from '../mythic-posters';
-import {applyTheme,readThemePreference,type PlaylogTheme} from '../theme';
+import {applyTheme,resolveTheme,readThemePreference,type PlaylogTheme} from '../theme';
 import {MythicPosterWall} from './mythic-wall';
 import './mythic-font-demo.css';
 
@@ -32,13 +32,13 @@ export function MythicFontDemo({posters,profile,onClose}:{
  const [english,setEnglish]=useState<EnglishChoice>('B');
  const [chinese,setChinese]=useState<ChineseChoice>('serif700');
  const [titleSize,setTitleSize]=useState(100);
- const initialTheme=useRef(readThemePreference());
+ const initialTheme=useRef(resolveTheme(readThemePreference()));
  const [theme,setTheme]=useState<PlaylogTheme>(initialTheme.current);
  const [loadStatus,setLoadStatus]=useState<'loading'|'ready'|'fallback'>('loading');
 
  // Do not persist preview theme to localStorage. Closing returns to the
  // visitor's original theme, even if they close with Escape.
- useEffect(()=>()=>applyTheme(initialTheme.current),[]);
+ useEffect(()=>()=>applyTheme(resolveTheme(readThemePreference())),[]);
  useEffect(()=>applyTheme(theme),[theme]);
 
  useEffect(()=>{
