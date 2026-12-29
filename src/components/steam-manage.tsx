@@ -36,13 +36,14 @@ export function SteamManage({library,healthFeed,healthNow,onCheckHealth,onManage
    <div className="platform-sync-meta"><div><span>最近同步</span><strong>{library?new Date(library.fetchedAt).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):'尚未同步'}</strong></div><div><span>游戏数量</span><strong>{library?library.archive.games.length+' 款':'—'}</strong></div></div>
    <div className="platform-sync-actions"><button type="button" className="primary" disabled={disabled} onClick={()=>void dispatch(false)}><RefreshCw size={16} className={disabled?'spin':''}/>立即同步</button><button type="button" className="secondary" disabled={disabled} onClick={()=>void dispatch(true)}><ImageIcon size={16}/>刷新封面</button></div>
    <div className="platform-sync-actions steam-secondary-actions"><button type="button" className="secondary steam-cover-manager-entry" aria-label="Steam 封面管理" onClick={library?onManageCovers:onRetry}><Images size={16}/><span>封面管理{library?' · '+library.archive.games.filter(game=>steamCoverCandidates(game).length>0).length+' 款可更换':''}</span><ChevronRight size={16}/></button></div>
-   {notice&&<div className={error?'inline-error':'nintendo-manage-notice'} role={error?'alert':'status'}>{notice}</div>}
+
   </div>
   <div className="platform-card-mobile">
    <header className="platform-sync-card-header"><span className="platform-sync-mark"><SteamMark/></span><div className="platform-sync-identity"><h2>Steam</h2></div><button type="button" className="platform-card-sync" aria-label="立即同步" disabled={disabled} onClick={()=>void dispatch(false)}><RefreshCw size={18} className={disabled?'spin':''}/></button></header>
    <div className="platform-card-middle"><PlatformCardStatus health={health}/><p className="platform-card-meta">{library?library.archive.games.length:0} 款 <span>·</span> {syncTime(library?.fetchedAt)} 同步</p></div>
    <div className="platform-card-footer"><button type="button" className="platform-card-action" aria-label="Steam 封面管理" disabled={!library} onClick={library?onManageCovers:onRetry}><Images size={16}/><span>封面管理</span><ChevronRight size={15}/></button><PlatformMoreMenu items={[{label:'刷新封面',icon:<ImageIcon size={16}/>,onSelect:()=>void dispatch(true),disabled}]}/></div>
-   {notice&&<p className={'platform-card-notice'+(error?' is-error':'')} role={error?'alert':'status'}>{notice}</p>}
+
   </div>
+  {notice&&<div className={'platform-card-feedback'+(error?' is-error':'')} role={error?'alert':'status'}>{notice}</div>}
  </section>;
 }
