@@ -540,7 +540,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await page.getByRole('textbox',{name:'搜索展示管理中的游戏'}).fill('');
   assert.equal(await page.locator('.display-game-choice').count(),2);
   await page.getByRole('button',{name:'保存展示设置',exact:true}).click();
-  await page.getByRole('dialog',{name:'游戏库显示管理'}).waitFor({state:'hidden'});
+  await page.getByRole('dialog',{name:'管理展示'}).waitFor({state:'hidden'});
   await switchTab('游戏库');
   assert.equal(await page.locator('.game-card[data-game-id="nintendo:title:fixture"]').count(),0);
   assert.equal(await page.locator('.game-card[data-game-id="nintendo:title:empty"]').count(),1);
