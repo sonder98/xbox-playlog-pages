@@ -1013,6 +1013,11 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await fontEntry.click();
     const fontDialog=page.getByRole('dialog',{name:'纪念卡字体'});
     await fontDialog.waitFor();
+    if(mobile){
+      const sheet=await fontDialog.evaluate(el=>{const r=el.getBoundingClientRect(),close=el.querySelector('.dialog-toolbar .close').getBoundingClientRect(),title=el.querySelector('.dialog-toolbar-title').getBoundingClientRect();return {left:r.left,bottom:r.bottom,width:r.width,topRadius:getComputedStyle(el).borderTopLeftRadius,bottomRadius:getComputedStyle(el).borderBottomLeftRadius,titleTop:title.top,closeTop:close.top,titleVisible:title.width>0&&title.height>0,closeVisible:close.width>0&&close.height>0};});
+      assert.ok(sheet.left===0&&sheet.width===page.viewportSize().width&&Math.abs(sheet.bottom-page.viewportSize().height)<1&&sheet.topRadius!=='0px'&&sheet.bottomRadius==='0px','Management dialogs use a full-width bottom sheet');
+      assert.ok(sheet.titleVisible&&sheet.closeVisible&&Math.abs(sheet.titleTop-sheet.closeTop)<10,'Bottom-sheet title and close action share one header row');
+    }
     assert.equal(await fontDialog.locator('button[aria-pressed]').count(),4);
     assert.equal(await fontDialog.getByRole('button',{name:'Playfair Display Black'}).getAttribute('aria-pressed'),'true');
     const fontOptions=[['Cinzel Black','A','Cinzel','900'],['Libre Baskerville Bold','C','Libre Baskerville','700'],['Fraunces 800','D','Fraunces','800'],['Playfair Display Black','B','Playfair Display','900']];
@@ -1040,7 +1045,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       'Xbox, Nintendo, PlayStation and Steam have separate, consistently structured sync cards');
     assert.equal(await page.locator('[data-platform="playstation"]').count(),1);
     assert.equal(await page.locator('.xbox-sync-card').getByRole('button',{name:'立即同步'}).count(),1);
-    assert.equal(await page.locator('.xbox-sync-card').getByRole('button',{name:'刷新游戏封面'}).count(),1);
+    assert.equal(await page.locator('.xbox-sync-card').getByRole('button',{name:mobile?'刷新封面':'刷新游戏封面'}).count(),1);
     assert.equal(await page.locator('.nintendo-sync-card').getByRole('button',{name:'立即同步'}).count(),1);
     assert.equal(await page.locator('.sync-history-panel').count(),1,'One combined sync history panel replaces the separated platform histories');
     assert.equal(await page.locator('.platform-sync-identity>span,.xbox-sync-card .platform-sync-meta small,.nintendo-sync-card .platform-sync-meta small,.manage-section-heading .eyebrow,.manage-page .psn-report,.sync-history-heading>strong').count(),0,'No redundant captions or debug report');
@@ -1059,9 +1064,13 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(await diagToggle.getAttribute('aria-pressed'),'true');
     assert.equal(await page.locator('.platform-sync-card').getByRole('button',{name:'管理展示',exact:true}).count(),0);
     if(mobile){
-      assert.ok(groups[1].top>=groups[0].bottom,'Mobile platform sync cards are stacked vertically');
-      assert.ok(groups.every((group,index)=>index===0||group.top>=groups[index-1].bottom),'All four platform cards, shared display management and history stack on mobile');
-      assert.ok(groups.slice(0,4).every(group=>Math.abs(group.width-groups[0].width)<2),'Mobile platform cards use the same width');
+      assert.ok(Math.abs(groups[0].top-groups[1].top)<2&&groups[0].right<=groups[1].left,'Xbox and Switch share the first mobile grid row');
+      assert.ok(Math.abs(groups[2].top-groups[3].top)<2&&groups[2].right<=groups[3].left&&groups[2].top>=groups[0].bottom,'PlayStation and Steam share the second mobile grid row');
+      assert.ok(groups.slice(0,4).every(group=>Math.abs(group.width-groups[0].width)<2&&Math.abs(group.height-groups[0].height)<2),'Mobile platform cards use equal 2×2 dimensions');
+      assert.ok(groups[4].top>=Math.max(groups[2].bottom,groups[3].bottom)&&Math.abs(groups[4].width-(groups[0].right-groups[0].left+groups[1].right-groups[1].left+10))<3,'Shared display entries span both mobile columns');
+      assert.ok(groups[5].top>=groups[4].bottom&&Math.abs(groups[5].width-groups[4].width)<2,'Sync history spans both mobile columns');
+      assert.equal(await page.locator('.platform-card-mobile:visible').count(),4,'All four compact platform cards are rendered on mobile');
+      assert.equal(await page.locator('.platform-card-desktop:visible').count(),0,'Desktop card markup stays hidden on mobile');
     }else{
       assert.ok(Math.abs(groups[0].top-groups[1].top)<2&&groups[0].right<=groups[1].left,'Xbox and Nintendo sync cards sit side by side');
       assert.ok(Math.abs(groups[0].width-groups[1].width)<2,'Platform sync cards use equal-width columns');
@@ -3507,6 +3516,11 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await manageDisplay();
     assert.equal(await page.getByText('只管理 Xbox 明确标记可见的游戏。',{exact:false}).count(),0,
       'The long display-scope explanation is removed from the Manage Display dialog');
+    if(mobile){
+      const filter=page.locator('.display-platform-filter'),footer=page.locator('.display-manager-footer');
+      assert.ok(await filter.evaluate(el=>getComputedStyle(el).flexWrap==='nowrap'&&el.scrollWidth>el.clientWidth),'Display filters are one horizontally scrollable tab row');
+      assert.ok(await footer.evaluate(el=>getComputedStyle(el).position==='sticky'),'Display save actions remain sticky at the bottom of the sheet');
+    }
     const displayChoices=page.locator('.display-game-choice');
     assert.ok(await displayChoices.count()>0,'Manage Display shows the available games');
     assert.equal(await displayChoices.locator('.display-game-cover').count(),await displayChoices.count(),
