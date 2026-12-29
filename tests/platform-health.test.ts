@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {latestPlatformRuns,platformHealth,confirmedAuthorizationRejection,authMarker,readPlatformHealth,type HealthFeed,type HealthRun} from '../src/platform-health.ts';
+import {syncAlerts,latestPlatformRuns,platformHealth,confirmedAuthorizationRejection,authMarker,readPlatformHealth,type HealthFeed,type HealthRun} from '../src/platform-health.ts';
 import {isCredentialRejection,markAuthRejected} from '../scripts/platform-auth-health.ts';
 import {mkdtempSync,readFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -53,4 +53,14 @@ test('credential classifier never treats generic 400, 429 or server error as rej
 });
 test('public workflow feed fails closed on API outage',async()=>{
  assert.equal((await readPlatformHealth(async()=>new Response('{}',{status:403}),now)).available,false);
+});
+
+test('separate release failure from Steam collection and recognize a recovery',async()=>{
+ const row={id:50,head_branch:'main',status:'completed',conclusion:'failure',created_at:stamp(9),updated_at:stamp(5)};
+ const state=await readPlatformHealth(async url=>Response.json(String(url).includes('/attempts/')?{jobs:[{steps:[{name:'Publish Steam snapshot to GameTime',conclusion:'failure'}]}]}:{workflow_runs:[{...row,path:'.github/workflows/steam-sync.yml'},{...row,id:51,path:'.github/workflows/pages.yml'}]}),now);
+ assert.equal(state.runs.steam?.publishFailed,true);
+ assert.deepEqual(syncAlerts(state,now).map(a=>a.id),[51]);
+ state.publication={...run,updatedAt:stamp(1)};
+ assert.equal(syncAlerts(state,now).length,0);
+ assert.equal(health({platform:'steam',archiveAt:stamp(7),feed:state}).state,'connected');
 });
