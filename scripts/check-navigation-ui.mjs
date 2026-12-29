@@ -750,9 +750,10 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       return route.fulfill({json:{workflow_runs:requestedId?[{id:123,display_title:'Xbox sync (workflow_dispatch · '+requestedId+')',name:'Sync Xbox records',event:'workflow_dispatch',status:manualComplete?'completed':'queued',conclusion:manualComplete?'success':null,html_url:'https://github.com/sonder98/xbox-playlog-pages/actions/runs/123',created_at:FIXTURE_TIME,updated_at:FIXTURE_TIME}]:[]}});
     });
     await switchMainTab('管理');
-    const manualSyncButton=page.locator('.xbox-sync-card .overview-refresh');
+    const manualSyncSelector=mobile?'.xbox-sync-card .platform-card-mobile .platform-card-sync':'.xbox-sync-card .platform-card-desktop .overview-refresh';
+    const manualSyncButton=page.locator(manualSyncSelector);
     await manualSyncButton.waitFor();
-    await page.waitForFunction(()=>!document.querySelector('.xbox-sync-card .overview-refresh')?.disabled);
+    await page.waitForFunction(selector=>!document.querySelector(selector)?.disabled,manualSyncSelector);
     assert.equal(await manualSyncButton.getAttribute('aria-label'),'立即同步');
     assert.equal(await manualSyncButton.locator('svg.spin').count(),0,'Automatic checks do not animate the manual sync button');
     if(mobile){
@@ -772,7 +773,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     const encryptedToken=await page.evaluate(()=>localStorage.getItem('xbox-playlog-manual-sync-token-v1'));
     assert.ok(encryptedToken&&!encryptedToken.includes('github_pat_fixture_only'),'Scoped Actions token is encrypted in browser storage');
     await syncDialog.getByRole('button',{name:'关闭详情'}).click();
-    await page.locator('.xbox-sync-card .overview-refresh').click();
+    await manualSyncButton.click();
     await syncDialog.waitFor();
     assert.equal(manualDispatches,1,'Reopening an unfinished sync never dispatches a duplicate run');
     await syncDialog.getByRole('button',{name:'关闭详情'}).click();
