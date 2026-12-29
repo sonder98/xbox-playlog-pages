@@ -8,7 +8,7 @@ import {platformHealth,type HealthFeed} from '../platform-health';
 import {PlatformCardStatus,PlatformHealthBadge,PlatformMoreMenu} from './platform-health-badge';
 import {Modal} from './game';
 const endpoint='https://api.github.com/repos/sonder98/xbox-playlog-pages/actions/workflows/nintendo-sync.yml';
-const workerUrl=(import.meta.env.VITE_NINTENDO_AUTH_WORKER_URL||'').replace(/\\/+$/,'');
+const workerUrl=(import.meta.env.VITE_NINTENDO_AUTH_WORKER_URL||'').replace(/\/+$/,'');
 class WorkerRequestError extends Error{constructor(message:string,readonly status:number){super(message);}}
 async function withTimeout<T>(task:Promise<T>,milliseconds:number,message:string):Promise<T>{let timer:number|undefined;try{return await Promise.race([task,new Promise<T>((_,reject)=>{timer=window.setTimeout(()=>reject(new Error(message)),milliseconds);})]);}finally{if(timer!==undefined)window.clearTimeout(timer);}}
 async function workerRequest(path:string,init:RequestInit={}){
@@ -140,7 +140,7 @@ export function NintendoManage({library,onRefresh,healthFeed,healthNow,onCheckHe
     {notice&&!authSession&&<div className={error?'inline-error':'nintendo-manage-notice'} role={error?'alert':'status'}>{notice}</div>}
    </div>
    <div className="platform-card-mobile">
-    <header className="platform-sync-card-header"><span className="platform-sync-mark"><NintendoMark/></span><div className="platform-sync-identity"><h2>Switch</h2></div><button type="button" className="platform-card-sync" aria-label="立即同步" disabled={busy||!!authJob||health.state==='syncing'} onClick={()=>void dispatch(false)}><RefreshCw size={18} className={busy||!!authJob?'spin':''}/></button></header>
+    <header className="platform-sync-card-header"><span className="platform-sync-mark"><NintendoMark/></span><div className="platform-sync-identity"><h2>Switch</h2></div><button type="button" className="platform-card-sync" aria-label="立即同步" disabled={busy||!!authJob||health.state==='syncing'} onClick={()=>void dispatch(false)}><RefreshCw size={18} className={busy||!!authJob||health.state==='syncing'?'spin':''}/></button></header>
     <div className="platform-card-middle"><PlatformCardStatus health={health} label={busy||authJob?'同步中':undefined}/><p className="platform-card-meta">{library?library.games.length:0} 款 <span>·</span> {syncTime(library?.fetchedAt)} 同步</p></div>
     <div className="platform-card-footer"><button type="button" className="platform-card-action" aria-label="卡带管理" disabled={!library?.games.length} onClick={onManageCartridges}><span>卡带管理</span><ChevronRight size={15}/></button>
      <PlatformMoreMenu items={[{label:'刷新封面',icon:<ImageIcon size={16}/>,onSelect:()=>void dispatch(true),disabled:busy||!!authJob},{label:'重新连接账号',icon:<Link2 size={16}/>,onSelect:()=>void beginAuthorization(),disabled:busy||!!authJob||!workerUrl}]}/>
