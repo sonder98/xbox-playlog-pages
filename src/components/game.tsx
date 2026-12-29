@@ -244,7 +244,7 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil,detailPageLab=fa
        <button type="button" className="detail-mythic-trigger" onClick={onOpenMythic}
         aria-label={`打开 ${game.name} 的${steam?'Perfect Game':ps?'Platinum':'Mythic'}纪念卡`}>
         {steam?<SteamPerfectGameArt/>:ps?<PlayStationTrophy type="platinum"/>:<MythicBadgeArt compact/>}
-        {!steam&&<span className="detail-mythic-label">{ps?'Platinum':'Mythic'}</span>}
+        <span className="detail-mythic-label">{steam?'Perfect Game':ps?'Platinum':'Mythic'}</span>
        </button>}
     </div>
     {!!game.achievements?.length&&<>

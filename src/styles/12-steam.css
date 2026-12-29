@@ -46,20 +46,24 @@
 
 
 
-.steam-perfect-game-icon{display:block;object-fit:contain;flex:none;filter:drop-shadow(0 1px 2px #0a193c44)}
-.steam-completion-ornament{position:absolute;z-index:4;bottom:-7px;left:50%;width:76%;max-width:84px;aspect-ratio:960/394;transform:translateX(-50%);pointer-events:none}
-.steam-completion-ornament .steam-perfect-game-icon{position:absolute;inset:0;width:100%;height:100%}
-.detail-cover .steam-completion-ornament{width:142px;max-width:76%;bottom:-24px}
-.game-detail.steam-detail .detail-summary .detail-mythic-trigger,
-:root[data-theme=light] .game-detail.steam-detail .detail-summary .detail-mythic-trigger{
- border:0;background:transparent;box-shadow:none;padding:0;min-height:32px;width:62px;height:32px;display:grid;place-items:center;gap:0
+.steam-perfect-game-icon{display:block;flex:none;width:29px;height:24px;overflow:visible;filter:drop-shadow(0 1px 1px #15375538)}
+.steam-completion-ornament{position:absolute;z-index:4;bottom:-5px;left:50%;width:76%;height:30px;transform:translateX(-50%);pointer-events:none}
+.steam-completion-ornament>.steam-perfect-game-icon{position:absolute;inset:0;width:100%;height:100%}
+.detail-cover .steam-completion-ornament{width:112px;height:28px}
+.game-detail.steam-detail .detail-summary .detail-mythic-trigger{
+ border-color:#527eaa;color:#d5edff;background:linear-gradient(120deg,#23394f,#17262f)
 }
-.game-detail.steam-detail .detail-summary .detail-mythic-trigger .steam-perfect-game-icon{width:62px;height:auto}
-.game-detail.steam-detail .detail-summary .detail-mythic-trigger:focus-visible{outline:2px solid #6faedb;outline-offset:2px}
-.platform-overview-honors .steam-perfect-game-icon,.library-mythic-wall-entry .steam-perfect-game-icon{width:50px;height:auto;vertical-align:middle}
+:root[data-theme=light] .game-detail.steam-detail .detail-summary .detail-mythic-trigger{
+ border-color:#7da4c2;color:#365c7b;background:linear-gradient(120deg,#f2f9ff,#e0edf6)
+}
+.game-detail.steam-detail .detail-summary .detail-mythic-trigger:is(:hover,:focus-visible){
+ border-color:#6faedb;box-shadow:0 0 0 2px #6faedb35
+}
+.game-detail.steam-detail .detail-summary .detail-mythic-trigger>.steam-perfect-game-icon{width:29px;height:24px}
+.platform-overview-honors .steam-perfect-game-icon,.library-mythic-wall-entry .steam-perfect-game-icon{width:24px;height:20px;vertical-align:middle}
 .mythic-poster[data-platform=steam] .mythic-poster-emblem,
 .mythic-showcase-item[data-platform=steam] .mythic-showcase-emblem{
- border:0;background:transparent;box-shadow:none;overflow:visible;border-radius:0;
+ border:0;background:transparent;box-shadow:none;overflow:visible;border-radius:0
 }
 .mythic-poster[data-platform=steam] .mythic-poster-emblem::before,
 .mythic-poster[data-platform=steam] .mythic-poster-emblem::after,
@@ -69,20 +73,14 @@
 .mythic-showcase-item[data-platform=steam] .mythic-showcase-portrait{-webkit-mask-image:none;mask-image:none}
 .mythic-poster[data-platform=steam] .steam-card-ornament,
 .mythic-showcase-item[data-platform=steam] .steam-card-ornament{
- position:absolute;inset:0;width:100%;max-width:none;height:100%;transform:none;
+ position:absolute;left:50%;top:-8%;bottom:auto;width:140%;height:112%;transform:translateX(-50%)
 }
-.mythic-poster[data-platform=steam] .steam-card-ornament .steam-perfect-game-icon,
-.mythic-showcase-item[data-platform=steam] .steam-card-ornament .steam-perfect-game-icon{
- position:absolute;left:50%;top:-2%;right:auto;bottom:auto;width:296%;max-width:none;height:auto;transform:translateX(-50%);z-index:1;border-radius:0;object-fit:contain;
- filter:drop-shadow(0 2px 3px #0a193c44)
+.mythic-poster[data-platform=steam] .steam-card-ornament>.steam-perfect-game-icon,
+.mythic-showcase-item[data-platform=steam] .steam-card-ornament>.steam-perfect-game-icon{
+ position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 1px 2px #0a193c44)
 }
 @media(max-width:700px){
- .detail-cover .steam-completion-ornament{width:121px;bottom:-20px}
-}
-@media(max-width:365px){
- .game-detail.steam-detail .detail-summary .detail-mythic-trigger,
- :root[data-theme=light] .game-detail.steam-detail .detail-summary .detail-mythic-trigger{width:54px}
- .game-detail.steam-detail .detail-summary .detail-mythic-trigger .steam-perfect-game-icon{width:54px}
+ .game-detail.steam-detail .detail-summary .detail-mythic-trigger>.steam-perfect-game-icon{width:29px;height:24px}
 }
 
 .steam-cover-sync-status{margin-top:8px!important;color:var(--text-muted);font-size:12px;line-height:1.5}
