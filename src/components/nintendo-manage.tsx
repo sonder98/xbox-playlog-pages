@@ -1,5 +1,5 @@
 import {useState,useEffect,useRef} from 'react';
-import {RefreshCw,Image as ImageIcon,Link2,Copy,ClipboardPaste,X,ChevronRight} from 'lucide-react';
+import {RefreshCw,Image as ImageIcon,Link2,Gamepad2,Copy,ClipboardPaste,X,ChevronRight} from 'lucide-react';
 import {manualSyncToken,nintendoOwnerProof} from '../vault';
 import {readNintendoAuthSession,writeNintendoAuthSession,type NintendoAuthSession,readNintendoAuthJob,writeNintendoAuthJob,type NintendoAuthJob} from '../nintendo-auth-session';
 import {NintendoMark} from './platform-mark';
@@ -142,8 +142,8 @@ export function NintendoManage({library,onRefresh,healthFeed,healthNow,onCheckHe
    <div className="platform-card-mobile">
     <header className="platform-sync-card-header"><span className="platform-sync-mark"><NintendoMark/></span><div className="platform-sync-identity"><h2>Switch</h2></div><button type="button" className="platform-card-sync" aria-label="立即同步" disabled={busy||!!authJob||health.state==='syncing'} onClick={()=>void dispatch(false)}><RefreshCw size={18} className={busy||!!authJob||health.state==='syncing'?'spin':''}/></button></header>
     <div className="platform-card-middle"><PlatformCardStatus health={health} label={busy||authJob?'同步中':undefined}/><p className="platform-card-meta">{library?library.games.length:0} 款 <span>·</span> {syncTime(library?.fetchedAt)} 同步</p></div>
-    <div className="platform-card-footer"><button type="button" className="platform-card-action" aria-label="卡带管理" disabled={!library?.games.length} onClick={onManageCartridges}><span>卡带管理</span><ChevronRight size={15}/></button>
-     <PlatformMoreMenu items={[{label:'刷新封面',icon:<ImageIcon size={16}/>,onSelect:()=>void dispatch(true),disabled:busy||!!authJob},{label:'重新连接账号',icon:<Link2 size={16}/>,onSelect:()=>void beginAuthorization(),disabled:busy||!!authJob||!workerUrl}]}/>
+    <div className="platform-card-footer"><button type="button" className="platform-card-action" aria-label="卡带管理" disabled={!library?.games.length} onClick={onManageCartridges}><Gamepad2 size={15}/><span>卡带管理</span><ChevronRight size={15}/></button>
+     <PlatformMoreMenu items={[{label:'刷新封面',icon:<ImageIcon size={15}/>,onSelect:()=>void dispatch(true),disabled:busy||!!authJob},{label:'重新连接账号',icon:<Link2 size={15}/>,onSelect:()=>void beginAuthorization(),disabled:busy||!!authJob||!workerUrl}]}/>
     </div>
 
    </div>
