@@ -388,18 +388,22 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await page.locator('.xbox-sync-card').waitFor();
   assert.equal(await page.locator('.manage-page .platform-sync-card').count(),4);
   assert.equal(await page.locator('[data-platform="playstation"]').count(),1,'PlayStation validation card is available from Management');
-  const reauthorize=page.getByRole('button',{name:'重新连接账号'});
-  assert.equal(await reauthorize.count(),1,'Nintendo account reauthorization is available from Management');
-  if(process.env.VITE_NINTENDO_AUTH_WORKER_URL){
-   assert.equal(await reauthorize.isEnabled(),true,'Fixture Worker enables the reconnect action');
-   assert.equal(await page.locator('.nintendo-auth-message').count(),0);
+  if(width===390){
+   await page.locator('.nintendo-sync-card .platform-card-more-trigger').click();
+   const reconnect=page.getByRole('menuitem',{name:'重新连接账号'});
+   assert.equal(await reconnect.count(),1,'Nintendo account reauthorization is available from the mobile more menu');
+   assert.equal(await reconnect.isDisabled(),!process.env.VITE_NINTENDO_AUTH_WORKER_URL,'Worker configuration controls the mobile reconnect action');
+   await page.keyboard.press('Escape');
   }else{
-   assert.equal(await reauthorize.isDisabled(),true,'Unconfigured Worker disables reconnect');
-   if(width===390){
-    await page.locator('.nintendo-sync-card .platform-card-more-trigger').click();
-    assert.equal(await page.getByRole('menuitem',{name:'重新连接账号'}).isDisabled(),true,'Mobile reconnect stays unavailable without the Worker');
-    await page.keyboard.press('Escape');
-   }else assert.match(await page.locator('.nintendo-auth-message').innerText(),/尚未配置/);
+   const reauthorize=page.getByRole('button',{name:'重新连接账号'});
+   assert.equal(await reauthorize.count(),1,'Nintendo account reauthorization is available from Management');
+   if(process.env.VITE_NINTENDO_AUTH_WORKER_URL){
+    assert.equal(await reauthorize.isEnabled(),true,'Fixture Worker enables the reconnect action');
+    assert.equal(await page.locator('.nintendo-auth-message').count(),0);
+   }else{
+    assert.equal(await reauthorize.isDisabled(),true,'Unconfigured Worker disables reconnect');
+    assert.match(await page.locator('.nintendo-auth-message').innerText(),/尚未配置/);
+   }
   }
   assert.deepEqual(await switchArtwork(page.locator('.nintendo-sync-card .platform-card-desktop .platform-sync-mark svg:visible, .nintendo-sync-card .platform-card-mobile .platform-sync-mark svg:visible')),expectedSwitch,'Management uses solid Joy-Con artwork');
   const checkSyncMarks=async(expected)=>{
