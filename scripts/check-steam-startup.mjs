@@ -34,11 +34,11 @@ async function checkCardGeometry(card,emblemClass,portraitClass,greetingClass){
   const emblem=el.querySelector(classes[0]),portrait=el.querySelector(classes[1]),greeting=el.querySelector(classes[2]);
   const art=emblem.querySelector('.steam-perfect-game-icon'),medal=art.querySelector('[data-steam-part=medal]');
   const rect=n=>n.getBoundingClientRect();
-  return {artWidth:rect(art).width,portraitWidth:rect(portrait).width,medalWidth:rect(medal).width,emblemWidth:rect(emblem).width,bottom:rect(art).bottom,greetingTop:rect(greeting).top};
+  return {artWidth:rect(art).width,portraitWidth:rect(portrait).width,medalWidth:medal.width.baseVal.value*Math.hypot(art.getScreenCTM().a,art.getScreenCTM().b),emblemWidth:rect(emblem).width,bottom:rect(art).bottom,greetingTop:rect(greeting).top};
  },[emblemClass,portraitClass,greetingClass]);
  assert.ok(geometry.artWidth<geometry.portraitWidth,'Laurels must not extend beyond the portrait width');
- assert.ok(geometry.medalWidth>=geometry.emblemWidth*.85&&geometry.medalWidth<=geometry.emblemWidth*1.02,'The central medal matches the Xbox emblem visual weight');
- assert.ok(geometry.bottom<=geometry.greetingTop+1,'The medal must not invade the congratulation line');
+ assert.ok(geometry.medalWidth>=geometry.emblemWidth*.85&&geometry.medalWidth<=geometry.emblemWidth*1.02,'The central medal matches the Xbox emblem visual weight: '+JSON.stringify(geometry));
+ assert.ok(geometry.bottom<=geometry.greetingTop+1,'The medal must not invade the congratulation line: '+JSON.stringify(geometry));
 }
 async function checkBareFrame(container){
  const style=await container.evaluate(el=>{const s=getComputedStyle(el);return {border:s.borderTopWidth,background:s.backgroundImage,color:s.backgroundColor,shadow:s.boxShadow}});
