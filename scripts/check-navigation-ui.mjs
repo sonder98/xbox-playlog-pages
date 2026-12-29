@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {encryptVault,decryptVault} from '../src/crypto.ts';
 export async function runNavigationChecks({browser,games,envelope,password,FIXTURE_TIME,suite,incompleteWallGame,incompleteEnvelope}){
   for(const mobile of suite==='mobile'?[true]:suite==='desktop'?[false]:[true,false]){
-    const context=await browser.newContext({viewport:mobile?{width:390,height:844}:{width:1440,height:1000},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?3:2,serviceWorkers:'block'});
+    const context=await browser.newContext({colorScheme:'dark',viewport:mobile?{width:390,height:844}:{width:1440,height:1000},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?3:2,serviceWorkers:'block'});
     const page=await context.newPage();
     // Keep fixed October 2026 achievement fixtures inside the recent 30-day calendar.
     // Date-only mocking preserves the application's real timers and polling behavior.
@@ -1082,7 +1082,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     console.log((mobile?'Mobile':'Desktop')+': PASS direct achievement tab, merged management hierarchy, legacy bookmarks and four-tab navigation');
     // Light/dark is an icon-only Overview heading control. Keep the selected
     // visual mode across normal PWA reopening; it never changes Xbox data.
-    const themeSwitcher=page.getByRole('button',{name:'切换至浅色模式'});
+    const themeSwitcher=page.locator('.theme-toggle');
     await themeSwitcher.waitFor();
     assert.equal(await themeSwitcher.locator('svg.lucide-sun').count(),1,
       'Dark mode displays a sun icon for switching to light');
@@ -1103,14 +1103,25 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
         stored:localStorage.getItem('xbox-playlog-theme')};
     });
     const darkAppearance=await getThemeAppearance();
-    assert.equal(darkAppearance.mode,'dark','Existing users start in dark mode');
+    assert.equal(darkAppearance.mode,'dark','System dark preference applies on startup');
     assert.equal(darkAppearance.page,'rgb(15, 15, 15)');
     assert.equal(darkAppearance.panel,'rgb(24, 24, 24)');
     assert.equal(darkAppearance.status,'#0F0F0F');
     assert.equal(darkAppearance.statusStyle,'default');
     assert.equal(darkAppearance.edgeColor,darkAppearance.page);
     assert.equal(darkAppearance.edgeEvents,'none');
-    await themeSwitcher.click();
+    const picker=themeSwitcher.locator('select');
+    assert.equal(await picker.inputValue(),'system');
+    await page.emulateMedia({colorScheme:'light'});
+    await page.waitForFunction(()=>document.documentElement.dataset.theme==='light');
+    await page.emulateMedia({colorScheme:'dark'});
+    await page.waitForFunction(()=>document.documentElement.dataset.theme==='dark');
+    await page.evaluate(()=>{
+      document.documentElement.dataset.theme='light';
+      window.dispatchEvent(new Event('pageshow'));
+    });
+    assert.equal((await getThemeAppearance()).mode,'dark');
+    await picker.selectOption('light');
     const lightAppearance=await getThemeAppearance();
     assert.equal(lightAppearance.mode,'light','Sun icon selects light mode');
     assert.equal(lightAppearance.page,'rgb(244, 246, 243)');
@@ -1315,9 +1326,9 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     await lightWall.getByRole('button',{name:'返回展示柜'}).click();
     await lightGallery.getByRole('button',{name:'返回游戏库'}).click();
     await switchMainTab('概览');
-    await page.getByRole('button',{name:'切换至深色模式'}).waitFor();
+    await page.locator('.theme-toggle').waitFor();
 
-    const moon=page.getByRole('button',{name:'切换至深色模式'});
+    const moon=page.locator('.theme-toggle');
     assert.equal(await moon.locator('svg.lucide-moon').count(),1,
       'Light mode displays a moon icon to switch back');
     const toggleBounds=await page.locator('.title-row').evaluate(row=>{
@@ -1341,8 +1352,8 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     }
     await page.locator('.app-page-heading').first().waitFor();
     await page.evaluate(()=>window.scrollTo(0,0));
-    await page.getByRole('button',{name:'切换至深色模式'}).waitFor();
-    await page.getByRole('button',{name:'切换至深色模式'}).click();
+    await page.locator('.theme-toggle').waitFor();
+    await page.locator('.theme-toggle select').selectOption('dark');
     const backToDark=await getThemeAppearance();
     assert.equal(backToDark.mode,'dark');
     assert.equal(backToDark.page,darkAppearance.page);
@@ -1369,10 +1380,10 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     }
     assert.equal(new Set(headingGaps).size,1,'Unchanged top-level tabs retain identical title-to-theme spacing');
     await switchMainTab('游戏库');
-    await page.getByRole('button',{name:'切换至浅色模式'}).click();
+    await page.locator('.theme-toggle select').selectOption('light');
     assert.equal(await page.locator('html').getAttribute('data-theme'),'light','Theme can be changed from the Library tab');
     await switchMainTab('管理');
-    await page.getByRole('button',{name:'切换至深色模式'}).click();
+    await page.locator('.theme-toggle select').selectOption('dark');
     assert.equal(await page.locator('html').getAttribute('data-theme'),'dark','Theme can be changed from the Manage tab');
     await switchMainTab('概览');
     console.log((mobile?'Mobile':'Desktop')+': PASS matching light/dark controls beside all four tab titles, cross-tab switching and persisted launch');

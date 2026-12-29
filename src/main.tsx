@@ -1,4 +1,5 @@
-import {useEffect,useState} from 'react';
+import {applyTheme,readThemePreference,resolveTheme,saveThemePreference,watchSystemTheme,type ThemePreference} from './theme';
+import {useEffect,useLayoutEffect,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import Dashboard from './dashboard';
 import {unlock,lock,workflow,cloudVaultUrl} from './vault';
@@ -41,6 +42,21 @@ function loadingMessage(error:unknown):string{
 }
 
 function App(){
+ const [preference,setPreference]=useState(()=>readThemePreference());
+ const [theme,setTheme]=useState(()=>resolveTheme(preference));
+ useLayoutEffect(()=>{
+  const sync=()=>{
+   const mode=resolveTheme(preference);
+   applyTheme(mode);
+   setTheme(mode);
+  };
+  sync();
+  if(preference==='system')return watchSystemTheme(sync);
+ },[preference]);
+ function chooseTheme(next:ThemePreference){
+  saveThemePreference(next);
+  setPreference(next);
+ }
  const [remember,setRemember]=useState(true);
  const [storageNotice,setStorageNotice]=useState('');
  const [ready,setReady]=useState(false);
@@ -103,7 +119,7 @@ function App(){
  if(logged)return <>
   {import.meta.env.DEV&&new URLSearchParams(location.search).get('demo')==='1'&&<div className="demo-banner">本地设计预览 · 示例数据，非真实游玩记录</div>}
   {storageNotice&&<p role="status" className="storage-notice">{storageNotice}</p>}
-  <Dashboard refreshFromCache={fromCache}/>
+  <Dashboard theme={theme} preference={preference} chooseTheme={chooseTheme} refreshFromCache={fromCache}/>
  </>;
 
  return <div className="overlay entry-screen"><section className="dialog">
