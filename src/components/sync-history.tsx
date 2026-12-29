@@ -1,5 +1,6 @@
 import type {DailyPlaytimeLedger} from '../playtime-ledger';
 import {useMemo} from 'react';
+import {ChevronRight} from 'lucide-react';
 import {compareRecords,syncMechanismLabel,type RecordData} from '../data';
 import type {NintendoSyncEntry} from '../nintendo';
 import type {PlayStationSyncEntry} from '../playstation';
@@ -59,14 +60,14 @@ export function SyncHistory({records,playtimeLedger,nintendoHistory,playstationH
  },[records,playtimeLedger,nintendoHistory,playstationHistory,steamHistory]);
  return <section className="panel sync-history-panel">
   <div className="section-title sync-history-title">
-   <div><h2>{items.length} 次</h2></div>
-   <button type="button" className="text-button" disabled={checking} onClick={onCheckCloud}>{checking?'检查中…':'检查云端更新'}</button>
+   <div><h2><span className="sync-history-mobile-label">同步历史</span><span className="sync-history-desktop-count">{items.length} 次</span></h2><span className="sync-history-mobile-count">共 {items.length} 次</span></div>
+   <button type="button" className="text-button" disabled={checking} onClick={onCheckCloud}>{checking?'检查中…':'检查云端更新'}<ChevronRight className="sync-history-mobile-arrow" size={14} aria-hidden="true"/></button>
   </div>
   {items.length?<div className="sync-history-list">
    {items.map(item=><div className="history-row sync-history-row" key={item.key} data-platform={item.platform}>
     <span className="history-icon sync-history-icon" role="img" aria-label={platformNames[item.platform]} title={platformNames[item.platform]}>{item.platform==='nintendo'?<NintendoMark/>:item.platform==='playstation'?<PlayStationMark/>:item.platform==='steam'?<SteamMark/>:<XboxOutlineMark/>}</span>
     <div className="sync-history-copy">
-     <div className="sync-history-heading"><span className="history-sync-mechanism">{item.mechanism}</span></div>
+     <div className="sync-history-heading"><span className="history-sync-mechanism"><span className="sync-history-platform-prefix">{item.platform==='nintendo'?'Switch':platformNames[item.platform]} · </span>{item.mechanism}</span></div>
      <time dateTime={item.at}>{timestamp(item.at)}</time>
      {item.warning&&<small className="sync-history-warning">{item.warning}</small>}
     </div>

@@ -4,7 +4,7 @@ import {PlayStationMark} from './platform-mark';
 import {archiveOwnerProof} from '../vault';
 import type {PlayStationLibrary} from '../playstation';
 import {platformHealth,type HealthFeed} from '../platform-health';
-import {PlatformCardStatus,PlatformHealthBadge} from './platform-health-badge';
+import {PlatformRowIdentity,PlatformHealthBadge} from './platform-health-badge';
 import {Modal} from './game';
 const workerUrl=(import.meta.env.VITE_NINTENDO_AUTH_WORKER_URL||'').replace(/\/+$/,'');
 const NPSSO_URL='https://ca.account.sony.com/api/v1/ssocookie';
@@ -77,10 +77,8 @@ export function PlayStationManage({library,healthFeed,healthNow,onCheckHealth}:{
 
    </div>
    <div className="platform-card-mobile">
-    <header className="platform-sync-card-header"><span className="platform-sync-mark"><PlayStationMark/></span><div className="platform-sync-identity"><h2>PlayStation</h2></div><button type="button" className="platform-card-sync" aria-label="立即同步" disabled={busy||health.state==='syncing'} onClick={()=>void syncLibrary()}><RefreshCw size={18} className={busy||health.state==='syncing'?'spin':''}/></button></header>
-    <div className="platform-card-middle"><PlatformCardStatus health={health} label={label} state={state}/><p className="platform-card-meta">{library?library.games.length:0} 款 <span>·</span> {syncTime(library?.fetchedAt)} 同步</p></div>
-    <div className="platform-card-footer"><button type="button" className="platform-card-action" aria-label="检查连接" disabled={statusLoading||busy} onClick={()=>void loadStatus()}><Link2 size={15}/><span>检查连接</span></button></div>
-
+    <PlatformRowIdentity name="PlayStation" mark={<PlayStationMark/>} health={health} count={library?.games.length||0} time={syncTime(library?.fetchedAt)} state={state} label={statusError?'验证超时，请检查连接':label} problem={error?'操作失败，请重试':undefined}/>
+    <div className="platform-card-footer"><button type="button" className="platform-card-sync" aria-label="立即同步" disabled={busy||health.state==='syncing'} onClick={()=>void syncLibrary()}><RefreshCw size={18} className={busy||health.state==='syncing'?'spin':''}/></button><button type="button" className="platform-card-action" aria-label="检查连接" disabled={statusLoading||busy} onClick={()=>void loadStatus()}><Link2 size={15}/><span>检查连接</span></button><span className="platform-card-more-placeholder" aria-hidden="true"/></div>
    </div>
    {notice&&<div className={'platform-card-feedback '+(error?'inline-error':'nintendo-manage-notice')} role={error?'alert':'status'}>{notice}</div>}
   </section>
