@@ -395,7 +395,11 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
    assert.equal(await page.locator('.nintendo-auth-message').count(),0);
   }else{
    assert.equal(await reauthorize.isDisabled(),true,'Unconfigured Worker disables reconnect');
-   assert.match(await page.locator('.nintendo-auth-message').innerText(),/尚未配置/);
+   if(width===390){
+    await page.locator('.nintendo-sync-card .platform-card-more-trigger').click();
+    assert.equal(await page.getByRole('menuitem',{name:'重新连接账号'}).isDisabled(),true,'Mobile reconnect stays unavailable without the Worker');
+    await page.keyboard.press('Escape');
+   }else assert.match(await page.locator('.nintendo-auth-message').innerText(),/尚未配置/);
   }
   assert.deepEqual(await switchArtwork(page.locator('.nintendo-sync-card .platform-card-desktop .platform-sync-mark svg:visible, .nintendo-sync-card .platform-card-mobile .platform-sync-mark svg:visible')),expectedSwitch,'Management uses solid Joy-Con artwork');
   const checkSyncMarks=async(expected)=>{
