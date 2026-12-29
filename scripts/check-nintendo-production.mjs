@@ -397,9 +397,9 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
    assert.equal(await reauthorize.isDisabled(),true,'Unconfigured Worker disables reconnect');
    assert.match(await page.locator('.nintendo-auth-message').innerText(),/尚未配置/);
   }
-  assert.deepEqual(await switchArtwork(page.locator('.nintendo-sync-card .platform-sync-mark svg')),expectedSwitch,'Management uses solid Joy-Con artwork');
+  assert.deepEqual(await switchArtwork(page.locator('.nintendo-sync-card .platform-card-desktop .platform-sync-mark svg:visible, .nintendo-sync-card .platform-card-mobile .platform-sync-mark svg:visible')),expectedSwitch,'Management uses solid Joy-Con artwork');
   const checkSyncMarks=async(expected)=>{
-   const marks=await page.locator('.platform-sync-mark').evaluateAll(els=>els.map(el=>{
+   const marks=await page.locator('.platform-sync-mark:visible').evaluateAll(els=>els.map(el=>{
     const svg=el.querySelector('svg'),path=svg.querySelector('path'),style=getComputedStyle(path);
     return {color:getComputedStyle(el).color,ink:svg.getAttribute('stroke')==='currentColor'?style.stroke:style.fill,tiles:svg.querySelectorAll('rect').length};
    }));
@@ -413,9 +413,12 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await checkSyncMarks('rgb(255, 255, 255)');
   if(width===390){
    for(const card of await page.locator('.xbox-sync-card,.nintendo-sync-card').all()){
-    const bounds=await card.locator(':scope > .platform-sync-actions button').evaluateAll(buttons=>buttons.map(b=>{const r=b.getBoundingClientRect();return {top:r.top,width:r.width,height:r.height,left:r.left,right:r.right};}));
-    assert.equal(bounds.length,2);
-    assert.ok(Math.abs(bounds[0].top-bounds[1].top)<1&&Math.abs(bounds[0].width-bounds[1].width)<1&&bounds[0].right<=bounds[1].left&&bounds.every(b=>b.height>=44),'Both platforms use equal-width side-by-side mobile actions');
+    const layout=await card.locator('.platform-card-mobile').evaluate(el=>{
+     const sync=el.querySelector('.platform-card-sync').getBoundingClientRect(),action=el.querySelector('.platform-card-action').getBoundingClientRect();
+     return {syncHeight:sync.height,syncMinHeight:parseFloat(getComputedStyle(el.querySelector('.platform-card-sync')).minHeight),actionHeight:action.height,more:!!el.querySelector('.platform-card-more-trigger'),footerTop:el.querySelector('.platform-card-footer').getBoundingClientRect().top};
+    });
+    assert.ok(layout.syncHeight>=44&&layout.syncMinHeight>=44&&layout.actionHeight>=30,'Mobile sync and footer actions retain comfortable tap targets');
+    assert.equal(layout.more,card.locator('.nintendo-sync-card').count()>0,'Only Switch groups low-frequency actions in a more menu');
    }
   }
   assert.equal(await page.locator('.sync-history-row[data-platform="xbox"]').count(),1);
