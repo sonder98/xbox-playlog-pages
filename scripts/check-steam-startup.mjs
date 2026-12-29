@@ -154,7 +154,8 @@ export async function runSteamStartupChecks({browser,envelope,password}){
    const covers=page.locator('.steam-cover-manager');
    await covers.waitFor();
    assert.equal(await covers.locator('.managed-game-hidden').count(),0);
-   assert.equal(await covers.getByText('保留 5 张候选，点击即可更换封面（自动云端同步）',{exact:true}).count(),1);
+   const coverDescription=page.viewportSize().width<=700?'保留 5 张候选，点击即可更换封面（自动云端同步）':'保留 5 张候选，点击即可更换游戏库与详情页封面。';
+   assert.equal(await covers.getByText(coverDescription,{exact:true}).count(),1);
    await page.keyboard.press('Escape');
    await covers.waitFor({state:'hidden'});
    await page.getByRole('button',{name:'管理展示',exact:true}).click();
