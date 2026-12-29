@@ -1072,7 +1072,9 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     if(mobile){
       assert.ok(Math.abs(groups[0].top-groups[1].top)<2&&groups[0].right<=groups[1].left,'Xbox and Switch share the first mobile grid row');
       assert.ok(Math.abs(groups[2].top-groups[3].top)<2&&groups[2].right<=groups[3].left&&groups[2].top>=groups[0].bottom,'PlayStation and Steam share the second mobile grid row');
-      assert.ok(groups.slice(0,4).every(group=>Math.abs(group.width-groups[0].width)<2&&Math.abs(group.height-groups[0].height)<2),'Mobile platform cards use equal 2×2 dimensions');
+      const cardRects=await page.locator('.manage-page .platform-sync-card').evaluateAll(cards=>cards.map(card=>{const r=card.getBoundingClientRect();return {top:r.top,left:r.left,width:r.width,height:r.height,right:r.right,bottom:r.bottom};}));
+      assert.ok(cardRects.length===4&&cardRects.every(card=>Math.abs(card.width-cardRects[0].width)<2&&Math.abs(card.height-cardRects[0].height)<2),'Mobile platform cards use equal 2×2 dimensions: '+JSON.stringify(cardRects));
+      assert.ok(Math.abs(cardRects[0].top-cardRects[1].top)<2&&cardRects[0].right<=cardRects[1].left&&Math.abs(cardRects[2].top-cardRects[3].top)<2&&cardRects[2].top>=cardRects[0].bottom,'Platform cards form two aligned grid rows');
       assert.ok(groups[4].top>=Math.max(groups[2].bottom,groups[3].bottom)&&Math.abs(groups[4].width-(groups[0].right-groups[0].left+groups[1].right-groups[1].left+10))<3,'Shared display entries span both mobile columns');
       assert.ok(groups[5].top>=groups[4].bottom&&Math.abs(groups[5].width-groups[4].width)<2,'Sync history spans both mobile columns');
       assert.equal(await page.locator('.platform-card-mobile:visible').count(),4,'All four compact platform cards are rendered on mobile');
