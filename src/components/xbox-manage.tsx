@@ -2,7 +2,7 @@ import {Image as ImageIcon,RefreshCw} from 'lucide-react';
 import {type RecordData} from '../data';
 import {XboxOutlineMark} from './platform-mark';
 import {platformHealth,type HealthFeed} from '../platform-health';
-import {PlatformCardStatus,PlatformHealthBadge} from './platform-health-badge';
+import {PlatformRowIdentity,PlatformHealthBadge} from './platform-health-badge';
 type SyncPhase='idle'|'queued'|'running'|'deploying'|'ready'|'error';
 const syncTime=(value:string|undefined)=>value?new Date(value).toLocaleTimeString('zh-CN',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',hour12:false}):'—';
 export function XboxManage({record,loading,phase,onSync,onArtwork,healthFeed,healthNow,onCheckHealth}:{record:RecordData|undefined;loading:boolean;phase:SyncPhase;onSync:()=>void;onArtwork:()=>void;healthFeed:HealthFeed;healthNow:number;onCheckHealth:()=>void}){
@@ -19,9 +19,8 @@ export function XboxManage({record,loading,phase,onSync,onArtwork,healthFeed,hea
    </div>
   </div>
   <div className="platform-card-mobile">
-   <header className="platform-sync-card-header"><span className="platform-sync-mark"><XboxOutlineMark/></span><div className="platform-sync-identity"><h2>Xbox</h2></div><button type="button" className="platform-card-sync" aria-label="立即同步" disabled={loading} onClick={onSync}><RefreshCw size={18} className={syncing?'spin':''}/></button></header>
-   <div className="platform-card-middle"><PlatformCardStatus health={health}/><p className="platform-card-meta">{record?record.games.length:0} 款 <span>·</span> {syncTime(record?.at)} 同步</p></div>
-   <div className="platform-card-footer"><button type="button" className="platform-card-action" aria-label="刷新封面" disabled={!record||loading} onClick={onArtwork}><ImageIcon size={15}/><span>刷新封面</span></button></div>
-  </div>
+    <PlatformRowIdentity name="Xbox" mark={<XboxOutlineMark/>} health={health} count={record?.games.length||0} time={syncTime(record?.at)}/>
+    <div className="platform-card-footer"><button type="button" className="platform-card-sync" aria-label="立即同步" disabled={loading} onClick={onSync}><RefreshCw size={18} className={syncing?'spin':''}/></button><button type="button" className="platform-card-action" aria-label="刷新封面" disabled={!record||loading} onClick={onArtwork}><ImageIcon size={15}/><span>刷新封面</span></button><span className="platform-card-more-placeholder" aria-hidden="true"/></div>
+   </div>
  </section>;
 }

@@ -5,7 +5,7 @@ import {readNintendoAuthSession,writeNintendoAuthSession,type NintendoAuthSessio
 import {NintendoMark} from './platform-mark';
 import type {NintendoLibrary} from '../nintendo';
 import {platformHealth,type HealthFeed} from '../platform-health';
-import {PlatformCardStatus,PlatformHealthBadge,PlatformMoreMenu} from './platform-health-badge';
+import {PlatformRowIdentity,PlatformHealthBadge,PlatformMoreMenu} from './platform-health-badge';
 import {Modal} from './game';
 const endpoint='https://api.github.com/repos/sonder98/xbox-playlog-pages/actions/workflows/nintendo-sync.yml';
 const workerUrl=(import.meta.env.VITE_NINTENDO_AUTH_WORKER_URL||'').replace(/\/+$/,'');
@@ -140,12 +140,10 @@ export function NintendoManage({library,onRefresh,healthFeed,healthNow,onCheckHe
 
    </div>
    <div className="platform-card-mobile">
-    <header className="platform-sync-card-header"><span className="platform-sync-mark"><NintendoMark/></span><div className="platform-sync-identity"><h2>Switch</h2></div><button type="button" className="platform-card-sync" aria-label="立即同步" disabled={busy||!!authJob||health.state==='syncing'} onClick={()=>void dispatch(false)}><RefreshCw size={18} className={busy||!!authJob||health.state==='syncing'?'spin':''}/></button></header>
-    <div className="platform-card-middle"><PlatformCardStatus health={health} label={busy||authJob?'同步中':undefined}/><p className="platform-card-meta">{library?library.games.length:0} 款 <span>·</span> {syncTime(library?.fetchedAt)} 同步</p></div>
-    <div className="platform-card-footer"><button type="button" className="platform-card-action" aria-label="卡带管理" disabled={!library?.games.length} onClick={onManageCartridges}><Gamepad2 size={15}/><span>卡带管理</span><ChevronRight size={15}/></button>
+    <PlatformRowIdentity name="Switch" mark={<NintendoMark/>} health={health} count={library?.games.length||0} time={syncTime(library?.fetchedAt)} problem={error&&!authSession?'同步或授权失败':undefined}/>
+    <div className="platform-card-footer"><button type="button" className="platform-card-sync" aria-label="立即同步" disabled={busy||!!authJob||health.state==='syncing'} onClick={()=>void dispatch(false)}><RefreshCw size={18} className={busy||!!authJob||health.state==='syncing'?'spin':''}/></button><button type="button" className="platform-card-action" aria-label="卡带管理" disabled={!library?.games.length} onClick={onManageCartridges}><Gamepad2 size={15}/><span>卡带管理</span><ChevronRight size={15}/></button>
      <PlatformMoreMenu items={[{label:'刷新封面',icon:<ImageIcon size={15}/>,onSelect:()=>void dispatch(true),disabled:busy||!!authJob},{label:'重新连接账号',icon:<Link2 size={15}/>,onSelect:()=>void beginAuthorization(),disabled:busy||!!authJob||!workerUrl}]}/>
     </div>
-
    </div>
    {notice&&!authSession&&<div className={'platform-card-feedback '+(error?'inline-error':'nintendo-manage-notice')} role={error?'alert':'status'}>{notice}</div>}
   </section>

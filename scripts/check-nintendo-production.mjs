@@ -435,6 +435,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.deepEqual(await switchArtwork(historyNintendo.locator('.sync-history-icon svg')),expectedSwitch,'Sync history uses solid Joy-Con artwork');
   assert.equal(await historyNintendo.locator('.history-delta').innerText(),'2 款');
   assert.doesNotMatch(await historyNintendo.innerText(),/Nintendo Switch|已保存游玩记录|游戏数据/);
+  assert.equal(await historyNintendo.locator('.history-sync-mechanism').innerText(),width===390?'Switch · 自动同步':'自动同步');
   assert.equal(await historyNintendo.locator('.sync-history-icon').getAttribute('aria-label'),'Nintendo Switch');
   const historyGeometry=await historyNintendo.evaluate(el=>{const c=el.querySelector('.sync-history-copy').getBoundingClientRect(),d=el.querySelector('.history-delta').getBoundingClientRect();return {overlap:c.right>d.left+1,overflow:el.scrollWidth>el.clientWidth+1};});
   assert.deepEqual(historyGeometry,{overlap:false,overflow:false});

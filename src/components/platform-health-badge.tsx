@@ -17,6 +17,18 @@ export function PlatformCardStatus({health,label,state}:{health:PlatformHealth;l
   <span aria-hidden="true"/><strong>{label||health.label}</strong>
  </div>;
 }
+export function PlatformRowIdentity({name,mark,health,count,time,label,state,problem}:{name:string;mark:ReactNode;health:PlatformHealth;count:number;time:string;label?:string;state?:HealthState;problem?:string}){
+ const current=problem?'warning':state||health.state;
+ const status=problem||label||health.label;
+ const abnormal=current==='warning'||current==='expired'||current==='unconnected';
+ return <div className="platform-row-identity">
+  <span className="platform-sync-mark">{mark}</span>
+  <div className="platform-sync-identity">
+   <div className="platform-row-name"><h2>{name}</h2><PlatformCardStatus health={health} state={current} label={status}/></div>
+   <p className={'platform-card-meta'+(abnormal?' is-'+current:'')} title={problem||health.detail}>{abnormal?status:<>{count} 款 <span>·</span> {time} 同步</>}</p>
+  </div>
+ </div>;
+}
 type MenuItem={label:string;icon:ReactNode;onSelect:()=>void;disabled?:boolean};
 export function PlatformMoreMenu({items}:{items:MenuItem[]}){
  const [open,setOpen]=useState(false),root=useRef<HTMLDivElement>(null),id=useId();

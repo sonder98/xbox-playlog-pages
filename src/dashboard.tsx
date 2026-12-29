@@ -248,6 +248,7 @@ export default function Dashboard({refreshFromCache=false,theme,chooseTheme}:{re
   <div className="sync-alerts" role="status">{syncAlerts(healthFeed,healthNow).map(item=>
    <a key={item.id} href={'https://github.com/sonder98/xbox-playlog-pages/actions/runs/'+item.id} target="_blank" rel="noopener noreferrer">{item.label}<ChevronRight size={15}/></a>
   )}</div>
+  <div className="platform-management-list">
   <section className="manage-section" aria-label="Xbox 同步设置">
    <XboxManage record={current} loading={loading} phase={manualPhase} onSync={sync} onArtwork={()=>setModal('artwork')} healthFeed={healthFeed} healthNow={healthNow} onCheckHealth={()=>void checkAllCloud()}/>
   </section>
@@ -260,6 +261,7 @@ export default function Dashboard({refreshFromCache=false,theme,chooseTheme}:{re
   <section className="manage-section" aria-label="Steam 同步设置">
    <SteamManage library={steam} healthFeed={healthFeed} healthNow={healthNow} onCheckHealth={()=>void checkAllCloud()} onManageCovers={()=>setSteamCoverManagerOpen(true)} onRetry={()=>void retrySteam()}/>
   </section>
+  </div>
   <section className="manage-section display-management-section" aria-label="跨平台展示设置">
    <button type="button" className="panel visibility-panel display-management-entry" aria-label="管理展示" disabled={loading||!officialAvailableGames.length} onClick={openDisplayManager}>
     <span className="display-management-icon"><SlidersHorizontal size={22} aria-hidden="true"/></span><span className="display-management-copy"><strong>管理展示</strong><small>展示 {displayGames.length} · 隐藏 {hiddenCount}</small></span><ChevronRight size={18} aria-hidden="true"/>

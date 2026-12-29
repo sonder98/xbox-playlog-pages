@@ -1043,7 +1043,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       assert.equal(await page.locator('.manage-page').getByText(removed,{exact:true}).count(),0,
         'Unused management card was removed: '+removed);
     }
-    assert.equal(await page.locator('#sync-history .history-sync-mechanism').first().innerText(),'Cloudflare 自动同步',
+    assert.equal(await page.locator('#sync-history .history-sync-mechanism').first().innerText(),mobile?'Xbox · Cloudflare 自动同步':'Cloudflare 自动同步',
       'Xbox snapshot provenance remains visible in the combined history');
     assert.equal(await page.locator('#sync-history .history-row').count(),1,
       'The combined history retains the Xbox snapshot');
@@ -1070,13 +1070,24 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     assert.equal(await diagToggle.getAttribute('aria-pressed'),'true');
     assert.equal(await page.locator('.platform-sync-card').getByRole('button',{name:'管理展示',exact:true}).count(),0);
     if(mobile){
-      assert.ok(Math.abs(groups[0].top-groups[1].top)<2&&groups[0].right<=groups[1].left,'Xbox and Switch share the first mobile grid row');
-      assert.ok(Math.abs(groups[2].top-groups[3].top)<2&&groups[2].right<=groups[3].left&&groups[2].top>=groups[0].bottom,'PlayStation and Steam share the second mobile grid row');
-      const cardRects=await page.locator('.manage-page .platform-sync-card').evaluateAll(cards=>cards.map(card=>{const r=card.getBoundingClientRect();return {top:r.top,left:r.left,width:r.width,height:r.height,right:r.right,bottom:r.bottom};}));
-      assert.ok(cardRects.length===4&&cardRects.every(card=>Math.abs(card.width-cardRects[0].width)<2&&Math.abs(card.height-cardRects[0].height)<2),'Mobile platform cards use equal 2×2 dimensions: '+JSON.stringify(cardRects));
-      assert.ok(Math.abs(cardRects[0].top-cardRects[1].top)<2&&cardRects[0].right<=cardRects[1].left&&Math.abs(cardRects[2].top-cardRects[3].top)<2&&cardRects[2].top>=cardRects[0].bottom,'Platform cards form two aligned grid rows');
-      assert.ok(groups[4].top>=Math.max(groups[2].bottom,groups[3].bottom)&&Math.abs(groups[4].width-(groups[0].right-groups[0].left+groups[1].right-groups[1].left+10))<3,'Shared display entries span both mobile columns');
-      assert.ok(groups[5].top>=groups[4].bottom&&Math.abs(groups[5].width-groups[4].width)<2,'Sync history spans both mobile columns');
+      const originalSize=page.viewportSize();
+      for(const width of [320,360,375,390,originalSize.width]){
+       await page.setViewportSize({...originalSize,width});
+       const rows=await page.locator('.platform-card-mobile:visible').evaluateAll(els=>els.map(el=>{
+        const rect=n=>{const r=n.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom};};
+        const name=el.querySelector('.platform-row-name'),meta=el.querySelector('.platform-card-meta');
+        return {row:rect(el),nameFits:name.scrollWidth<=name.clientWidth+1,metaFits:meta.scrollWidth<=meta.clientWidth+1,controls:[...el.querySelector('.platform-card-footer').children].map(rect)};
+       }));
+       assert.equal(rows.length,4);
+       assert.ok(rows.every((r,i)=>Math.abs(r.row.x-rows[0].row.x)<1&&Math.abs(r.row.w-rows[0].row.w)<1&&Math.abs(r.row.h-rows[0].row.h)<1&&(!i||r.row.y>=rows[i-1].row.bottom)&&r.nameFits&&r.metaFits),'Four equal, unclipped mobile rows at '+width+': '+JSON.stringify(rows));
+       assert.ok(rows.every(r=>r.controls.every((c,i)=>Math.abs(c.x-rows[0].controls[i].x)<1&&Math.abs(c.w-rows[0].controls[i].w)<1)),'All three action columns align at '+width);
+      }
+      await page.setViewportSize(originalSize);
+      assert.ok(await page.locator('.platform-management-list').evaluate(el=>getComputedStyle(el).borderTopWidth==='1px'&&getComputedStyle(el).display==='flex'));
+      assert.ok(groups[4].top>=groups[3].bottom&&Math.abs(groups[5].width-groups[4].width)<2,'Shortcuts and history remain full-width below the platform list');
+      assert.equal(await page.locator('.platform-card-more-placeholder:visible').count(),2);
+      assert.equal(await page.locator('.sync-history-mobile-label').innerText(),'同步历史');
+      assert.match(await page.locator('.sync-history-mobile-count').innerText(),/^共 \d+ 次$/);
       assert.equal(await page.locator('.platform-card-mobile:visible').count(),4,'All four compact platform cards are rendered on mobile');
       assert.equal(await page.locator('.platform-card-desktop:visible').count(),0,'Desktop card markup stays hidden on mobile');
       const switchMore=page.locator('.nintendo-sync-card .platform-card-more-trigger');

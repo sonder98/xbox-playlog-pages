@@ -73,7 +73,7 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
    const psRows=page.locator('.sync-history-row[data-platform="playstation"]');
    await psRows.first().waitFor();
    assert.equal(await psRows.count(),2);
-   assert.deepEqual(await psRows.locator('.history-sync-mechanism').allTextContents(),['自动同步','手动同步']);
+   assert.deepEqual(await psRows.locator('.history-sync-mechanism').allInnerTexts(),width===390?['PlayStation · 自动同步','PlayStation · 手动同步']:['自动同步','手动同步']);
    assert.equal(await psRows.first().locator('.sync-history-icon').getAttribute('aria-label'),'PlayStation');
    assert.equal(await psRows.first().locator('.history-delta b').innerText(),'3 款');
    if(width===390){
