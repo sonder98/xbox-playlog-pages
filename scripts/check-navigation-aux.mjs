@@ -292,6 +292,7 @@ export async function runAuxiliaryChecks({browser,games,envelope,password,FIXTUR
   // official screenshot rotation; Apex retains its uninterrupted A/D title effect.
   {
     const context=await browser.newContext({
+      colorScheme:'dark',
       viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'no-preference'
     });
     const page=await context.newPage();
