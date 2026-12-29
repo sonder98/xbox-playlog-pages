@@ -283,7 +283,7 @@ export default function Dashboard({refreshFromCache=false,theme,chooseTheme}:{re
    {(Object.keys(MYTHIC_FONTS) as MythicFont[]).map(id=>{
     const font=MYTHIC_FONTS[id];
     return <button key={id} type="button" aria-label={font.label} aria-pressed={mythicFont===id} disabled={fontPending!==null} onClick={()=>void changeMythicFont(id)}>
-     <span className="mythic-font-choice-copy"><small>{id} · {font.label}</small><strong style={{fontFamily:'"'+font.family+'", Georgia, serif',fontWeight:font.weight}}>Ghost of Yōtei</strong></span>
+     <span className="mythic-font-choice-copy"><small>{font.label}</small><strong style={{fontFamily:'"'+font.family+'", Georgia, serif',fontWeight:font.weight}}>Ghost of Yōtei</strong></span>
      {fontPending===id?<span className="mythic-font-choice-status">加载中</span>:mythicFont===id?<Check size={20} aria-hidden="true"/>:null}
     </button>;
    })}
