@@ -74,14 +74,15 @@ export function PlayStationManage({library,healthFeed,healthNow,onCheckHealth}:{
     {needsAuth&&authPanel}
     {status?.connected&&!needsAuth&&<div className="platform-sync-actions"><button type="button" className="primary" disabled={busy} onClick={()=>void syncLibrary()}><RefreshCw size={16} className={busy?'spin':''}/>立即同步</button><button type="button" className="secondary" disabled={busy} onClick={()=>void verify(true)}><RefreshCw size={16}/>重新验证账号</button></div>}
     {statusError&&!needsAuth&&<p className="psn-auth-note" role="status">{statusError}</p>}
-    {notice&&<div className={error?'inline-error':'nintendo-manage-notice'} role={error?'alert':'status'}>{notice}</div>}
+
    </div>
    <div className="platform-card-mobile">
     <header className="platform-sync-card-header"><span className="platform-sync-mark"><PlayStationMark/></span><div className="platform-sync-identity"><h2>PlayStation</h2></div><button type="button" className="platform-card-sync" aria-label="立即同步" disabled={busy||health.state==='syncing'} onClick={()=>void syncLibrary()}><RefreshCw size={18} className={busy||health.state==='syncing'?'spin':''}/></button></header>
     <div className="platform-card-middle"><PlatformCardStatus health={health} label={label} state={state}/><p className="platform-card-meta">{library?library.games.length:0} 款 <span>·</span> {syncTime(library?.fetchedAt)} 同步</p></div>
     <div className="platform-card-footer"><button type="button" className="platform-card-action" aria-label="检查连接" disabled={statusLoading||busy} onClick={()=>void loadStatus()}><span>检查连接</span></button></div>
-    {notice&&<p className={'platform-card-notice'+(error?' is-error':'')} role={error?'alert':'status'}>{notice}</p>}
+
    </div>
+   {notice&&<div className={'platform-card-feedback'+(error?' is-error':'')} role={error?'alert':'status'}>{notice}</div>}
   </section>
   {isMobile&&authOpen&&<Modal title="PlayStation 重新连接" onClose={()=>{if(!busy)setAuthOpen(false);}} className="mobile-sheet psn-auth-sheet">{authPanel}</Modal>}
  </>;
