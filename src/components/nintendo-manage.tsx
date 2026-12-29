@@ -137,7 +137,7 @@ export function NintendoManage({library,onRefresh,healthFeed,healthNow,onCheckHe
      {!authSession&&<button type="button" className="secondary nintendo-reauthorize-trigger" disabled={busy||!!authJob||!workerUrl} onClick={()=>void beginAuthorization()}><Link2 size={16}/>重新连接账号</button>}
      <button type="button" className="secondary cartridge-manager-entry" disabled={!library?.games.length} onClick={onManageCartridges}><span>卡带版本管理</span><span aria-hidden="true">›</span></button>
     </div>{!workerUrl&&<p className="nintendo-auth-message">手机端重新授权服务尚未配置。</p>}{authSession&&authPanel}</div>
-    {notice&&!authSession&&<div className={error?'inline-error':'nintendo-manage-notice'} role={error?'alert':'status'}>{notice}</div>}
+
    </div>
    <div className="platform-card-mobile">
     <header className="platform-sync-card-header"><span className="platform-sync-mark"><NintendoMark/></span><div className="platform-sync-identity"><h2>Switch</h2></div><button type="button" className="platform-card-sync" aria-label="立即同步" disabled={busy||!!authJob||health.state==='syncing'} onClick={()=>void dispatch(false)}><RefreshCw size={18} className={busy||!!authJob||health.state==='syncing'?'spin':''}/></button></header>
@@ -145,8 +145,9 @@ export function NintendoManage({library,onRefresh,healthFeed,healthNow,onCheckHe
     <div className="platform-card-footer"><button type="button" className="platform-card-action" aria-label="卡带管理" disabled={!library?.games.length} onClick={onManageCartridges}><span>卡带管理</span><ChevronRight size={15}/></button>
      <PlatformMoreMenu items={[{label:'刷新封面',icon:<ImageIcon size={16}/>,onSelect:()=>void dispatch(true),disabled:busy||!!authJob},{label:'重新连接账号',icon:<Link2 size={16}/>,onSelect:()=>void beginAuthorization(),disabled:busy||!!authJob||!workerUrl}]}/>
     </div>
-    {notice&&<p className={'platform-card-notice'+(error?' is-error':'')} role={error?'alert':'status'}>{notice}</p>}
+
    </div>
+   {notice&&!authSession&&<div className={'platform-card-feedback'+(error?' is-error':'')} role={error?'alert':'status'}>{notice}</div>}
   </section>
   {isMobile&&authOpen&&<Modal title="重新连接 Nintendo 账号" onClose={()=>{if(!busy&&!authJob)setAuthOpen(false);}} className="mobile-sheet nintendo-auth-sheet">{authPanel}</Modal>}
  </>;
