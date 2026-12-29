@@ -82,7 +82,7 @@ export function PlayStationManage({library,healthFeed,healthNow,onCheckHealth}:{
     <div className="platform-card-footer"><button type="button" className="platform-card-action" aria-label="检查连接" disabled={statusLoading||busy} onClick={()=>void loadStatus()}><span>检查连接</span></button></div>
 
    </div>
-   {notice&&<div className={'platform-card-feedback'+(error?' is-error':'')} role={error?'alert':'status'}>{notice}</div>}
+   {notice&&<div className={'platform-card-feedback '+(error?'inline-error':'nintendo-manage-notice')} role={error?'alert':'status'}>{notice}</div>}
   </section>
   {isMobile&&authOpen&&<Modal title="PlayStation 重新连接" onClose={()=>{if(!busy)setAuthOpen(false);}} className="mobile-sheet psn-auth-sheet">{authPanel}</Modal>}
  </>;
