@@ -1344,6 +1344,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       'Theme icon is immediately after the Overview title');
     assert.ok(toggleBounds.iconRight<=toggleBounds.rowRight,'Theme icon remains inside the title row');
     assert.equal(await page.locator('.overview-refresh').count(),0,'Light Overview has no manual sync button');
+    assert.equal((await getThemeAppearance()).stored,'light','Manual override retained before reload');
     // The first browser paint also respects localStorage before React starts.
     await page.reload();
     assert.equal(await page.locator('html').getAttribute('data-theme'),'light',

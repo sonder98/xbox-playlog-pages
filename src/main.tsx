@@ -52,6 +52,7 @@ function App(){
   };
   sync();
   return watchSystemTheme(()=>{
+   if(document.visibilityState!=='visible')return;
    if(preference!=='system'&&resolveTheme('system')===preference){
     saveThemePreference('system');
     setPreference('system');
