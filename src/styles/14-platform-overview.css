@@ -53,6 +53,7 @@
 
 /* Mobile management: compact status-first cards, while the original desktop cards stay intact. */
 .dialog-toolbar-title{display:none}
+.steam-cover-description-mobile,.mythic-font-option-label-mobile{display:none}
  .platform-card-desktop{display:flex;flex:1 1 auto;flex-direction:column;gap:inherit;min-width:0}
 .platform-card-mobile{display:none}
 @media(max-width:700px){
@@ -127,6 +128,8 @@
  .display-manager .display-manager-footer{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom,0px));z-index:5;display:flex;gap:10px;margin:14px -16px calc(-18px - env(safe-area-inset-bottom,0px));padding:11px 16px max(12px,env(safe-area-inset-bottom));border-top:1px solid var(--border);background:var(--surface)}
  .display-manager .display-manager-footer button{flex:1;min-height:42px}
  .mythic-font-settings .mythic-font-choices{margin-top:0}
+ .mythic-font-option-label-desktop,.steam-cover-description-desktop{display:none!important}
+ .mythic-font-option-label-mobile,.steam-cover-description-mobile{display:block}
  .cartridge-manager .dialog-body{padding-top:12px}
  .cartridge-manager-row{display:grid;grid-template-columns:42px minmax(0,1fr);align-items:start;column-gap:10px;row-gap:6px;padding:12px 0}
  .cartridge-manager-row .cartridge-manage-art{grid-column:1;grid-row:1/3;width:42px;height:42px}
