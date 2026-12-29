@@ -104,6 +104,7 @@ export function GameCard({game,onOpen,priority=false,span,previewScore}:{preview
 }
 export function Modal({title,onClose,children,className='',toolbarContent,bodyRef,detailPageLab=false}:{title:string;onClose:()=>void;children:ReactNode;className?:string;toolbarContent?:ReactNode;bodyRef?:RefObject<HTMLDivElement|null>;detailPageLab?:boolean}){
   const [expanded,setExpanded]=useState(detailPageLab);
+  const mobileSheet=className.split(' ').includes('mobile-sheet');
   const fullPage=className.split(' ').includes('game-detail')&&(!detailPageLab||expanded);
   const panel=useRef<HTMLElement>(null),close=useRef(onClose);close.current=onClose;
   useEffect(()=>{
@@ -150,7 +151,7 @@ export function Modal({title,onClose,children,className='',toolbarContent,bodyRe
     el.addEventListener('touchend',end,{passive:true});
     return ()=>{el.removeEventListener('touchstart',begin);el.removeEventListener('touchmove',move);el.removeEventListener('touchcancel',cancel);el.removeEventListener('touchend',end);};
   },[fullPage]);
-  return <div className={'modal-backdrop'+(fullPage?' detail-page-backdrop':'')} onClick={e=>{if(!fullPage&&e.target===e.currentTarget)onClose();}}><section ref={panel} className={'dialog '+className+(fullPage?' detail-page-full':'')} role="dialog" aria-modal="true" aria-label={title}>{(!fullPage||toolbarContent||detailPageLab)&&<div className="dialog-toolbar">{toolbarContent}{detailPageLab&&<button type="button" className="detail-page-lab-toggle" onClick={()=>setExpanded(value=>!value)} aria-label={fullPage?'切换卡片模式':'切换全屏模式'}>{fullPage?'卡片模式':'全屏模式'}</button>}{!fullPage&&<button className="icon-button close" aria-label="关闭详情" onClick={onClose}><X size={20}/></button>}</div>}<div className="dialog-body" ref={bodyRef}>{children}</div></section></div>;
+  return <div className={'modal-backdrop'+(fullPage?' detail-page-backdrop':'')} onClick={e=>{if(!fullPage&&e.target===e.currentTarget)onClose();}}><section ref={panel} className={'dialog '+className+(fullPage?' detail-page-full':'')} role="dialog" aria-modal="true" aria-label={title}>{(!fullPage||toolbarContent||detailPageLab)&&<div className="dialog-toolbar">{mobileSheet&&<strong className="dialog-toolbar-title">{title}</strong>}{toolbarContent}{detailPageLab&&<button type="button" className="detail-page-lab-toggle" onClick={()=>setExpanded(value=>!value)} aria-label={fullPage?'切换卡片模式':'切换全屏模式'}>{fullPage?'卡片模式':'全屏模式'}</button>}{!fullPage&&<button className="icon-button close" aria-label="关闭详情" onClick={onClose}><X size={20}/></button>}</div>}<div className="dialog-body" ref={bodyRef}>{children}</div></section></div>;
 }
 function AchievementItem({achievement:a,ps=false,steam=false,priority=false}:{achievement:Achievement;ps?:boolean;steam?:boolean;priority?:boolean}){
   const rare=a.rarity!==null&&a.rarity<10;
