@@ -51,12 +51,15 @@ function App(){
    setTheme(mode);
   };
   sync();
+  let previous=resolveTheme('system');
   return watchSystemTheme(()=>{
    if(document.visibilityState!=='visible')return;
-   if(preference!=='system'&&resolveTheme('system')===preference){
+   const current=resolveTheme('system');
+   if(preference!=='system'&&current!==previous&&current===preference){
     saveThemePreference('system');
     setPreference('system');
    }else sync();
+   previous=current;
   });
  },[preference]);
  function chooseTheme(next:ThemePreference){

@@ -1348,7 +1348,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
     // The first browser paint also respects localStorage before React starts.
     await page.reload();
     assert.equal(await page.locator('html').getAttribute('data-theme'),'light',
-      'Persisted light theme applies before unlocking on a subsequent launch');
+      'Persisted light theme applies before unlocking on a subsequent launch '+await page.evaluate(()=>[localStorage.getItem('xbox-playlog-theme-override'),matchMedia('(prefers-color-scheme: light)').matches,document.scripts[0]?.textContent.slice(0,140)]));
     assert.equal(await page.locator('meta[name="theme-color"]').getAttribute('content'),'#F4F6F3');
     if(await page.locator('input[type="password"]').count()){
       await page.getByRole('checkbox',{name:'在此设备记住我（30天）',exact:true}).uncheck();
