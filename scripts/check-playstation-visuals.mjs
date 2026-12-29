@@ -76,27 +76,40 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
    assert.deepEqual(await psRows.locator('.history-sync-mechanism').allTextContents(),['自动同步','手动同步']);
    assert.equal(await psRows.first().locator('.sync-history-icon').getAttribute('aria-label'),'PlayStation');
    assert.equal(await psRows.first().locator('.history-delta b').innerText(),'3 款');
-   assert.equal(await manage.locator('.platform-sync-meta>div').first().locator('span').innerText(),'最近同步');
-   assert.equal(await manage.locator('.platform-sync-meta>div').last().locator('strong').innerText(),'3 款');
-   assert.match(await manage.locator('.platform-sync-meta>div').first().locator('strong').innerText(),/12\/10.*17:00/);
+   if(width===390){
+    assert.match(await manage.locator('.platform-card-mobile .platform-card-meta').innerText(),/3 款\s*·\s*17:00 同步/);
+   }else{
+    assert.equal(await manage.locator('.platform-sync-meta>div').first().locator('span').innerText(),'最近同步');
+    assert.equal(await manage.locator('.platform-sync-meta>div').last().locator('strong').innerText(),'3 款');
+    assert.match(await manage.locator('.platform-sync-meta>div').first().locator('strong').innerText(),/12\/10.*17:00/);
+   }
    assert.ok(await page.locator('.sync-history-row').evaluateAll(rows=>rows.every((r,i)=>!i||Date.parse(rows[i-1].querySelector('time').dateTime)>=Date.parse(r.querySelector('time').dateTime))));
    assert.equal(await page.locator('.sync-history-row[data-platform="nintendo"]').count(),1);
-   await page.locator('.platform-sync-card[data-platform="xbox"] .platform-health-button[data-health="expired"]').waitFor();
-   await page.locator('.platform-sync-card[data-platform="nintendo"] .platform-health-button[data-health="syncing"]').waitFor();
-   const psBadge=manage.locator('.platform-health-button[data-health="connected"]');await psBadge.waitFor();
+   const statusSelector=width===390?'.platform-card-mobile .platform-card-status':'.platform-card-desktop .platform-health-button';
+   await page.locator('.platform-sync-card[data-platform="xbox"] '+(width===390?'.platform-card-status':' .platform-health-button')+'[data-health="expired"]').waitFor();
+   await page.locator('.platform-sync-card[data-platform="nintendo"] '+(width===390?'.platform-card-status':' .platform-health-button')+'[data-health="syncing"]').waitFor();
+   const psBadge=manage.locator(statusSelector+'[data-health="connected"]');await psBadge.waitFor();
    assert.equal(psStatusReads,0,'Opening management center must not query PSN authorization status');
    assert.equal(await manage.locator('.psn-auth-panel').count(),0,'A healthy published PSN archive must not show an auth panel');
    assert.equal(await manage.locator('.inline-error').count(),0,'A healthy published PSN archive must not show a red error');
-   assert.equal(await manage.getByRole('button',{name:'立即同步'}).count(),1,'PSN exposes the same immediate sync action as other platforms');
-   assert.equal(await manage.getByRole('button',{name:'重新检查连接'}).count(),1,'Authorization status remains available as an explicit action');
+   const cardSurface=width===390?manage.locator('.platform-card-mobile'):manage.locator('.platform-card-desktop');
+   assert.equal(await cardSurface.getByRole('button',{name:'立即同步'}).count(),1,'PSN exposes the same immediate sync action as other platforms');
+   const checkButton=width===390?cardSurface.getByRole('button',{name:'检查连接'}):cardSurface.getByRole('button',{name:'重新检查连接'});
+   assert.equal(await checkButton.count(),1,'Authorization status remains available as an explicit action');
    if(process.env.VITE_NINTENDO_AUTH_WORKER_URL){
-    await manage.getByRole('button',{name:'重新检查连接'}).click();
-    await manage.locator('.platform-health-button[data-health="expired"]').waitFor();
+    await checkButton.click();
+    await manage.locator(statusSelector+'[data-health="expired"]').waitFor();
     assert.equal(psStatusReads,1,'PSN status is fetched only after the user requests it');
-    const expiredBadge=manage.locator('.platform-health-button[data-health="expired"]');
-    await expiredBadge.click();assert.match(await manage.locator('.platform-health-detail').innerText(),/有效期/);
-    assert.equal(await manage.getByRole('button',{name:'手动粘贴'}).count(),1);
-    await expiredBadge.click();
+    if(width===390){
+     const authSheet=page.getByRole('dialog',{name:'PlayStation 重新连接'});await authSheet.waitFor();
+     assert.equal(await authSheet.getByRole('button',{name:'手动粘贴'}).count(),1);
+     await page.keyboard.press('Escape');
+    }else{
+     const expiredBadge=manage.locator('.platform-health-button[data-health="expired"]');
+     await expiredBadge.click();assert.match(await manage.locator('.platform-health-detail').innerText(),/有效期/);
+     assert.equal(await manage.getByRole('button',{name:'手动粘贴'}).count(),1);
+     await expiredBadge.click();
+    }
    }else{
     assert.equal(await manage.locator('.inline-error').count(),0,'Missing optional Worker config is not shown as an initial red error');
    }
