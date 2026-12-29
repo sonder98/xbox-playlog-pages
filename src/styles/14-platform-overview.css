@@ -35,7 +35,7 @@
 .odyssey-center-platform svg{width:16px;height:16px}
 .odyssey-honor{display:flex;align-items:center;gap:4px;font-size:13px;line-height:1.2;font-weight:600;color:var(--odyssey-muted)}
 .odyssey-honor .mythic-badge-art,.odyssey-honor .ps-trophy{width:19px;height:19px;flex:0 0 19px}
-.odyssey-honor .steam-perfect-game-icon{width:16px;height:19px}
+.odyssey-honor .steam-perfect-game-icon{width:50px;height:auto}
 .odyssey button:focus-visible{outline:2px solid var(--odyssey-color,var(--text-secondary));outline-offset:3px}
 .odyssey[data-visible=false] :is(.odyssey-ticks,.odyssey-inner,.odyssey-star){animation-play-state:paused}
 @keyframes odyssey-rotate{to{transform:rotate(360deg)}}
