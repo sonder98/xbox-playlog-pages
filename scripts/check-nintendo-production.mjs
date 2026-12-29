@@ -589,7 +589,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   await page.getByRole('checkbox',{name:'显示 Nintendo Fixture',exact:true}).click();
   await page.locator('.display-game-choice').waitFor({state:'hidden'});
   await page.getByRole('button',{name:'保存展示设置',exact:true}).click();
-  await page.getByRole('dialog',{name:'游戏库显示管理'}).waitFor({state:'hidden'});
+  await page.getByRole('dialog',{name:'管理展示'}).waitFor({state:'hidden'});
   await switchTab('游戏库');
   await page.locator('.game-card[data-game-id="nintendo:title:fixture"]').waitFor();
   // Compare cold rendering and cross-reload reuse with the same fixture, edition and theme.
