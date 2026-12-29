@@ -26,7 +26,7 @@ export function PlayStationManage({library,healthFeed,healthNow,onCheckHealth}:{
  const [status,setStatus]=useState<PsnStatus|null>(null);
  const [npsso,setNpsso]=useState(''),[pasteOpen,setPasteOpen]=useState(false),[copyFallback,setCopyFallback]=useState(false);
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState(false);
- const [statusLoading,setStatusLoading]=useState(!!workerUrl),[statusError,setStatusError]=useState('');
+ const [statusLoading,setStatusLoading]=useState(false),[statusError,setStatusError]=useState('');
  const active=useRef(true),statusRequest=useRef<Promise<void>|null>(null);
  useEffect(()=>{active.current=true;return()=>{active.current=false;};},[]);
  async function loadStatus(){
@@ -41,9 +41,8 @@ export function PlayStationManage({library,healthFeed,healthNow,onCheckHealth}:{
   statusRequest.current=task;
   try{await task;}finally{if(statusRequest.current===task)statusRequest.current=null;}
  }
- // Refresh authorization metadata on first open and after a new PSN archive is published.
- // Routine health-feed polling does not need another credential lookup.
- useEffect(()=>{void loadStatus();},[library?.fetchedAt]);
+ // Authorization metadata is checked only when the user explicitly requests it.
+ // The platform badge is derived from published sync health, so opening this page needs no PSN request.
  async function copyUrl(){try{await navigator.clipboard.writeText(NPSSO_URL);setCopyFallback(false);setNotice('已复制 NPSSO 地址');setError(false);}catch{setCopyFallback(true);setNotice('');setError(false);}}
  async function syncLibrary(forceArtwork=false){
   setBusy(true);setNotice('提交中…');setError(false);
@@ -79,12 +78,9 @@ export function PlayStationManage({library,healthFeed,healthNow,onCheckHealth}:{
    <div><span>最近同步</span><strong>{lastSync}</strong>{status?.refreshTokenExpiresAt&&<small>授权有效期至 {formatDate(status.refreshTokenExpiresAt)}</small>}</div>
    <div><span>游戏数量</span><strong>{library?library.games.length+' 款':'—'}</strong></div>
   </div>
-  {status===null&&<div className="psn-auth-panel">
-   {statusError&&<p className="inline-error" role="alert">{statusError}</p>}
-   <div className="platform-sync-actions">
-    <button type="button" className="secondary" disabled={busy||statusLoading} onClick={()=>void loadStatus()}><RefreshCw size={16}/>重新检查连接</button>
-    {!statusLoading&&<button type="button" className="primary" disabled={busy} onClick={()=>void syncLibrary(false)}><RefreshCw size={16} className={busy?'spin':''}/>尝试同步</button>}
-   </div>
+  {status===null&&!needsAuth&&<div className="platform-sync-actions">
+   <button type="button" className="primary" disabled={busy} onClick={()=>void syncLibrary(false)}><RefreshCw size={16} className={busy?'spin':''}/>立即同步</button>
+   <button type="button" className="secondary" disabled={busy||statusLoading} onClick={()=>void loadStatus()}><RefreshCw size={16}/>重新检查连接</button>
   </div>}
   {needsAuth&&<div className="psn-auth-panel">
    <button type="button" className="secondary psn-copy-url" disabled={busy} onClick={()=>void copyUrl()}><Copy size={16}/>复制 NPSSO 地址，在 Edge 打开</button>
@@ -100,6 +96,7 @@ export function PlayStationManage({library,healthFeed,healthNow,onCheckHealth}:{
    <button type="button" className="primary" disabled={busy} onClick={()=>void syncLibrary(false)}><RefreshCw size={16} className={busy?'spin':''}/>立即同步</button>
    <button type="button" className="secondary" disabled={busy} onClick={()=>void verify(true)}><RefreshCw size={16}/>重新验证账号</button>
   </div>}
+  {statusError&&!needsAuth&&<p className="psn-auth-note" role="status">{statusError}</p>}
   {notice&&<div className={error?'inline-error':'nintendo-manage-notice'} role={error?'alert':'status'}>{notice}</div>}
  </section>;
 }
