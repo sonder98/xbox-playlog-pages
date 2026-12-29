@@ -6,7 +6,7 @@ import {platformHealth,type HealthFeed} from '../platform-health';
 import {steamSyncHistory} from '../steam-history';
 import {steamCoverCandidates,type SteamLibrary} from '../steam';
 import {PlatformCardStatus,PlatformHealthBadge,PlatformMoreMenu} from './platform-health-badge';
-const workerUrl=(import.meta.env.VITE_NINTENDO_AUTH_WORKER_URL||'').replace(/\\/+$/,'');
+const workerUrl=(import.meta.env.VITE_NINTENDO_AUTH_WORKER_URL||'').replace(/\/+$/,'');
 const syncTime=(value:string|undefined)=>value?new Date(value).toLocaleTimeString('zh-CN',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',hour12:false}):'—';
 export function SteamManage({library,healthFeed,healthNow,onCheckHealth,onManageCovers,onRetry}:{library:SteamLibrary|null;healthFeed:HealthFeed;healthNow:number;onCheckHealth:()=>void;onManageCovers:()=>void;onRetry:()=>void}){
  const [busy,setBusy]=useState(false),[pending,setPending]=useState<{id:string;at:number}|null>(null),[notice,setNotice]=useState(''),[error,setError]=useState(false);
