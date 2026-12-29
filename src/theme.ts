@@ -1,7 +1,7 @@
 /** User-selected color scheme. Kept independent of encrypted Xbox data. */
 export type PlaylogTheme='dark'|'light';
 export type ThemePreference=PlaylogTheme|'system';
-export const THEME_STORAGE_KEY='xbox-playlog-theme';
+export const THEME_STORAGE_KEY='xbox-playlog-theme-override';
 export const THEME_BAR_COLORS={dark:'#0F0F0F',light:'#F4F6F3'} as const;
 
 export function normalizeThemePreference(value:unknown):ThemePreference {

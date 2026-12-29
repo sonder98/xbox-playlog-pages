@@ -57,7 +57,7 @@ export async function runSteamStartupChecks({browser,envelope,password}){
    if(width<700)await page.setViewportSize({width:375,height:844});
    for(const theme of ['light','dark']){
     const currentTheme=await page.locator('html').getAttribute('data-theme');
-    if(currentTheme!==theme)await page.locator('.theme-toggle select').selectOption(theme);
+    if(currentTheme!==theme)await page.locator('.theme-toggle').click();
     const heading=page.locator('.library-page-heading');
     assert.equal(await heading.locator('.library-collection-entry svg[data-collection-mark]').count(),3);
     assert.ok(await heading.evaluate(el=>{const a=el.querySelector('.page-heading-actions').getBoundingClientRect(),b=el.querySelector('.page-account').getBoundingClientRect(),r=el.getBoundingClientRect();return a.right<=b.left+1&&b.right<=r.right+1&&Math.abs(a.top+a.height/2-b.top-b.height/2)<2;}),'Header fits in one row');
@@ -130,7 +130,7 @@ export async function runSteamStartupChecks({browser,envelope,password}){
     assert.equal(await overview.locator('.odyssey-corner').count(),0);
     assert.equal(await overview.locator('.odyssey-honor').count(),0);
     for(const theme of ['light','dark']){
-     if(await page.locator('html').getAttribute('data-theme')!==theme)await page.locator('.theme-toggle select').selectOption(theme);
+     if(await page.locator('html').getAttribute('data-theme')!==theme)await page.locator('.theme-toggle').click();
      await overview.locator('.odyssey-marker[data-platform=steam]').click();
      assert.equal(await overview.locator('.odyssey-center [data-metric=games]').innerText(),'1');
      assert.equal(await overview.locator('.odyssey-marker[data-dimmed=true]').count(),await overview.locator('.odyssey-marker').count()-1);

@@ -67,7 +67,7 @@
  --library-switch:#ff626a;
 }
 :root[data-theme="light"] .library-games-panel .game-card{
- --library-date:#8492aa;
+ --library-date:#64748b;
  --library-stat:#475569;
  --library-title:#101828;
  --library-steam:#1b335a;
@@ -96,4 +96,21 @@
   align-self:end;
   margin-block:3px 5px;
  }
+}
+
+:root[data-theme="light"] .app-page-heading .library-game-count{color:#637186}
+.pull-refresh-indicator:is(.pull-refresh-error,.pull-refresh-done){
+ top:auto;bottom:calc(90px + env(safe-area-inset-bottom,0px));
+ width:max-content;max-width:calc(100vw - 32px);border-radius:18px;
+}
+@media(min-width:701px){
+ .pull-refresh-indicator:is(.pull-refresh-error,.pull-refresh-done){bottom:30px}
+}
+@media (370px < width <= 410px){
+ .library-games-panel .game-time-span .span-prefix{display:none}
+ .library-games-panel .game-card .game-achievement:has(.dlc-mark){
+  font-size:11px;column-gap:4px;letter-spacing:-.15px;
+ }
+ .library-games-panel .game-card .game-achievement:has(.dlc-mark)>.achievement-metric{gap:2px}
+ .library-games-panel .game-card .game-achievement .dlc-mark{padding:0 2px;font-size:9px;min-width:0}
 }
