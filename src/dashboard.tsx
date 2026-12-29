@@ -290,7 +290,7 @@ export default function Dashboard({refreshFromCache=false,theme,chooseTheme}:{re
   </div>
   {fontError&&<p className="inline-error" role="alert">{fontError}</p>}
  </Modal>}
- {manageDisplay&&<Modal title="游戏库显示管理" onClose={()=>{if(!savingDisplay)setManageDisplay(false);}} className="mobile-sheet display-manager">
+ {manageDisplay&&<Modal title="管理展示" onClose={()=>{if(!savingDisplay)setManageDisplay(false);}} className="mobile-sheet display-manager">
    <h2 className="mobile-sheet-body-title">管理展示</h2>
    <div className="display-platform-filter" role="group" aria-label="展示管理平台筛选">{([["all","全部"],["xbox","Xbox"],["nintendo","Switch"],["playstation","PlayStation"],["steam","Steam"]] as const).map(([id,label])=><button key={id} type="button" aria-pressed={displayPlatform===id} disabled={savingDisplay} onClick={()=>setDisplayPlatform(id)}>{id==="xbox"?<XboxOutlineMark/>:id==="nintendo"?<NintendoMark/>:id==='playstation'?<PlayStationMark/>:id==='steam'?<SteamMark/>:null}<span>{label}</span></button>)}</div>
    <label className="search"><Search size={17}/><input aria-label="搜索展示管理中的游戏" placeholder="搜索游戏名称…" value={displayQuery} onChange={e=>setDisplayQuery(e.target.value)}/></label>
