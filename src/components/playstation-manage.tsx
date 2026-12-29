@@ -9,13 +9,13 @@ const workerUrl=(import.meta.env.VITE_NINTENDO_AUTH_WORKER_URL||'').replace(/\/+
 const NPSSO_URL='https://ca.account.sony.com/api/v1/ssocookie';
 type PsnStatus={connected:boolean;connectedAt:string|null;lastVerifiedAt:string|null;games:number;trophyTitles:number;refreshTokenExpiresAt:string|null};
 class PsnRequestError extends Error{constructor(message:string,readonly status:number){super(message);}}
-async function request(path:string,body?:Record<string,unknown>){
+async function request(path:string,body?:Record<string,unknown>,timeoutMs=90000){
  if(!workerUrl)throw Error('PlayStation 授权服务尚未配置。');
  const ownerProof=await archiveOwnerProof();
- const controller=new AbortController(),timer=window.setTimeout(()=>controller.abort(),90000);
+ const controller=new AbortController(),timer=window.setTimeout(()=>controller.abort(),timeoutMs);
  let response:Response;
  try{response=await fetch(workerUrl+'/api/psn/'+path,{method:'POST',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({...body,ownerProof}),cache:'no-store',signal:controller.signal});}
- catch(e){if(controller.signal.aborted)throw Error('PlayStation 数据验证超时，请稍后重试。');throw e;}
+ catch(e){if(controller.signal.aborted)throw Error(path==='auth/status'?'PlayStation 连接状态查询超时，账号授权状态暂时无法读取，不代表账号失效。':'PlayStation 请求超时，请稍后重试。');throw e;}
  finally{window.clearTimeout(timer);}
  const data=await response.json().catch(()=>({}));
  if(!response.ok)throw new PsnRequestError(typeof data.error==='string'?data.error:'PlayStation 服务暂时不可用。',response.status);
@@ -27,17 +27,23 @@ export function PlayStationManage({library,healthFeed,healthNow,onCheckHealth}:{
  const [npsso,setNpsso]=useState(''),[pasteOpen,setPasteOpen]=useState(false),[copyFallback,setCopyFallback]=useState(false);
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState(false);
  const [statusLoading,setStatusLoading]=useState(!!workerUrl),[statusError,setStatusError]=useState('');
- const active=useRef(true);
+ const active=useRef(true),statusRequest=useRef<Promise<void>|null>(null);
  useEffect(()=>{active.current=true;return()=>{active.current=false;};},[]);
  async function loadStatus(){
+  if(statusRequest.current)return statusRequest.current;
   if(!workerUrl){setStatusLoading(false);setStatusError('PlayStation 授权服务地址未配置。');return;}
   setStatusLoading(true);setStatusError('');
-  try{const data=await request('auth/status');if(active.current)setStatus(data as PsnStatus);}
-  catch(e){if(active.current)setStatusError(e instanceof Error?e.message:'无法读取 PSN 连接状态，请重试。');}
-  finally{if(active.current)setStatusLoading(false);}
+  const task=(async()=>{
+   try{const data=await request('auth/status',undefined,12000);if(active.current)setStatus(data as PsnStatus);}
+   catch(e){if(active.current)setStatusError(e instanceof Error?e.message:'无法读取 PSN 连接状态，请重试。');}
+   finally{if(active.current)setStatusLoading(false);}
+  })();
+  statusRequest.current=task;
+  try{await task;}finally{if(statusRequest.current===task)statusRequest.current=null;}
  }
- // Refresh authorization expiry when a newly published sync arrives, without re-verifying the account.
- useEffect(()=>{void loadStatus();},[library?.fetchedAt,healthFeed.checkedAt]);
+ // Refresh authorization metadata on first open and after a new PSN archive is published.
+ // Routine health-feed polling does not need another credential lookup.
+ useEffect(()=>{void loadStatus();},[library?.fetchedAt]);
  async function copyUrl(){try{await navigator.clipboard.writeText(NPSSO_URL);setCopyFallback(false);setNotice('已复制 NPSSO 地址');setError(false);}catch{setCopyFallback(true);setNotice('');setError(false);}}
  async function syncLibrary(forceArtwork=false){
   setBusy(true);setNotice('提交中…');setError(false);
