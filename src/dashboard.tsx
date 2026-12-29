@@ -1,3 +1,4 @@
+import {syncAlerts} from './platform-health';
 import {createPortal} from 'react-dom';
 import {addMissingPublicReviews} from './score-reference';
 import {NAV_DIAGNOSTICS_KEY} from './nav-diagnostics';
@@ -244,6 +245,9 @@ export default function Dashboard({refreshFromCache=false,theme,chooseTheme}:{re
  {tab==='achievements'&&<AchievementJourney games={achievementGames} records={records} playtimeLedger={combinedLedger} dayId={dayId} showcase={showcase} gapShowcase={gapShowcase} onBack={dayId?back:()=>setTab('overview')} onOpenDay={openAchievementDay} onChangeDay={changeAchievementDay} onOpenGame={openAchievementGame}/>} 
  {tab==='library'&&<section className="panel games-panel library-games-panel" data-title-foil={mythicTitleFoil(mythicRotationDay)}><div className="toolbar"><div className="filters"><PlatformFilters platform={platform} onPlatform={changePlatform} hasPlayStation={!!playstation?.games.length} hasSteam={!!steam?.archive.games.length||steamState==='error'}/><div className="library-toolbar-actions"><GameLibrarySortControl sort={sort} filter={filter} platform={platform} onChange={setSort}/>{platform!=='nintendo'&&<LibraryProgressFilter filter={filter} onChange={changeLibraryFilter}/>}<GameLibrarySearchControl query={query} onChange={setQuery}/></div></div></div>{steamState==='error'&&!steam&&<div className="steam-read-status" role="status"><span>Steam 档案暂未读取成功，其他平台不受影响。</span><button type="button" className="text-button" onClick={()=>void retrySteam()}>重试</button></div>}{platform==='steam'&&!steam&&steamState==='loading'&&<p className="steam-read-status" role="status">正在读取 Steam 档案…</p>}{scoreAudit&&scoreLoadFailed&&<p>评分档案加载失败，请重新打开页面。</p>}{scoreAudit&&scores&&<details open className="score-audit-panel"><summary>Xbox 评分核验：{xboxAudit.length-missingXboxScores.length}/{xboxAudit.length} · 未匹配 {missingXboxScores.length} 款</summary><p>仅显示本机已解锁档案中的未匹配游戏，不代表 Metacritic 没有评分。</p><textarea aria-label="Xbox 未匹配评分游戏名单" readOnly rows={Math.min(18,Math.max(3,missingXboxScores.length))} value={missingXboxScores.map(g=>g.name).sort((a,b)=>a.localeCompare(b)).join('\n')} style={{display:'block',width:'100%',resize:'vertical',marginBlock:'12px',font:'inherit',color:'inherit',background:'transparent'}}/></details>}{renderGames(visible)}</section>}
  {tab==='manage'&&<DeferredPanel><div className="manage-page" data-page="manage">
+  <div className="sync-alerts" role="status">{syncAlerts(healthFeed,healthNow).map(item=>
+   <a key={item.id} href={'https://github.com/sonder98/xbox-playlog-pages/actions/runs/'+item.id} target="_blank" rel="noopener noreferrer">{item.label}<ChevronRight size={15}/></a>
+  )}</div>
   <section className="manage-section" aria-label="Xbox 同步设置">
    <XboxManage record={current} loading={loading} phase={manualPhase} onSync={sync} onArtwork={()=>setModal('artwork')} healthFeed={healthFeed} healthNow={healthNow} onCheckHealth={()=>void checkAllCloud()}/>
   </section>

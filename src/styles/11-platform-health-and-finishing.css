@@ -150,3 +150,33 @@
 @media(min-width:701px){
  .dialog.game-detail.detail-page-full>.dialog-body{padding-inline:24px}
 }
+
+.sync-alerts:empty{display:none}
+.sync-alerts{grid-column:1/-1;background:var(--surface);border:1px solid color-mix(in srgb,var(--danger) 30%,var(--border));border-radius:16px;padding:0 14px}
+.sync-alerts a{display:flex;align-items:center;justify-content:space-between;min-height:42px;color:var(--danger);font-size:13px;font-weight:600;text-decoration:none}
+.sync-alerts a+a{border-top:1px solid var(--border)}
+.manage-page .platform-sync-card{gap:10px;padding:16px 18px;overflow:visible}
+.manage-page .platform-sync-card-header{margin:0;gap:9px;min-height:0;border:none}
+.manage-page .platform-sync-mark{width:32px;height:32px;flex-basis:32px;border-radius:10px}
+.manage-page .platform-sync-mark svg{width:19px;height:19px}
+.manage-page .platform-sync-identity h2{font-size:16px;margin:0}
+.manage-page .platform-sync-meta{border:none;padding:0;gap:6px;flex-wrap:wrap}
+.manage-page .platform-sync-meta>div{display:flex;flex-direction:row;align-items:baseline;flex-wrap:wrap;gap:5px}
+.manage-page .platform-sync-meta>div:first-child{flex:1}
+.manage-page .platform-sync-meta small{flex-basis:100%}
+.manage-page .platform-sync-meta strong{font-size:13px;white-space:nowrap}
+.manage-page .platform-sync-meta>div>span{color:var(--text-secondary);font-size:11px}
+.manage-page .platform-sync-actions button.secondary:not(.psn-copy-url){background:transparent;border-color:var(--border);color:var(--text-secondary)}
+.manage-page .platform-sync-actions+.platform-sync-actions{margin-top:0;border-top:1px solid var(--border);padding-top:3px}
+.manage-page .platform-sync-actions+.platform-sync-actions button.secondary{border:none;min-height:38px;height:auto}
+.manage-page .platform-health-button{font-size:11px;min-height:30px}
+@media(max-width:700px){
+ .manage-page{row-gap:10px}
+ .manage-page .platform-sync-card{padding:12px 14px;gap:8px;border-radius:18px}
+ .manage-page .platform-sync-actions button{font-size:12px}
+ .manage-page .platform-sync-actions .primary{font-weight:650}
+}
+@media(max-width:359px){
+ .manage-page .platform-sync-meta>div:last-child>span{display:none}
+ .manage-page .platform-sync-identity h2{font-size:14px}
+}

@@ -51,16 +51,23 @@ function App(){
    setTheme(mode);
   };
   sync();
-  let previous=resolveTheme('system');
-  return watchSystemTheme(()=>{
-   if(document.visibilityState!=='visible')return;
-   const current=resolveTheme('system');
-   if(preference!=='system'&&current!==previous&&current===preference){
-    saveThemePreference('system');
-    setPreference('system');
-   }else sync();
-   previous=current;
-  });
+  if(preference==='system')return watchSystemTheme(sync);
+  // Navigation can briefly reset media queries. Only retire a manual choice
+  // after the visible page confirms the matching system appearance.
+  let timer:number|undefined;
+  const confirm=()=>{
+   window.clearTimeout(timer);
+   if(document.visibilityState!=='visible'||resolveTheme('system')!==preference)return;
+   timer=window.setTimeout(()=>{
+    if(document.visibilityState==='visible'&&resolveTheme('system')===preference){
+     saveThemePreference('system');
+     setPreference('system');
+    }
+   },200);
+  };
+  const stop=watchSystemTheme(confirm);
+  confirm();
+  return ()=>{stop();window.clearTimeout(timer);};
  },[preference]);
  function chooseTheme(next:ThemePreference){
   const choice=next===resolveTheme('system')?'system':next;

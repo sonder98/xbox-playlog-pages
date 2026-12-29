@@ -108,6 +108,7 @@ jobs:
           npm test
           npm run build
       - name: Restore Xbox lab samples
+        continue-on-error: true
         if: inputs.data_only != true
         uses: actions/cache@v5
         with:
@@ -116,6 +117,7 @@ jobs:
             dist/crop-v3.json
           key: crop-lab-v3-${{ hashFiles('scripts/build-crop-lab.mjs','src/crop-lab.ts') }}
       - name: Prepare Xbox lab samples
+        continue-on-error: true
         if: inputs.data_only != true
         env:
           APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
@@ -136,24 +138,29 @@ jobs:
           cp public/{vault,status}.json dist/
           if [ -d public/media ]; then cp -a public/media dist/; fi
       - name: Restore processed Xbox wall images
+        continue-on-error: true
         uses: actions/cache/restore@v5
         with:
           path: dist/assets/xbox-wall-v1
           key: xbox-wall-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: xbox-wall-v1-
       - name: Build missing Xbox wall images
+        continue-on-error: true
+        timeout-minutes: 9
         id: xbox_wall
         env:
           APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
           NEW_APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD }}
         run: node --experimental-strip-types scripts/build-xbox-wall.mjs
       - name: Cache updated Xbox wall images
+        continue-on-error: true
         if: steps.xbox_wall.outputs.changed == 'true'
         uses: actions/cache/save@v5
         with:
           path: dist/assets/xbox-wall-v1
           key: xbox-wall-v1-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Restore full-frame Xbox crops
+        continue-on-error: true
         id: v4restore
         uses: actions/cache/restore@v5
         with:
@@ -163,13 +170,17 @@ jobs:
           key: xbox-crop-v4-${{ hashFiles('scripts/build-crop-v4.mjs','scripts/wall-locator.mjs') }}-${{ steps.xbox_wall.outputs.inventory }}
           restore-keys: xbox-crop-v4-
       - name: Analyze full-frame Xbox images
+        continue-on-error: true
+        id: analyze_wall
+        timeout-minutes: 7
         env:
           APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
           NEW_APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD }}
         run: |
           if [ "${{ steps.v4restore.outputs.cache-hit }}" != "true" ]; then node --experimental-strip-types scripts/build-crop-v4.mjs; fi
       - name: Cache full-frame Xbox crops
-        if: steps.v4restore.outputs.cache-hit != 'true'
+        continue-on-error: true
+        if: steps.v4restore.outputs.cache-hit != 'true' && steps.analyze_wall.outcome == 'success' && steps.xbox_wall.outcome == 'success'
         uses: actions/cache/save@v5
         with:
           path: |
@@ -177,7 +188,15 @@ jobs:
             dist/crop-v4.json
           key: xbox-crop-v4-${{ hashFiles('scripts/build-crop-v4.mjs','scripts/wall-locator.mjs') }}-${{ steps.xbox_wall.outputs.inventory }}
       - name: Publish Xbox wall with full-frame crops
+        continue-on-error: true
+        id: stage_wall
         run: node scripts/stage-wall-v4.mjs
+      - name: Retain baseline artwork if automatic cropping fails
+        if: steps.stage_wall.outcome == 'failure'
+        continue-on-error: true
+        run: |
+          echo "::warning::Xbox wall unavailable. Keeping cached artwork and publishing game data."
+          if [ ! -d dist/assets/xbox-wall-v4 ] && [ -d dist/assets/xbox-wall-v1 ]; then mv dist/assets/xbox-wall-v1 dist/assets/xbox-wall-v4; fi
       - name: Stage independent Nintendo data and artwork
         continue-on-error: true
         run: node scripts/publish-nintendo-assets.mjs
