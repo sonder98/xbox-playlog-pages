@@ -17,18 +17,18 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
    await page.route('**/status.json*',r=>r.fulfill({json:{initialized:true,latestAt:'2026-10-30T00:00:00Z'}}));
    await page.route('**/vault.json*',r=>r.fulfill({json:envelope}));
     await page.route('**/steam-vault.json*',r=>r.fulfill({status:404,body:''}));
-   let nintendoReads=0,psReads=0,markerReads=0;
+   let nintendoReads=0,psReads=0,markerReads=0,psStatusReads=0;
    const digest=raw=>createHash('sha256').update(raw).digest('hex');
    const nRaw=JSON.stringify(nintendo),pRaw=JSON.stringify(ps);
    await page.route('**/nintendo-status.json*',r=>{markerReads++;return r.fulfill({json:{version:1,platform:'nintendo',sha256:digest(nRaw)}});});
    await page.route('**/playstation-status.json*',r=>{markerReads++;return r.fulfill({json:{version:1,platform:'playstation',sha256:digest(pRaw)}});});
    await page.route('**/nintendo-vault.json*',r=>{nintendoReads++;return r.fulfill({json:nintendo});});
    await page.route('**/playstation-vault.json*',r=>{psReads++;return r.fulfill({json:ps});});
-   const healthAt=new Date(fixtureNow-60000).toISOString();
-   await page.route('**/actions/runs?branch=main&per_page=50',r=>r.fulfill({json:{workflow_runs:[{id:101,path:'.github/workflows/sync.yml',head_branch:'main',created_at:healthAt,updated_at:healthAt,status:'completed',conclusion:'failure'},{id:102,path:'.github/workflows/nintendo-sync.yml',head_branch:'main',created_at:healthAt,updated_at:healthAt,status:'in_progress',conclusion:null},{id:103,path:'.github/workflows/playstation-sync.yml',head_branch:'main',created_at:healthAt,updated_at:healthAt,status:'completed',conclusion:'success'}]}}));
+   const healthAt=new Date(fixtureNow-60000).toISOString(),psHealthAt=new Date(Date.parse(stamp)-60000).toISOString();
+   await page.route('**/actions/runs?branch=main&per_page=50',r=>r.fulfill({json:{workflow_runs:[{id:101,path:'.github/workflows/sync.yml',head_branch:'main',created_at:healthAt,updated_at:healthAt,status:'completed',conclusion:'failure'},{id:102,path:'.github/workflows/nintendo-sync.yml',head_branch:'main',created_at:healthAt,updated_at:healthAt,status:'in_progress',conclusion:null},{id:103,path:'.github/workflows/playstation-sync.yml',head_branch:'main',created_at:psHealthAt,updated_at:psHealthAt,status:'completed',conclusion:'success'}]}}));
    await page.route('**/actions/runs/101/attempts/1/jobs?per_page=30',r=>r.fulfill({json:{jobs:[{steps:[{name:'Record confirmed platform authorization rejection',conclusion:'success'}]}]}}));
    await page.route('https://playlog-worker.example.test/**',r=>r.fulfill({json:{connected:true},headers:{'Access-Control-Allow-Origin':'*'}}));
-   await page.route('**/api/psn/auth/status',r=>r.fulfill({json:{connected:true,games:4,lastVerifiedAt:'2026-12-01T00:00:00Z',refreshTokenExpiresAt:new Date(fixtureNow-60000).toISOString()},headers:{'Access-Control-Allow-Origin':'*'}}));
+   await page.route('**/api/psn/auth/status',r=>{psStatusReads++;return r.fulfill({json:{connected:true,games:4,lastVerifiedAt:'2026-12-01T00:00:00Z',refreshTokenExpiresAt:new Date(fixtureNow-60000).toISOString()},headers:{'Access-Control-Allow-Origin':'*'}});});
    await page.route('https://covers.example.test/**',r=>r.fulfill({contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#222"/></svg>'}));
    await page.goto('http://127.0.0.1:4173/xbox-playlog-pages/#library');
    // Real encrypted legacy entries: migration must not require a full network read.
@@ -83,12 +83,23 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
    assert.equal(await page.locator('.sync-history-row[data-platform="nintendo"]').count(),1);
    await page.locator('.platform-sync-card[data-platform="xbox"] .platform-health-button[data-health="expired"]').waitFor();
    await page.locator('.platform-sync-card[data-platform="nintendo"] .platform-health-button[data-health="syncing"]').waitFor();
+   const psBadge=manage.locator('.platform-health-button[data-health="connected"]');await psBadge.waitFor();
+   assert.equal(psStatusReads,0,'Opening management center must not query PSN authorization status');
+   assert.equal(await manage.locator('.psn-auth-panel').count(),0,'A healthy published PSN archive must not show an auth panel');
+   assert.equal(await manage.locator('.inline-error').count(),0,'A healthy published PSN archive must not show a red error');
+   assert.equal(await manage.getByRole('button',{name:'立即同步'}).count(),1,'PSN exposes the same immediate sync action as other platforms');
+   assert.equal(await manage.getByRole('button',{name:'重新检查连接'}).count(),1,'Authorization status remains available as an explicit action');
    if(process.env.VITE_NINTENDO_AUTH_WORKER_URL){
-    const psBadge=manage.locator('.platform-health-button[data-health="expired"]');await psBadge.waitFor();
-    await psBadge.click();assert.match(await manage.locator('.platform-health-detail').innerText(),/有效期/);
+    await manage.getByRole('button',{name:'重新检查连接'}).click();
+    await manage.locator('.platform-health-button[data-health="expired"]').waitFor();
+    assert.equal(psStatusReads,1,'PSN status is fetched only after the user requests it');
+    const expiredBadge=manage.locator('.platform-health-button[data-health="expired"]');
+    await expiredBadge.click();assert.match(await manage.locator('.platform-health-detail').innerText(),/有效期/);
     assert.equal(await manage.getByRole('button',{name:'手动粘贴'}).count(),1);
-    await psBadge.click();
-   }else{assert.match(await manage.locator('.inline-error').innerText(),/尚未配置/);}
+    await expiredBadge.click();
+   }else{
+    assert.equal(await manage.locator('.inline-error').count(),0,'Missing optional Worker config is not shown as an initial red error');
+   }
    await page.waitForFunction(async()=>{const db=await new Promise((resolve,reject)=>{const r=indexedDB.open('playlog-encrypted-history-v1',1);r.onsuccess=()=>resolve(r.result);r.onerror=reject;});try{const tx=db.transaction('snapshots','readonly'),s=tx.objectStore('snapshots');const get=k=>new Promise(resolve=>{const r=s.get(k);r.onsuccess=()=>resolve(r.result);});const [n,p]=await Promise.all([get('aux:nintendo:4285437'),get('aux:playstation:4285437')]);return typeof n==='string'&&typeof p==='string'&&JSON.parse(n).algorithm==='AES-GCM'&&JSON.parse(p).algorithm==='AES-GCM';}finally{db.close();}});
    assert.ok(markerReads>=2);assert.equal(nintendoReads+psReads,0,'Unchanged archives on cached startup require only markers');
    console.log('PLATFORM_CACHE_BENCH '+JSON.stringify({width,markerReads,fullReads:nintendoReads+psReads,avoidedBytes:Buffer.byteLength(nRaw)+Buffer.byteLength(pRaw),legacyMigrated:true}));
