@@ -1071,6 +1071,16 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       assert.ok(groups[5].top>=groups[4].bottom&&Math.abs(groups[5].width-groups[4].width)<2,'Sync history spans both mobile columns');
       assert.equal(await page.locator('.platform-card-mobile:visible').count(),4,'All four compact platform cards are rendered on mobile');
       assert.equal(await page.locator('.platform-card-desktop:visible').count(),0,'Desktop card markup stays hidden on mobile');
+      const switchMore=page.locator('.nintendo-sync-card .platform-card-more-trigger');
+      await switchMore.click();
+      const switchMenu=page.getByRole('menu',{name:'更多操作'});
+      assert.deepEqual(await switchMenu.getByRole('menuitem').allTextContents(),['刷新封面','重新连接账号'],'Switch low-frequency actions are grouped in its local popover');
+      await page.keyboard.press('Escape');
+      await switchMenu.waitFor({state:'detached'});
+      const steamMore=page.locator('.steam-sync-card .platform-card-more-trigger');
+      await steamMore.click();
+      assert.equal(await page.getByRole('menuitem',{name:'刷新封面'}).count(),1,'Steam cover refresh is tucked into its more menu');
+      await page.keyboard.press('Escape');
     }else{
       assert.ok(Math.abs(groups[0].top-groups[1].top)<2&&groups[0].right<=groups[1].left,'Xbox and Nintendo sync cards sit side by side');
       assert.ok(Math.abs(groups[0].width-groups[1].width)<2,'Platform sync cards use equal-width columns');
@@ -3518,7 +3528,7 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       'The long display-scope explanation is removed from the Manage Display dialog');
     if(mobile){
       const filter=page.locator('.display-platform-filter'),footer=page.locator('.display-manager-footer');
-      assert.ok(await filter.evaluate(el=>getComputedStyle(el).flexWrap==='nowrap'&&el.scrollWidth>el.clientWidth),'Display filters are one horizontally scrollable tab row');
+      assert.ok(await filter.evaluate(el=>getComputedStyle(el).flexWrap==='nowrap'&&getComputedStyle(el).overflowX==='auto'),'Display filters are one horizontally scrollable tab row');
       assert.ok(await footer.evaluate(el=>getComputedStyle(el).position==='sticky'),'Display save actions remain sticky at the bottom of the sheet');
     }
     const displayChoices=page.locator('.display-game-choice');
