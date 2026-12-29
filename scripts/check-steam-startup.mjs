@@ -7,7 +7,7 @@ async function checkBadge(container,layout,expectedSrc){
  assert.equal(await art.count(),1);
  assert.equal(await art.getAttribute('data-steam-layout'),layout);
  assert.equal(await art.getAttribute('data-steam-badge'),'complete');
- assert.deepEqual(await art.locator('[data-steam-part]').evaluateAll(els=>els.map(el=>el.dataset.steamPart)),['left','right','ribbon','medal']);
+ assert.deepEqual(await art.locator('[data-steam-part]').evaluateAll(els=>els.map(el=>el.dataset.steamPart)),layout==='cover'?['left','right','ribbon','medal']:['ribbon','medal']);
  const props=await art.evaluate(async svg=>{
   const url=svg.querySelector('defs image').getAttribute('href');
   const img=new Image();img.src=url;await img.decode();
@@ -22,12 +22,20 @@ async function checkBadge(container,layout,expectedSrc){
 async function checkCoverGeometry(cover,detail){
  const geometry=await cover.evaluate(el=>{
   const art=el.querySelector('.steam-perfect-game-icon'),r=art.getBoundingClientRect(),c=el.getBoundingClientRect();
-  return {width:r.width,height:r.height,overhang:r.bottom-c.bottom,coverWidth:c.width};
+  const point=(part,x,y)=>new DOMPoint(x,y).matrixTransform(art.querySelector('[data-steam-part='+part+']').getScreenCTM());
+  const base=point('medal',480,290),top=point('medal',480,0);
+  const leftRoot=point('left',365,300),rightRoot=point('right',595,300);
+  const ribbonTip=point('ribbon',436,378);
+  return {width:r.width,coverWidth:c.width,frameBottom:c.bottom,medalBottom:base.y,medalHeight:base.y-top.y,medalX:base.x,leftRootX:leftRoot.x,leftRootY:leftRoot.y,rightRootX:rightRoot.x,rightRootY:rightRoot.y,ribbonTip:ribbonTip.y};
  });
- assert.ok(geometry.overhang<=6,'Ornament hugs the bottom frame instead of hanging below it');
- assert.ok(Math.abs(geometry.height-(detail?28:30))<1);
- if(detail)assert.ok(Math.abs(geometry.width-112)<1,'Detail uses the Xbox ornament envelope');
- else assert.ok(geometry.width<=geometry.coverWidth*.77,'Library uses the Xbox ornament envelope');
+ assert.ok(Math.abs(geometry.medalBottom-geometry.frameBottom)<=2,'Medal lower edge meets the cover frame: '+JSON.stringify(geometry));
+ assert.ok(geometry.ribbonTip>geometry.frameBottom+geometry.medalHeight*.18,'Ribbon tails extend naturally below the frame');
+ for(const side of ['left','right']){
+  const dx=Math.abs(geometry[side+'RootX']-geometry.medalX),dy=geometry.medalBottom-geometry[side+'RootY'];
+  assert.ok(dx>=geometry.medalHeight*.25&&dx<=geometry.medalHeight*.48&&dy>=geometry.medalHeight*.04&&dy<=geometry.medalHeight*.24,'Laurel roots join the lower medal/ribbon junction: '+JSON.stringify(geometry));
+ }
+ if(detail)assert.ok(Math.abs(geometry.width-112)<1,'Detail keeps its previous ornament width');
+ else assert.ok(geometry.width<=geometry.coverWidth*.77,'Library keeps its previous ornament width');
 }
 async function checkCardGeometry(card,emblemClass,portraitClass,greetingClass){
  const geometry=await card.evaluate((el,classes)=>{
@@ -36,7 +44,7 @@ async function checkCardGeometry(card,emblemClass,portraitClass,greetingClass){
   const rect=n=>n.getBoundingClientRect();
   return {artWidth:rect(art).width,portraitWidth:rect(portrait).width,medalWidth:medal.width.baseVal.value*Math.hypot(art.getScreenCTM().a,art.getScreenCTM().b),emblemWidth:rect(emblem).width,bottom:rect(art).bottom,greetingTop:rect(greeting).top};
  },[emblemClass,portraitClass,greetingClass]);
- assert.ok(geometry.artWidth<geometry.portraitWidth,'Laurels must not extend beyond the portrait width');
+ assert.ok(geometry.artWidth<geometry.portraitWidth,'The badge remains within the portrait width');
  assert.ok(geometry.medalWidth>=geometry.emblemWidth*.85&&geometry.medalWidth<=geometry.emblemWidth*1.02,'The central medal matches the Xbox emblem visual weight: '+JSON.stringify(geometry));
  assert.ok(geometry.bottom<=geometry.greetingTop+1,'The medal must not invade the congratulation line: '+JSON.stringify(geometry));
 }
@@ -133,7 +141,7 @@ export async function runSteamStartupChecks({browser,envelope,password}){
    const posterEmblem=poster.locator('.mythic-poster-emblem');
    await checkBadge(posterEmblem,'card',badgeSrc);await checkBareFrame(posterEmblem);
    await checkCardGeometry(poster,'.mythic-poster-emblem','.mythic-poster-portrait','.mythic-poster-congratulations');
-   assert.equal(await posterEmblem.locator('[data-laurel-variant=card]').count(),1);
+   assert.equal(await posterEmblem.locator('.has-laurel,[data-laurel-variant]').count(),0,'Memorial cards have no laurel branches');
    assert.equal(await poster.locator('.mythic-poster-backdrop').getAttribute('data-art-source'),'steam-library-portrait');
    assert.ok((await poster.locator('.mythic-poster-backdrop').getAttribute('style')).includes('library_600x900.jpg'));
    assert.equal(await poster.locator('.mythic-poster-player strong').innerText(),'Test Player');
@@ -146,7 +154,7 @@ export async function runSteamStartupChecks({browser,envelope,password}){
    const galleryEmblem=galleryCard.locator('.mythic-showcase-emblem');
    await checkBadge(galleryEmblem,'card',badgeSrc);await checkBareFrame(galleryEmblem);
    await checkCardGeometry(galleryCard,'.mythic-showcase-emblem','.mythic-showcase-portrait','.mythic-showcase-greeting');
-   assert.equal(await galleryEmblem.locator('[data-laurel-variant=card]').count(),1);
+   assert.equal(await galleryEmblem.locator('.has-laurel,[data-laurel-variant]').count(),0,'Memorial gallery has no laurel branches');
    assert.equal(await page.locator('.mythic-showcase-hero h1').innerText(),'纪念墙');
    assert.equal(await galleryCard.locator('.mythic-showcase-card-caption span').first().innerText(),'PERFECT GAME');
    assert.equal(await galleryCard.locator('.mythic-showcase-player span').innerText(),'Test Player');
