@@ -505,7 +505,11 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>{window.__nintendoCopied=value;}}});
   });
   await switchTab('概览');await switchTab('管理');
-  const authPanel=page.locator('.nintendo-auth-panel');
+  if(width===390){
+   await page.locator('.nintendo-sync-card .platform-card-more-trigger').click();
+   await page.getByRole('menuitem',{name:'重新连接账号'}).click();
+  }
+  const authPanel=page.locator('.nintendo-auth-panel:visible');
   await authPanel.waitFor();
   assert.deepEqual((await authPanel.locator('button').allTextContents()).map(value=>value.trim()).filter(Boolean),['复制链接，在 Edge 打开','手动粘贴']);
   assert.equal(await authPanel.locator('a,p,strong').count(),0,'No alternate links or explanatory copy in the authorization panel');
@@ -521,7 +525,10 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.equal(await authPanel.evaluate(el=>el.scrollWidth>el.clientWidth+1),false,'Authorization panel fits the viewport');
   await authPanel.getByRole('button',{name:'取消授权'}).click();
   await authPanel.waitFor({state:'hidden'});
+  const reauthorize=width===390?page.getByRole('menuitem',{name:'重新连接账号'}):page.getByRole('button',{name:'重新连接账号'});
+  if(width===390)await page.locator('.nintendo-sync-card .platform-card-more-trigger').click();
   assert.equal(await reauthorize.count(),1,'Cancellation restores the reconnect action');
+  if(width===390)await page.keyboard.press('Escape');
   assert.equal(await page.evaluate(()=>localStorage.getItem('playlog-nintendo-auth-session-v2')),null);
   await switchTab('概览');
   const originalStats=await page.locator('.stats').innerText();
