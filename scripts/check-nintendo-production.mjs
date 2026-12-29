@@ -455,8 +455,13 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   if(width===390){
    const sheet=await editionManager.evaluate(el=>{const r=el.getBoundingClientRect(),title=el.querySelector('.dialog-toolbar-title').getBoundingClientRect(),close=el.querySelector('.dialog-toolbar .close').getBoundingClientRect();return {left:r.left,width:r.width,bottom:r.bottom,titleTop:title.top,closeTop:close.top};});
    assert.ok(sheet.left===0&&sheet.width===page.viewportSize().width&&Math.abs(sheet.bottom-page.viewportSize().height)<1&&Math.abs(sheet.titleTop-sheet.closeTop)<10,'Cartridge manager opens as a full-width bottom sheet');
-   const layout=await editionManager.locator('.cartridge-manager-row').first().evaluate(row=>{const name=row.querySelector('.cartridge-manager-name').getBoundingClientRect(),choices=row.querySelector('.cartridge-manager-choices'),c=choices.getBoundingClientRect(),items=[...choices.children].map(el=>el.getBoundingClientRect());return {nameBottom:name.bottom,choicesTop:c.top,items};});
-   assert.ok(layout.choicesTop>=layout.nameBottom-1&&layout.items.length>=2&&Math.abs(layout.items[0].top-layout.items[1].top)<1&&layout.items[0].right<=layout.items[1].left,'Cartridge version controls sit side-by-side below the game title');
+   const layout=await editionManager.locator('.cartridge-manager-row').evaluateAll(rows=>{
+    const row=rows.find(item=>item.querySelectorAll('.cartridge-manager-choices .cartridge-choice').length>=2);
+    if(!row)return null;
+    const name=row.querySelector('.cartridge-manager-name').getBoundingClientRect(),choices=row.querySelector('.cartridge-manager-choices'),c=choices.getBoundingClientRect(),items=[...choices.querySelectorAll('.cartridge-choice')].map(el=>el.getBoundingClientRect());
+    return {nameBottom:name.bottom,choicesTop:c.top,items};
+   });
+   assert.ok(layout&&layout.choicesTop>=layout.nameBottom-1&&Math.abs(layout.items[0].top-layout.items[1].top)<1&&layout.items[0].right<=layout.items[1].left,'Cartridge version controls sit side-by-side below the game title');
   }
   assert.equal(await fixtureEdition.getAttribute('data-value'),'unknown');
    assert.equal(await editionManager.locator('select').count(),0,'Cartridge manager uses themed controls, not native selects');
