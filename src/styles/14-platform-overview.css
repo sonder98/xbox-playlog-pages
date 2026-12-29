@@ -98,8 +98,8 @@
  .platform-card-popover button:active:not(:disabled){background:var(--surface-raised)}
  .platform-card-popover button svg{width:16px;height:16px;flex:none;color:var(--text-secondary)}
  .platform-card-popover button:disabled{opacity:.45}
- .platform-card-feedback{position:absolute;left:10px;right:10px;bottom:43px;overflow:hidden;margin:0;color:var(--text-muted);font-size:10px;line-height:1.25;text-overflow:ellipsis;white-space:nowrap}
- .platform-card-feedback.is-error{color:var(--danger)}
+ .platform-card-feedback{position:absolute;left:10px;right:10px;bottom:43px;overflow:hidden;margin:0;padding:0;border:0;border-radius:0;background:transparent;color:var(--text-muted);font-size:10px;line-height:1.25;text-overflow:ellipsis;white-space:nowrap}
+ .platform-card-feedback.inline-error{color:var(--danger)}
  .manage-page .display-management-section{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
  .manage-page .display-management-entry{box-sizing:border-box;min-height:76px;padding:10px 12px;gap:8px;border:1px solid var(--border);border-radius:16px;background:var(--surface)}
  .manage-page .display-management-icon{width:30px;height:30px;flex:0 0 30px;border-radius:9px}
