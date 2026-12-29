@@ -44,11 +44,11 @@ export function NintendoManage({library,onRefresh,healthFeed,healthNow,onCheckHe
  function rememberSession(session:NintendoAuthSession|null){writeNintendoAuthSession(session);setAuthSession(session);}
  useEffect(()=>{if(!workerUrl)return;let live=true;void workerRequest('auth/status').then(result=>{if(live)setServerConnected(result.connected===true);}).catch(()=>{if(live)setServerConnected(null);});return()=>{live=false;};},[]);
  useEffect(()=>{
-  if(!authJob)return;let live=true;setBusy(true);setError(false);setNotice('正在验证 Nintendo 授权…');
+  if(!authJob)return;const job=authJob;let live=true;setBusy(true);setError(false);setNotice('正在验证 Nintendo 授权…');
   async function poll(){
-   while(live&&Date.now()<authJob.expiresAt){
+   while(live&&Date.now()<job.expiresAt){
     try{
-     const result=await workerRequest('auth/result',{method:'POST',body:JSON.stringify({jobId:authJob.jobId})});
+     const result=await workerRequest('auth/result',{method:'POST',body:JSON.stringify({jobId:job.jobId})});
      if(!live)return;
      if(result.state==='success'||result.state==='failed'){
       writeNintendoAuthJob(null);setAuthJob(null);setBusy(false);
