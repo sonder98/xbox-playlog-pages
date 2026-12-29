@@ -1003,10 +1003,15 @@ export async function runNavigationChecks({browser,games,envelope,password,FIXTU
       return Math.abs(a.top-b.top)<1&&a.right<=b.left&&Math.abs(a.width-b.width)<1&&el.scrollWidth<=el.clientWidth+1;
     });
     assert.ok(await pairedEntries());
-    const nintendoPair=()=>page.locator('.nintendo-sync-card .nintendo-secondary-actions').evaluate(el=>{
-      const [a,b]=[...el.querySelectorAll('button')].map(n=>n.getBoundingClientRect());
-      return Math.abs(a.top-b.top)<1&&a.right<=b.left&&Math.abs(a.width-b.width)<1&&el.scrollWidth<=el.clientWidth+1;
-    });
+    const nintendoPair=()=>mobile
+      ?page.locator('.nintendo-sync-card .platform-card-mobile .platform-card-footer').evaluate(el=>{
+        const a=el.querySelector('.platform-card-action').getBoundingClientRect(),b=el.querySelector('.platform-card-more-trigger').getBoundingClientRect();
+        return Math.abs(a.top-b.top)<1&&a.right<=b.left&&b.height>=30&&el.scrollWidth<=el.clientWidth+1;
+      })
+      :page.locator('.nintendo-sync-card .nintendo-secondary-actions').evaluate(el=>{
+        const [a,b]=[...el.querySelectorAll('button')].map(n=>n.getBoundingClientRect());
+        return Math.abs(a.top-b.top)<1&&a.right<=b.left&&Math.abs(a.width-b.width)<1&&el.scrollWidth<=el.clientWidth+1;
+      });
     assert.ok(await nintendoPair());
     if(mobile){const size=page.viewportSize();await page.setViewportSize({width:320,height:size.height});assert.ok(await pairedEntries());assert.ok(await nintendoPair());await page.setViewportSize(size);}
     assert.equal(await page.locator('link[data-mythic-title-font]').count(),0);
