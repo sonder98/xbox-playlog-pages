@@ -1,9 +1,10 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><meta name="description" content="GameTime · Xbox、Nintendo Switch 与 PlayStation 游戏记录、游玩时长与成就／奖杯档案"/><meta name="theme-color" content="#0F0F0F"/><meta name="apple-mobile-web-app-capable" content="yes"/><meta name="apple-mobile-web-app-status-bar-style" content="default"/><script>
 try {
   let saved;
-  try { saved=localStorage.getItem('xbox-playlog-theme'); } catch {}
-  const mode=saved==='light'||saved==='dark'?saved:
-    window.matchMedia?.('(prefers-color-scheme: light)').matches?'light':'dark';
+  try { saved=localStorage.getItem('xbox-playlog-theme-override'); } catch {}
+  const system=window.matchMedia?.('(prefers-color-scheme: light)').matches?'light':'dark';
+  const mode=saved==='light'||saved==='dark'?saved:system;
+  if(saved===system)try{localStorage.removeItem('xbox-playlog-theme-override');}catch{}
   document.documentElement.dataset.theme=mode;
   if(mode==='light'){
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content','#F4F6F3');

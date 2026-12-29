@@ -64,8 +64,8 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
     assert.ok(await overview.evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.querySelector('.odyssey-dial').getBoundingClientRect().width<=el.clientWidth));
    };
    await checkOverview('dark');
-   await page.locator('.theme-toggle select').selectOption('light');await checkOverview('light');
-   await page.locator('.theme-toggle select').selectOption('dark');
+   await page.locator('.theme-toggle').click();await checkOverview('light');
+   await page.locator('.theme-toggle').click();
    if(width===390){await page.setViewportSize({width:320,height:844});await checkOverview('dark');await page.setViewportSize({width,height:844});}
    await page.emulateMedia({reducedMotion:'reduce'});assert.equal(await overview.locator('.odyssey-ticks').evaluate(el=>getComputedStyle(el).animationName),'none');await page.emulateMedia({reducedMotion:'no-preference'});
    await page.evaluate(()=>location.hash='#manage');
@@ -122,7 +122,7 @@ export async function runPlayStationVisualChecks({browser,envelope,password}){
    const unfinished=cards.filter({hasText:'PS Fixture unfinished'});
    const readTitle=el=>{const s=getComputedStyle(el);return {background:s.backgroundImage,fill:s.webkitTextFillColor,color:s.color,animation:s.animationName,clip:s.webkitBackgroundClip,duration:s.animationDuration};};
    for(const theme of ['dark','light']){
-    if(await page.locator('html').getAttribute('data-theme')!==theme)await page.locator('.theme-toggle select').selectOption(theme);
+    if(await page.locator('html').getAttribute('data-theme')!==theme)await page.locator('.theme-toggle').click();
     await checkEntry(theme);
     // Both collection renderers must use the same bounded inline PS signature,
     // never the SVG default intrinsic size (which clips into a gold wedge).

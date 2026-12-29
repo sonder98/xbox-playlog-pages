@@ -51,11 +51,17 @@ function App(){
    setTheme(mode);
   };
   sync();
-  if(preference==='system')return watchSystemTheme(sync);
+  return watchSystemTheme(()=>{
+   if(preference!=='system'&&resolveTheme('system')===preference){
+    saveThemePreference('system');
+    setPreference('system');
+   }else sync();
+  });
  },[preference]);
  function chooseTheme(next:ThemePreference){
-  saveThemePreference(next);
-  setPreference(next);
+  const choice=next===resolveTheme('system')?'system':next;
+  saveThemePreference(choice);
+  setPreference(choice);
  }
  const [remember,setRemember]=useState(true);
  const [storageNotice,setStorageNotice]=useState('');
@@ -119,7 +125,7 @@ function App(){
  if(logged)return <>
   {import.meta.env.DEV&&new URLSearchParams(location.search).get('demo')==='1'&&<div className="demo-banner">本地设计预览 · 示例数据，非真实游玩记录</div>}
   {storageNotice&&<p role="status" className="storage-notice">{storageNotice}</p>}
-  <Dashboard theme={theme} preference={preference} chooseTheme={chooseTheme} refreshFromCache={fromCache}/>
+  <Dashboard theme={theme} chooseTheme={chooseTheme} refreshFromCache={fromCache}/>
  </>;
 
  return <div className="overlay entry-screen"><section className="dialog">

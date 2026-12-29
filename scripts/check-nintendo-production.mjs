@@ -100,14 +100,14 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   assert.equal(await entry.locator('svg[data-collection-mark]').count(),3);
   const xboxPill=row.locator('button[data-platform="xbox"]');
   assert.equal(await xboxPill.locator('svg rect').count(),0);
-  await page.locator('.theme-toggle select').selectOption('light');
+  await page.locator('.theme-toggle').click();
   await page.waitForFunction(()=>document.documentElement.dataset.theme==='light'&&getComputedStyle(document.querySelector('.library-platform-pills button[data-platform=xbox] svg path')).fill==='rgb(16, 124, 16)');
   assert.equal(await xboxPill.locator('svg path').evaluate(el=>getComputedStyle(el).fill),'rgb(16, 124, 16)');
   await xboxPill.click();
   await page.waitForFunction(()=>getComputedStyle(document.querySelector('.library-platform-pills button[data-platform=xbox] svg path')).fill==='rgb(255, 255, 255)');
   assert.equal(await xboxPill.locator('svg path').evaluate(el=>getComputedStyle(el).fill),'rgb(255, 255, 255)');
   await xboxPill.click();
-  await page.locator('.theme-toggle select').selectOption('dark');
+  await page.locator('.theme-toggle').click();
   assert.equal(await page.locator('.toolbar .library-mythic-wall-entry').count(),0);
   await page.locator('.game-card[data-platform="nintendo"]').first().waitFor();
   assert.equal(await page.locator('.game-card[data-platform="nintendo"]').count(),2);
@@ -115,7 +115,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
   const switchCard=page.locator('.game-card[data-game-id="nintendo:title:fixture"]');
   const geometry=el=>{const box=selector=>{const n=el.querySelector(selector);if(!n)return null;const r=n.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,bottom:r.bottom,right:r.right};};return {track:box('.game-progress .progress'),fill:box('.game-progress .progress>span'),metrics:box('.game-achievement'),metric:box('.achievement-metric'),title:box('.game-title'),last:box('.nintendo-game-last-played'),time:box('[data-testid="nintendo-card-playtime"]'),cover:box('.game-cover'),color:getComputedStyle(el.querySelector('.progress>span')).backgroundColor};};
   for(const theme of ['dark','light']){
-   if(theme==='light')await page.locator('.theme-toggle select').selectOption('light');
+   if(theme==='light')await page.locator('.theme-toggle').click();
    const x=await xboxCard.evaluate(geometry),n=await switchCard.evaluate(geometry);
    assert.ok(n.track.w>50&&n.track.h===x.track.h&&n.track.h>0,'Switch track is visible and uses Xbox dimensions');
    assert.ok(Math.abs(n.track.x-x.track.x)<1&&Math.abs(n.track.w-x.track.w)<1,'Progress track start/end align across platforms');
@@ -125,7 +125,7 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
    assert.ok(n.fill.w>50&&n.fill.h===n.track.h&&n.color==='rgb(230, 0, 18)','Red fill is visible in '+theme);
    assert.ok(n.last.bottom<=n.track.y&&n.time.bottom<=n.track.y,'Both metrics sit above the bar');
   }
-  await page.locator('.theme-toggle select').selectOption('dark');
+  await page.locator('.theme-toggle').click();
   await xboxCard.click();
   const xboxDialog=page.locator('.dialog.game-detail');
   await xboxDialog.waitFor();
@@ -407,9 +407,9 @@ export async function runNintendoProductionChecks({browser,envelope,password}){
     'All management platform marks share theme foreground without nested tiles');
   };
   await checkSyncMarks('rgb(255, 255, 255)');
-  await page.locator('.theme-toggle select').selectOption('light');
+  await page.locator('.theme-toggle').click();
   await checkSyncMarks('rgb(25, 39, 29)');
-  await page.locator('.theme-toggle select').selectOption('dark');
+  await page.locator('.theme-toggle').click();
   await checkSyncMarks('rgb(255, 255, 255)');
   if(width===390){
    for(const card of await page.locator('.xbox-sync-card,.nintendo-sync-card').all()){
