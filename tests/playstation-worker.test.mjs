@@ -235,3 +235,47 @@ test("PSN migrates a legacy refresh token without rotation and reads it after a 
  assert.equal((await invoke("new-pat-fixture","b".repeat(64))).status,502);
  assert.equal(await kv.get("psn:refresh-token"),migrated);
 });
+
+
+test("PSN connection status is a read-only KV check and never calls Sony", async () => {
+  const ownerProof = "c".repeat(64);
+  const ownerDigest = createHash("sha256").update(ownerProof).digest("hex");
+  const connectedAt = "2026-12-01T00:00:00.000Z";
+  const lastVerifiedAt = "2026-12-28T10:00:00.000Z";
+  const refreshTokenExpiresAt = "2027-01-01T00:00:00.000Z";
+  const kv = fakeKv(new Map([
+    ["nintendo:owner-proof-digest", ownerDigest],
+    ["psn:refresh-token", "encrypted-psn-refresh-envelope"],
+    ["psn:metadata", JSON.stringify({
+      connectedAt,
+      lastVerifiedAt,
+      games: 126,
+      trophyTitles: 87,
+      refreshTokenExpiresAt
+    })]
+  ]));
+  const outbound = [];
+  const request = new Request("https://worker.example/api/psn/auth/status", {
+    method: "POST",
+    headers: {
+      Origin: "https://sonder98.github.io",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ ownerProof })
+  });
+  const response = await worker.fetch(request, {
+    NINTENDO_AUTH: kv,
+    GITHUB_ACTIONS_TOKEN: secret,
+    __testFetch: async (...args) => { outbound.push(args); throw new Error("Sony must not be contacted"); }
+  });
+  assert.equal(response.status, 200);
+  assert.deepEqual(await response.json(), {
+    connected: true,
+    connectedAt,
+    lastVerifiedAt,
+    games: 126,
+    trophyTitles: 87,
+    refreshTokenExpiresAt
+  });
+  assert.equal(outbound.length, 0);
+});
