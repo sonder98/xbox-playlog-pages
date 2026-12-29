@@ -154,7 +154,7 @@ export async function runSteamStartupChecks({browser,envelope,password}){
    const covers=page.locator('.steam-cover-manager');
    await covers.waitFor();
    assert.equal(await covers.locator('.managed-game-hidden').count(),0);
-   assert.equal(await covers.getByText('保留 5 张候选，点击即可更换游戏库与详情页封面。',{exact:true}).count(),1);
+   assert.equal(await covers.getByText('保留 5 张候选，点击即可更换封面（自动云端同步）',{exact:true}).count(),1);
    await page.keyboard.press('Escape');
    await covers.waitFor({state:'hidden'});
    await page.getByRole('button',{name:'管理展示',exact:true}).click();
@@ -162,7 +162,7 @@ export async function runSteamStartupChecks({browser,envelope,password}){
    assert.equal(await choice.locator('.display-game-playtime').innerText(),'1.5 h');
    await choice.getByRole('checkbox').uncheck();
    await page.getByRole('button',{name:'保存展示设置',exact:true}).click();
-   await page.getByRole('dialog',{name:'游戏库显示管理'}).waitFor({state:'hidden'});
+   await page.getByRole('dialog',{name:'管理展示'}).waitFor({state:'hidden'});
    await manage.getByRole('button',{name:'Steam 封面管理'}).click();
    await covers.waitFor();
    assert.equal(await covers.locator('[data-managed-game-id="42"] .managed-game-hidden').innerText(),'已隐藏');
