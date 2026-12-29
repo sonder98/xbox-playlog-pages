@@ -160,4 +160,9 @@
  .platform-card-sync{flex-basis:38px;width:38px;height:44px;min-height:44px}
  .platform-card-status strong{font-size:15px}
  .platform-card-meta{font-size:10px}
+ .platform-card-footer{gap:4px}
+ .platform-card-action{gap:4px;font-size:11px}
+ .platform-card-action svg{width:14px;height:14px}
+ .platform-card-more{flex-basis:28px}
+ .platform-card-more-trigger{width:28px;height:30px;min-height:30px}
 }
