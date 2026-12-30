@@ -173,3 +173,23 @@
   background-image:linear-gradient(var(--dark-cover,var(--surface)) var(--fade-start),var(--bg) calc(var(--fade-start) + 120px))!important;
  }
 }
+
+.game-detail .detail-cover>.cover-poster.detail-mythic-trigger{
+ position:absolute;inset:0;z-index:20;width:100%;height:100%;margin:0;padding:0;
+ border:none;border-radius:inherit;background:transparent;box-shadow:none;cursor:pointer;pointer-events:auto;
+}
+.game-detail .detail-cover>.cover-poster:focus-visible{outline:2px solid currentColor;outline-offset:-4px}
+.game-detail .detail-cover>.cover-poster:active{background:rgba(0,0,0,.09)}
+.dialog.game-detail.tint-lab .detail-summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
+.dialog.game-detail.tint-lab .detail-summary .detail-metrics{display:flex;align-items:center;flex-wrap:wrap;gap:5px clamp(8px,2.6vw,12px);letter-spacing:.2px}
+.detail-summary .ps-medals{display:inline-flex;gap:2px;letter-spacing:0}
+.ps-medals [data-medal]{min-width:20px;padding:0 3px;box-sizing:border-box;border-radius:3px;text-align:center;font-size:12px;line-height:18px;font-weight:500;color:#fff}
+.ps-medals [data-medal=gold]{background:#66572e}
+.ps-medals [data-medal=silver]{background:#444950}
+.ps-medals [data-medal=bronze]{background:#694737}
+:root[data-theme=light] .ps-medals [data-medal]{color:#232323}
+:root[data-theme=light] .ps-medals [data-medal=gold]{background:#efe1ad}
+:root[data-theme=light] .ps-medals [data-medal=silver]{background:#e2e4e7}
+:root[data-theme=light] .ps-medals [data-medal=bronze]{background:#ebcbb9}
+.game-detail .detail-summary .steam-rares svg{color:#ddbb72}
+:root[data-theme=light] .game-detail .detail-summary .steam-rares svg{color:#926918}
