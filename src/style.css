@@ -130,7 +130,7 @@
  background:var(--paper);border-radius:20px;padding:14px clamp(10px,3vw,22px);margin-top:18px;
 }
 .tint-lab .achievement-tabs{margin-top:0!important}
-.tint-lab .achievement-tab.active{background:rgba(var(--accent-rgb),.11)!important;color:var(--accent-text)!important}
+.game-detail.tint-lab .achievement-tab.active{background:#fff!important;color:#1c1c1e!important;border-color:rgba(0,0,0,.12)!important;box-shadow:0 1px 4px rgba(0,0,0,.09)}
 .tint-lab .achievement-list{gap:0!important}
 .tint-lab .achievement-list article.achievement{
  background:none!important;box-shadow:none!important;border:none!important;border-radius:0!important;
@@ -165,4 +165,11 @@
 @media(max-width:700px){
  .game-detail.tint-lab .achievement-tabs .achievement-tab{font-size:12px;line-height:18px}
  .game-detail.tint-lab .achievement-tabs .achievement-tab.active{font-weight:500}
+}
+
+@media(max-width:700px){
+ :root[data-theme=dark] .dialog.game-detail.tint-lab .dialog-body{
+  --fade-start:var(--summary-y,calc(56.25vw + 80px));
+  background-image:linear-gradient(var(--dark-cover,var(--surface)) var(--fade-start),var(--bg) calc(var(--fade-start) + 120px))!important;
+ }
 }

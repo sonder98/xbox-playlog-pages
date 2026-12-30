@@ -245,7 +245,16 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil,detailPageLab=fa
     };
     refresh();
     body.addEventListener('load',refresh,true);
-    return ()=>{body.removeEventListener('load',refresh,true);body.style.removeProperty('--cover-tone');body.style.removeProperty('--dark-cover')};
+    const summary=body.querySelector<HTMLElement>('.detail-summary');
+    const measure=()=>{
+      if(!summary||!summary.offsetHeight)return;
+      const top=summary.getBoundingClientRect().top-body.getBoundingClientRect().top+body.scrollTop;
+      body.style.setProperty('--summary-y',Math.round(top+summary.offsetHeight/2)+'px');
+    };
+    const observer=new ResizeObserver(measure);
+    body.querySelectorAll('.detail-cover,.detail-heading,.detail-summary').forEach(el=>observer.observe(el));
+    measure();
+    return ()=>{observer.disconnect();body.style.removeProperty('--summary-y');body.removeEventListener('load',refresh,true);body.style.removeProperty('--cover-tone');body.style.removeProperty('--dark-cover')};
   },[game.id]);
   const scrollHistory=useRef({detail:0,journey:0});
   const viewId=useId();
