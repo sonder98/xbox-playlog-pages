@@ -138,6 +138,25 @@ export function mergeArchive(accounts,metadata,previous=null){
    baseCurrentlyComplete:currentBase?true:null,accountRecords:rows,nativeArtwork:previous?.games?.find(old=>old.appid===appid)?.nativeArtwork??null};
  });
 }
+function withRecentGames(owned,recent,previous=[]){
+ const games=new Map(owned.map(game=>[game.appid,game]));
+ const ownedIds=new Set(games.keys());
+ // The recent endpoint is a sliding window. Retain only entries discovered through it.
+ for(const game of previous){
+  if(game.recentOnly&&!ownedIds.has(game.appid))games.set(game.appid,{...game,recentMinutes:null});
+ }
+ const rows=recent.status==='ok'?recent.body?.response?.games:null;
+ if(Array.isArray(rows))for(const row of rows){
+  if(!row||ownedIds.has(row.appid))continue;
+  const game=ownedGames({status:'ok',body:{response:{game_count:1,games:[row]}}}).games?.[0];
+  if(!game||!(game.minutes>0||game.recentMinutes>0))continue;
+  const prior=games.get(game.appid)??previous.find(g=>g.appid===game.appid);
+  games.set(game.appid,{...game,recentOnly:true,name:game.name??prior?.name??String(game.appid),
+   minutes:game.minutes??prior?.minutes??null,lastPlayed:game.lastPlayed??prior?.lastPlayed??null,
+   iconHash:game.iconHash??prior?.iconHash??null,deckMinutes:game.deckMinutes??prior?.deckMinutes??null});
+ }
+ return [...games.values()];
+}
 export async function collectArchive(configs,{previous=null,clientFactory=steamClient,communityFetcher=fetch,now=Date.now(),parallel=3}={}){
  if(!configs.length||configs.some(c=>!/^[a-f0-9]{32}$/i.test(c.key??'')||!/^\d{17}$/.test(c.steamid??''))||new Set(configs.map(c=>c.steamid)).size!==configs.length)throw Error('Invalid Steam account configuration.');
  const accounts=await Promise.all(configs.map(async(c,i)=>{
@@ -147,7 +166,7 @@ export async function collectArchive(configs,{previous=null,clientFactory=steamC
   if(r.games===null)return {account,accountHash,status:r.status,games:old?.games??[],checkedAt:old?.checkedAt??null,client,config:c};
   if(old?.games?.length&&!r.games.length)return {account,accountHash,status:'unexpected-empty-library',games:old.games,checkedAt:old.checkedAt,client,config:c};
   const recent=await readRetry(client,api,player+'GetRecentlyPlayedGames/v1/',{key:c.key,steamid:c.steamid,count:0});
-  return {account,accountHash,status:'ok',games:r.games,checkedAt:new Date(now).toISOString(),recentCount:recent.status==='ok'&&Number.isInteger(recent.body?.response?.total_count)?recent.body.response.total_count:null,client,config:c};
+  return {account,accountHash,status:'ok',games:withRecentGames(r.games,recent,old?.games),checkedAt:new Date(now).toISOString(),recentCount:recent.status==='ok'&&Number.isInteger(recent.body?.response?.total_count)?recent.body.response.total_count:null,client,config:c};
  }));
  const metadata={...previous?.metadata};
  const jobs=[...new Set(accounts.filter(a=>a.status==='ok').flatMap(a=>a.games.map(g=>g.appid)))];
@@ -204,6 +223,8 @@ async function main(){
  const temp=output+'.tmp';
  await writeFile(temp,JSON.stringify(await encryptVault(report,password,2)),{mode:0o600});
  await rename(temp,output);
+ const extras=report.games.filter(g=>g.accountRecords.some(row=>row.recentOnly));
+ console.log('STEAM_RECENT_COVERAGE '+JSON.stringify({titles:extras.length,withMinutes:extras.filter(g=>g.minutes>0).length,withAchievements:extras.filter(g=>g.achievements?.total>0&&!g.achievements.stale).length}));
  console.log('STEAM_ARCHIVE_OK '+JSON.stringify({accounts:report.accounts.map(a=>({account:a.account,status:a.status})),archive:'encrypted',groupFields:report.coverage.groups>0?'observed':'not-observed'}));
  console.log('STEAM_PUBLIC_GROUP_SHAPE '+JSON.stringify(await publicGroupProbe(steamClient(),key)));
 }
