@@ -13,7 +13,7 @@ const catalog={};
 const previous=JSON.parse(await fs.readFile('dist/crop-v4.json','utf8').catch(()=>'{}'));
 const existing=new Set(await fs.readdir(root));
 const report={games:0,detected:0,kept:0,generated:0,missing:0};
-const checks=[/stardew|星露谷/i,/octopath.*(ii|2)|歧路旅人.*2/i,/assassin.*odyssey|刺客信条.*奥德赛/i,/assassin.*mirage|刺客信条.*幻景/i,/richman\s*11|大富翁\s*11/i,/hades\s*(ii|2)|哈迪斯\s*2/i,/onimusha|鬼武者/i,/baldur|博德之门/i,/monster hunter stories 3/i,/ace combat 8/i,/fantasy life/i,/monster hunter rise/i,/final fantasy resonance/i];
+const checks=[/stardew|星露谷/i,/octopath.*(ii|2)|歧路旅人.*2/i,/assassin.*odyssey|刺客信条.*奥德赛/i,/assassin.*mirage|刺客信条.*幻景/i,/richman\s*11|大富翁\s*11/i,/hades\s*(ii|2)|哈迪斯\s*2/i,/onimusha|鬼武者/i,/baldur|博德之门/i,/monster hunter stories 3/i,/ace combat 8/i,/fantasy life/i,/monster hunter rise/i,/final fantasy resonance/i,/where winds meet|燕云十六声/i];
 async function pool(list,fn){
  let next=0;
  await Promise.all(Array.from({length:8},async()=>{while(next<list.length)await fn(list[next++])}));
@@ -71,7 +71,7 @@ for(const game of vault.records[0].games){
  const keep=prior>valid.length*.55&&!offset;
  const box=keep?null:found;
  const check=checks.findIndex(re=>re.test(game.name));
- if(check>=0)console.log('CROP_CHECK '+JSON.stringify({check,valid:valid.length,prior,keep,box:found&&[found.left,found.top,found.side,found.ring]}));
+ if(check>=0)console.log('CROP_CHECK '+JSON.stringify({check,rows:rows.length,thumbs:subset.filter(r=>r.thumb).length,valid:valid.length,prior,keep,box:found&&[found.left,found.top,found.side,found.ring]}));
  if(!box){report.kept++;continue}
  report.detected++;
  const {heat,...coords}=box;
@@ -88,6 +88,7 @@ for(const game of vault.records[0].games){
   const file=cached&&existing.has(cached+'.webp')?cached:await render(row,box);
   if(file)files[row.id]=file;
  });
+ if(check===13)console.log("WIND_FILES",Object.keys(files).length);
  catalog[hash(game.id)]={...coords,heat:key,files};
 }
 const used=new Set(Object.values(catalog).flatMap(c=>[c.heat,...Object.values(c.files)]));

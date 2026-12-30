@@ -1,3 +1,4 @@
+import {Fragment} from 'react';
 import {ScorePreview} from './score-preview';
 import {focusModal} from '../modal-focus';
 import {isPlayStationGame} from '../playstation';
@@ -183,6 +184,37 @@ function AchievementItem({achievement:a,ps=false,steam=false,priority=false}:{ac
     </div>
   </article>;
 }
+const tintLab=typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('detail-tint')==='1';
+const Group=tintLab?'div':Fragment;
+const tones=new Map<string,string>();
+function tintCover(img:HTMLImageElement,body:HTMLElement){
+  const key=img.currentSrc||img.src;
+  if(!tones.has(key)){
+    try{
+      const canvas=document.createElement('canvas');
+      canvas.width=canvas.height=32;
+      const ctx=canvas.getContext('2d');
+      if(!ctx)return;
+      ctx.drawImage(img,0,0,32,32);
+      const data=ctx.getImageData(0,0,32,32).data;
+      const bins=Array<number>(24).fill(0);
+      for(let i=0;i<data.length;i+=4){
+        const r=data[i],g=data[i+1],b=data[i+2];
+        const delta=Math.max(r,g,b)-Math.min(r,g,b);
+        if(delta<22||data[i+3]<128)continue;
+        const angle=Math.atan2(Math.sqrt(3)*(g-b),2*r-g-b);
+        const index=(24+Math.round(angle*12/Math.PI))%24;
+        bins[index]+=Math.sqrt(delta);
+      }
+      const peak=Math.max(...bins);
+      tones.set(key,peak>150?String(bins.indexOf(peak)*15):'');
+    }catch{tones.set(key,'')}
+  }
+  const hue=tones.get(key);
+  if(hue)body.style.setProperty('--cover-tone','hsl('+hue+' var(--tone-sl))');
+  else body.style.removeProperty('--cover-tone');
+}
+
 export function GameDetail({game,onClose,onOpenMythic,titleFoil,detailPageLab=false,previewScore}:{previewScore?:number|null;game:Game;onClose:()=>void;onOpenMythic?:()=>void;titleFoil?:'satin'|'ember';detailPageLab?:boolean}){
   // Verified base/DLC memberships are the only source of truth for the category tabs.
   // A title with just one group or unverified grouping has no tabs at all.
@@ -196,6 +228,17 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil,detailPageLab=fa
   const [achievementView,setAchievementView]=useState<'list'|'wall'>('list');
   const [view,setView]=useState<'detail'|'journey'>('detail');
   const scrollRef=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    const body=scrollRef.current;
+    if(!body||!tintLab)return;
+    const refresh=()=>{
+      const img=body.querySelector<HTMLImageElement>('.detail-cover img.cover-artwork');
+      if(img?.naturalWidth)tintCover(img,body);
+    };
+    refresh();
+    body.addEventListener('load',refresh,true);
+    return ()=>{body.removeEventListener('load',refresh,true);body.style.removeProperty('--cover-tone')};
+  },[game.id]);
   const scrollHistory=useRef({detail:0,journey:0});
   const viewId=useId();
   useLayoutEffect(()=>{if(scrollRef.current)scrollRef.current.scrollTop=scrollHistory.current[view];},[view]);
@@ -223,7 +266,7 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil,detailPageLab=fa
   const hasFullBadge=steam?completion(game).full:completion(game).mythic;
  const categories=[{id:'all',name:ps?'全部奖杯':'全部成就'},{id:'base',name:ps?'本体奖杯':'本体成就'},{id:'dlc',name:ps?'DLC奖杯':'DLC成就'}] as const;
   const numberFormat=(value:number)=>value.toLocaleString('zh-CN');
-  return <Modal title={game.name+' · 游戏详情'} onClose={onClose} className={'game-detail'+(ps?' playstation-detail':'')+(steam?' steam-detail':'')}
+  return <Modal title={game.name+' · 游戏详情'} onClose={onClose} className={'game-detail'+(tintLab?' tint-lab':'')+(ps?' playstation-detail':'')+(steam?' steam-detail':'')}
     detailPageLab={detailPageLab}
     bodyRef={scrollRef}
     toolbarContent={GAME_JOURNEY_ENABLED?<div className="journey-view-switch" role="group" aria-label="详情页面切换">
@@ -247,7 +290,7 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil,detailPageLab=fa
         <span className="detail-mythic-label">{steam?'Perfect Game':ps?'Platinum':'Mythic'}</span>
        </button>}
     </div>
-    {!!game.achievements?.length&&<>
+    {!!game.achievements?.length&&<Group>
       {categorized&&<div className="achievement-tabs" role="tablist" aria-label="成就分类">
         {categories.map(({id,name},i)=><button
           type="button" key={id} role="tab" className={'achievement-tab'+(selectedCategory===id?' active':'')}
@@ -273,7 +316,7 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil,detailPageLab=fa
             </button>
           </div>
           <div className="achievement-progress-actions">
-           <span className="achievement-filter-count" aria-live="polite">{earned}/{total}</span>
+           <span className="achievement-filter-count" aria-live="polite">{tintLab&&total?Math.floor(earned*100/total)+"%":earned+"/"+total}</span>
           </div>
         </div>
         <Progress earned={earned} total={total} complete={earned===total&&total>0} label="当前成就分类完成度"/>
@@ -284,7 +327,7 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil,detailPageLab=fa
           </>}
         </div>
       </section>
-    </>}
+    </Group>}
     {!game.achievements?.length&&<div className="empty"><Trophy/><h3>成就明细尚未同步</h3><p>下一次同步成功后将在这里展示。</p></div>}
     </section>
     {GAME_JOURNEY_ENABLED&&<section className="game-journey-content" id={viewId+'-journey'} hidden={view!=='journey'}>

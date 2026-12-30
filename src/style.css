@@ -114,3 +114,31 @@
  .library-games-panel .game-card .game-achievement:has(.dlc-mark)>.achievement-metric{gap:2px}
  .library-games-panel .game-card .game-achievement .dlc-mark{padding:0 2px;font-size:9px;min-width:0}
 }
+
+.dialog.game-detail.tint-lab .dialog-body{
+ --tone-sl:30% 13%;--paper:#202020;
+ background:linear-gradient(var(--cover-tone,var(--surface)),var(--bg) 740px) var(--bg) no-repeat!important;
+ background-attachment:local!important;
+}
+:root[data-theme=light] .dialog.game-detail.tint-lab .dialog-body{--tone-sl:52% 92%;--paper:white}
+.dialog.game-detail.tint-lab .game-detail-content{background:transparent!important}
+.tint-lab .game-detail-content>div:has(>.detail-achievement-section){
+ background:var(--paper);border-radius:20px;padding:14px clamp(10px,3vw,22px);margin-top:18px;
+}
+.tint-lab .achievement-tabs{margin-top:0!important}
+.tint-lab .achievement-tab.active{background:rgba(var(--accent-rgb),.11)!important;color:var(--accent-text)!important}
+.tint-lab .achievement-list{gap:0!important}
+.tint-lab .achievement-list article.achievement{
+ background:none!important;box-shadow:none!important;border:none!important;border-radius:0!important;
+ padding:15px 0!important;align-items:center!important;min-height:0!important;
+}
+.tint-lab .achievement-list article.achievement+.achievement{border-top:1px solid var(--border)!important}
+.tint-lab .achievement .achievement-image{align-self:center!important}
+.tint-lab .achievement .achievement-points{background:none!important;padding:0!important}
+.tint-lab .achievement .achievement-copy{display:grid!important;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px}
+.tint-lab .achievement .achievement-title-row,.tint-lab .achievement .achievement-description,.tint-lab .achievement .achievement-progress-track{grid-column:1/-1}
+.tint-lab .achievement .achievement-description-row{display:contents!important}
+.tint-lab .achievement .achievement-rarity{grid-area:3/2;justify-self:end}
+.tint-lab .achievement .achievement-status-row{grid-area:3/1;min-width:0;flex-wrap:wrap}
+.tint-lab .achievement .achievement-unlock.unlocked>span>span:first-child{display:none}
+.tint-lab .achievement .achievement-unlock{white-space:normal!important;overflow-wrap:anywhere}
