@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-const MAX_ITEM=1024*1024,MAX_TOTAL=80*1024*1024;
+const MAX_ITEM=1024*1024,MAX_TOTAL=48*1024*1024;
 const allowed=v=>{try{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password&&/(^|\.)(steamstatic\.com|akamaihd\.net|steampowered\.com|steamusercontent\.com)$/.test(u.hostname)?u.href:null;}catch{return null;}};
 const keyFor=url=>createHash('sha256').update(url).digest('hex');
 async function getImage(url,fetcher){
