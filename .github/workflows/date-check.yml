@@ -1,0 +1,26 @@
+name: Check Steam playtime fields
+on:
+  push:
+    branches: [diagnostics/steam-date-1230]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - env:
+          K: ${{ secrets.STEAM_WEB_API_KEY }}
+          S: ${{ secrets.STEAM_ID64 }}
+        run: |
+          node --input-type=module <<'JS'
+          import {steamClient} from './tools/steam-lab.mjs';
+          const client=steamClient(),appid=4115450,key=process.env.K,steamid=process.env.S;
+          for(const [method,args] of [['GetRecentlyPlayedGames',{steamid,count:0}],['GetOwnedGames',{input_json:JSON.stringify({steamid,appids_filter:[appid],include_appinfo:true,include_played_free_games:true})}],['GetSingleGamePlaytime',{steamid,appid}]]){
+            const r=await client.read('https://api.steampowered.com','/IPlayerService/'+method+'/v1/',{key,...args});
+            const row=r.body?.response?.games?.find(g=>g.appid===appid)??r.body?.response?.game;
+            console.log('DATE_CHECK',method,r.status,!!row,Object.keys(row??{}).join(','),Number(row?.rtime_last_played)>0);
+          }
+          JS
