@@ -315,7 +315,14 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil,detailPageLab=fa
         })}</span>}
         {steam&&(rareAwards.length?
           <span className="detail-stat steam-rares" title="稀有成就（全球解锁率低于 10%）"><AchievementRarityIcon rarity={1} size={15} commonSize={15}/><span>{rareAwards.filter(a=>a.unlocked).length}/{rareAwards.length}</span></span>:
-          recent>0?<span className="detail-stat"><CalendarDays size={15} aria-hidden="true"/><span>近2周 {recent<6?recent+' 分钟':hours(recent)}</span></span>:null)}
+          recent>0&&recent<(game.minutes??0)?
+          <span className="detail-stat" title="近14天游玩时长">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label="近14天">
+              <rect x="2" y="4" width="20" height="18" rx="3"/><path d="M7 2v4m10-4v4M2 9h20M6 14l2-2v7m9 0v-7l-5 5h7"/>
+            </svg>
+            <span>{recent<6?recent+' 分钟':hours(recent)}</span>
+          </span>:game.lastPlayed?
+          <span className="detail-stat" title="最后游玩"><CalendarDays size={15} aria-label="最后游玩" role="img"/><time dateTime={game.lastPlayed}>{date(game.lastPlayed)}</time></span>:null)}
       </div>
       <ScorePreview detail score={previewScore}/>
 

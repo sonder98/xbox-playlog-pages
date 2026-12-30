@@ -183,11 +183,11 @@
 .dialog.game-detail.tint-lab .detail-summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center}
 .dialog.game-detail.tint-lab .detail-summary .detail-metrics{display:flex;align-items:center;flex-wrap:wrap;gap:5px clamp(8px,2.6vw,12px);letter-spacing:.2px}
 .detail-summary .ps-medals{display:inline-flex;gap:2px;letter-spacing:0}
-.ps-medals [data-medal]{min-width:20px;padding:0 3px;box-sizing:border-box;border-radius:3px;text-align:center;font-size:12px;line-height:18px;font-weight:500;color:#fff}
+.game-detail .detail-summary .ps-medals [data-medal]{display:inline-flex;align-items:center;justify-content:center;flex:none;min-width:22px;height:18px;letter-spacing:0;font-variant-numeric:tabular-nums;padding:0 3px;box-sizing:border-box;border-radius:3px;text-align:center;font-size:12px;line-height:18px;font-weight:500;color:#fff}
 .ps-medals [data-medal=gold]{background:#66572e}
 .ps-medals [data-medal=silver]{background:#444950}
 .ps-medals [data-medal=bronze]{background:#694737}
-:root[data-theme=light] .ps-medals [data-medal]{color:#232323}
+:root[data-theme=light] .game-detail .detail-summary .ps-medals [data-medal]{color:#232323}
 :root[data-theme=light] .ps-medals [data-medal=gold]{background:#efe1ad}
 :root[data-theme=light] .ps-medals [data-medal=silver]{background:#e2e4e7}
 :root[data-theme=light] .ps-medals [data-medal=bronze]{background:#ebcbb9}
