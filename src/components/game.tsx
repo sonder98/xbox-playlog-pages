@@ -1,4 +1,3 @@
-import {Fragment} from 'react';
 import {ScorePreview} from './score-preview';
 import {focusModal} from '../modal-focus';
 import {isPlayStationGame} from '../playstation';
@@ -184,8 +183,6 @@ function AchievementItem({achievement:a,ps=false,steam=false,priority=false}:{ac
     </div>
   </article>;
 }
-const tintLab=typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('detail-tint')==='1';
-const Group=tintLab?'div':Fragment;
 const tones=new Map<string,{light:string;dark:string}>();
 function tintCover(img:HTMLImageElement,body:HTMLElement){
   const key=img.currentSrc||img.src;
@@ -246,7 +243,7 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil,detailPageLab=fa
   const scrollRef=useRef<HTMLDivElement>(null);
   useEffect(()=>{
     const body=scrollRef.current;
-    if(!body||!tintLab)return;
+    if(!body)return;
     const refresh=()=>{
       const img=body.querySelector<HTMLImageElement>('.detail-cover img.cover-artwork');
       if(img?.naturalWidth)tintCover(img,body);
@@ -291,7 +288,7 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil,detailPageLab=fa
   const hasFullBadge=steam?completion(game).full:completion(game).mythic;
  const categories=[{id:'all',name:ps?'全部奖杯':'全部成就'},{id:'base',name:ps?'本体奖杯':'本体成就'},{id:'dlc',name:ps?'DLC奖杯':'DLC成就'}] as const;
   const numberFormat=(value:number)=>value.toLocaleString('zh-CN');
-  return <Modal title={game.name+' · 游戏详情'} onClose={onClose} className={'game-detail'+(tintLab?' tint-lab':'')+(ps?' playstation-detail':'')+(steam?' steam-detail':'')}
+  return <Modal title={game.name+' · 游戏详情'} onClose={onClose} className={'game-detail tint-lab'+(ps?' playstation-detail':'')+(steam?' steam-detail':'')}
     detailPageLab={detailPageLab}
     bodyRef={scrollRef}
     toolbarContent={GAME_JOURNEY_ENABLED?<div className="journey-view-switch" role="group" aria-label="详情页面切换">
@@ -315,7 +312,7 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil,detailPageLab=fa
         <span className="detail-mythic-label">{steam?'Perfect Game':ps?'Platinum':'Mythic'}</span>
        </button>}
     </div>
-    {!!game.achievements?.length&&<Group>
+    {!!game.achievements?.length&&<div>
       {categorized&&<div className="achievement-tabs" role="tablist" aria-label="成就分类">
         {categories.map(({id,name},i)=><button
           type="button" key={id} role="tab" className={'achievement-tab'+(selectedCategory===id?' active':'')}
@@ -341,7 +338,7 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil,detailPageLab=fa
             </button>
           </div>
           <div className="achievement-progress-actions">
-           <span className="achievement-filter-count" aria-live="polite">{tintLab&&total?Math.floor(earned*100/total)+"%":earned+"/"+total}</span>
+           <span className="achievement-filter-count" aria-live="polite">{total?Math.floor(earned*100/total)+"%":earned+"/"+total}</span>
           </div>
         </div>
         <Progress earned={earned} total={total} complete={earned===total&&total>0} label="当前成就分类完成度"/>
@@ -352,7 +349,7 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil,detailPageLab=fa
           </>}
         </div>
       </section>
-    </Group>}
+    </div>}
     {!game.achievements?.length&&<div className="empty"><Trophy/><h3>成就明细尚未同步</h3><p>下一次同步成功后将在这里展示。</p></div>}
     </section>
     {GAME_JOURNEY_ENABLED&&<section className="game-journey-content" id={viewId+'-journey'} hidden={view!=='journey'}>
