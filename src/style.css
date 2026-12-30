@@ -121,7 +121,8 @@
  background-attachment:local!important;
 }
 :root[data-theme=dark] .dialog.game-detail.tint-lab .dialog-body{
- --tone-end:color-mix(in srgb,var(--cover-tone,var(--bg)) 32%,var(--bg));
+ --paper:#1c1c1e;
+ background-image:linear-gradient(var(--dark-cover,var(--surface)),var(--bg) min(56.25vw + 130px,680px))!important;
 }
 :root[data-theme=light] .dialog.game-detail.tint-lab .dialog-body{--tone-sl:52% 92%;--paper:white}
 .dialog.game-detail.tint-lab .game-detail-content{background:transparent!important}
@@ -159,4 +160,9 @@
  .dialog.game-detail.tint-lab .achievement :is(.achievement-unlock,.achievement-rarity,.achievement-points) svg{
   width:13px;height:13px;flex:none;
  }
+}
+
+@media(max-width:700px){
+ .game-detail.tint-lab .achievement-tabs .achievement-tab{font-size:12px;line-height:18px}
+ .game-detail.tint-lab .achievement-tabs .achievement-tab.active{font-weight:500}
 }

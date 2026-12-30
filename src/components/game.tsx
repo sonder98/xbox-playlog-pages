@@ -186,7 +186,7 @@ function AchievementItem({achievement:a,ps=false,steam=false,priority=false}:{ac
 }
 const tintLab=typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('detail-tint')==='1';
 const Group=tintLab?'div':Fragment;
-const tones=new Map<string,string>();
+const tones=new Map<string,{light:string;dark:string}>();
 function tintCover(img:HTMLImageElement,body:HTMLElement){
   const key=img.currentSrc||img.src;
   if(!tones.has(key)){
@@ -198,6 +198,7 @@ function tintCover(img:HTMLImageElement,body:HTMLElement){
       ctx.drawImage(img,0,0,32,32);
       const data=ctx.getImageData(0,0,32,32).data;
       const bins=Array<number>(24).fill(0);
+      const accents=Array<number>(24).fill(0);
       for(let i=0;i<data.length;i+=4){
         const r=data[i],g=data[i+1],b=data[i+2];
         const delta=Math.max(r,g,b)-Math.min(r,g,b);
@@ -205,14 +206,21 @@ function tintCover(img:HTMLImageElement,body:HTMLElement){
         const angle=Math.atan2(Math.sqrt(3)*(g-b),2*r-g-b);
         const index=(24+Math.round(angle*12/Math.PI))%24;
         bins[index]+=Math.sqrt(delta);
+        const saturation=delta/Math.max(r,g,b);
+        const warm=index>=1&&index<=3;
+        accents[index]+=delta*saturation*saturation*(warm ? 0.45:1);
       }
       const peak=Math.max(...bins);
-      tones.set(key,peak>150?String(bins.indexOf(peak)*15):'');
-    }catch{tones.set(key,'')}
+      const strongest=Math.max(...accents);
+      const light=peak>150?String(bins.indexOf(peak)*15):'';
+      tones.set(key,{light,dark:light&&strongest>600?String(accents.indexOf(strongest)*15):light});
+    }catch{tones.set(key,{light:'',dark:''})}
   }
   const hue=tones.get(key);
-  if(hue)body.style.setProperty('--cover-tone','hsl('+hue+' var(--tone-sl))');
+  if(hue?.light)body.style.setProperty('--cover-tone','hsl('+hue.light+' var(--tone-sl))');
   else body.style.removeProperty('--cover-tone');
+  if(hue?.dark)body.style.setProperty('--dark-cover','hsl('+hue.dark+' 29% 15%)');
+  else body.style.removeProperty('--dark-cover');
 }
 
 export function GameDetail({game,onClose,onOpenMythic,titleFoil,detailPageLab=false,previewScore}:{previewScore?:number|null;game:Game;onClose:()=>void;onOpenMythic?:()=>void;titleFoil?:'satin'|'ember';detailPageLab?:boolean}){
@@ -237,7 +245,7 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil,detailPageLab=fa
     };
     refresh();
     body.addEventListener('load',refresh,true);
-    return ()=>{body.removeEventListener('load',refresh,true);body.style.removeProperty('--cover-tone')};
+    return ()=>{body.removeEventListener('load',refresh,true);body.style.removeProperty('--cover-tone');body.style.removeProperty('--dark-cover')};
   },[game.id]);
   const scrollHistory=useRef({detail:0,journey:0});
   const viewId=useId();
