@@ -1,0 +1,32 @@
+name: Steam coverage check
+on:
+  push:
+    branches: [diagnostics/steam-coverage-1230]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - env:
+          K: ${{ secrets.STEAM_WEB_API_KEY }}
+          S: ${{ secrets.STEAM_ID64 }}
+          K2: ${{ secrets.STEAM_WEB_API_KEY_2 }}
+          S2: ${{ secrets.STEAM_ID64_2 }}
+        run: |
+          node --input-type=module <<'JS'
+          import {steamClient} from './tools/steam-lab.mjs';
+          const client=steamClient(),appid=4115450;
+          for(const suffix of ['', '2']){
+            const key=process.env['K'+suffix],steamid=process.env['S'+suffix];
+            if(!key||!steamid)throw Error('missing configuration');
+            for(const [path,opts] of [['IPlayerService/GetOwnedGames',{include_appinfo:1,include_played_free_games:1}],['IPlayerService/GetRecentlyPlayedGames',{count:0}],['ISteamUserStats/GetPlayerAchievements',{appid}]]){
+              const r=await client.read('https://api.steampowered.com','/'+path+'/v1/',{key,steamid,...opts});
+              const row=r.body?.response?.games?.find(g=>g.appid===appid);
+              console.log('CHECK_RESULT',suffix||1,path,r.status,!!row,!!row?.playtime_forever,!!r.body?.playerstats?.success);
+            }
+          }
+          JS
