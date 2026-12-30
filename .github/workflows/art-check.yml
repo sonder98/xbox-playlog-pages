@@ -1,0 +1,32 @@
+name: Verify artwork availability
+on:
+  push:
+    branches: [diagnostics/art-cdn2-1230]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - env:
+          APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD || secrets.APP_PASSWORD }}
+        run: |
+          node --experimental-strip-types --input-type=module <<'JS'
+          import {decryptVault} from './src/crypto.ts';
+          import {createHash} from 'node:crypto';
+          for(const host of ['gametime-sonder98.pages.dev','sonder98.github.io']){
+           const base='https://'+host+'/xbox-playlog-pages/';
+           const archive=await decryptVault(await (await fetch(base+'steam-vault.json')).json(),process.env.APP_PASSWORD);
+           const game=archive.games.find(g=>g.appid===4115450);
+           const items=game.achievements.items;
+           for(const src of [items[0].lockedIcon,items[0].icon]){const url=new URL(src);if(url.hostname!=='steamcdn-a.akamaihd.net')continue;await Promise.all([src,...['community.fastly.steamstatic.com','community.akamai.steamstatic.com','cdn.fastly.steamstatic.com','steamcommunity.com','shared.fastly.steamstatic.com'].map(h=>'https://'+h+url.pathname.replace('/steamcommunity',''))].map(async link=>{const r=await fetch(link,{signal:AbortSignal.timeout(7000)}).catch(()=>null);console.log('MEDIA_RESULT',new URL(link).hostname,r?.status,r?.headers.get('content-type'));}));} break; const paths=items.map(a=>a.unlocked?a.icon:a.lockedIcon||a.icon).filter(Boolean).map(url=>archive.artwork.cache[createHash('sha256').update(new URL(url).href).digest('hex')]?.path).filter(Boolean);
+           const sample=paths.length?(await fetch(base+paths[0])).status:0;
+           console.log('MEDIA_RESULT',host,items.length,paths.length,sample,!!game.lastPlayed);
+          }
+          JS
