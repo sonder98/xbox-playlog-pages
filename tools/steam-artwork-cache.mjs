@@ -45,7 +45,15 @@ export async function cacheSteamArtwork(report,previous={},fetcher=fetch,budget=
  await Promise.all(Array.from({length:10},async()=>{
   while(cursor<missing.length&&bytes<budget&&Date.now()<deadline&&requests<2000){
    const url=missing[cursor++],key=keyFor(url);requests++;
-   const item=await getImage(url,fetcher);
+   let item=await getImage(url,fetcher);
+   // Keep the schema URL as cache key even when Steam Community uses its new asset path.
+   if(!item&&requests<2000){
+    const match=new URL(url).pathname.match(/^\/steamcommunity\/public\/images\/apps\/(\d+\/[a-f0-9]{40}\.(?:jpg|png))$/i);
+    if(match){
+     requests++;
+     item=await getImage('https://shared.akamai.steamstatic.com/community_assets/images/apps/'+match[1],fetcher);
+    }
+   }
    if(item&&bytes+item.size<=budget){cache[key]=item;bytes+=item.size;}
   }
  }));
