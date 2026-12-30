@@ -1,0 +1,28 @@
+name: Verify published Steam index
+on:
+  push:
+    branches: [diagnostics/steam-index-1230]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - env:
+          APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD || secrets.APP_PASSWORD }}
+        run: |
+          node --experimental-strip-types --input-type=module <<'JS'
+          import {decryptVault} from './src/crypto.ts';
+          for(const host of ['gametime-sonder98.pages.dev','sonder98.github.io']){
+            const res=await fetch('https://'+host+'/xbox-playlog-pages/steam-vault.json',{cache:'no-store'});
+            const archive=await decryptVault(await res.json(),process.env.APP_PASSWORD);
+            const game=archive.games.find(g=>g.appid===4115450);
+            console.log('INDEX_RESULT',host,JSON.stringify({found:!!game,english:/phantom blade/i.test(game?.name),chinese:/影之刃/.test(game?.name),time:game?.minutes>0,date:!!game?.lastPlayed,ach:game?.achievements?.total>0}));
+          }
+          JS
