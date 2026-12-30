@@ -183,6 +183,13 @@ export async function collectArchive(configs,{previous=null,clientFactory=steamC
     const old=previous?.accounts?.find(x=>x.accountHash===a.accountHash)?.games?.find(x=>x.appid===appid);
     const p=await readRetry(a.client,api,stats+'GetPlayerAchievements/v1/',{key:a.config.key,steamid:a.config.steamid,appid,l:'schinese'});
     const current=normalizedPersonal(meta,p);
+    if(g.recentOnly){
+     const increased=old?.minutes!=null&&g.minutes!=null&&g.minutes>old.minutes;
+     const unlock=current.items?.map(item=>item.unlockedAt).filter(Boolean).sort().at(-1);
+     if(increased||(!g.lastPlayed&&unlock)){
+      g.lastPlayed=increased?new Date(now).toISOString():unlock;
+     }
+    }
     g.achievements=current.unlocked===null&&old?.achievements?.unlocked!==null&&old?.achievements?.unlocked!==undefined?{...old.achievements,stale:true,latestStatus:current.status}:current;
    }
   }

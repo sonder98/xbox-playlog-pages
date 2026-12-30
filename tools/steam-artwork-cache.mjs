@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-const MAX_ITEM=1024*1024,MAX_TOTAL=48*1024*1024;
+const MAX_ITEM=1024*1024,MAX_TOTAL=80*1024*1024;
 const allowed=v=>{try{const u=new URL(v);return u.protocol==='https:'&&!u.username&&!u.password&&/(^|\.)(steamstatic\.com|akamaihd\.net|steampowered\.com|steamusercontent\.com)$/.test(u.hostname)?u.href:null;}catch{return null;}};
 const keyFor=url=>createHash('sha256').update(url).digest('hex');
 async function getImage(url,fetcher){
@@ -32,14 +32,16 @@ export async function cacheSteamArtwork(report,previous={},fetcher=fetch,budget=
  for(const url of awards)urls.add(url);
  for(const g of titles){add(urls,g.header);add(urls,g.capsule);add(urls,g.libraryPortrait);}
  const cache={};let bytes=0,requests=0,cursor=0;
+ const deadline=Date.now()+240000;
+ // Reserve space for currently displayed icons before reusing inactive variants.
+ for(const group of [active,[...urls].filter(url=>!active.has(url))]){
  const missing=[];
- // Reuse every existing valid byte before starting the time-limited network work.
- for(const url of urls){
+ cursor=0;
+ for(const url of group){
   const key=keyFor(url),old=previous[key];
   const reusable=old&&Number.isSafeInteger(old.size)&&old.size>0&&old.size<=MAX_ITEM&&typeof old.data==='string'&&old.data.length<=Math.ceil(MAX_ITEM/3)*4&&['image/jpeg','image/png','image/webp','image/gif'].includes(old.type);
   if(reusable&&bytes+old.size<=budget){cache[key]=old;bytes+=old.size;}else if(!reusable)missing.push(url);
  }
- const deadline=Date.now()+240000;
  await Promise.all(Array.from({length:10},async()=>{
   while(cursor<missing.length&&bytes<budget&&Date.now()<deadline&&requests<2000){
    const url=missing[cursor++],key=keyFor(url);requests++;
@@ -47,5 +49,6 @@ export async function cacheSteamArtwork(report,previous={},fetcher=fetch,budget=
    if(item&&bytes+item.size<=budget){cache[key]=item;bytes+=item.size;}
   }
  }));
+ }
  return {cache,coverage:{requested:urls.size,cached:Object.keys(cache).length,bytes,requests,active:active.size,activeCached:[...active].filter(url=>cache[keyFor(url)]).length}};
 }
