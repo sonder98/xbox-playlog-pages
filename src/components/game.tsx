@@ -202,24 +202,32 @@ function tintCover(img:HTMLImageElement,body:HTMLElement){
       for(let i=0;i<data.length;i+=4){
         const r=data[i],g=data[i+1],b=data[i+2];
         const delta=Math.max(r,g,b)-Math.min(r,g,b);
-        if(delta<22||data[i+3]<128)continue;
+        if(delta<12||data[i+3]<128)continue;
         const angle=Math.atan2(Math.sqrt(3)*(g-b),2*r-g-b);
         const index=(24+Math.round(angle*12/Math.PI))%24;
-        bins[index]+=Math.sqrt(delta);
+        if(delta>=22)bins[index]+=Math.sqrt(delta);
         const saturation=delta/Math.max(r,g,b);
         const warm=index>=1&&index<=3;
-        accents[index]+=delta*saturation*saturation*(warm ? 0.45:1);
+        accents[index]+=delta*(0.25+0.75*saturation)*(warm?0.55:1);
       }
       const peak=Math.max(...bins);
-      const strongest=Math.max(...accents);
+      const weights=accents.map((v,i)=>v+0.4*(accents[(i+23)%24]+accents[(i+1)%24]));
+      const strongest=Math.max(...weights);
       const light=peak>150?String(bins.indexOf(peak)*15):'';
-      tones.set(key,{light,dark:light&&strongest>600?String(accents.indexOf(strongest)*15):light});
+      // Map the RGB hue wheel to perceptual hue angles, keeping blue distinct from violet.
+      const angles=[25,37,57,82,108,122,132,139,143,148,155,171,195,221,250,262,269,282,294,311,328,342,356,12];
+      const bin=weights.indexOf(strongest);
+      const cool=bin>=11&&bin<=19;
+      const dark=strongest<180?'':CSS.supports('color','oklch(32% 0.05 250)')
+        ?'oklch('+(cool?'34% 0.064 ':'31% 0.052 ')+angles[bin]+')'
+        :'hsl('+bin*15+' 40% 21%)';
+      tones.set(key,{light,dark});
     }catch{tones.set(key,{light:'',dark:''})}
   }
   const hue=tones.get(key);
   if(hue?.light)body.style.setProperty('--cover-tone','hsl('+hue.light+' var(--tone-sl))');
   else body.style.removeProperty('--cover-tone');
-  if(hue?.dark)body.style.setProperty('--dark-cover','hsl('+hue.dark+' 29% 15%)');
+  if(hue?.dark)body.style.setProperty('--dark-cover',hue.dark);
   else body.style.removeProperty('--dark-cover');
 }
 
