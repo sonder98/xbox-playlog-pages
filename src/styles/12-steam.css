@@ -4,7 +4,7 @@
 .game-cover.steam-cover.completion-frame>.cover-artwork{border-radius:inherit}
 .game-card[data-platform=steam] .progress>span,.recent-game-card[data-platform=steam] .recent-game-progress-track>span{background:#66a9d8}
 :root[data-theme=light] .game-card[data-platform=steam] .progress>span,:root[data-theme=light] .recent-game-card[data-platform=steam] .recent-game-progress-track>span{background:#367eae}
-.detail-platform-mark[data-platform=steam]{color:#6faedb}
+.detail-platform-mark[data-platform=steam]{color:var(--library-steam)}
 .steam-cover-manager.dialog{width:min(900px,calc(100vw - 32px));max-width:900px}
 .steam-cover-manager .dialog-body{padding:20px 24px}
 .steam-management-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:18px}

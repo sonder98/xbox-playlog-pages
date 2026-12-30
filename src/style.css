@@ -57,11 +57,12 @@
  .game-detail .detail-summary:has(.lab-score) .detail-mythic-trigger{padding-inline:2px}
 }
 
+:root{--library-steam:#94c9ef}
+:root[data-theme="light"]{--library-steam:#1b335a}
 .library-games-panel .game-card{
  --library-date:#a0aec3;
  --library-stat:#d2dcec;
  --library-title:#fff;
- --library-steam:#94c9ef;
  --library-xbox:#5dcc62;
  --library-ps:#71aeff;
  --library-switch:#ff626a;
@@ -70,7 +71,6 @@
  --library-date:#64748b;
  --library-stat:#475569;
  --library-title:#101828;
- --library-steam:#1b335a;
  --library-xbox:#107c10;
  --library-ps:#0068bf;
  --library-switch:#e60012;
