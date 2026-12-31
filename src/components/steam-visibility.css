@@ -1,0 +1,5 @@
+.steam-visibility{display:flex;align-items:center;gap:4px;margin:12px 0}
+.steam-visibility button{background:transparent;border:none;color:inherit;font:inherit;font-size:13px;padding:9px 13px;border-radius:20px;cursor:pointer}
+.steam-visibility button[aria-pressed=true]{background:color-mix(in srgb,currentColor 12%,transparent);font-weight:700}
+.steam-visibility span{margin-left:auto;font-size:12px;opacity:.72}
+.steam-cover-management-options+.steam-cover-management-options{margin-top:10px}

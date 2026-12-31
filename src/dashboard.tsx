@@ -34,7 +34,7 @@ import {rankDustyGames} from './dusty-games';
 import {AchievementPreview,AchievementJourney,AchievementShowcases} from './components/achievement-heatmap';
 import {createLibraryMetrics,selectLibraryGames} from './library-view';
 import {loadScorePreview,syncDisplay,api,playtimeLedgerForBackup,pcMetascoresForDisplay,startupSnapshot} from './vault';
-import {loadSteamPreview} from './vault';
+import {loadFrameLab,loadSteamPreview} from './vault';
 import {composedCovers,type CompositionIndex,toSteamGame,type SteamLibrary} from './steam.ts';
 import {steamSyncHistory} from './steam-history';
 import {GameLibrarySortControl,GameLibrarySearchControl} from './components/achievement-sort-control';
@@ -80,10 +80,23 @@ export default function Dashboard({refreshFromCache=false,theme,chooseTheme}:{re
  useEffect(()=>{
   if(!rawSteam||compositions)return;
   let active=true;
-  loadSteamPreview().then(({rows})=>{if(active)setCompositions(rows)}).catch(()=>{});
+  Promise.allSettled([loadSteamPreview(),loadFrameLab()]).then(([original,updated])=>{
+   if(!active)return;
+   const rows:CompositionIndex=original.status==='fulfilled'?original.value.rows:{};
+   if(updated.status==='fulfilled'){
+    const changes:CompositionIndex=updated.value.rows;
+    for(const [id,items] of Object.entries(changes)){
+     rows[id]=[...items,...(rows[id]||[]).filter(old=>!items.some(item=>item.before===old.hash||item.lang===old.lang&&item.pos===old.pos))];
+    }
+   }
+   if(original.status==='fulfilled'||updated.status==='fulfilled')setCompositions(rows);
+  }).catch(()=>{});
   return ()=>{active=false};
  },[rawSteam,compositions,steamCoverManagerOpen]);
- const steam=useMemo(()=>rawSteam&&compositions?{...rawSteam,archive:{...rawSteam.archive,games:rawSteam.archive.games.map(row=>({...row,composed:composedCovers(compositions[row.appid])}))}}:rawSteam,[rawSteam,compositions]);
+ const steam=useMemo(()=>rawSteam?{...rawSteam,archive:{...rawSteam.archive,games:rawSteam.archive.games.map(row=>({...row,composed:[
+   ...composedCovers(compositions?.[row.appid]),
+   ...(row.nativeArtwork?.center?[{...row.nativeArtwork.center,source:'composed',gridId:2100000008,tier:'居中'}]:[])
+  ]}))}}:rawSteam,[rawSteam,compositions]);
  const [framing,setFraming]=useState(()=>typeof window!=="undefined"&&new URLSearchParams(window.location.search).get("cover-lab")==="2");
  const [study,setStudy]=useState(()=>typeof window!=="undefined"&&new URLSearchParams(window.location.search).get("cover-lab")==="1");
  
