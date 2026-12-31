@@ -20,9 +20,14 @@ async function main(){
  const report=await decryptVault(JSON.parse(await readFile(file,'utf8')),password);
  if(report?.platform!=='Steam'||report.complete!==true||!Array.isArray(report.games))throw Error('Invalid archive');
  const pending=pendingSteamArtwork(report.games,{force});
- if(mode==='--pending'){console.log(pending.length?'true':'false');return;}
+ const centers=report.games.filter(g=>!g.nativeArtwork?.center&&Date.now()-(g.nativeArtwork?.centerAttempt||0)>7*DAY);
+ if(mode==='--pending'){console.log(pending.length||centers.length?'true':'false');return;}
  if(mode!=='--refresh')throw Error('Invalid artwork mode');
- if(!pending.length)return;
+ if(centers.length){
+  const {generateCenters}=await import('./steam-center.mjs');
+  await generateCenters(centers);
+ }
+ if(pending.length){
  const {enrichNativeArtwork}=await import('./steam-native-artwork.mjs');
  const {collectTop5}=await import('./steam-cover-management-lab.mjs');
  const subset={games:pending.map(g=>structuredClone(g))};
@@ -40,9 +45,10 @@ async function main(){
   const retained=[...previous,...candidates.filter(c=>!previous.some(p=>p.gridId===c.gridId))].slice(0,5);
   game.nativeArtwork={...old,...art,officialSquare:art.officialSquare||old.officialSquare||null,square:art.square||old.square||null,hero:art.hero||old.hero||null,portraitCrop:art.portraitCrop||old.portraitCrop||null,sgdb:{...old.sgdb,...art.sgdb,candidates:retained,selectedId:retained[0]?.gridId??null},checkedAt:at};
  }
+ }
  const envelope=JSON.stringify(await encryptVault(report,password,2));
  if(Buffer.byteLength(envelope)>350_000_000)throw Error('Artwork size limit');
  await writeFile(file+'.tmp',envelope,{mode:0o600});await rename(file+'.tmp',file);
- console.log('STEAM_ARTWORK_INCREMENTAL '+JSON.stringify({attempted:pending.length,native,top5}));
+ console.log('STEAM_ARTWORK_INCREMENTAL '+JSON.stringify({attempted:pending.length,centered:report.games.filter(g=>g.nativeArtwork?.center).length}));
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(()=>{console.error('Steam artwork refresh unavailable; game records and previous cover candidates preserved.');process.exitCode=1;});

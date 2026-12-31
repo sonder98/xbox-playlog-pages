@@ -29,7 +29,7 @@ export async function exportSteamWebArchive(input,outputDir,password){
  for(const game of archive.games){
   const art=game.nativeArtwork;
   if(!art)continue;
-  for(const key of ['square','officialSquare','hero','portraitCrop'])if(art[key])art[key]=await externalize(art[key],mediaDir,stats);
+  for(const key of ['square','officialSquare','hero','portraitCrop','center'])if(art[key])art[key]=await externalize(art[key],mediaDir,stats);
   if(art.sgdb?.candidates)art.sgdb.candidates=await Promise.all(art.sgdb.candidates.map(item=>externalize(item,mediaDir,stats)));
  }
  if(archive.artwork?.cache){
@@ -65,7 +65,7 @@ export async function restoreSteamWebArchive(root,output,password){
  for(const game of archive.games){
   const art=game.nativeArtwork;
   if(!art)continue;
-  for(const key of ['square','officialSquare','hero','portraitCrop'])if(art[key])art[key]=await hydrate(art[key],root,cache);
+  for(const key of ['square','officialSquare','hero','portraitCrop','center'])if(art[key])art[key]=await hydrate(art[key],root,cache);
   if(art.sgdb?.candidates)art.sgdb.candidates=await Promise.all(art.sgdb.candidates.map(item=>hydrate(item,root,cache)));
  }
  if(archive.artwork?.cache)for(const [key,item] of Object.entries(archive.artwork.cache))archive.artwork.cache[key]=await hydrate(item,root,cache);
