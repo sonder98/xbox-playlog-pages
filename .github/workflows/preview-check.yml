@@ -1,0 +1,51 @@
+name: Square preview
+on:
+  push:
+    branches: [experiment/verify-frame-1231]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts
+      - env:
+          APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD || secrets.APP_PASSWORD }}
+        run: |
+          node --experimental-strip-types --input-type=module <<'JS'
+          import {decryptVault} from './src/crypto.ts';
+          import sharp from 'sharp';
+          for(const host of ['gametime-sonder98.pages.dev','sonder98.github.io']){
+            const r=await fetch('https://'+host+'/xbox-playlog-pages/frame-lab.json');
+            const {rows}=await decryptVault(await r.json(),process.env.APP_PASSWORD);
+            const items=Object.values(rows).flat();
+            if(!items.length||rows[4115450]?.length!==5)throw Error('bad manifest');
+            let count=0;
+            await Promise.all(Array.from({length:3},async()=>{
+              while(items.length){
+                const item=items.pop();
+                const url='https://'+host+'/xbox-playlog-pages/frame-lab/'+item.hash+'.webp';
+                let data;
+                for(let i=0;i<4;i++){
+                  const res=await fetch(url);
+                  data=Buffer.from(await res.arrayBuffer());
+                  if(data.toString('ascii',0,4)==='RIFF')break;
+                  await new Promise(r=>setTimeout(r,2000*(i+1)));
+                }
+                if(item.dimming>25)throw Error("shade limit");
+                const {createHash}=await import('node:crypto');
+                if(createHash('sha256').update(data).digest('hex')!==item.hash)throw Error('bad file');
+                const {info}=await sharp(data).raw().toBuffer({resolveWithObject:true});
+                if(info.width!==640||info.height!==640)throw Error('bad size');
+                count++;
+              }
+            }));
+            console.log('TEST',host,Object.keys(rows).length,count);
+          }
+          JS
