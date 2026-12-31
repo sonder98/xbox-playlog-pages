@@ -11,12 +11,12 @@ jobs:
           KEY: ${{ secrets.STEAMGRIDDB_API_KEY }}
         run: |
           node --input-type=module <<'JS'
-          for(let page=0;page<100;page++){
-            const r=await fetch('https://www.steamgriddb.com/api/v2/grids/steam/4115450?types=static,animated&nsfw=any&humor=any&epilepsy=any&page='+page,{redirect:'error',headers:{Authorization:'Bearer '+process.env.KEY}});
+          for(const filter of ['dimensions=512x512,1024x1024&types=static&nsfw=false&humor=false&epilepsy=false','dimensions=512x512,1024x1024&types=static,animated&nsfw=any&humor=any&epilepsy=any','types=static,animated&nsfw=any&humor=any&epilepsy=any',''])for(let page=0;page<100;page++){
+            const r=await fetch('https://www.steamgriddb.com/api/v2/grids/steam/4115450?' + filter + '&page='+page,{redirect:'error',headers:{Authorization:'Bearer '+process.env.KEY}});
             if(!r.ok)throw Error(String(r.status));
             const j=await r.json();
-            console.log('GRIDS',page,j.total,j.limit,j.data.length);
-            for(const i of j.data)if(i.width===i.height)console.log('SQUARE',JSON.stringify([i.id,i.width,i.url,i.thumb,i.score,i.author?.name,i.nsfw,i.humor,i.epilepsy]));
+            console.log('GRIDS',page,j.total,j.limit,j.data.length,j.data.map(i=>i.width+'x'+i.height).join(','));
+            for(const i of j.data)console.log('SQUARE',JSON.stringify([i.id,i.width,i.url,i.thumb,i.score,i.author?.name,i.nsfw,i.humor,i.epilepsy,i.height]));
             if(!j.data.length||(page+1)*j.limit>=j.total)break;
           }
           JS
