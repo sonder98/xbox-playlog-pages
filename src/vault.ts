@@ -263,3 +263,9 @@ export async function loadSteamPreview(){
  if(!response.ok||!password)throw Error('预览不可用');
  return decryptVault(await response.json(),password);
 }
+
+export async function loadFrameLab(){
+ const response=await fetch(import.meta.env.BASE_URL+'frame-lab.json',{cache:'no-cache'});
+ if(!response.ok||!password)throw Error('预览不可用');
+ return decryptVault(await response.json(),password);
+}
