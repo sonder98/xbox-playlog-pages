@@ -174,7 +174,8 @@
  }
 }
 
-.game-detail .detail-cover>.cover-poster.detail-mythic-trigger{
+.game-detail .detail-cover>button.cover-poster{
+ appearance:none;-webkit-tap-highlight-color:transparent;
  position:absolute;inset:0;z-index:20;width:100%;height:100%;margin:0;padding:0;
  border:none;border-radius:inherit;background:transparent;box-shadow:none;cursor:pointer;pointer-events:auto;
 }

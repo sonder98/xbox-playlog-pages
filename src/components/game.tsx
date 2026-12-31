@@ -301,7 +301,7 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil,detailPageLab=fa
     </div>:undefined}>
     <section className="game-detail-content" id={viewId+'-detail'} hidden={view!=='detail'}>
     <GameCover game={game} wide posterButton={hasFullBadge&&onOpenMythic?
-      <button type="button" className="detail-mythic-trigger cover-poster" onClick={onOpenMythic}
+      <button type="button" className="cover-poster" onClick={onOpenMythic}
        aria-label={`打开 ${game.name} 的${steam?'Perfect Game':ps?'Platinum':'Mythic'}纪念卡`}/>:null}/>
     <div className="detail-heading" data-title-foil={completion(game).mythic?titleFoil:undefined} data-apex={completion(game).apexVisual?"true":undefined}><h2>{game.name+'\u00a0'}<PlatformTitleMark game={game}/></h2></div>
     <div className="detail-summary">
