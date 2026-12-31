@@ -1,0 +1,21 @@
+name: Subject test
+on:
+  push:
+    branches: [experiment/subject-1231a]
+    paths: [trial.mjs]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: |
+          npm ci --ignore-scripts
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/nagadomi/lbpcascade_animeface/master/lbpcascade_animeface.xml -o anime.xml
+          pip install -q torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install -q ultralytics
+          node trial.mjs
+          for f in [0-9]*.jpg; do base64 -w 3000 "$f" | sed "s/^/PIC$f /"; done
