@@ -4,14 +4,15 @@ import {mergeSteamCoverPreferences,steamCoverChoices,type SteamCoverPreferences,
 import {loadSteamCoverPreferences,writeSteamCoverPreference} from './vault.ts';
 
 export type SteamCoverSyncStatus='idle'|'loading'|'saving'|'synced'|'offline'|'local';
-export function useSteamCoverPreferences(scope:string|undefined,appids:readonly number[]|undefined){
+export function useSteamCoverPreferences(scope:string|undefined,appids:readonly number[]|undefined,initial:SteamCoverPreferences={}){
  const appidKey=useMemo(()=>[...new Set(appids||[])].filter(id=>Number.isSafeInteger(id)&&id>0).sort((a,b)=>a-b).join(','),[appids]);
  const ids=useMemo(()=>appidKey?appidKey.split(',').map(Number):[],[appidKey]);
- const [preferences,setPreferences]=useState<SteamCoverPreferences>({});
+ const [preferences,setPreferences]=useState<SteamCoverPreferences>(initial);
+ const owner=useRef(scope);
  const [status,setStatus]=useState<SteamCoverSyncStatus>('idle'),[error,setError]=useState('');
  const generation=useRef(0),savingCount=useRef(0),saveQueue=useRef<Promise<void>>(Promise.resolve()),cloudEnabled=useRef(true);
  useEffect(()=>{
-  generation.current++;setPreferences({});setStatus('idle');setError('');
+  generation.current++;if(owner.current!==scope){owner.current=scope;setPreferences({});}setStatus('idle');setError('');
   return()=>{generation.current++;};
  },[scope]);
  useEffect(()=>{

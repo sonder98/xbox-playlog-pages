@@ -6,12 +6,13 @@ const SHELL = VERSION + '-shell';
 // Preserve the old 120-entry cache as a read-only migration source.
 const IMAGES = 'playlog-pwa-v1-art';
 const ART_PREFIX='playlog-pwa-art-v2-';
-const ART_LIMITS={preview:1024,hd:640,award:512,nintendo:512,playstation:384,steam:768};
+const ART_LIMITS={preview:1024,hd:640,award:512,nintendo:512,playstation:384,steam:768,steamCovers:1024};
 const artCaches=new Set([IMAGES,...Object.keys(ART_LIMITS).map(k=>ART_PREFIX+k)]);
 // Only immutable, same-origin published artwork. Keep achievements isolated
 // from covers, and retain original response bytes without recompression.
 function artworkBucket(url){
  const relative=url.pathname.slice(APP.pathname.length);
+ if(/^(?:composed|frame-lab)\/[a-f0-9]{64}\.webp$/.test(relative))return 'steamCovers';
  if(/^assets\/steam-media\/[a-f0-9]{64}\.(?:webp|png|jpe?g|gif)$/.test(relative))return 'steam';
  if(/^nintendo-media\/[a-f0-9]{32}\.webp$/.test(relative))return 'nintendo';
  if(/^playstation-media\/[a-f0-9]{32}\.webp$/.test(relative))return 'playstation';

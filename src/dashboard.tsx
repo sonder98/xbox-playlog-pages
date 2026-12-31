@@ -78,7 +78,7 @@ export default function Dashboard({refreshFromCache=false,theme,chooseTheme}:{re
  const [rawSteam,setSteam]=useState<SteamLibrary|null>(initial.steam);
  const [compositions,setCompositions]=useState<CompositionIndex|null>(null);
  useEffect(()=>{
-  if(!rawSteam||compositions)return;
+  if(!rawSteam||rawSteam.archive.compositions||compositions)return;
   let active=true;
   Promise.allSettled([loadSteamPreview(),loadFrameLab()]).then(([original,updated])=>{
    if(!active)return;
@@ -94,7 +94,7 @@ export default function Dashboard({refreshFromCache=false,theme,chooseTheme}:{re
   return ()=>{active=false};
  },[rawSteam,compositions,steamCoverManagerOpen]);
  const steam=useMemo(()=>rawSteam?{...rawSteam,archive:{...rawSteam.archive,games:rawSteam.archive.games.map(row=>({...row,composed:[
-   ...composedCovers(compositions?.[row.appid]),
+   ...composedCovers((rawSteam.archive.compositions??compositions)?.[row.appid]),
    ...(row.nativeArtwork?.center?[{...row.nativeArtwork.center,source:'composed',gridId:2100000008,tier:'居中'}]:[])
   ]}))}}:rawSteam,[rawSteam,compositions]);
  const [framing,setFraming]=useState(()=>typeof window!=="undefined"&&new URLSearchParams(window.location.search).get("cover-lab")==="2");
@@ -138,7 +138,7 @@ export default function Dashboard({refreshFromCache=false,theme,chooseTheme}:{re
  const {tab,navigate:setTab,back,openLibrary,openAchievementHistory,openDusty,gameId,dayId,showcase,gapShowcase,mythicShowcase,mythicPosterId,openGame,changeGame,openAchievementDay,openAchievementShowcase,openAchievementGapShowcase,openAchievementGame,openMythicShowcase,openMythicPoster,changeAchievementDay}=usePageNavigation();
  const {mobileNavVisible,keepVisibleAfterTap,mobileNavRef,navGeneration}=useMobileNavigationVisibility(tab,gameId,dayId,showcase,gapShowcase);
  const current=records[0],games=current?.games||[];
- const steamCoverSync=useSteamCoverPreferences(current?.profile.xuid,steam?.archive.games.map(game=>game.appid));
+ const steamCoverSync=useSteamCoverPreferences(current?.profile.xuid,steam?.archive.games.map(game=>game.appid),initial.steamPreferences);
  const steamCoverChoices=steamCoverSync.choices;
  const initialScope=useRef(current?.profile.xuid);
  useEffect(()=>{if(initialScope.current===current?.profile.xuid)return;initialScope.current=current?.profile.xuid;setNintendo(null);setPlayStation(null);setSteam(null);setSteamCoverManagerOpen(false);},[current?.profile.xuid]);
@@ -158,7 +158,7 @@ export default function Dashboard({refreshFromCache=false,theme,chooseTheme}:{re
   return steam.archive.games.map(row=>toSteamGame(row,steam.images,'all',steamCoverChoices,import.meta.env.BASE_URL));
  },[steam,steamCoverChoices]);
  const allGames=useMemo(()=>[...games,...(nintendo?.games||[]).map(g=>withNintendoArtworkChoice(g,cartridge.preferences[g.id])),...(playstation?.games||[]),...steamGames],[current,nintendo,playstation,cartridge.preferences,steamGames]);
- const achievementGames=useMemo(()=>allGames.filter(game=>game.platform!=='steam'),[allGames]);const playtimeLedger=playtimeLedgerForBackup();const combinedLedger=useMemo(()=>combinedPlaytimeLedger(playtimeLedger,nintendo?.games||[]),[playtimeLedger,nintendo]);const nintendoMax=Math.max(0,...(nintendo?.games||[]).map(g=>g.minutes||0));const pcScores=pcMetascoresForDisplay();const dusty=useMemo(()=>rankDustyGames(games,pcScores,Date.now(),current?.source||''),[current,pcScores]);const dustyIds=new Set(dusty.map(item=>item.game.id));const selected=allGames.find(g=>g.id===gameId&&(tab==='achievements'||dustyIds.has(g.id)||((isNintendoGame(g)||isPlayStationGame(g)||officialGameVisible(g,current?.source||''))&&!hiddenIds.includes(g.id))));
+ const achievementGames=allGames;const playtimeLedger=playtimeLedgerForBackup();const combinedLedger=useMemo(()=>combinedPlaytimeLedger(playtimeLedger,nintendo?.games||[],steam?.archive.dailyState?.days),[playtimeLedger,nintendo,steam]);const nintendoMax=Math.max(0,...(nintendo?.games||[]).map(g=>g.minutes||0));const pcScores=pcMetascoresForDisplay();const dusty=useMemo(()=>rankDustyGames(games,pcScores,Date.now(),current?.source||''),[current,pcScores]);const dustyIds=new Set(dusty.map(item=>item.game.id));const selected=allGames.find(g=>g.id===gameId&&(tab==='achievements'||dustyIds.has(g.id)||((isNintendoGame(g)||isPlayStationGame(g)||officialGameVisible(g,current?.source||''))&&!hiddenIds.includes(g.id))));
  const [displayBase,setDisplayBase]=useState<string[]>([]);
  const displayScope=current?.profile.xuid;
  useEffect(()=>{
@@ -397,7 +397,7 @@ export default function Dashboard({refreshFromCache=false,theme,chooseTheme}:{re
   }} aria-current={tab===id?'page':undefined}><Icon size={21}/><span>{label}</span></button>)}</nav>,document.body)}
 
  </div>;
- function renderGames(list:Game[]){return list.length?<div className="game-cards">{list.map((g,index)=>isNintendoGame(g)?<MemoNintendoGameCard key={g.id} previewScore={cardScore(g.id)} game={g} max={nintendoMax} priority={index<2} onOpen={openGame}/>:<MemoGameCard key={g.id} previewScore={cardScore(g.id)} game={g} priority={index<2} span={libraryMetrics.span(g)} onOpen={openGame}/>)}</div>:<Empty title={loading?'正在读取记录…':hiddenCount===officialAvailableGames.length&&officialAvailableGames.length?'所有游戏已隐藏':query||filter!=='all'?'没有匹配的游戏':'游戏故事，从连接开始'} text={hiddenCount===officialAvailableGames.length&&officialAvailableGames.length?'前往「管理」页面，恢复想展示的游戏。':query||filter!=='all'?'试试其他名称或筛选条件。':'微软 首次同步成功后，你的游戏会出现在这里。'}/>;}
+ function renderGames(list:Game[]){return list.length?<div className="game-cards">{list.map((g,index)=>isNintendoGame(g)?<MemoNintendoGameCard key={g.id} previewScore={cardScore(g.id)} game={g} max={nintendoMax} priority={index<2} onOpen={openGame}/>:<MemoGameCard key={g.id} previewScore={cardScore(g.id)} game={g} priority={index<(g.platform==='steam'?6:2)} span={libraryMetrics.span(g)} onOpen={openGame}/>)}</div>:<Empty title={loading?'正在读取记录…':hiddenCount===officialAvailableGames.length&&officialAvailableGames.length?'所有游戏已隐藏':query||filter!=='all'?'没有匹配的游戏':'游戏故事，从连接开始'} text={hiddenCount===officialAvailableGames.length&&officialAvailableGames.length?'前往「管理」页面，恢复想展示的游戏。':query||filter!=='all'?'试试其他名称或筛选条件。':'微软 首次同步成功后，你的游戏会出现在这里。'}/>;}
 
 }
 function Empty({title,text,action}:{title:string;text:string;action?:React.ReactNode}){return <div className="empty"><div className="empty-icon"><Gamepad2 size={32}/></div><h3>{title}</h3><p>{text}</p>{action}</div>}

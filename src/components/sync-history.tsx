@@ -56,7 +56,7 @@ export function SyncHistory({records,playtimeLedger,nintendoHistory,playstationH
    mechanism:playstationMechanism(entry.mechanism),result:entry.games+' 款'
   }));
   const steam:HistoryItem[]=steamHistory.map(entry=>({key:'steam:'+entry.at,platform:'steam',at:entry.at,mechanism:steamMechanism[entry.mechanism],result:entry.games+' 款'}));
-  return [...xbox,...nintendo,...playstation,...steam].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)||a.key.localeCompare(b.key));
+  return [...xbox,...nintendo,...playstation,...steam].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)||a.key.localeCompare(b.key)).slice(0,100);
  },[records,playtimeLedger,nintendoHistory,playstationHistory,steamHistory]);
  return <section className="panel sync-history-panel">
   <div className="section-title sync-history-title">

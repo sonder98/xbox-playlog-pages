@@ -56,10 +56,15 @@ export function normalizeNintendoLibrary(value:unknown,base:string):NintendoLibr
  return {fetchedAt:v.fetchedAt,games,coverageDates:[...new Set<string>(v.dailyCoverageDates.filter(day))].sort(),history};
 }
 /** Display-only overlay. Never write Nintendo IDs into the Xbox ledger or its history. */
-export function combinedPlaytimeLedger(xbox:DailyPlaytimeLedger|null|undefined,games:NintendoGame[]):DailyPlaytimeLedger|null{
- if(!games.length)return xbox??null;
+export function combinedPlaytimeLedger(xbox:DailyPlaytimeLedger|null|undefined,games:NintendoGame[],steam?:Record<string,Record<string,number>>):DailyPlaytimeLedger|null{
+ if(!games.length&&!steam)return xbox??null;
  const result:DailyPlaytimeLedger={...(xbox??emptyPlaytimeLedger()),days:{...xbox?.days}};
  const copied=new Set<string>();
+ for(const [date,entries] of Object.entries(steam??{})){
+  result.days[date]={...result.days[date]};
+  copied.add(date);
+  for(const [id,minutes] of Object.entries(entries))if(Number.isSafeInteger(minutes)&&minutes>0)result.days[date]['steam:'+id]=minutes;
+ }
  for(const game of games)for(const entry of game.dailyActivity){
   if(!copied.has(entry.date)){result.days[entry.date]={...result.days[entry.date]};copied.add(entry.date);}
   result.days[entry.date][game.id]=entry.minutes;

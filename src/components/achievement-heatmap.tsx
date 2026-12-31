@@ -208,21 +208,19 @@ function Sheet({day,activity,allGames,playtimeLedger,minDay='2022-01-01',onChang
      </div>
     </div>
    </section>
-   <div className="ah-sheet-games">
-    {games.length?games.slice(0,3).map(({game,count:num,minutes})=>
+   <div className="ah-sheet-games" style={{maxHeight:"36dvh",overflowY:"auto"}}>
+    {games.length?games.map(({game,count:num,minutes})=>
      <button type="button" className="ah-sheet-game" key={game.id} data-game-id={game.id}
       aria-label={'查看 '+game.name+' 游戏详情'} onClick={()=>{onClose();onOpenGame(game.id);}}>
       <span className="ah-sheet-game-cover"><GameCover game={game}/></span>
       <span className="ah-sheet-game-info"><span className="ah-sheet-game-name">{game.name}</span>
-       <span className="ah-sheet-game-sub"><Gamepad2 size={13} aria-hidden="true"/>游玩时长 {fmtDailyHours(minutes)}{!isNintendoGame(game)&&' · 解锁 '+num+' 个成就'}</span>
       </span>
       <span className="ah-sheet-game-count">
-       {!isNintendoGame(game)&&<span className="ah-sheet-game-achievements"><Trophy size={16} aria-hidden="true"/><b>{num}</b><small>个成就</small></span>}
-       <span className="ah-sheet-game-hours"><Clock3 size={15} aria-hidden="true"/><b>{fmtDailyHours(minutes)}</b></span>
+       {num>0&&!isNintendoGame(game)&&<span className="ah-sheet-game-achievements"><Trophy size={16} aria-hidden="true"/><b>{num}</b><small>个成就</small></span>}
+       {minutes!==null&&<span className="ah-sheet-game-hours"><Clock3 size={15} aria-hidden="true"/><b>{fmtDailyHours(minutes)}</b></span>}
       </span>
       <ChevronRight size={17} aria-hidden="true" className="ah-sheet-game-chevron"/>
      </button>):<p className="ah-no-activity">这一天没有可确认的游戏活动</p>}
-    {games.length>3&&<p className="ah-more-games">另有 {games.length-3} 款游戏，共 {games.slice(3).reduce((sum,g)=>sum+g.count,0)} 个成就</p>}
    </div>
    <button type="button" className="ah-sheet-action" disabled={!count} onClick={onDetail}>查看当天全部成就 <ArrowRight size={18}/></button>
   </section>
