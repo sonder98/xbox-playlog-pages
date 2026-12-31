@@ -78,7 +78,7 @@ export function PlayStationManage({library,healthFeed,healthNow,onCheckHealth}:{
    </div>
    <div className="platform-card-mobile">
     <PlatformRowIdentity name="PlayStation" mark={<PlayStationMark/>} health={health} count={library?.games.length||0} time={syncTime(library?.fetchedAt)} state={state} label={statusError?'验证超时，请检查连接':label} problem={error?'操作失败，请重试':undefined}/>
-    <div className="platform-card-footer"><button type="button" className="platform-card-sync" aria-label="立即同步" disabled={busy||health.state==='syncing'} onClick={()=>void syncLibrary()}><RefreshCw size={18} className={busy||health.state==='syncing'?'spin':''}/></button><button type="button" className="platform-card-action" aria-label="检查连接" disabled={statusLoading||busy} onClick={()=>void loadStatus()}><Link2 size={15}/><span>检查连接</span></button><span className="platform-card-more-placeholder" aria-hidden="true"/></div>
+    <div className="platform-card-footer"><button type="button" className="platform-card-sync" aria-label="立即同步" disabled={busy||health.state==='syncing'} onClick={()=>void syncLibrary()}><RefreshCw size={18} className={busy||health.state==='syncing'?'spin':''}/></button><button type="button" className="platform-card-action" aria-label="检查连接" disabled={statusLoading||busy} onClick={()=>void loadStatus()}><Link2 size={15}/><span>检查连接</span></button></div>
    </div>
    {notice&&<div className={'platform-card-feedback '+(error?'inline-error':'nintendo-manage-notice')} role={error?'alert':'status'}>{notice}</div>}
   </section>

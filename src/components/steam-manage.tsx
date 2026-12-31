@@ -1,3 +1,4 @@
+import {createPortal} from 'react-dom';
 import {useEffect,useState} from 'react';
 import {RefreshCw,Image as ImageIcon,Images,ChevronRight} from 'lucide-react';
 import {SteamMark} from './platform-mark';
@@ -5,10 +6,10 @@ import {archiveOwnerProof} from '../vault';
 import {platformHealth,type HealthFeed} from '../platform-health';
 import {steamSyncHistory} from '../steam-history';
 import {steamCoverCandidates,type SteamLibrary} from '../steam';
-import {PlatformRowIdentity,PlatformHealthBadge,PlatformMoreMenu} from './platform-health-badge';
+import {PlatformRowIdentity,PlatformHealthBadge} from './platform-health-badge';
 const workerUrl=(import.meta.env.VITE_NINTENDO_AUTH_WORKER_URL||'').replace(/\/+$/,'');
 const syncTime=(value:string|undefined)=>value?new Date(value).toLocaleTimeString('zh-CN',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',hour12:false}):'—';
-export function SteamManage({library,healthFeed,healthNow,onCheckHealth,onManageCovers,onRetry}:{library:SteamLibrary|null;healthFeed:HealthFeed;healthNow:number;onCheckHealth:()=>void;onManageCovers:()=>void;onRetry:()=>void}){
+export function SteamManage({actionTarget,closeManager,library,healthFeed,healthNow,onCheckHealth,onManageCovers,onRetry}:{actionTarget?:HTMLDivElement|null;closeManager?:()=>void;library:SteamLibrary|null;healthFeed:HealthFeed;healthNow:number;onCheckHealth:()=>void;onManageCovers:()=>void;onRetry:()=>void}){
  const [busy,setBusy]=useState(false),[pending,setPending]=useState<{id:string;at:number}|null>(null),[notice,setNotice]=useState(''),[error,setError]=useState(false);
  useEffect(()=>{
   if(!pending)return;
@@ -40,8 +41,12 @@ export function SteamManage({library,healthFeed,healthNow,onCheckHealth,onManage
   </div>
   <div className="platform-card-mobile">
     <PlatformRowIdentity name="Steam" mark={<SteamMark/>} health={health} count={library?.archive.games.length||0} time={syncTime(library?.fetchedAt)} problem={error?'同步失败，请重试':undefined}/>
-    <div className="platform-card-footer"><button type="button" className="platform-card-sync" aria-label="立即同步" disabled={disabled} onClick={()=>void dispatch(false)}><RefreshCw size={18} className={disabled?'spin':''}/></button><button type="button" className="platform-card-action" aria-label="Steam 封面管理" disabled={!library} onClick={library?onManageCovers:onRetry}><Images size={15}/><span>封面管理</span><ChevronRight size={15}/></button><PlatformMoreMenu items={[{label:'刷新封面',icon:<ImageIcon size={15}/>,onSelect:()=>void dispatch(true),disabled}]}/></div>
+    <div className="platform-card-footer"><button type="button" className="platform-card-sync" aria-label="立即同步" disabled={disabled} onClick={()=>void dispatch(false)}><RefreshCw size={18} className={disabled?'spin':''}/></button><button type="button" className="platform-card-action" aria-label="Steam 封面管理" disabled={!library} onClick={library?onManageCovers:onRetry}><Images size={15}/><span>封面管理</span><ChevronRight size={15}/></button></div>
    </div>
+  {actionTarget&&createPortal(<>
+    <button type="button" className="secondary" disabled={disabled} onClick={()=>{closeManager?.();void dispatch(true)}}><ImageIcon size={15}/>刷新封面</button>
+    
+   </>,actionTarget)}
   {notice&&<div className={'platform-card-feedback '+(error?'inline-error':'nintendo-manage-notice')} role={error?'alert':'status'}>{notice}</div>}
  </section>;
 }

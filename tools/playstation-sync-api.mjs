@@ -45,6 +45,11 @@ export async function psnJson(fetchImpl, url, accessToken, stage, options = {}) 
       if (attempt < maxAttempts) { await pause(retryDelay(null, attempt)); continue; }
       throw new Error("PlayStation " + stage + " network failure after retries.");
     }
+    const linkDenied = stage === "trophy-to-game links" && response.status === 403;
+    if (linkDenied && attempt < Math.min(3, maxAttempts)) {
+      await pause(1500 * attempt);
+      continue;
+    }
     if (retryable.has(response.status) && attempt < maxAttempts) {
       await pause(retryDelay(response, attempt));
       continue;
@@ -174,7 +179,7 @@ async function mapTrophyTitlesToTitleIds(gameTitles, accessToken, fetchImpl, opt
       }
     }
   };
-  await mapLimit(chunks, Math.max(1, Math.min(3, options.mappingConcurrency ?? 3)), async chunk => {
+  await mapLimit(chunks, Math.max(1, Math.min(3, options.mappingConcurrency ?? 1)), async chunk => {
     const url = new URL(trophyBase + "/v1/users/me/titles/trophyTitles");
     url.search = new URLSearchParams({ npTitleIds: chunk.map(item => item.titleId).join(",") }).toString();
     try {

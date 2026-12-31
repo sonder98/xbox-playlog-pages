@@ -74,6 +74,8 @@ export default function Dashboard({refreshFromCache=false,theme,chooseTheme}:{re
  const [records,setRecords]=useState<RecordData[]>(initial.records),[modal,setModal]=useState<'sync'|'artwork'|null>(null),[error,setError]=useState(initial.preferenceError),[notice,setNotice]=useState(''),[loading]=useState(false),[query,setQuery]=useState(''),[sort,setSort]=useState<GameLibrarySort|'metacritic'>(scoreShortcut?'metacritic':'recent'),[filter,setFilter]=useState<GameLibraryFilter>('all');
  const [playstation,setPlayStation]=useState<PlayStationLibrary|null>(initial.playstation);
  const [nintendo,setNintendo]=useState<NintendoLibrary|null>(initial.nintendo),[platform,setPlatform]=useState<PlatformFilter>('all');
+ const [nintendoActions,setnintendoActions]=useState<HTMLDivElement|null>(null);
+ const [steamActions,setsteamActions]=useState<HTMLDivElement|null>(null);
  const [steamCoverManagerOpen,setSteamCoverManagerOpen]=useState(false);
  const [rawSteam,setSteam]=useState<SteamLibrary|null>(initial.steam);
  const [compositions,setCompositions]=useState<CompositionIndex|null>(null);
@@ -280,13 +282,13 @@ export default function Dashboard({refreshFromCache=false,theme,chooseTheme}:{re
    <XboxManage record={current} loading={loading} phase={manualPhase} onSync={sync} onArtwork={()=>setModal('artwork')} healthFeed={healthFeed} healthNow={healthNow} onCheckHealth={()=>void checkAllCloud()}/>
   </section>
   <section className="manage-section" aria-label="Nintendo Switch 同步设置">
-   <NintendoManage library={nintendo} onRefresh={refreshNintendoAfterManual} healthFeed={healthFeed} healthNow={healthNow} onCheckHealth={()=>void checkAllCloud()} onManageCartridges={()=>setManageCartridges(true)}/>
+   <NintendoManage actionTarget={nintendoActions} closeManager={()=>setManageCartridges(false)} library={nintendo} onRefresh={refreshNintendoAfterManual} healthFeed={healthFeed} healthNow={healthNow} onCheckHealth={()=>void checkAllCloud()} onManageCartridges={()=>setManageCartridges(true)}/>
   </section>
   <section className="manage-section" aria-label="PlayStation 同步设置">
    <PlayStationManage library={playstation} healthFeed={healthFeed} healthNow={healthNow} onCheckHealth={()=>void checkAllCloud()}/>
   </section>
   <section className="manage-section" aria-label="Steam 同步设置">
-   <SteamManage library={steam} healthFeed={healthFeed} healthNow={healthNow} onCheckHealth={()=>void checkAllCloud()} onManageCovers={()=>setSteamCoverManagerOpen(true)} onRetry={()=>void retrySteam()}/>
+   <SteamManage actionTarget={steamActions} closeManager={()=>setSteamCoverManagerOpen(false)} library={steam} healthFeed={healthFeed} healthNow={healthNow} onCheckHealth={()=>void checkAllCloud()} onManageCovers={()=>setSteamCoverManagerOpen(true)} onRetry={()=>void retrySteam()}/>
   </section>
   </div>
   <section className="manage-section display-management-section" aria-label="跨平台展示设置">
@@ -338,8 +340,8 @@ export default function Dashboard({refreshFromCache=false,theme,chooseTheme}:{re
  </Modal>}
  {framing&&steam&&<DeferredPanel><FrameLab library={steam} onClose={()=>setFraming(false)}/></DeferredPanel>}
  {study&&steam&&<DeferredPanel><CoverLab library={steam} onClose={()=>setStudy(false)}/></DeferredPanel>}
- {steamCoverManagerOpen&&tab==='manage'&&steam&&<DeferredPanel><SteamCoverManager library={steam} choices={steamCoverChoices} hiddenIds={hiddenSet} syncStatus={steamCoverSync.status} syncError={steamCoverSync.error} onChoose={chooseSteamCover} onClose={()=>setSteamCoverManagerOpen(false)}/></DeferredPanel>}
- {manageCartridges&&tab==='manage'&&<CartridgeManager games={nintendo?.games||[]} hiddenIds={hiddenIds} preferences={cartridge.preferences} onSave={cartridge.save} onClose={()=>setManageCartridges(false)} loading={cartridge.loading} syncError={cartridge.error}/>}
+ {steamCoverManagerOpen&&tab==='manage'&&steam&&<DeferredPanel><SteamCoverManager actionRef={setsteamActions} library={steam} choices={steamCoverChoices} hiddenIds={hiddenSet} syncStatus={steamCoverSync.status} syncError={steamCoverSync.error} onChoose={chooseSteamCover} onClose={()=>setSteamCoverManagerOpen(false)}/></DeferredPanel>}
+ {manageCartridges&&tab==='manage'&&<CartridgeManager actionRef={setnintendoActions} games={nintendo?.games||[]} hiddenIds={hiddenIds} preferences={cartridge.preferences} onSave={cartridge.save} onClose={()=>setManageCartridges(false)} loading={cartridge.loading} syncError={cartridge.error}/>}
   {mythicShowcase&&tab==='library'&&current&&<MythicShowcase posters={mythicPosters} profile={current.profile}
    onClose={back} onOpen={openMythicPoster}/>}
  {selected&&!mythicPosterId&&!mythicShowcase&&!fontDemoOpen&&!goldDemoOpen&&!momentDemoOpen&&!particleLabOpen&&!stardewLabOpen&&!cropOpen&&!wallSizeLabOpen&&(isNintendoGame(selected)?<NintendoGameDetail key="nintendo-gallery" previewScore={scores?.get(selected.id)} game={selected} games={nintendo?.games||[]} shelfGames={shelfGames} preferences={cartridge.preferences} coverageDates={nintendo?.coverageDates||[]} max={nintendoMax} onClose={back} onSelect={changeGame} detailPageLab={detailPageLab}/>:<GameDetail game={selected} previewScore={scores?.get(selected.id)} onClose={back} detailPageLab={detailPageLab}

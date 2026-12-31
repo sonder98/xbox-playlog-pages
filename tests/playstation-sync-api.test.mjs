@@ -122,3 +122,17 @@ test("truncated game pagination is rejected instead of writing an incomplete sna
   await assert.rejects(readPsnLibrary("fixture-token", fetcher, { pause: async () => {} }), /pagination incomplete/);
   assert.equal(calls, 2);
 });
+
+test("link lookup retries transient 403 only and stops on persistent denial",async()=>{
+ let count=0;
+ const options={pause:async()=>{}};
+ const denied=()=>new Response(null,{status:403});
+ const call=(stage,fetcher)=>psnJson(fetcher,"https://example.invalid","test",stage,options);
+ await call("trophy-to-game links",async()=>++count===1?denied():Response.json({titles:[]}));
+ assert.equal(count,2);
+ count=0;
+ await assert.rejects(call("trophy-to-game links",async()=>{count++;return denied()}),PsnApiError);
+ assert.equal(count,3);
+ await assert.rejects(call("profile",async()=>{count++;return denied()}),PsnApiError);
+ assert.equal(count,4);
+});

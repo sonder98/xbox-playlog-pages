@@ -20,7 +20,7 @@ export function XboxManage({record,loading,phase,onSync,onArtwork,healthFeed,hea
   </div>
   <div className="platform-card-mobile">
     <PlatformRowIdentity name="Xbox" mark={<XboxOutlineMark/>} health={health} count={record?.games.length||0} time={syncTime(record?.at)}/>
-    <div className="platform-card-footer"><button type="button" className="platform-card-sync" aria-label="立即同步" disabled={loading} onClick={onSync}><RefreshCw size={18} className={syncing?'spin':''}/></button><button type="button" className="platform-card-action" aria-label="刷新封面" disabled={!record||loading} onClick={onArtwork}><ImageIcon size={15}/><span>刷新封面</span></button><span className="platform-card-more-placeholder" aria-hidden="true"/></div>
+    <div className="platform-card-footer"><button type="button" className="platform-card-sync" aria-label="立即同步" disabled={loading} onClick={onSync}><RefreshCw size={18} className={syncing?'spin':''}/></button><button type="button" className="platform-card-action" aria-label="刷新封面" disabled={!record||loading} onClick={onArtwork}><ImageIcon size={15}/><span>刷新封面</span></button></div>
    </div>
  </section>;
 }

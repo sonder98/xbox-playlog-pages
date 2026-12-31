@@ -29,12 +29,12 @@ function CoverManagementRow({row,choices,hidden,onChoose}:{row:SteamArchiveGame;
   {choices[String(row.appid)]!=null&&choices[String(row.appid)]!==candidates[0]?.gridId&&<button type="button" className="steam-cover-reset" onClick={()=>onChoose(null)}>恢复默认</button>}
  </article>;
 }
-export function SteamCoverManager({library,choices,hiddenIds,syncStatus,syncError,onChoose,onClose}:{library:SteamLibrary;choices:SteamCoverChoices;hiddenIds:ReadonlySet<string>;syncStatus:SteamCoverSyncStatus;syncError:string;onChoose:(appid:number,gridId:number|null)=>void;onClose:()=>void}){
+export function SteamCoverManager({actionRef,library,choices,hiddenIds,syncStatus,syncError,onChoose,onClose}:{actionRef?:(node:HTMLDivElement|null)=>void;library:SteamLibrary;choices:SteamCoverChoices;hiddenIds:ReadonlySet<string>;syncStatus:SteamCoverSyncStatus;syncError:string;onChoose:(appid:number,gridId:number|null)=>void;onClose:()=>void}){
  const [query,setQuery]=useState('');
  const [filter,setFilter]=useState('全部');
  const games=useMemo(()=>{const needle=query.trim().toLowerCase();return library.archive.games.filter(game=>(filter==='全部'||hiddenIds.has('steam:'+game.appid)===(filter==='已隐藏'))&&(!needle||game.name.toLowerCase().includes(needle))).sort((a,b)=>a.name.localeCompare(b.name));},[library,query,hiddenIds,filter]);
  return <Modal title="Steam 封面管理" className="mobile-sheet steam-cover-manager" onClose={onClose}>
-  <div className="steam-management-heading"><div><h2 className="mobile-sheet-body-title">游戏封面管理</h2>{syncStatus==='offline'&&<p role="alert" title={syncError} className="steam-cover-sync-status is-error">同步失败，已保留在本机</p>}{syncStatus==='local'&&<p>仅本机保存</p>}</div><label className="steam-management-search"><input aria-label="搜索游戏" type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder="搜索游戏"/></label></div>
+  <div className="steam-management-heading"><div><h2 className="mobile-sheet-body-title">游戏封面管理</h2><div className="platform-sub-actions" ref={actionRef}/>{syncStatus==='offline'&&<p role="alert" title={syncError} className="steam-cover-sync-status is-error">同步失败，已保留在本机</p>}{syncStatus==='local'&&<p>仅本机保存</p>}</div><label className="steam-management-search"><input aria-label="搜索游戏" type="search" value={query} onChange={event=>setQuery(event.target.value)} placeholder="搜索游戏"/></label></div>
   <div className="steam-visibility" role="group" aria-label="游戏可见性">
    {['全部','未隐藏','已隐藏'].map(value=><button type="button" key={value} aria-pressed={filter===value} onClick={()=>setFilter(value)}>{value}</button>)}
    <span role="status">{games.length?games.length+' 款':'暂无游戏'}</span>

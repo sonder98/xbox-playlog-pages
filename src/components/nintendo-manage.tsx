@@ -1,3 +1,4 @@
+import {createPortal} from 'react-dom';
 import {useState,useEffect,useRef} from 'react';
 import {RefreshCw,Image as ImageIcon,Link2,Gamepad2,Copy,ClipboardPaste,X,ChevronRight} from 'lucide-react';
 import {manualSyncToken,nintendoOwnerProof} from '../vault';
@@ -5,7 +6,7 @@ import {readNintendoAuthSession,writeNintendoAuthSession,type NintendoAuthSessio
 import {NintendoMark} from './platform-mark';
 import type {NintendoLibrary} from '../nintendo';
 import {platformHealth,type HealthFeed} from '../platform-health';
-import {PlatformRowIdentity,PlatformHealthBadge,PlatformMoreMenu} from './platform-health-badge';
+import {PlatformRowIdentity,PlatformHealthBadge} from './platform-health-badge';
 import {Modal} from './game';
 const endpoint='https://api.github.com/repos/sonder98/xbox-playlog-pages/actions/workflows/nintendo-sync.yml';
 const workerUrl=(import.meta.env.VITE_NINTENDO_AUTH_WORKER_URL||'').replace(/\/+$/,'');
@@ -31,7 +32,7 @@ async function workerRequest(path:string,init:RequestInit={}){
  return responseBody;
 }
 const syncTime=(value:string|undefined)=>value?new Date(value).toLocaleTimeString('zh-CN',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',hour12:false}):'—';
-export function NintendoManage({library,onRefresh,healthFeed,healthNow,onCheckHealth,onManageCartridges}:{library:NintendoLibrary|null;onRefresh:()=>Promise<boolean>;healthFeed:HealthFeed;healthNow:number;onCheckHealth:()=>void;onManageCartridges:()=>void}){
+export function NintendoManage({actionTarget,closeManager,library,onRefresh,healthFeed,healthNow,onCheckHealth,onManageCartridges}:{actionTarget?:HTMLDivElement|null;closeManager?:()=>void;library:NintendoLibrary|null;onRefresh:()=>Promise<boolean>;healthFeed:HealthFeed;healthNow:number;onCheckHealth:()=>void;onManageCartridges:()=>void}){
  const [busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState(false);
  const [authSession,setAuthSession]=useState<NintendoAuthSession|null>(()=>readNintendoAuthSession());
  const [authJob,setAuthJob]=useState<NintendoAuthJob|null>(()=>readNintendoAuthJob());
@@ -141,11 +142,15 @@ export function NintendoManage({library,onRefresh,healthFeed,healthNow,onCheckHe
    </div>
    <div className="platform-card-mobile">
     <PlatformRowIdentity name="Switch" mark={<NintendoMark/>} health={health} count={library?.games.length||0} time={syncTime(library?.fetchedAt)} problem={error&&!authSession?'同步或授权失败':undefined}/>
-    <div className="platform-card-footer"><button type="button" className="platform-card-sync" aria-label="立即同步" disabled={busy||!!authJob||health.state==='syncing'} onClick={()=>void dispatch(false)}><RefreshCw size={18} className={busy||!!authJob||health.state==='syncing'?'spin':''}/></button><button type="button" className="platform-card-action" aria-label="卡带管理" disabled={!library?.games.length} onClick={onManageCartridges}><Gamepad2 size={15}/><span>卡带管理</span><ChevronRight size={15}/></button>
-     <PlatformMoreMenu items={[{label:'刷新封面',icon:<ImageIcon size={15}/>,onSelect:()=>void dispatch(true),disabled:busy||!!authJob},{label:'重新连接账号',icon:<Link2 size={15}/>,onSelect:()=>void beginAuthorization(),disabled:busy||!!authJob||!workerUrl}]}/>
+    <div className="platform-card-footer"><button type="button" className="platform-card-sync" aria-label="立即同步" disabled={busy||!!authJob||health.state==='syncing'} onClick={()=>void dispatch(false)}><RefreshCw size={18} className={busy||!!authJob||health.state==='syncing'?'spin':''}/></button><button type="button" className="platform-card-action" aria-label="卡带管理" onClick={onManageCartridges}><Gamepad2 size={15}/><span>卡带管理</span><ChevronRight size={15}/></button>
+     
     </div>
    </div>
-   {notice&&!authSession&&<div className={'platform-card-feedback '+(error?'inline-error':'nintendo-manage-notice')} role={error?'alert':'status'}>{notice}</div>}
+   {actionTarget&&createPortal(<>
+    <button type="button" className="secondary" disabled={busy||!!authJob} onClick={()=>{closeManager?.();void dispatch(true)}}><ImageIcon size={15}/>刷新封面</button>
+    <button type="button" className="secondary" disabled={busy||!!authJob||!workerUrl} onClick={()=>{closeManager?.();void beginAuthorization()}}><Link2 size={15}/>重新连接账号</button>
+   </>,actionTarget)}
+  {notice&&!authSession&&<div className={'platform-card-feedback '+(error?'inline-error':'nintendo-manage-notice')} role={error?'alert':'status'}>{notice}</div>}
   </section>
   {isMobile&&authOpen&&<Modal title="重新连接 Nintendo 账号" onClose={()=>{if(!busy&&!authJob)setAuthOpen(false);}} className="mobile-sheet nintendo-auth-sheet">{authPanel}</Modal>}
  </>;
