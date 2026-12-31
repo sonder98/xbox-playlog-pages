@@ -50,6 +50,7 @@ const loadManagement=()=>import('./components/management-panels');
 const NintendoManage=lazy(()=>loadManagement().then(m=>({default:m.NintendoManage})));
 const PlayStationManage=lazy(()=>loadManagement().then(m=>({default:m.PlayStationManage})));
 const SteamManage=lazy(()=>loadManagement().then(m=>({default:m.SteamManage})));
+const CoverLab=lazy(()=>import("./components/cover-lab"));
 const SteamCoverManager=lazy(()=>import('./components/steam-cover-manager').then(m=>({default:m.SteamCoverManager})));
 const XboxManage=lazy(()=>loadManagement().then(m=>({default:m.XboxManage})));
 const SyncHistory=lazy(()=>loadManagement().then(m=>({default:m.SyncHistory})));
@@ -72,6 +73,7 @@ export default function Dashboard({refreshFromCache=false,theme,chooseTheme}:{re
  const [playstation,setPlayStation]=useState<PlayStationLibrary|null>(initial.playstation);
  const [nintendo,setNintendo]=useState<NintendoLibrary|null>(initial.nintendo),[platform,setPlatform]=useState<PlatformFilter>('all');
  const [steam,setSteam]=useState<SteamLibrary|null>(initial.steam);
+ const [study,setStudy]=useState(()=>typeof window!=="undefined"&&new URLSearchParams(window.location.search).get("cover-lab")==="1");
  const [steamCoverManagerOpen,setSteamCoverManagerOpen]=useState(false);
  const [manualPhase,setManualPhase]=useState<'idle'|'queued'|'running'|'deploying'|'ready'|'error'>('idle');
 
@@ -309,6 +311,7 @@ export default function Dashboard({refreshFromCache=false,theme,chooseTheme}:{re
    {displayError&&<p className="inline-error" role="alert">{displayError}</p>}
    <div className="display-manager-footer"><button className="secondary" disabled={savingDisplay} onClick={()=>setManageDisplay(false)}>取消</button><button className="primary" disabled={savingDisplay} onClick={saveDisplay}>{savingDisplay?'保存中…':'保存展示设置'}</button></div>
  </Modal>}
+ {study&&steam&&<DeferredPanel><CoverLab library={steam} onClose={()=>setStudy(false)}/></DeferredPanel>}
  {steamCoverManagerOpen&&tab==='manage'&&steam&&<DeferredPanel><SteamCoverManager library={steam} choices={steamCoverChoices} hiddenIds={hiddenSet} syncStatus={steamCoverSync.status} syncError={steamCoverSync.error} onChoose={chooseSteamCover} onClose={()=>setSteamCoverManagerOpen(false)}/></DeferredPanel>}
  {manageCartridges&&tab==='manage'&&<CartridgeManager games={nintendo?.games||[]} hiddenIds={hiddenIds} preferences={cartridge.preferences} onSave={cartridge.save} onClose={()=>setManageCartridges(false)} loading={cartridge.loading} syncError={cartridge.error}/>}
   {mythicShowcase&&tab==='library'&&current&&<MythicShowcase posters={mythicPosters} profile={current.profile}

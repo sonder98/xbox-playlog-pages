@@ -257,3 +257,9 @@ export function syncDisplay(edit?:DisplayPreferences&{previous:string[]}):Promis
  displayQueue=pending.catch(()=>null);
  return pending;
 }
+
+export async function loadSteamPreview(){
+ const response=await fetch(import.meta.env.BASE_URL+'steam-compositions.json');
+ if(!response.ok||!password)throw Error('预览不可用');
+ return decryptVault(await response.json(),password);
+}
