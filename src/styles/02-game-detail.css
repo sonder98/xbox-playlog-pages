@@ -709,7 +709,7 @@
  display:grid;place-items:center;width:100%;aspect-ratio:16/9;min-width:0;
  overflow:hidden;border:1px solid var(--border);border-radius:11px;background:var(--surface-raised);
 }
-.achievement-wall-inspect.is-playstation .achievement-wall-inspect-art{aspect-ratio:1}
+.achievement-wall-inspect:is(.is-playstation,.is-steam) .achievement-wall-inspect-art{aspect-ratio:1;grid-template: minmax(0,1fr) / minmax(0,1fr)}
 .achievement-wall-inspect-art img{display:block;width:100%;height:100%;object-fit:contain}
 .achievement-wall-inspect-copy{display:grid;grid-template-rows:auto auto auto;gap:6px;min-width:0}
 .achievement-wall-inspect-title-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0}
