@@ -20,7 +20,7 @@ export default function CoverLab({library,onClose}:{library:SteamLibrary;onClose
  {games.filter(({g})=>g.name.toLowerCase().includes(keyword.trim().toLowerCase())).sort((a,b)=>rank(a)-rank(b)).map(({g,grid,own})=>
  <article key={g.appid}><h3>{g.name}</h3>
  {[{label:'SteamGridDB',list:grid.map((x,i)=>({url:steamArtSource(x,import.meta.env.BASE_URL),title:'TOP '+(i+1)}))},
- {label:'自动合成',list:own.map(x=>({url:'data:image/webp;base64,'+x.src,title:(x.lang==='english'?'英':'中')+' · '+(x.pos==='bottom'?'居下':x.pos==='left'?'左上':'右上')}))}].map(({label,list})=>
+ {label:'自动合成',list:own.map(x=>({url:'data:image/webp;base64,'+x.src,title:(x.lang==='english'?'英':'中')+' · '+(x.pos==='bottom'?'居下':x.pos==='top'?'居上':x.pos==='left'?'左上':'右上')}))}].map(({label,list})=>
  <div key={label}><p>{label}{!list.length&&'　—　暂无候选'}</p><div className="study-grid">{list.map(({url,title},i)=><button type="button" key={i} onClick={()=>show(url)}><img src={url} alt="" loading="lazy" decoding="async"/>{title}</button>)}</div></div>)}
  </article>)}
  {zoom&&<button className="study-zoom" aria-label="关闭大图" onClick={()=>show('')}><img src={zoom} alt="方形封面预览"/></button>}
