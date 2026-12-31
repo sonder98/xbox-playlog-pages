@@ -22,14 +22,20 @@ export async function trackSteamDays(report,previous,password){
   }
   state.checked=at;
  }
- if(previous&&!previous.dailyState&&process.env.GITHUB_ACTIONS){
+ if(previous&&!previous.dailyState?.migrated&&!Object.keys(state.days).length&&process.env.GITHUB_ACTIONS){
   try{
    const git=(...args)=>execFileSync('git',args,{encoding:'utf8',maxBuffer:30000000,stdio:['ignore','pipe','ignore']});
-   const commits=git('log','-80','--format=%H','refs/remotes/origin/data/steam-web','--','steam-vault.json').trim().split('\n').reverse();
+   git('fetch','--no-tags','--depth=80','origin','refs/heads/data/steam-web');
+   const commits=git('log','-80','--format=%H','FETCH_HEAD','--','steam-vault.json').trim().split('\n').reverse();
+   if(commits.length>1){
+    state.accounts={};
+    delete state.checked;
+   }
    for(const id of commits){
     const snap=await decryptVault(JSON.parse(git('show',id+':steam-vault.json')),password);
     if(snap.complete&&Date.parse(snap.checkedAt)<=Date.parse(previous.checkedAt)){sample(snap,restored===0);restored++;}
    }
+   if(restored>1)state.migrated=true;
   }catch{console.warn('Steam daily history migration limited to readable snapshots');}
  }
  if(previous)sample(previous,!state.checked);
