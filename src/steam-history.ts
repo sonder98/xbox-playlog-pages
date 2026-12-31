@@ -14,12 +14,12 @@ export function steamSyncHistory(archive:Checkpoint|null|undefined):SteamSyncEnt
  }
  const at=new Date(archive.checkedAt).toISOString();
  if(!entries.has(at))entries.set(at,{at,mechanism:'unknown',games:archive.games.length});
- return [...entries.values()].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).slice(0,720);
+ return [...entries.values()].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).slice(0,100);
 }
 export function appendSteamSync(previous:Checkpoint|null,current:Checkpoint,mechanism:unknown,requestId:unknown):SteamSyncEntry[]{
  const history=steamSyncHistory(previous);
  if(current.complete!==true||!validDate(current.checkedAt)||!Array.isArray(current.games))return history;
  const at=new Date(current.checkedAt).toISOString();
  const entry:SteamSyncEntry={at,mechanism:typeof mechanism==='string'&&mechanisms.has(mechanism)?mechanism as SteamSyncMechanism:'unknown',games:current.games.length,...(validId(requestId)?{requestId}:{})};
- return [entry,...history.filter(item=>item.at!==at)].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).slice(0,720);
+ return [entry,...history.filter(item=>item.at!==at)].sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).slice(0,100);
 }

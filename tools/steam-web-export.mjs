@@ -35,6 +35,18 @@ export async function exportSteamWebArchive(input,outputDir,password){
  if(archive.artwork?.cache){
   for(const [key,item] of Object.entries(archive.artwork.cache))archive.artwork.cache[key]=await externalize(item,mediaDir,stats);
  }
+ if(process.env.GITHUB_ACTIONS==='true'&&process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+  try{
+   const readIndex=async name=>(await decryptVault(JSON.parse(await readFile(new URL('../public/'+name+'.json',import.meta.url),'utf8')),password)).rows;
+   const [original,updated]=await Promise.all([readIndex('steam-compositions'),readIndex('frame-lab')]);
+   archive.compositions={};
+   for(const {appid} of archive.games){
+    const items=updated[appid]||[];
+    archive.compositions[appid]=[...items,...(original[appid]||[]).filter(old=>!items.some(item=>item.before===old.hash||item.lang===old.lang&&item.pos===old.pos))];
+   }
+   console.log('Embedded Steam cover index',Object.values(archive.compositions).flat().length);
+  }catch{delete archive.compositions;}
+ }
  const encrypted=JSON.stringify(await encryptVault(archive,password,2));
  await mkdir(outputDir,{recursive:true});
  const temp=join(outputDir,'steam-vault.json.tmp');
