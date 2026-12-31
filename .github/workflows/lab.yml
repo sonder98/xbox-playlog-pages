@@ -1,0 +1,37 @@
+name: Square preview
+on:
+  push:
+    branches: [experiment/frame-soft-1231]
+    paths: [compose.mjs]
+permissions:
+  contents: write
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: |
+          npm ci --ignore-scripts
+          git fetch --depth=1 origin data/steam-web
+          git show FETCH_HEAD:steam-vault.json >input.json
+      - env:
+          APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD || secrets.APP_PASSWORD }}
+        run: |
+          mkdir heroes composed
+          node --experimental-strip-types compose.mjs --prepare
+      - run: |
+          curl -fsSL --retry 3 https://raw.githubusercontent.com/nagadomi/lbpcascade_animeface/master/lbpcascade_animeface.xml -o anime.xml
+          pip install -q torch==2.8.0 torchvision==0.23.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q 'ultralytics==8.3.220' 'opencv-python==4.11.0.86' 'numpy<2.3'
+          python detect.py
+      - env:
+          APP_PASSWORD: ${{ secrets.NEW_APP_PASSWORD || secrets.APP_PASSWORD }}
+        run: node --experimental-strip-types compose.mjs
+      - run: |
+          git add -f composed steam-compositions.json
+          git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com commit -m 'Encrypted cover preview'
+          git push origin HEAD:experiment/frame-soft-1231
+          echo TEST $(git rev-parse HEAD:steam-compositions.json) $(git rev-parse HEAD:composed)
