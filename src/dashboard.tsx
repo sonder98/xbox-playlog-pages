@@ -34,7 +34,8 @@ import {rankDustyGames} from './dusty-games';
 import {AchievementPreview,AchievementJourney,AchievementShowcases} from './components/achievement-heatmap';
 import {createLibraryMetrics,selectLibraryGames} from './library-view';
 import {loadScorePreview,syncDisplay,api,playtimeLedgerForBackup,pcMetascoresForDisplay,startupSnapshot} from './vault';
-import {toSteamGame,type SteamLibrary} from './steam.ts';
+import {loadSteamPreview} from './vault';
+import {composedCovers,type CompositionIndex,toSteamGame,type SteamLibrary} from './steam.ts';
 import {steamSyncHistory} from './steam-history';
 import {GameLibrarySortControl,GameLibrarySearchControl} from './components/achievement-sort-control';
 import {normalizeGameLibrarySort,type GameLibraryFilter,type GameLibrarySort} from './game-library-sort';
@@ -72,9 +73,18 @@ export default function Dashboard({refreshFromCache=false,theme,chooseTheme}:{re
  const [records,setRecords]=useState<RecordData[]>(initial.records),[modal,setModal]=useState<'sync'|'artwork'|null>(null),[error,setError]=useState(initial.preferenceError),[notice,setNotice]=useState(''),[loading]=useState(false),[query,setQuery]=useState(''),[sort,setSort]=useState<GameLibrarySort|'metacritic'>(scoreShortcut?'metacritic':'recent'),[filter,setFilter]=useState<GameLibraryFilter>('all');
  const [playstation,setPlayStation]=useState<PlayStationLibrary|null>(initial.playstation);
  const [nintendo,setNintendo]=useState<NintendoLibrary|null>(initial.nintendo),[platform,setPlatform]=useState<PlatformFilter>('all');
- const [steam,setSteam]=useState<SteamLibrary|null>(initial.steam);
- const [study,setStudy]=useState(()=>typeof window!=="undefined"&&new URLSearchParams(window.location.search).get("cover-lab")==="1");
  const [steamCoverManagerOpen,setSteamCoverManagerOpen]=useState(false);
+ const [rawSteam,setSteam]=useState<SteamLibrary|null>(initial.steam);
+ const [compositions,setCompositions]=useState<CompositionIndex|null>(null);
+ useEffect(()=>{
+  if(!rawSteam||compositions)return;
+  let active=true;
+  loadSteamPreview().then(({rows})=>{if(active)setCompositions(rows)}).catch(()=>{});
+  return ()=>{active=false};
+ },[rawSteam,compositions,steamCoverManagerOpen]);
+ const steam=useMemo(()=>rawSteam&&compositions?{...rawSteam,archive:{...rawSteam.archive,games:rawSteam.archive.games.map(row=>({...row,composed:composedCovers(compositions[row.appid])}))}}:rawSteam,[rawSteam,compositions]);
+ const [study,setStudy]=useState(()=>typeof window!=="undefined"&&new URLSearchParams(window.location.search).get("cover-lab")==="1");
+ 
  const [manualPhase,setManualPhase]=useState<'idle'|'queued'|'running'|'deploying'|'ready'|'error'>('idle');
 
  const [mythicFont,setMythicFont]=useState(readMythicFont);

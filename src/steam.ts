@@ -7,7 +7,7 @@ export type SteamArchiveAchievement={id:string;name:string|null;description:stri
 export type SteamArchiveGroup={id:string;kind:'base'|'dlc'|'other';name:string;achievementIds:string[];archived?:boolean;total:number;earned:number|null};
 export type SteamArchiveProgress={total:number|null;unlocked:number|null;items:SteamArchiveAchievement[];groups?:SteamArchiveGroup[];groupStatus?:string;stale?:boolean};
 export type SteamAccountRecord={account:number;recentMinutes?:number|null;minutes:number|null;lastPlayed:string|null;achievements:SteamArchiveProgress|null};
-export type SteamArchiveGame={nativeArtwork?:{square?:SteamNativeArt|null;officialSquare?:SteamNativeArt|null;hero?:SteamNativeArt|null;portraitCrop?:SteamNativeArt|null;sgdb?:{selectedId:number|null;candidates:SteamNativeArt[]}};appid:number;name:string;minutes:number|null;lastPlayed:string|null;score:number|null;header:string|null;capsule:string|null;libraryPortrait:string|null;accounts:number[];completionAccount:number;achievements:SteamArchiveProgress|null;accountRecords:SteamAccountRecord[]};
+export type SteamArchiveGame={composed?:SteamNativeArt[];nativeArtwork?:{square?:SteamNativeArt|null;officialSquare?:SteamNativeArt|null;hero?:SteamNativeArt|null;portraitCrop?:SteamNativeArt|null;sgdb?:{selectedId:number|null;candidates:SteamNativeArt[]}};appid:number;name:string;minutes:number|null;lastPlayed:string|null;score:number|null;header:string|null;capsule:string|null;libraryPortrait:string|null;accounts:number[];completionAccount:number;achievements:SteamArchiveProgress|null;accountRecords:SteamAccountRecord[]};
 export type SteamArchive={schemaVersion:1;platform:'Steam';checkedAt:string;complete:boolean;accounts:{account:number;status:string}[];games:SteamArchiveGame[];history?:SteamSyncEntry[];artwork?:{cache:Record<string,{type:string;data?:string;path?:string;size?:number}>}};
 export type SteamLibrary={fetchedAt:string;archive:SteamArchive;images:Map<string,string>};
 export type SteamGame=Game&{platform:'steam';appid:number;steamScore:number|null;accountRecords:SteamAccountRecord[];accountIds:number[]};
@@ -22,6 +22,7 @@ const validPath=(value:unknown):value is string=>typeof value==='string'&&/^asse
 const artAvailable=(value:SteamNativeArt)=>!!value&&imageTypes.has(value.type)&&(validPath(value.path)||typeof value.data==='string'&&value.data.length<=1_400_000);
 export function steamArtSource(value:SteamNativeArt|undefined,base:string):string{
  if(!value||!imageTypes.has(value.type))return '';
+ if(value.source==='composed'&&value.path&&/^composed\/[a-f0-9]{64}\.webp$/.test(value.path))return base+value.path;
  if(validPath(value.path))return base+value.path;
  return typeof value.data==='string'?'data:'+value.type+';base64,'+value.data:'';
 }
@@ -71,12 +72,24 @@ export function steamOfficialCover(row:SteamArchiveGame){
  if(portrait&&portrait.width===portrait.height&&portrait.width>=128&&artAvailable(portrait))return portrait;
  return undefined;
 }
+export type CompositionIndex=Record<string,{lang:string;pos:string;hash:string}[]>;
+export function composedCovers(items:CompositionIndex[string]=[]):SteamNativeArt[]{
+ const positions=['bottom','left','right','top'],labels=['居下','左上','右上','居上'];
+ return items.flatMap(({lang,pos,hash})=>{
+  const i=positions.indexOf(pos);
+  if(i<0||!['schinese','english'].includes(lang)||!/^[a-f0-9]{64}$/.test(hash))return [];
+  const english=lang==='english';
+  return [{type:'image/webp',width:640,height:640,source:'composed',path:'composed/'+hash+'.webp',
+   gridId:2100000000+(english?4:0)+i,tier:(english?'英':'中')+'·'+labels[i]}];
+ });
+}
 export function steamSelectedCover(row:SteamArchiveGame,choices:SteamCoverChoices){
  const candidates=steamCoverCandidates(row);
- return candidates.find(candidate=>candidate.gridId===choices[String(row.appid)])??candidates[0]??steamOfficialCover(row);
+ return row.composed?.find(x=>x.gridId===choices[String(row.appid)])??candidates.find(candidate=>candidate.gridId===choices[String(row.appid)])??candidates[0]??steamOfficialCover(row);
 }
 export function steamCoverSourceLabel(row:SteamArchiveGame,choices:SteamCoverChoices){
  const candidates=steamCoverCandidates(row),selected=steamSelectedCover(row,choices);
+ if(selected?.source==="composed")return "自动合成 · "+selected.tier;
  if(candidates.length){const index=candidates.findIndex(candidate=>candidate.gridId===selected?.gridId);return index>0?'SteamGridDB · 手动选择 TOP'+(index+1):'SteamGridDB · 推荐封面';}
  const fallback=steamOfficialCover(row);
  return fallback?.tier==='official-portrait-crop'?'Steam 官方竖向封面裁剪':fallback?'Steam 官方正方形封面':'暂无可用封面';

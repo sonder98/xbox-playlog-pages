@@ -259,7 +259,7 @@ export function syncDisplay(edit?:DisplayPreferences&{previous:string[]}):Promis
 }
 
 export async function loadSteamPreview(){
- const response=await fetch(import.meta.env.BASE_URL+'steam-compositions.json');
+ const response=await fetch(import.meta.env.BASE_URL+'steam-compositions.json?v=2',{cache:'no-cache'});
  if(!response.ok||!password)throw Error('预览不可用');
  return decryptVault(await response.json(),password);
 }

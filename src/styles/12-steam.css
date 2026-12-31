@@ -91,3 +91,7 @@
   background:repeating-linear-gradient(90deg,#367eae 0%,#4292c8 10%,#73bcea 20%,#c6edff 25%,#73bcea 32%,#4292c8 42%,#367eae 50%);
  }
 }
+
+.cover-source-title{font-size:12px;line-height:1.5;color:var(--text-muted);margin:0 0 5px}
+.steam-cover-management-options+.cover-source-title{margin-top:12px}
+@media(max-width:480px){.steam-cover-management-option span{font-size:10px;letter-spacing:0}}
