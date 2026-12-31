@@ -1,0 +1,10 @@
+import {decryptVault} from './src/crypto.ts';
+import fs from 'node:fs';
+const read=p=>decryptVault(JSON.parse(fs.readFileSync(p)),process.env.APP_PASSWORD);
+const {games}=await read('input.json');
+const {appid}=games.find(g=>/mahjong|雀魂/i.test(g.name));
+const old=(await read('old.json')).rows[appid], current=(await read('public/steam-compositions.json')).rows[appid];
+console.log('TEST',appid,current.map(x=>x.pos));
+fs.writeFileSync('id',String(appid));
+fs.writeFileSync('old.webp',Buffer.from(old[0].src,'base64'));
+fs.copyFileSync('public/composed/'+current[0].hash+'.webp','new.webp');
