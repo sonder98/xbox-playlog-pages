@@ -1,0 +1,61 @@
+type Tile={x:number;y:number;side:number};
+type Pattern={width:number;height:number;tiles:Tile[]};
+const cache=new Map<number,Pattern[]>();
+
+function patterns(count:number){
+ const saved=cache.get(count);
+ if(saved)return saved;
+ const result:Pattern[]=[];
+ if(count===11){
+  const tiles=[[0,0,8],[8,0,6],[14,0,5],[14,5,5],[8,6,4],[12,6,2],[0,8,2],[2,8,2],[4,8,2],[6,8,2],[12,8,2]];
+  result.push({width:19,height:10,tiles:tiles.map(([x,y,side])=>({x,y,side}))});
+ }
+ for(let width=3;width<=11;width++)for(let height=Math.ceil(width/2.6);height<=Math.ceil(width/1.7);height++){
+  if(width*height<count)continue;
+  const heights=Array<number>(width).fill(0),placed:Tile[]=[],seen=new Set<string>();
+  let budget=1600;
+  function fill(left:number){
+   if(--budget<0||left<count-placed.length)return;
+   if(placed.length===count){
+    if(left)return;
+    const tiles=placed.slice().sort((a,b)=>b.side-a.side),key=tiles.map(t=>t.side).join(',');
+    if(!seen.has(key)){seen.add(key);result.push({width,height,tiles});}
+    return;
+   }
+   const y=Math.min(...heights),x=heights.indexOf(y);
+   let side=0;
+   while(heights[x+side]===y&&y+side<height)side++;
+   for(;side>0&&budget>0;side--){
+    heights.fill(y+side,x,x+side);
+    placed.push({x,y,side});fill(left-side*side);placed.pop();
+    heights.fill(y,x,x+side);
+   }
+  }
+  fill(width*height);
+ }
+ cache.set(count,result);
+ return result;
+}
+
+export function coverLayout(minutes:number[]):Pattern{
+ const count=minutes.length,total=minutes.reduce((a,b)=>a+b,0);
+ const cols=Math.min(8,Math.max(3,Math.ceil(Math.sqrt(count*2))));
+ let best:Pattern={width:cols,height:Math.ceil(count/cols),tiles:minutes.map((_,i)=>({x:i%cols,y:Math.floor(i/cols),side:1}))};
+ let cost=Infinity;
+ if(count>=3&&count<=24&&total>0)for(const candidate of patterns(count)){
+  const {width,height,tiles}=candidate;
+  const error=tiles.reduce((sum,t,i)=>sum+(t.side/Math.sqrt(width*height)-Math.sqrt(minutes[i]/total))**2,0);
+  const score=error+.12*(width/height-2)**2;
+  if(score<cost){cost=score;best=candidate;}
+ }
+ return best;
+}
+
+export function periodMinutes(days:Record<string,Record<string,number>>|undefined,start:string,end:string){
+ const totals=new Map<string,number>();
+ for(const [day,entries] of Object.entries(days??{})){
+  if(day<start||day>end||day<'2026-11-01')continue;
+  for(const [id,value] of Object.entries(entries))if(Number.isFinite(value)&&value>0)totals.set(id,(totals.get(id)??0)+value);
+ }
+ return totals;
+}
