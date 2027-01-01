@@ -3,20 +3,29 @@
  position:absolute;display:block;aspect-ratio:1;min-width:0;min-height:0;
  padding:0;border:0;background:none;cursor:pointer;container-type:inline-size;
 }
-.play-wall .play-tile>.game-cover{
+.play-wall .play-tile>.play-art{
+ position:absolute;inset:2px;display:block;overflow:hidden;
+ border-radius:clamp(4px,12cqw,10px);isolation:isolate;
+}
+.play-wall .play-art>.game-cover{
  display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;
- position:absolute;inset:2px;width:auto;height:auto;min-width:0;min-height:0;
+ position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;min-width:0;min-height:0;
  box-sizing:border-box;border-radius:clamp(4px,12cqw,10px);
  box-shadow:none;overflow:hidden;isolation:isolate;
 }
-.play-wall .play-tile>.game-cover.completion-frame{
- border-width:clamp(1px,3cqw,2px);overflow:visible;
- clip-path:inset(0 round clamp(4px,12cqw,10px));
+.play-wall .play-art>.game-cover.completion-frame{
+ --rim:clamp(1px,3cqw,2px);
+ border-width:0;
 }
-.play-wall .play-tile>.game-cover.completion-frame::before{
- inset:calc(-1 * clamp(1px,3cqw,2px));padding:clamp(1px,3cqw,2px);
+.play-wall .play-art>.game-cover.completion-frame::after{
+ content:"";position:absolute;inset:0;box-sizing:border-box;
+ border:var(--rim) solid;border-color:inherit;border-radius:inherit;
+ pointer-events:none;z-index:3;
 }
-.play-wall .play-tile>.game-cover .cover-artwork{
+.play-wall .play-art>.game-cover.completion-frame::before{
+ inset:0;padding:var(--rim);
+}
+.play-wall .play-art>.game-cover .cover-artwork{
  width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;border-radius:inherit
 }
 .play-wall .play-tile .game-cover .completion-ornament{width:72%;height:auto;bottom:0}
@@ -26,4 +35,11 @@
  color:#fff;background:transparent;padding:0;white-space:nowrap;
  text-shadow:0 0 1px #000,0 1px 2px #000,0 0 .32em #000b;
  pointer-events:none;
+}
+
+.play-wall .play-art .ps-completion-ornament{
+ bottom:0;width:min(72%,84px);height:auto;aspect-ratio:150/42;
+}
+.play-wall .play-art .ps-completion-ornament .ps-trophy{
+ width:28%;height:100%;object-fit:contain;
 }

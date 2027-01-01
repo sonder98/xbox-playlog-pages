@@ -87,7 +87,7 @@ function PlayWall({games,ledger,start,end,onOpenGame,overview=false,history}:{hi
     const label=game.name+' · '+(historical?minutes+' 个活跃日':fmtDailyHours(minutes))+' · '+share.toFixed(1)+'%';
     return <button key={game.id} type="button" className="play-tile" data-game-id={game.id} aria-label={label} title={label} onClick={()=>onOpenGame(game.id)}
      style={{top:y/layout.height*100+'%',left:x/layout.width*100+'%',width:side/layout.width*100+'%'}}>
-     <GameCover game={game}/>
+     <span className="play-art"><GameCover game={game}/></span>
      <b>{share<1?'<1':share>99&&share<100?'>99':Math.round(share)}%</b>
     </button>
    })}
