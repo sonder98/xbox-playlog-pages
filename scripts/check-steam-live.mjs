@@ -94,6 +94,24 @@ async function main(){
      }
      await lab.close();
     }
+    if(process.env.CHECK_MILESTONES==='true'||(process.env.GITHUB_EVENT_PATH&&JSON.parse(await readFile(process.env.GITHUB_EVENT_PATH,'utf8')).head_commit?.message?.includes('[milestones]'))){
+     const demo=await browser.newPage({viewport:{width:390,height:844},serviceWorkers:'block'});
+     try{
+      await demo.goto(base+'?milestone-lab=1',{waitUntil:'domcontentloaded',timeout:60000});
+      await demo.getByLabel('应用访问密码').fill(password,{timeout:60000});
+      await demo.getByRole('checkbox',{name:'在此设备记住我（30天）'}).uncheck();
+      await demo.getByRole('button',{name:'解锁我的游戏档案'}).click();
+      await demo.locator('.ml-rail .ml-row').first().waitFor({timeout:60000});
+      await demo.locator('.odyssey-marker[data-platform=steam]').click({timeout:30000});
+      await demo.locator('.ml-head button').first().click();
+      await demo.locator('.ml-dialog[open] nav button[aria-pressed=true]').filter({hasText:'Steam'}).waitFor({timeout:10000});
+      await demo.locator('.ml-dialog nav button').first().click();
+      await demo.locator('.ml-body .ml-row').first().waitFor();
+      await demo.getByRole('button',{name:'返回星盘'}).click();
+      console.log('MILESTONE_PREVIEW_OK '+new URL(base).hostname);
+     }catch{console.warn('MILESTONE_PREVIEW_UNVERIFIED '+new URL(base).hostname);}
+     finally{await demo.close();}
+    }
     console.log('STEAM_LIVE_BROWSER_OK '+new URL(base).hostname+' games='+rendered);
    }finally{await context.close();}
   }

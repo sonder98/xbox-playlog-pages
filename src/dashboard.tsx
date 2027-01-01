@@ -4,7 +4,7 @@ import {addMissingPublicReviews} from './score-reference';
 import {NAV_DIAGNOSTICS_KEY} from './nav-diagnostics';
 import {sortNintendoByPlaytime} from './nintendo-game-detail';
 'use client';
-import {lazy,memo,useEffect,useMemo,useRef,useState} from 'react';
+import {Suspense,lazy,memo,useEffect,useMemo,useRef,useState} from 'react';
 import {Gamepad2,LayoutDashboard,Library,Settings,CalendarDays,Search,Clock3,Trophy,X,ArrowRight,ChevronRight,SlidersHorizontal,EyeOff,Sun,Moon,Type,Check} from 'lucide-react';
 import {officialGameVisible,type Game,type RecordData} from './data';
 import {GameCard,GameCover,GameDetail,Modal} from './components/game';
@@ -47,6 +47,8 @@ import {MYTHIC_FONTS,readMythicFont,applyMythicFont,saveMythicFont,loadMythicTit
 const dt=(s:string|null)=>s?new Date(s).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):'尚未同步';
 // Keep all heavily used browsing components eager. Only management and
 // explicitly opened design labs are split from the initial application.
+const milestoneLab=typeof window!=="undefined"&&new URLSearchParams(window.location.search).get('milestone-lab')==='1';
+const MilestoneLab=lazy(()=>import('./components/milestone-lab'));
 const loadManagement=()=>import('./components/management-panels');
 const NintendoManage=lazy(()=>loadManagement().then(m=>({default:m.NintendoManage})));
 const PlayStationManage=lazy(()=>loadManagement().then(m=>({default:m.PlayStationManage})));
@@ -284,10 +286,11 @@ export default function Dashboard({refreshFromCache=false,theme,chooseTheme}:{re
  {tab==='overview'&&<>
  <section className="panel games-panel" data-overview-section="recent"><OverviewHeading title="最近游玩" badge={recent.length} label="全部游戏" onOpen={openLibrary}/><RecentGamesRail games={recent} onGame={openGame} nintendoMax={nintendoMax}/></section>
  <AchievementPreview games={achievementGames} records={records} playtimeLedger={combinedLedger} onOpen={openAchievementHistory} onOpenDay={openAchievementDay} onOpenGame={openAchievementGame}/>
+ {milestoneLab&&<PlatformOverview games={displayGames} ready={!!current} footer={focus=><Suspense fallback={null}><MilestoneLab key={focus||'all'} games={displayGames} focus={focus} onGame={openGame}/></Suspense>}/>}
  <AchievementShowcases games={games} onOpenRare={openAchievementShowcase} onOpenGap={openAchievementGapShowcase}/>
  <DustyPreview items={dusty} onOpen={openDusty} onGame={openGame}/>
  {!current&&!loading&&<section className="welcome"><div className="welcome-copy"><span className="pill"><span className="dot green"/>为你自己而建</span><h2>下一场冒险之前，<br/>先收藏走过的世界。</h2><p>读取 微软 Xbox 记录，汇集游戏、累计时长和成就。<br/>从今天开始，拥有一份持续生长的游戏档案。</p><button className="primary" onClick={()=>setModal('sync')}>开始连接 <ArrowRight size={17}/></button><small>数据来自微软 Xbox 官方接口</small></div><div className="hero-art" aria-hidden="true"><div className="orbit one"/><div className="orbit two"/><div className="orbit three"/><div className="controller"><Gamepad2 size={130} strokeWidth={1.1}/></div><div className="art-tag t1"><Trophy size={19}/>成就收藏</div><div className="art-tag t2"><Clock3 size={18}/>游戏时光</div><div className="spark s1"/><div className="spark s2"/></div></section>}
- <PlatformOverview games={allGames} ready={!!current}/>
+ {!milestoneLab&&<PlatformOverview games={allGames} ready={!!current}/>}
 
 </>}
  {tab==='dusty'&&<DustyDetails items={dusty} onGame={openGame}/>}

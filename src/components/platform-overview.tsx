@@ -14,7 +14,7 @@ const count=(n:number)=>n.toLocaleString('zh-CN');
 const hours=(minutes:number)=>(minutes/60).toLocaleString('zh-CN',{minimumFractionDigits:1,maximumFractionDigits:1});
 const honorName={xbox:'Mythic',playstation:'Platinum',steam:'Perfect Game'};
 const stars=[[38,73],[279,62],[60,247],[267,257],[159,19],[303,175]];
-export function PlatformOverview({games,ready}:{games:Game[];ready:boolean}){
+export function PlatformOverview({games,ready,footer}:{games:Game[];ready:boolean;footer?:(focus:OverviewPlatform|null)=>React.ReactNode}){
  const summary=useMemo(()=>platformOverview(games),[games]),segments=useMemo(()=>odysseySegments(summary.rows),[summary]);
  const root=useRef<HTMLElement>(null),entered=useRef(false);
  const [focus,setFocus]=useState<OverviewPlatform|null>(null),[visible,setVisible]=useState(false),[animate,setAnimate]=useState(false),[displayMinutes,setDisplayMinutes]=useState<number|null>(null);
@@ -63,5 +63,6 @@ export function PlatformOverview({games,ready}:{games:Game[];ready:boolean}){
     </button>
    </div>
   </div>
+  {footer?.(focus)}
  </section>;
 }
