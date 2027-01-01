@@ -81,13 +81,13 @@ function PlayWall({games,ledger,start,end,onOpenGame,overview=false,history}:{hi
  if(!total)return null;
  return <div className="ah-month-played" data-played-month={overview?'rolling':start.slice(0,7)}>
   <div className="ah-month-played-title"><span className="ah-month-played-label">{historical?'活跃天数占比':overview?'近期游玩':'本月游玩'}</span><small>{rows.length} 款{!historical&&total>0&&' · '+fmtDailyHours(total)}</small></div>
-  {total>0&&<div className="play-wall" data-count={rows.length} style={{aspectRatio:layout.width+'/'+layout.height}}>
-   {layout.tiles.map(({x,y,side},i)=>{
+  {total>0&&<div className="play-wall" data-count={rows.length}>
+   {layout.tiles.map(({x,y,side,spanY=side},i)=>{
     const {game,minutes}=rows[i],share=100*minutes/total;
     const label=game.name+' · '+(historical?minutes+' 个活跃日':fmtDailyHours(minutes))+' · '+share.toFixed(1)+'%';
     return <button key={game.id} type="button" className="play-tile" data-tone={side/layout.width>=.4?'large':side/layout.width>=.2?'medium':'small'} data-game-id={game.id} aria-label={label} title={label} onClick={()=>onOpenGame(game.id)}
-     style={{top:y/layout.height*100+'%',left:x/layout.width*100+'%',width:side/layout.width*100+'%'}}>
-     <span className="play-art"><GameCover game={game} wide={rows.length===1}/></span>
+     style={{top:y/layout.height*100+'%',left:x/layout.width*100+'%',width:side/layout.width*100+'%',height:spanY/layout.height*100+'%'}}>
+     <span className="play-art"><GameCover game={game} wide={rows.length===1||(rows.length===3&&side===3)}/></span>
      {rows.length===1&&<span className="play-solo-title">{game.name}</span>}
      <b>{share<1?'<1':share>99&&share<100?'>99':Math.round(share)}%</b>
     </button>
