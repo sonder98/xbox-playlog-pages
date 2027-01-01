@@ -1,11 +1,8 @@
-import {useEffect,useMemo,useRef,useState} from 'react';
-import {Check,Lock,Trophy,X} from 'lucide-react';
+import {type ReactNode,useEffect,useMemo,useRef,useState} from 'react';
+import {Trophy,X} from 'lucide-react';
 import type {Achievement,Game} from '../data.ts';
 import {isPlayStationGame} from '../playstation.ts';
 import {achievementRarityTier} from '../rare-achievements.ts';
-import {AchievementRarityIcon} from './achievement-rarity-icon.ts';
-import {GamerscoreIcon} from './gamerscore-icon.tsx';
-import {PlayStationTrophy} from './playstation-art.tsx';
 import {achievementWallHonor,achievementWallTileStyle,type AchievementWallLayout,type AchievementWallTile} from '../achievement-wall.ts';
 
 import {constrainedWallLayout} from '../wall-size-lab.ts';
@@ -49,17 +46,11 @@ function WallTile({tile,layout,selected,onSelect,xbox}:{xbox:boolean;tile:Achiev
  </button>;
 }
 
-function inspectTime(value:string|null):string{
- if(!value||!Number.isFinite(Date.parse(value)))return '时间暂缺';
- return new Date(value).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
-}
-
-function AchievementWallInspect({achievement,ps,steam,onClose}:{achievement:Achievement;ps:boolean;steam:boolean;onClose:()=>void}){
- const [attempt,setAttempt]=useState(0);
+function AchievementWallInspect({children,ps,steam,onClose}:{children:ReactNode;ps:boolean;steam:boolean;onClose:()=>void}){
  const panelRef=useRef<HTMLElement>(null);
  const closeRef=useRef(onClose);
  closeRef.current=onClose;
- useEffect(()=>setAttempt(0),[achievement.id,achievement.image,achievement.cachedImage]);
+
  useEffect(()=>{
   const dismiss=(event:MouseEvent)=>{
    if(!(event.target instanceof Element)||panelRef.current?.contains(event.target)||event.target.closest('.achievement-wall-tile'))return;
@@ -68,39 +59,13 @@ function AchievementWallInspect({achievement,ps,steam,onClose}:{achievement:Achi
   document.addEventListener('click',dismiss);
   return ()=>document.removeEventListener('click',dismiss);
  },[]);
- const images=[achievement.image,achievement.cachedImage]
-  .filter((url,index,all):url is string=>!!url&&all.indexOf(url)===index);
- const image=images[attempt];
- const rare=achievement.rarity!==null&&achievement.rarity<10;
  return <aside ref={panelRef} className={'achievement-wall-inspect'+(ps?' is-playstation':steam?' is-steam':'')} aria-label="成就详情" aria-live="polite">
-  <span className="achievement-wall-inspect-art">
-   {image?<img src={image} alt="" decoding="async" onError={()=>setAttempt(value=>value+1)}/>:<Trophy size={28} aria-hidden="true"/>}
-  </span>
-  <div className="achievement-wall-inspect-copy">
-   <div className="achievement-wall-inspect-title-row">
-    <h3>{achievement.name}</h3>
-    {!ps&&(achievement.points??0)>0&&<span className="achievement-wall-inspect-points"><GamerscoreIcon size={14}/>{achievement.points}</span>}
-   </div>
-   <div className="achievement-wall-inspect-secondary">
-    <span className={'achievement-wall-inspect-rarity'+(rare?' is-rare':'')}>
-     {ps&&achievement.trophyType?<PlayStationTrophy type={achievement.trophyType}/>:<AchievementRarityIcon rarity={achievement.rarity} size={16} commonSize={15}/>}
-     {achievement.rarity===null?'—':achievement.rarity+'%'}
-    </span>
-    {achievement.description&&<><span className="achievement-wall-inspect-separator">·</span><p>{achievement.description}</p></>}
-   </div>
-   <div className="achievement-wall-inspect-status-row">
-    <span className={'achievement-wall-inspect-status'+(achievement.unlocked?' is-unlocked':'')}>
-     {achievement.unlocked?<Check size={14} aria-hidden="true"/>:<Lock size={14} aria-hidden="true"/>}
-     {achievement.unlocked?'已解锁 · '+inspectTime(achievement.unlockedAt):'未解锁'}
-    </span>
-    {!achievement.unlocked&&achievement.progressPercent!==undefined&&<span className="achievement-wall-inspect-progress">{achievement.progressPercent}%</span>}
-   </div>
-  </div>
+  {children}
   <button type="button" className="achievement-wall-inspect-close" aria-label="关闭成就详情" onClick={onClose}><X size={19}/></button>
  </aside>;
 }
 
-export function AchievementWall({game,achievements,category}:{game:Game;achievements:Achievement[];category:Category}){
+export function AchievementWall({game,achievements,category,renderItem}:{renderItem:(achievement:Achievement)=>ReactNode;game:Game;achievements:Achievement[];category:Category}){
  const ps=isPlayStationGame(game),steam=game.platform==='steam'||game.id.startsWith('steam:');
  const ratio=1;
  const layout=useMemo(()=>constrainedWallLayout(achievements,game.id+':'+category,game.achievements||achievements),[achievements,ratio,game.id,game.achievements,category]);
@@ -135,6 +100,6 @@ export function AchievementWall({game,achievements,category}:{game:Game;achievem
     {layout.tiles.map(tile=><WallTile xbox={!ps&&!steam} key={tile.achievement.id} tile={tile} layout={layout} selected={selected?.id===tile.achievement.id} onSelect={()=>setSelected(tile.achievement)}/>)}
    </div>
   </div>
-  {selected&&<AchievementWallInspect achievement={selected} ps={ps} steam={steam} onClose={()=>setSelected(null)}/>}
+  {selected&&<AchievementWallInspect ps={ps} steam={steam} onClose={()=>setSelected(null)}>{renderItem(selected)}</AchievementWallInspect>}
  </div>;
 }

@@ -39,10 +39,15 @@ function patterns(count:number){
 
 export function coverLayout(minutes:number[]):Pattern{
  const count=minutes.length,total=minutes.reduce((a,b)=>a+b,0);
+ if(count===1)return {width:2,height:1,tiles:[{x:0,y:0,side:2}]};
+ if(count===3&&total>0&&minutes[0]*100>=55*total){
+  return {width:3,height:2,tiles:[{x:0,y:0,side:2},{x:2,y:0,side:1},{x:2,y:1,side:1}]};
+ }
+ if(count===2||count===3)return {width:count,height:1,tiles:minutes.map((_,x)=>({x,y:0,side:1}))};
  const cols=Math.min(8,Math.max(3,Math.ceil(Math.sqrt(count*2))));
  let best:Pattern={width:cols,height:Math.ceil(count/cols),tiles:minutes.map((_,i)=>({x:i%cols,y:Math.floor(i/cols),side:1}))};
  let cost=Infinity;
- if(count>=3&&count<=24&&total>0)for(const candidate of patterns(count)){
+ if(count>=4&&count<=24&&total>0)for(const candidate of patterns(count)){
   const {width,height,tiles}=candidate;
   const error=tiles.reduce((sum,t,i)=>sum+(t.side/Math.sqrt(width*height)-Math.sqrt(minutes[i]/total))**2,0);
   const score=error+.12*(width/height-2)**2;

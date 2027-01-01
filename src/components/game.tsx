@@ -358,7 +358,7 @@ export function GameDetail({game,onClose,onOpenMythic,titleFoil,detailPageLab=fa
         </div>
         <Progress earned={earned} total={total} complete={earned===total&&total>0} label="当前成就分类完成度"/>
         <div className={achievementView==='wall'?'achievement-wall-panel':'achievement-list'} id="achievement-panel" data-view={achievementView} data-unlock-filter={unlockFilter} role={categorized?'tabpanel':undefined} aria-labelledby={categorized?'achievement-tab-'+selectedCategory:undefined}>
-          {achievementView==='wall'?<AchievementWall key={selectedCategory} game={game} achievements={categoryAchievements} category={selectedCategory}/>:<>
+          {achievementView==='wall'?<AchievementWall renderItem={a=><AchievementItem key={a.id} achievement={a} ps={ps} steam={steam} priority/>} key={selectedCategory} game={game} achievements={categoryAchievements} category={selectedCategory}/>:<>
             {achievements.map((a,index)=><AchievementItem key={a.id} achievement={a} ps={ps} steam={steam} priority={index<6}/>)}
             {!achievements.length&&<p className="achievement-filter-empty">当前筛选条件下没有成就。</p>}
           </>}

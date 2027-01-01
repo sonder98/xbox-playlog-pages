@@ -773,3 +773,16 @@
  .achievement-wall-inspect-status{font-size:10px}
  .achievement-wall-inspect-close{width:28px;height:28px;min-width:28px}
 }
+
+.game-detail .achievement-wall-inspect{grid-template-columns:minmax(0,1fr) 34px;gap:10px}
+.game-detail .achievement-wall-inspect>.achievement{
+ margin:0;padding:0;min-height:0;align-items:center;border:0;background:transparent;
+ grid-template-columns:108px minmax(0,1fr);gap:12px
+}
+.game-detail .achievement-wall-inspect:is(.is-playstation,.is-steam)>.achievement{grid-template-columns:84px minmax(0,1fr)}
+@media(max-width:700px){
+ .game-detail .achievement-wall-inspect{grid-template-columns:minmax(0,1fr) 30px;gap:8px}
+ .game-detail .achievement-wall-inspect>.achievement{grid-template-columns:88px minmax(0,1fr);gap:9px}
+ .game-detail .achievement-wall-inspect:is(.is-playstation,.is-steam)>.achievement{grid-template-columns:60px minmax(0,1fr)}
+ .game-detail .achievement-wall-inspect .achievement-image{border-radius:8px}
+}
