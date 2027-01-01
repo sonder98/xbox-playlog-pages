@@ -22,6 +22,20 @@ async function main(){
     const version=JSON.parse(await readFile('dist/version.json','utf8')).version;
     const response=await context.request.get(base+'version.json?steam-smoke='+Date.now());
     if(!response.ok()||(await response.json()).version!==version)throw Error('Frontend version mismatch');
+    await page.addInitScript(()=>{
+     performance.setResourceTimingBufferSize(2000);
+     window.platformTimes={};
+     document.addEventListener('click',e=>{
+      if(e.target.closest('button')?.textContent.includes('解锁我的游戏档案'))window.unlockAt=performance.now();
+     },true);
+     new MutationObserver(()=>{
+      if(!window.unlockAt)return;
+      for(const node of document.querySelectorAll('.odyssey-marker[data-platform]')){
+       const id=node.dataset.platform;
+       if(['steam','xbox','nintendo','playstation'].includes(id))window.platformTimes[id]??=Math.round(performance.now()-window.unlockAt);
+      }
+     }).observe(document,{childList:true,subtree:true});
+    });
     await page.goto(base+'?steam-smoke='+Date.now(),{waitUntil:'domcontentloaded',timeout:60000});
     await page.getByLabel('应用访问密码').fill(password,{timeout:60000});
     await page.getByRole('checkbox',{name:'在此设备记住我（30天）'}).uncheck();
@@ -31,6 +45,11 @@ async function main(){
     await page.waitForFunction(expected=>Number(document.querySelector('.odyssey-center [data-metric=games]')?.textContent?.replace(/,/g,''))===expected,games.length,{timeout:90000});
     const count=await page.locator('.odyssey-center [data-metric=games]').innerText();
     if(Number(count.replace(/,/g,''))!==games.length)throw Error('Overview Steam count mismatch');
+    console.log('STARTUP_MS '+new URL(base).hostname+' '+JSON.stringify(await page.evaluate(()=>({
+     markers:window.platformTimes,
+     archives:performance.getEntriesByType('resource').filter(r=>/\/(?:nintendo-|playstation-|steam-)?vault\.json$/.test(new URL(r.name).pathname)).map(r=>[new URL(r.name).pathname.split('/').pop(),Math.round(r.duration),r.encodedBodySize]),
+     recent:[...document.querySelectorAll('.recent-game-cover img')].slice(0,4).map(i=>i.naturalWidth>0)
+    }))));
     await page.evaluate(()=>location.hash='#library');
     await page.locator('.library-platform-pills').getByRole('button',{name:'Steam',exact:true}).click({timeout:30000});
     await page.locator('.game-card[data-platform=steam]').first().waitFor({timeout:30000});

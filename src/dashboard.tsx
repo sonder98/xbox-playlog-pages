@@ -8,7 +8,7 @@ import {lazy,memo,useEffect,useMemo,useRef,useState} from 'react';
 import {Gamepad2,LayoutDashboard,Library,Settings,CalendarDays,Search,Clock3,Trophy,X,ArrowRight,ChevronRight,SlidersHorizontal,EyeOff,Sun,Moon,Type,Check} from 'lucide-react';
 import {officialGameVisible,type Game,type RecordData} from './data';
 import {GameCard,GameCover,GameDetail,Modal} from './components/game';
-import {preloadDetailArtwork} from './cover-artwork';
+import {coverArtwork,preloadDetailArtwork} from './cover-artwork';
 import {NintendoGameCard,NintendoGameDetail} from './components/nintendo-game';
 import {PlatformFilters,LibraryCollectionEntry,LibraryProgressFilter} from './components/platform-filter';
 import {PlatformOverview} from './components/platform-overview';
@@ -53,7 +53,8 @@ const PlayStationManage=lazy(()=>loadManagement().then(m=>({default:m.PlayStatio
 const SteamManage=lazy(()=>loadManagement().then(m=>({default:m.SteamManage})));
 const FrameLab=lazy(()=>import("./components/frame-lab"));
 const CoverLab=lazy(()=>import("./components/cover-lab"));
-const SteamCoverManager=lazy(()=>import('./components/steam-cover-manager').then(m=>({default:m.SteamCoverManager})));
+const loadSteamCovers=()=>import('./components/steam-cover-manager');
+const SteamCoverManager=lazy(()=>loadSteamCovers().then(m=>({default:m.SteamCoverManager})));
 const XboxManage=lazy(()=>loadManagement().then(m=>({default:m.XboxManage})));
 const SyncHistory=lazy(()=>loadManagement().then(m=>({default:m.SyncHistory})));
 const ManualSyncDialog=lazy(()=>loadManagement().then(m=>({default:m.ManualSyncDialog})));
@@ -246,6 +247,25 @@ export default function Dashboard({refreshFromCache=false,theme,chooseTheme}:{re
  const nav=[['overview','概览',LayoutDashboard],['library','游戏库',Library],['achievements','成就',CalendarDays],['manage','管理',Settings]] as const;
  const recent=useMemo(()=>displayGames.filter(g=>g.lastPlayed).sort((a,b)=>Date.parse(b.lastPlayed!)-Date.parse(a.lastPlayed!)||a.name.localeCompare(b.name)).slice(0,10),[displayGames]);
  useEffect(()=>{
+  if(tab==='manage'){
+   void loadManagement().catch(()=>{});
+   if(rawSteam)void loadSteamCovers().catch(()=>{});
+  }
+ },[tab,rawSteam]);
+ useEffect(()=>{
+  if(tab!=='overview'||document.hidden||(navigator as Navigator&{connection?:{saveData?:boolean}}).connection?.saveData)return;
+  const timer=window.setTimeout(()=>{
+   if(document.hidden)return;
+   const shown=new Set(recent.slice(0,4).map(g=>g.id));
+   for(const game of visible.slice(0,6)){
+    if(shown.has(game.id))continue;
+    const src=coverArtwork(game,false,import.meta.env.BASE_URL).candidates[0];
+    if(src){const img=new Image();img.fetchPriority='low';img.src=src;}
+   }
+  },250);
+  return()=>window.clearTimeout(timer);
+ },[tab,visible,recent]);
+ useEffect(()=>{
   if(tab!=='overview'&&tab!=='library')return;
   const timer=window.setTimeout(()=>{
    if(document.hidden)return;
@@ -399,7 +419,7 @@ export default function Dashboard({refreshFromCache=false,theme,chooseTheme}:{re
   }} aria-current={tab===id?'page':undefined}><Icon size={21}/><span>{label}</span></button>)}</nav>,document.body)}
 
  </div>;
- function renderGames(list:Game[]){return list.length?<div className="game-cards">{list.map((g,index)=>isNintendoGame(g)?<MemoNintendoGameCard key={g.id} previewScore={cardScore(g.id)} game={g} max={nintendoMax} priority={index<2} onOpen={openGame}/>:<MemoGameCard key={g.id} previewScore={cardScore(g.id)} game={g} priority={index<(g.platform==='steam'?6:2)} span={libraryMetrics.span(g)} onOpen={openGame}/>)}</div>:<Empty title={loading?'正在读取记录…':hiddenCount===officialAvailableGames.length&&officialAvailableGames.length?'所有游戏已隐藏':query||filter!=='all'?'没有匹配的游戏':'游戏故事，从连接开始'} text={hiddenCount===officialAvailableGames.length&&officialAvailableGames.length?'前往「管理」页面，恢复想展示的游戏。':query||filter!=='all'?'试试其他名称或筛选条件。':'微软 首次同步成功后，你的游戏会出现在这里。'}/>;}
+ function renderGames(list:Game[]){return list.length?<div className="game-cards">{list.map((g,index)=>isNintendoGame(g)?<MemoNintendoGameCard key={g.id} previewScore={cardScore(g.id)} game={g} max={nintendoMax} priority={index<6} onOpen={openGame}/>:<MemoGameCard key={g.id} previewScore={cardScore(g.id)} game={g} priority={index<6} span={libraryMetrics.span(g)} onOpen={openGame}/>)}</div>:<Empty title={loading?'正在读取记录…':hiddenCount===officialAvailableGames.length&&officialAvailableGames.length?'所有游戏已隐藏':query||filter!=='all'?'没有匹配的游戏':'游戏故事，从连接开始'} text={hiddenCount===officialAvailableGames.length&&officialAvailableGames.length?'前往「管理」页面，恢复想展示的游戏。':query||filter!=='all'?'试试其他名称或筛选条件。':'微软 首次同步成功后，你的游戏会出现在这里。'}/>;}
 
 }
 function Empty({title,text,action}:{title:string;text:string;action?:React.ReactNode}){return <div className="empty"><div className="empty-icon"><Gamepad2 size={32}/></div><h3>{title}</h3><p>{text}</p>{action}</div>}
