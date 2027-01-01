@@ -8,9 +8,9 @@ import type {Game,RecordData} from '../data';
 import {dailyGameMinutes,type DailyPlaytimeLedger} from '../playtime-ledger';
 import {GameCover} from './game';
 import {isNintendoGame} from '../nintendo';
-import {PlatformBadge} from './platform-mark';
+
 import {OverviewHeading} from './overview-link';
-import {monthlyPlayedGames,type MonthlyPlayed} from '../monthly-played';
+import {monthlyPlayedGames} from '../monthly-played';
 import {GamerscoreIcon} from './gamerscore-icon';
 import {AchievementSortControl} from './achievement-sort-control';
 import {sortAchievements,type AchievementSort} from '../achievement-sort';
@@ -46,22 +46,6 @@ function Art({src,alt='',className}:{src?:string;alt?:string;className:string}){
  </span>;
 }
 const weekdays=['一','二','三','四','五','六','日'];
-function MonthPlayedList({month,played,onOpenGame,overview=false}:{month:string;played:MonthlyPlayed;onOpenGame:(id:string)=>void;overview?:boolean}){
- const games=played.get(month)||[];
- return <div className="ah-month-played" data-played-month={month}>
-  <div className="ah-month-played-title">
-   {overview?<span className="ah-month-played-label">本月在玩</span>:<span><Gamepad2 size={15} aria-hidden="true"/>本月在玩</span>}
-   {overview?<span className="overview-section-badge">{games.length} 款</span>:<small>{games.length} 款</small>}
-  </div>
-  {games.length?<div className="ah-month-played-list">{games.map(game=>
-   <button type="button" className="ah-month-played-game" key={game.id} data-game-id={game.id}
-    aria-label={'查看 '+game.name+' 游戏详情'} onClick={()=>onOpenGame(game.id)}>
-    <span className="ah-month-played-cover"><GameCover game={game}/></span>
-    <span className="ah-month-played-copy"><span className="ah-month-played-name">{game.name}</span><PlatformBadge game={game}/></span>
-    <ChevronRight size={16} aria-hidden="true"/>
-   </button>)}</div>:<p className="ah-month-played-empty">暂无可确认的游玩记录</p>}
- </div>;
-}
 function heatCellLabel(day:string,count:number,intensity:HeatmapDayIntensity):string{
  const date=dayLabel(day);
  if(intensity.source==='nintendo')return date+'，记录时长 '+fmtDailyHours(intensity.minutes);
@@ -87,40 +71,33 @@ function useDatedActivity(games:Game[]){
  return useMemo(()=>buildActivity(games,new Date(today+'T04:00:00Z')),[games,today]);
 }
 
-function PlayWall({games,ledger,start,end,onOpenGame,overview=false}:{games:Game[];ledger?:DailyPlaytimeLedger|null;start:string;end:string;onOpenGame:(id:string)=>void;overview?:boolean}){
- const {rows,unknown,total,layout}=useMemo(()=>{
-  const times=periodMinutes(ledger?.days,start,end);
+function PlayWall({games,ledger,start,end,onOpenGame,overview=false,history}:{history?:Map<string,Set<string>>;games:Game[];ledger?:DailyPlaytimeLedger|null;start:string;end:string;onOpenGame:(id:string)=>void;overview?:boolean}){
+ const historical=start<'2026-11-01';
+ const {rows,total,layout}=useMemo(()=>{
+  const times=historical?new Map([...(history?.entries()??[])].map(([id,dates])=>[id,dates.size] as const)):periodMinutes(ledger?.days,start,end);
   const rows=games.filter(g=>times.has(g.id)).map(game=>({game,minutes:times.get(game.id)!})).sort((a,b)=>b.minutes-a.minutes||a.game.id.localeCompare(b.game.id));
-  const unknown=games.filter(g=>!times.has(g.id));
-  return {rows,unknown,total:rows.reduce((s,r)=>s+r.minutes,0),layout:coverLayout(rows.map(r=>r.minutes))};
- },[games,ledger,start,end]);
+  return {rows,total:rows.reduce((s,r)=>s+r.minutes,0),layout:coverLayout(rows.map(r=>r.minutes))};
+ },[games,ledger,start,end,history,historical]);
+ if(!total)return null;
  return <div className="ah-month-played" data-played-month={overview?'rolling':start.slice(0,7)}>
-  <div className="ah-month-played-title"><span className="ah-month-played-label">{overview?'近期游玩':'本月游玩'}</span><small>{games.length} 款{total>0&&' · '+fmtDailyHours(total)}</small></div>
+  <div className="ah-month-played-title"><span className="ah-month-played-label">{historical?'活跃天数占比':overview?'近期游玩':'本月游玩'}</span><small>{rows.length} 款{!historical&&total>0&&' · '+fmtDailyHours(total)}</small></div>
   {total>0&&<div className="play-wall" style={{aspectRatio:layout.width+'/'+layout.height}}>
    {layout.tiles.map(({x,y,side},i)=>{
-    const {game,minutes}=rows[i],share=minutes/total*100;
-    const label=game.name+' · '+fmtDailyHours(minutes)+' · '+share.toFixed(1)+'%';
+    const {game,minutes}=rows[i],share=100*minutes/total;
+    const label=game.name+' · '+(historical?minutes+' 个活跃日':fmtDailyHours(minutes))+' · '+share.toFixed(1)+'%';
     return <button key={game.id} type="button" className="play-tile" data-game-id={game.id} aria-label={label} title={label} onClick={()=>onOpenGame(game.id)}
      style={{top:y/layout.height*100+'%',left:x/layout.width*100+'%',width:side/layout.width*100+'%'}}>
      <GameCover game={game}/>
-     {i<3&&<b>{share<1?'<1':Math.round(share)}%</b>}
+     <b>{share<1?'<1':share>99&&share<100?'>99':Math.round(share)}%</b>
     </button>
    })}
   </div>}
-  {!!unknown.length&&<div className="play-untimed"><small>时长未记录</small>{unknown.map(game=><button key={game.id} type="button" aria-label={game.name} onClick={()=>onOpenGame(game.id)}><GameCover game={game}/></button>)}</div>}
-  {!games.length&&<p className="ah-month-played-empty">暂无游玩记录</p>}
  </div>
 }
 
-function Calendar({games,ledger,activity,year,month,selected,played,intensities,onSelect,onOpenGame}:{games:Game[];ledger?:DailyPlaytimeLedger|null;activity:Activity;year:number;month:number;selected:string|null;played:MonthlyPlayed;intensities:ReadonlyMap<string,HeatmapDayIntensity>;onSelect:(day:string,button:HTMLButtonElement)=>void;onOpenGame:(id:string)=>void}){
+function Calendar({games,ledger,activity,year,month,selected,played,intensities,onSelect,onOpenGame}:{games:Game[];ledger?:DailyPlaytimeLedger|null;activity:Activity;year:number;month:number;selected:string|null;played:Map<string,Map<string,Set<string>>>;intensities:ReadonlyMap<string,HeatmapDayIntensity>;onSelect:(day:string,button:HTMLButtonElement)=>void;onOpenGame:(id:string)=>void}){
  const key=year+'-'+String(month).padStart(2,'0');
  const end=key<activity.today.slice(0,7)?key+'-31':activity.today;
- const monthGames=useMemo(()=>{
-  if(key<'2026-11')return [];
-  const times=periodMinutes(ledger?.days,key+'-01',end);
-  const evidence=new Set((played.get(key)||[]).map(g=>g.id));
-  return games.filter(g=>times.has(g.id)||evidence.has(g.id));
- },[games,ledger,key,end,played]);
  const calendar=useMemo(()=>calendarMonth(year,month,activity.today),[year,month,activity.today]);
  const monthEvents=calendar.days.reduce((sum,d)=>sum+(d.day?activity.byDay.get(d.day)?.events.length||0:0),0);
  return <section className="ah-month-card" data-year={year} data-month={month} aria-label={year+' 年 '+month+' 月'}>
@@ -142,24 +119,14 @@ function Calendar({games,ledger,activity,year,month,selected,played,intensities,
       onClick={e=>onSelect(d.day!,e.currentTarget)}><span className={'ah-dot ah-level-'+intensity.level} aria-hidden="true">{Number(d.day.slice(-2))}</span></button>;
    })}
   </div>
-  {key<'2026-11'?<MonthPlayedList month={key} played={played} onOpenGame={onOpenGame}/>:<PlayWall games={monthGames} ledger={ledger} start={key+'-01'} end={end} onOpenGame={onOpenGame}/>}
+  <PlayWall games={games} history={played.get(key)} ledger={ledger} start={key+'-01'} end={end} onOpenGame={onOpenGame}/>
  </section>;
 }
-export function AchievementPreview({games,records=[],playtimeLedger,onOpen,onOpenDay,onOpenGame}:{games:Game[];records?:RecordData[];playtimeLedger?:DailyPlaytimeLedger|null;onOpen:()=>void;onOpenDay:(day:string)=>void;onOpenGame:(id:string)=>void}){
+export function AchievementPreview({games,playtimeLedger,onOpen,onOpenDay,onOpenGame}:{games:Game[];records?:RecordData[];playtimeLedger?:DailyPlaytimeLedger|null;onOpen:()=>void;onOpenDay:(day:string)=>void;onOpenGame:(id:string)=>void}){
  const activity=useDatedActivity(games);
  const intensities=useMemo(()=>buildHeatmapIntensities(activity,playtimeLedger),[activity,playtimeLedger]);
 
  const days=recentDays(activity),calendar=recentCalendar(activity);
- const recentGames=useMemo(()=>{
-  const first=recentDays(activity)[0].day;
-  const ids=new Set(periodMinutes(playtimeLedger?.days,first,activity.today).keys());
-  for(const [day,bucket] of activity.byDay)if(day>=first)for(const row of bucket.games)ids.add(row.game.id);
-  for(const g of [...games,...records.flatMap(r=>r.games)])if(g.lastPlayed&&Number.isFinite(Date.parse(g.lastPlayed))){
-   const day=shanghaiDay(g.lastPlayed);
-   if(day>=first&&day<=activity.today)ids.add(g.id);
-  }
-  return games.filter(g=>ids.has(g.id));
- },[games,records,activity,playtimeLedger]);
  const [sheetDay,setSheetDay]=useState<string|null>(null);
  const count=days.reduce((sum,d)=>sum+d.count,0),active=days.filter(d=>d.count>0||((intensities.get(d.day)?.minutes??0)>0)).length;
  return <section className="panel ah-preview" data-overview-section="heatmap">
@@ -176,7 +143,7 @@ export function AchievementPreview({games,records=[],playtimeLedger,onOpen,onOpe
      onClick={()=>setSheetDay(d.day!)}><span aria-hidden="true" className={'ah-dot ah-level-'+intensity.level}>{Number(d.day.slice(-2))}</span></button>;
    })}
   </div>
-  <PlayWall games={recentGames} ledger={playtimeLedger} start={days[0].day} end={activity.today} onOpenGame={onOpenGame} overview/>
+  <PlayWall games={games} ledger={playtimeLedger} start={days[0].day} end={activity.today} onOpenGame={onOpenGame} overview/>
   <div className="ah-preview-footer">解锁 {fmt(count)} 个 · 活跃 {active} 天</div>
   {sheetDay&&<Sheet day={sheetDay} activity={activity} allGames={games} playtimeLedger={playtimeLedger} minDay={days[0].day} onChangeDay={setSheetDay} onClose={()=>setSheetDay(null)} onOpenGame={onOpenGame} onDetail={()=>{const day=sheetDay;setSheetDay(null);onOpenDay(day);}}/>}
  </section>;
@@ -318,7 +285,7 @@ function DayCard({event,onGame,rank,showFullDate=false}:{event:Pick<UnlockEvent,
 export function AchievementJourney({games,records=[],playtimeLedger,dayId,showcase,gapShowcase,onBack,onOpenDay,onChangeDay,onOpenGame}:{games:Game[];records?:RecordData[];playtimeLedger?:DailyPlaytimeLedger|null;dayId:string|null;showcase:boolean;gapShowcase:boolean;onBack:()=>void;onOpenDay:(day:string)=>void;onChangeDay:(day:string)=>void;onOpenGame:(id:string)=>void}){
  const activity=useDatedActivity(games);
  const intensities=useMemo(()=>buildHeatmapIntensities(activity,playtimeLedger),[activity,playtimeLedger]);
- const played=useMemo(()=>monthlyPlayedGames(games,records,activity),[games,records,activity]);
+ const played=useMemo(()=>{const days=new Map<string,Map<string,Set<string>>>();monthlyPlayedGames(games,records,activity,days);return days;},[games,records,activity]);
  const [rareFilter,setRareFilter]=useState<RareAchievementFilter>('all');
  const rare=useMemo(()=>rareAchievementTop(games,100,rareFilter),[games,rareFilter]);
  const gaps=useMemo(()=>longestAchievementGaps(games),[games]);
