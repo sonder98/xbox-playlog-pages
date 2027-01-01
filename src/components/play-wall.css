@@ -1,6 +1,6 @@
-.play-wall{position:relative;width:100%;aspect-ratio:16/7;max-width:540px;margin:12px auto 0}
+.play-wall{position:relative;width:100%;max-width:540px;margin:12px auto 0}
 .play-wall .play-tile{
- position:absolute;display:block;min-width:0;min-height:0;
+ position:absolute;display:block;aspect-ratio:1;min-width:0;min-height:0;
  padding:0;border:0;background:none;cursor:pointer;container-type:inline-size;
 }
 .play-wall .play-tile>.play-art{
@@ -26,7 +26,7 @@
  inset:0;padding:var(--rim);
 }
 .play-wall .play-art>.game-cover .cover-artwork{
- width:100%;height:100%;min-width:0;min-height:0;object-fit:cover;object-position:center;border-radius:inherit
+ width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;object-position:center;border-radius:inherit
 }
 .play-wall .play-tile .game-cover .completion-ornament{width:72%;height:auto;bottom:0}
 .play-wall .play-tile>b{
@@ -45,29 +45,3 @@
 }
 
 .ah-month-played:has(.play-wall){width:100%;min-width:0;box-sizing:border-box}
-.play-wall .play-tile[data-tone=large]{--tone:.9}
-.play-wall .play-tile[data-tone=medium]{--tone:.7}
-.play-wall .play-tile[data-tone=small]{--tone:.5}
-.play-wall .play-art>.game-cover .cover-artwork{filter:saturate(var(--tone))}
-.play-wall[data-count="3"] .play-tile:first-child[data-tone=large]~.play-tile{--tone:.5}
-.play-wall .play-tile:has(.detail-cover) .play-art>.game-cover.detail-cover{
- position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;margin:0;
-}
-.play-wall .play-tile:has(.detail-cover) .play-art .detail-backdrop{
- position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
- filter:blur(15px) brightness(.62) saturate(.9);transform:scale(1.15)
-}
-.play-wall .play-tile:has(.detail-cover) .play-art .game-cover .cover-artwork{
- position:relative;inset:auto;max-width:100%;max-height:100%;object-fit:contain
-}
-.play-wall .play-tile:has(.detail-cover) .play-art .game-cover.has-landscape .cover-artwork{object-fit:cover}
-.play-wall[data-count="1"] .play-tile>b{top:4cqw;left:4cqw}
-.play-wall .play-solo-title{
- position:absolute;inset:auto 2px 2px;padding:12% 4% 3%;text-align:left;
- font:700 clamp(14px,4.4cqw,20px)/1.2 system-ui;color:white;
- text-shadow:0 1px 3px #000;background:linear-gradient(transparent,#000b);
- white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:0 0 10px 10px;
-}
-.play-wall .play-art:has(.completion-frame,.steam-completion-ornament,.ps-completion-ornament)+.play-solo-title{
- top:4cqw;bottom:auto;left:23%;right:4%;padding:0;background:none;text-align:right
-}
