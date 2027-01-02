@@ -15,6 +15,21 @@ export async function detectSiteUpdate(request:typeof fetch=fetch):Promise<Updat
  if(typeof data.version!=='string'||!data.version)throw Error('网站版本信息无效');
  return data.version===__PLAYLOG_BUILD_ID__?'latest':'updated';
 }
+async function prepareUpdate(){
+ const worker=navigator.serviceWorker?.controller;
+ if(!worker)return;
+ const channel=new MessageChannel();
+ try{
+  await new Promise<void>((resolve,reject)=>{
+   const timer=window.setTimeout(()=>reject(Error('更新超时')),22000);
+   channel.port1.onmessage=e=>{
+    window.clearTimeout(timer);
+    if(e.data===true)resolve();else reject(Error('新版本下载失败'));
+   };
+   worker.postMessage('prepare-boot',[channel.port2]);
+  });
+ }finally{channel.port1.close();}
+}
 export function PullToRefresh({checkRecords}:{checkRecords:(startup:boolean)=>Promise<boolean>}){
  const [distance,setDistance]=useState(0);
  const [feedback,setFeedback]=useState<Feedback>('idle');
@@ -22,7 +37,6 @@ export function PullToRefresh({checkRecords}:{checkRecords:(startup:boolean)=>Pr
  const running=useRef(false);
  const state=useRef<{id:number;startX:number;startY:number;pull:number;decided:boolean}|null>(null);
  const checkRecordsRef=useRef(checkRecords);checkRecordsRef.current=checkRecords;
- const autoReloadKey='playlog-version-auto-reload';
  const feedbackTimer=useRef<number|undefined>(undefined);
  const dismiss=()=>{
   window.clearTimeout(feedbackTimer.current);
@@ -90,23 +104,19 @@ export function PullToRefresh({checkRecords}:{checkRecords:(startup:boolean)=>Pr
    // Reloads lose in-memory passwords, so only automatically reload app code if
    // the user already opted into the existing remembered-device mechanism.
    const records=checkRecordsRef.current(startup);
-   // A new app build can reload immediately while the old view is still checking archives.
    const settled=records.then(updated=>({updated}),error=>({error}));
    const version=await detectSiteUpdate();
    if(hasPendingNintendoAuthorization()){setFeedback('idle');setMessage('');return;}
 
    if(version==='updated'){
     navLog('refresh-result',1,0);
-    const saved=await recalledPassword();
-    // A stale cached shell must not enter a startup reload loop.
-    let alreadyReloaded=false;
-    try{alreadyReloaded=sessionStorage.getItem(autoReloadKey)===__PLAYLOG_BUILD_ID__;}catch{}
-    if(saved&&(!startup||!alreadyReloaded)){
-     try{sessionStorage.setItem(autoReloadKey,__PLAYLOG_BUILD_ID__);}catch{}
-     await navigator.serviceWorker?.getRegistration(import.meta.env.BASE_URL).then(reg=>reg?.update()).catch(()=>{});
-     if(hasPendingNintendoAuthorization()){setFeedback('idle');setMessage('');return;}
-     navLog('reload');window.location.reload();return;
+    await prepareUpdate();
+    if(hasPendingNintendoAuthorization()){setFeedback('idle');setMessage('');return;}
+    if(startup){
+     setFeedback('done');setMessage('新版已就绪，下次打开生效');dismiss();return;
     }
+    const saved=await recalledPassword();
+    if(saved){navLog('reload');window.location.reload();return;}
     setFeedback('update');setMessage(saved?'新版本已上线，点击更新':'新版本已上线，点击更新（需重新解锁）');return;
    }
    const result=await settled;
@@ -114,7 +124,7 @@ export function PullToRefresh({checkRecords}:{checkRecords:(startup:boolean)=>Pr
    if('error' in result)throw result.error;
    const updatedRecords=result.updated;
    navLog('refresh-result',0,+updatedRecords);
-   try{sessionStorage.removeItem(autoReloadKey);}catch{}
+
    setFeedback('done');setMessage(updatedRecords?'已加载最新游戏记录':'当前已是最新版本和数据');
    dismiss();
   }catch(e){navLog('refresh-result',-1);setFeedback('error');setMessage(startup?'检查更新失败，暂时显示已有记录':'刷新失败：'+(e as Error).message);dismiss();}

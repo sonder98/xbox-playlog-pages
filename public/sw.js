@@ -2,6 +2,7 @@
 // Refresh old cache-first manifests/icons without evicting the potentially
 // large public screenshot cache; encrypted Xbox snapshots remain uncached.
 const VERSION = 'playlog-pwa-v20';
+const BOOT = VERSION + '-boot';
 const SHELL = VERSION + '-shell';
 // Preserve the old 120-entry cache as a read-only migration source.
 const IMAGES = 'playlog-pwa-v1-art';
@@ -61,23 +62,48 @@ function storeArtwork(bucket,request,response){
 const APP = new URL(self.registration.scope);
 const withinApp = url => url.origin === APP.origin && url.pathname.startsWith(APP.pathname);
 const isRecord = url => /\/(?:vault|status|nintendo-vault|playstation-vault|steam-vault|metascore-vault|nintendo-status|playstation-status|steam-status)\.json$/.test(url.pathname);
+// Publish the entry only after every hashed startup dependency is available.
+let preparing;
+function prepareBoot(){
+ if(preparing)return preparing;
+ preparing=(async()=>{
+  const cache=await caches.open(BOOT);
+  const signal=AbortSignal.timeout(20000);
+  const response=await fetch(APP.href,{cache:'no-store',signal});
+  if(!response.ok||response.redirected||!response.headers.get('content-type')?.includes('text/html'))throw Error('Invalid entry');
+  const html=await response.clone().text();
+  const assets=[...new Set(Array.from(html.matchAll(/(?:src|href)="([^"]+\.(?:js|css))"/g),m=>new URL(m[1],APP)).filter(u=>withinApp(u)&&u.pathname.startsWith(APP.pathname+'assets/')).map(u=>u.href))];
+  if(!assets.some(a=>a.endsWith('.js'))||!assets.some(a=>a.endsWith('.css')))throw Error('Missing entry assets');
+  await Promise.all(assets.map(async url=>{
+   if(await cache.match(url))return;
+   const asset=await fetch(url,{signal});
+   if(!asset.ok||asset.redirected||!(url.endsWith('.js')?/javascript/:/text\/css/).test(asset.headers.get('content-type')||''))throw Error('Invalid asset');
+   await cache.put(url,asset);
+  }));
+  await cache.put(APP.href,response);
+  for(const key of await cache.keys())if(key.url!==APP.href&&!assets.includes(key.url))await cache.delete(key);
+ })().finally(()=>{preparing=undefined;});
+ return preparing;
+}
+self.addEventListener('message',event=>{
+ if(event.data==='prepare-boot')event.waitUntil(prepareBoot().then(()=>event.ports[0]?.postMessage(true),()=>event.ports[0]?.postMessage(false)));
+});
 self.addEventListener('install', event => {
- event.waitUntil(self.skipWaiting());
+ event.waitUntil(prepareBoot().catch(()=>{}).then(()=>self.skipWaiting()));
 });
 self.addEventListener('activate', event => {
  event.waitUntil((async () => {
   for (const key of await caches.keys()) {
-   if (key.startsWith('playlog-pwa-') && key !== SHELL && !artCaches.has(key)) await caches.delete(key);
+   if (key.startsWith('playlog-pwa-') && key !== SHELL && key !== BOOT && !artCaches.has(key)) await caches.delete(key);
   }
   await self.clients.claim();
-  // The page's existing controllerchange listener owns reloads.
-  // Navigating clients here as well caused a second, competing reload.
  })());
 });
 async function store(cacheName, request, response, limit) {
  if (!response.ok || response.type === 'opaque') return;
+ const copy=response.clone();
  const cache = await caches.open(cacheName);
- await cache.put(request, response.clone());
+ await cache.put(request, copy);
  const keys = await cache.keys();
  if (keys.length > limit) await Promise.all(keys.slice(0, keys.length - limit).map(key => cache.delete(key)));
 }
@@ -105,7 +131,7 @@ self.addEventListener('fetch', event => {
    try {
     const response=await fetch(new Request(request,{cache:'no-cache'}));
     if(!response.ok)throw Error('catalog unavailable');
-    event.waitUntil(store(SHELL,request,response,48));return response;
+    event.waitUntil(store(SHELL,request,response,48).catch(()=>{}));return response;
    } catch {
     return (await caches.match(request))||Response.error();
    }
@@ -113,15 +139,10 @@ self.addEventListener('fetch', event => {
   return;
  }
  if (request.mode === 'navigate') {
-  event.respondWith((async () => {
-   try {
-    const response = await fetch(new Request(request,{cache:'no-store'}));
-    if (response.ok) event.waitUntil(store(SHELL, new Request(APP.href), response, 24));
-    return response;
-   } catch {
-    return (await caches.match(APP.href)) || Response.error();
-   }
-  })());
+  if(url.pathname!==APP.pathname&&url.pathname!==APP.pathname+'index.html')return;
+  const cached=caches.match(APP.href,{cacheName:BOOT}).catch(()=>null);
+  event.waitUntil(cached.then(hit=>hit?undefined:prepareBoot()).catch(()=>{}));
+  event.respondWith(cached.then(hit=>hit||fetch(new Request(request,{cache:'no-store'}))));
   return;
  }
  if (/\.(?:js|css|png|svg|ico|webmanifest)$/.test(url.pathname) && !url.pathname.includes('/media/')) {
@@ -129,7 +150,7 @@ self.addEventListener('fetch', event => {
    const cached = await caches.match(request);
    if (cached) return cached;
    const response = await fetch(request);
-   if (response.ok) event.waitUntil(store(SHELL, request, response, 48));
+   if (response.ok) event.waitUntil(store(SHELL, request, response, 48).catch(()=>{}));
    return response;
   })());
   return;
