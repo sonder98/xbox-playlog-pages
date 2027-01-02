@@ -1,4 +1,4 @@
-// Cloudflare Worker: hourly GitHub dispatch plus mobile Nintendo reauthorization.
+// Cloudflare Worker: half-hourly Xbox dispatch plus mobile Nintendo reauthorization.
 // Bind a KV namespace as NINTENDO_AUTH. Keep GITHUB_ACTIONS_TOKEN as a Worker Secret.
 // The Nintendo session token is encrypted in KV using a key derived from that secret.
 const endpoint='https://api.github.com/repos/sonder98/xbox-playlog-pages/actions/workflows/sync.yml/dispatches';
@@ -14,7 +14,7 @@ const workflowRef=repo+'/.github/workflows/nintendo-sync.yml@refs/heads/main';
 const psnWorkflowRef=repo+'/.github/workflows/playstation-sync.yml@refs/heads/main';
 const oidcAudience='playlog-nintendo-sync';
 const allowedOrigins=new Set(['https://sonder98.github.io','https://gametime-sonder98.pages.dev','http://localhost:5173','http://127.0.0.1:4173']);
-export const CRON_RULES=Object.freeze(['17 * * * *','42 15 * * *','2 16 * * *']);
+export const CRON_RULES=Object.freeze(['17 * * * *','47 * * * *','42 15 * * *','2 16 * * *']);
 const LEGACY_TWO_HOUR_CRON='17 */2 * * *';
 const retryable=new Set([408,425,429,500,502,503,504]);
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -26,6 +26,8 @@ function retryDelay(response,attempt){
 }
 export function dispatchRequest(cron){
  if(!CRON_RULES.includes(cron)&&cron!==LEGACY_TWO_HOUR_CRON)throw new Error('Unexpected Cron Trigger: '+cron);
+ // A nonempty request ID skips all three hourly fan-out jobs in sync.yml.
+ if(cron==='47 * * * *')return {ref:'main',inputs:{force_sweep:'false',sync_mechanism:'cloudflare',request_id:'xbox-only-'+crypto.randomUUID()}};
  const forceSweep=cron==='42 15 * * *'||cron==='2 16 * * *';
  return {ref:'main',inputs:{force_sweep:forceSweep?'true':'false',sync_mechanism:forceSweep?'day-boundary':'cloudflare'}};
 }

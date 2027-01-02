@@ -21,11 +21,16 @@ async function encryptFixtureSessionToken(secret:string,sessionToken:string):Pro
 }
 const request=(path:string,{method='GET',body,headers={}}:{method?:string;body?:Record<string,unknown>;headers?:Record<string,string>}={})=>new Request('https://worker.example'+path,{method,headers:{Origin:origin,...headers,...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
 test('Cloudflare schedules match the hourly sync and daily Beijing day-boundary checks',()=>{
- assert.deepEqual(mod.CRON_RULES,['17 * * * *','42 15 * * *','2 16 * * *']);
+ const solo=mod.dispatchRequest('47 * * * *').inputs;
+ assert.match(solo.request_id,/^xbox-only-/);
+ assert.equal(solo.sync_mechanism,'cloudflare');
+ assert.equal(solo.force_sweep,'false');
+ assert.equal(mod.dispatchRequest('17 * * * *').inputs.request_id,undefined);
+ assert.deepEqual(mod.CRON_RULES,['17 * * * *','47 * * * *','42 15 * * *','2 16 * * *']);
  assert.equal(mod.dispatchRequest(mod.CRON_RULES[0]).inputs.force_sweep,'false');
  assert.equal(mod.dispatchRequest(mod.CRON_RULES[0]).inputs.sync_mechanism,'cloudflare');
- for(const cron of mod.CRON_RULES.slice(1))assert.equal(mod.dispatchRequest(cron).inputs.force_sweep,'true');
- for(const cron of mod.CRON_RULES.slice(1))assert.equal(mod.dispatchRequest(cron).inputs.sync_mechanism,'day-boundary');
+ for(const cron of mod.CRON_RULES.slice(2))assert.equal(mod.dispatchRequest(cron).inputs.force_sweep,'true');
+ for(const cron of mod.CRON_RULES.slice(2))assert.equal(mod.dispatchRequest(cron).inputs.sync_mechanism,'day-boundary');
  assert.equal(mod.dispatchRequest('17 */2 * * *').inputs.force_sweep,'false','legacy two-hour cron accepted during Cloudflare cutover');
  assert.throws(()=>mod.dispatchRequest('*/1 * * * *'),/Unexpected Cron/);
 });
